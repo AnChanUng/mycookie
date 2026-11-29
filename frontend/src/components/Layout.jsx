@@ -15,7 +15,9 @@ import HeaderSubscribe from './HeaderSubscribe';
 import SplashReady from './SplashReady';
 import { account, onAccountChange } from '../sync';
 import PromotionAnnouncements from './PromotionAnnouncements';
+import LineIcon from './LineIcon';
 import './SiteHeader.css';
+import './CareerMenu.css';
 
 
 // 큰 푸터(소개, 약관 링크)는 이 화면들에서만 보인다. 문제를 풀거나 노트를 읽는 공부 화면에서는 어디서든 숨기고,
@@ -31,34 +33,39 @@ const NAV = [
   { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam', '/notes', '/cs']) },
   { to: '/web', label: '웹 개발', match: p => startsWithAny(p, ['/web', '/web-essentials']) },
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
-  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/news', '/tech-blogs', '/study-coach']) },
+  { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs']) },
+  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/news', '/study-coach']) },
   { to: '/stats', label: '내 학습', match: p => startsWithAny(p, ['/stats', '/weak', '/account', '/all', '/rank', '/shop', '/quests']) },
 ];
 
-// "취업 준비"를 누르면 펼쳐지는 나의쿠키 안 화면
-const CAREER_LINKS = [
-  { to: '/aptitude', name: 'NCS와 인적성', desc: '언어, 수리, 추리' },
-  { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서' },
-  { to: '/interview', name: '면접 공통질문 연습', desc: '카메라로 실전처럼' },
-  { to: '/news', name: '기업 소식', desc: '뉴스룸과 채용 소식' },
-  { to: '/tech-blogs', name: '기업 기술블로그', desc: '19개 기업 새 글' },
-  { to: '/algo', name: '코딩테스트', desc: '유형별 연습' },
-  { to: '/bug-hunt', name: '버그 찾기', desc: '코드 읽고 원인 찾기' },
-  { to: '/study-coach', name: 'AI 학습 코치', desc: '베타, 공부 계획 세우기' },
+// "취업 준비"를 누르면 펼쳐지는 나의쿠키 안 화면. 성격별로 세 묶음으로 나누고, 칸마다 분야 색과 선 아이콘을 둔다
+const CAREER_GROUPS = [
+  { title: '필기와 적성', items: [
+    { to: '/aptitude', name: 'NCS와 인적성', desc: '언어, 수리, 추리', icon: 'puzzle', tone: 'var(--tone-aptitude, #c9961a)' },
+    { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서', icon: 'medal', tone: 'var(--tone-cert, #2f9a63)' },
+  ] },
+  { title: '면접과 코칭', items: [
+    { to: '/interview', name: '면접 공통질문 연습', desc: '카메라로 실전처럼', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
+    { to: '/study-coach', name: 'AI 학습 코치', desc: '베타, 공부 계획 세우기', icon: 'bolt', tone: 'var(--tone-ai, #d0458a)' },
+  ] },
+  { title: '실무 감각', items: [
+    { to: '/bug-hunt', name: '버그 찾기', desc: '코드 읽고 원인 찾기', icon: 'bug', tone: 'var(--tone-web, #4f7cf0)' },
+    { to: '/news', name: '기업 소식', desc: '뉴스룸과 채용 소식', icon: 'building', tone: 'var(--tone-news, #2a8fb8)' },
+  ] },
 ];
 
 // "인적성"을 누르면 펼쳐지는 대기업 인적성 모의고사(링커리어 CBT, 새 탭) + 사이트 안 NCS
 const APTITUDE_SITES = [
-  { name: 'SKCT', desc: 'SK 종합역량검사 · 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1231' },
-  { name: '삼성 GSAT', desc: '삼성 직무적성검사 · 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1230' },
-  { name: 'LG 인적성', desc: 'LG Way Fit Test · 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1232' },
+  { name: 'SKCT', desc: 'SK 종합역량검사, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1231' },
+  { name: '삼성 GSAT', desc: '삼성 직무적성검사, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1230' },
+  { name: 'LG 인적성', desc: 'LG Way Fit Test, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1232' },
   { name: 'NCS 직업기초', desc: '나의쿠키에서 바로 풀기', to: '/ncs' },
 ];
 
 // "코테"를 누르면 헤더 아래에 펼쳐지는 코딩테스트 사이트 바로가기(새 탭)
 const CODING_SITES = [
-  { name: '백준', desc: '단계별 · 알고리즘 분류별 문제', href: 'https://www.acmicpc.net/' },
-  { name: '프로그래머스', desc: '기업 코딩테스트 기출 · 연습 문제', href: 'https://school.programmers.co.kr/learn/challenges' },
+  { name: '백준', desc: '단계별, 알고리즘 분류별 문제', href: 'https://www.acmicpc.net/' },
+  { name: '프로그래머스', desc: '기업 코딩테스트 기출, 연습 문제', href: 'https://school.programmers.co.kr/learn/challenges' },
   { name: '코드트리', desc: '커리큘럼 따라 차근차근', href: 'https://www.codetree.ai/' },
   { name: '리트코드', desc: '해외 기업 인터뷰 문제', href: 'https://leetcode.com/problemset/' },
 ];
@@ -120,26 +127,37 @@ export default function Layout() {
         </div>
         {openMenu === 'career' && (
           <div id="ct-panel" className="ct-panel hd2-panel" ref={menuRef}>
-            <div className="container ct-inner">
-              <p className="ct-title">나의쿠키에서 준비하기</p>
-              <div className="ct-grid">
-                {CAREER_LINKS.map(item => (
-                  <Link key={item.to} to={item.to} className="ct-site" onClick={() => setOpenMenu(null)}>
-                    <b>{item.name}</b>
-                    <small>{item.desc}</small>
-                  </Link>
+            <div className="container cm">
+              <nav className="cm-groups" aria-label="나의쿠키에서 준비하기">
+                {CAREER_GROUPS.map(group => (
+                  <div key={group.title} className="cm-group">
+                    <p className="cm-title">{group.title}</p>
+                    {group.items.map(item => (
+                      <Link key={item.to} to={item.to} className="cm-item" style={{ '--tone': item.tone }} onClick={() => setOpenMenu(null)}>
+                        <span className="cm-icon"><LineIcon name={item.icon} size={18} /></span>
+                        <span className="cm-text"><b>{item.name}</b><small>{item.desc}</small></span>
+                      </Link>
+                    ))}
+                  </div>
                 ))}
-              </div>
-              <p className="ct-title">바깥 연습 사이트 <small>새 탭에서 열려요</small></p>
-              <div className="ct-grid">
-                {[...APTITUDE_SITES.filter(site => site.href), ...CODING_SITES].map(site => (
-                  <a key={site.name} href={site.href} target="_blank" rel="noopener noreferrer" className="ct-site" onClick={() => setOpenMenu(null)}>
-                    <b>{site.name} <span aria-hidden="true">↗</span></b>
-                    <small>{site.desc}</small>
-                    <span className="sr-only">(새 탭에서 열림)</span>
-                  </a>
+              </nav>
+              <aside className="cm-out" aria-label="바깥 연습 사이트">
+                <p className="cm-title">바깥 연습 사이트 <small>새 탭</small></p>
+                {[{ title: '인적성 모의고사', sites: APTITUDE_SITES.filter(site => site.href) }, { title: '코딩테스트', sites: CODING_SITES }].map(part => (
+                  <div key={part.title} className="cm-out-part">
+                    <span className="cm-out-label">{part.title}</span>
+                    <ul>
+                      {part.sites.map(site => (
+                        <li key={site.name}>
+                          <a href={site.href} target="_blank" rel="noopener noreferrer" title={site.desc} onClick={() => setOpenMenu(null)}>
+                            {site.name}<span aria-hidden="true">↗</span><span className="sr-only">(새 탭에서 열림)</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </div>
+              </aside>
             </div>
           </div>
         )}
