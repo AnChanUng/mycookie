@@ -109,20 +109,12 @@
 .fa-wire { stroke: color-mix(in srgb, var(--ds-text) 14%, transparent); stroke-width: 1.2; }
 .fa-wire-on { stroke: var(--tone); stroke-width: 2.2; }
 
-/* 더 많은 연습: 아이콘 카드 3열 */
-.mn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.mn-cat { flex-direction: row; align-items: center; gap: 16px; padding: 20px 22px; min-height: 92px; border-radius: 18px; }
-.mn-cat-icon { display: block; flex: none; width: 44px; height: 44px; }
-.mn-cat-text { display: grid; gap: 3px; flex: 1; min-width: 0; }
-.mn-cat-text b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.mn-cat-text small { font-size: 13px; color: var(--ds-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mn-chev { flex: none; color: var(--ds-text-3); transition: transform var(--ds-fast) ease, color var(--ds-fast) ease; }
 a:hover > .mn-chev, button:hover > .mn-chev { color: var(--ds-brand); transform: translateX(3px); }
 
 /* 태블릿 */
 @media (max-width: 1024px) {
   .mn-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mn-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .mn-hero { grid-template-columns: 1fr; gap: 28px; padding: 32px 20px 20px; border-radius: 26px; }
@@ -136,6 +128,9 @@ a:hover > .mn-chev, button:hover > .mn-chev { color: var(--ds-brand); transform:
   .mn-h1 { font-size: 29px; }
   .mn-sub { font-size: 15px; }
   .mn-cta { margin-top: 24px; gap: 16px; }
+  /* 히어로 안 순위 카드는 폭이 좁아 제목 줄을 두 줄로 나눈다(글자가 세로로 꺾이지 않게) */
+  .mn-hero .hr-head { flex-wrap: wrap; row-gap: 6px; }
+  .mn-hero .hr-head h2, .mn-hero .hr-total, .mn-hero .hr-more { white-space: nowrap; }
   .mn-today { flex-direction: column; align-items: stretch; gap: 14px; padding: 20px; }
   .mn-today-side { justify-items: start; grid-auto-flow: column; justify-content: space-between; align-items: center; }
   .mn-promos { grid-template-columns: 1fr; }
@@ -148,8 +143,6 @@ a:hover > .mn-chev, button:hover > .mn-chev { color: var(--ds-brand); transform:
   .mn-field.wide { flex-direction: column; align-items: flex-start; padding: 18px; }
   .mn-field.wide .mn-field-art { height: 112px; }
   .mn-field.wide .mn-field-text b { font-size: 21px; }
-  .mn-cards { grid-template-columns: 1fr; gap: 10px; }
-  .mn-cat { padding: 16px; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mn-field, .mn-field .fa, .mn-promo, .mn-start.ds-btn { transition: none; }
