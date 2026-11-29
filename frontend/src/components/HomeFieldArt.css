@@ -1,0 +1,27 @@
+/* 분야 그림(HomeFieldArt) 색. 첫 화면 분야 카드와 메뉴 화면 머리 카드가 같이 쓴다(--tone은 감싼 요소가 정한다) */
+.fa text { font-family: var(--ds-font); }
+.fa .fa-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.fa-paper { fill: var(--ds-surface); }
+.fa-edge { stroke: color-mix(in srgb, var(--tone) 30%, var(--ds-line)); stroke-width: 1.2; }
+.fa-edge-tone { stroke: var(--tone); stroke-width: 1.5; }
+.fa-soft { fill: color-mix(in srgb, var(--tone) 22%, var(--ds-surface)); }
+.fa-mid { fill: color-mix(in srgb, var(--tone) 45%, var(--ds-surface)); }
+.fa-tone { fill: var(--tone); }
+.fa-tone-text { fill: var(--tone); font-weight: 700; }
+.fa-on-tone { fill: #fff; font-weight: 700; }
+.fa-ink { fill: var(--ds-text); }
+.fa-dim { fill: var(--ds-text-3); }
+.fa-line-fill { fill: color-mix(in srgb, var(--ds-text) 12%, transparent); }
+.fa-ink-fill-soft { fill: color-mix(in srgb, var(--ds-text) 70%, transparent); }
+.fa-ink-fill { fill: #22232b; }
+.fa-on-ink { fill: #fff; }
+.fa-skin { fill: #f2c9a6; }
+.fa-rec { fill: #f04452; }
+.fa-ok { fill: color-mix(in srgb, #00b37a 18%, var(--ds-surface)); }
+.fa-ok-text { fill: #00a06d; font-weight: 700; }
+.fa-ring { fill: none; stroke: color-mix(in srgb, var(--ds-text) 22%, transparent); stroke-width: 1.2; }
+.fa-ring-dash { fill: none; stroke: var(--tone); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.fa-ring-on { fill: none; stroke: #fff; stroke-width: 1.5; opacity: .7; }
+.fa-check { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.fa-wire { stroke: color-mix(in srgb, var(--ds-text) 14%, transparent); stroke-width: 1.2; }
+.fa-wire-on { stroke: var(--tone); stroke-width: 2.2; }

@@ -213,7 +213,7 @@ export default function TechBlogsPage() {
 
   return (
     <div className="tb fade-in">
-      <HubHeader back={{ to: '/web', label: '웹 개발' }} eyebrow="웹 기본기" title="기업 기술블로그"
+      <HubHeader art="news" tone="#2a8fb8" back={{ to: '/web', label: '웹 개발' }} eyebrow="웹 기본기" title="기업 기술블로그"
         desc="국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다."
         stats={[
           ...(companies.length ? [{ value: companies.length, label: '기업' }] : []),
