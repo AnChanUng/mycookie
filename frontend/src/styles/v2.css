@@ -311,3 +311,27 @@ body a.ssafy-card:focus-visible { outline: 3px solid var(--ds-brand); outline-of
   body .dl-mode { transition: none; }
   body .dl-mode:hover:not(:disabled) { transform: none; }
 }
+
+/* ---------- 4차: 문제 풀이, 결과, 노트 화면. 모양과 간격만 맞추고 선택, 정답, 오답 색은 그대로 둔다 ---------- */
+body .exam-qcard { padding: 26px 28px; border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 24px; box-shadow: 0 12px 32px rgb(70 50 160 / .05); }
+body .exam-opt { border-radius: 14px; }
+body .exam-opt:not(.sel):not(.right):not(.wrong):hover:not(:disabled) { background: color-mix(in srgb, var(--ds-brand) 5%, var(--ds-surface)); }
+body .exam-btn { border-radius: var(--ds-r-full); padding-left: 18px; padding-right: 18px; }
+body .exam-gridnav .gn { border-radius: 10px; }
+body .exam-stat { border: 0; border-radius: 20px; background: color-mix(in srgb, #7a6cf0 7%, var(--ds-surface)); }
+body .exam-table-wrap { border-radius: 20px; }
+
+/* 문제 상세(서술형): 답 입력과 모범답안 */
+body .answer-input { border-radius: 18px; }
+body .answer-box { border-radius: 20px; }
+
+/* 전공노트, 웹노트: 목차와 문답 카드 */
+body .notes-detail-card,
+body .web-channel-topic { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 22px; }
+body .web-channel-toc { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 22px; }
+.web-levels > :nth-child(1) { --tone: #7a6cf0; }
+.web-levels > :nth-child(2) { --tone: #2f9a63; }
+.web-levels > :nth-child(3) { --tone: #4f7cf0; }
+.web-levels > :nth-child(4) { --tone: #e0662f; }
+body .web-levels > * { border-radius: 20px; border-color: transparent; background: color-mix(in srgb, var(--tone) 8%, var(--ds-surface)); }
+body .web-levels > .on { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone) inset; }
