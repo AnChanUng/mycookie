@@ -37,10 +37,11 @@ public class TrafficGuard {
         return (path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/newsletter/")) && "POST".equals(method) ? "auth"
                 : path.equals("/api/v1/code/java") ? "code"
                 : path.startsWith("/api/v1/questions") && Set.of("GET","HEAD").contains(method) ? "content"
+                : path.equals("/api/v1/search") ? "search"
                 : (path.equals("/api/v1/chatbot/ask") || path.equals("/api/v1/chat")) && "POST".equals(method) ? "chat" : "general";
     }
 
     static int limit(String group) {
-        return switch (group) { case "auth" -> 60; case "code" -> 15; case "content" -> 180; case "chat" -> 60; default -> TOTAL_LIMIT; };
+        return switch (group) { case "auth" -> 60; case "code" -> 15; case "content" -> 180; case "search" -> 120; case "chat" -> 60; default -> TOTAL_LIMIT; };
     }
 }

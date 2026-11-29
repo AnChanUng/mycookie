@@ -22,6 +22,9 @@ app:
     reports-per-ip-per-day: 100000
     feedback-per-ip-per-day: 100000
     min-admin-key-length: 0
+  search:
+    # 시험용 검색 색인(4문제)
+    bank: classpath:search-bank-test.json
   duel:
     # 테스트용 정답표. 모든 문제의 정답은 0번 보기다
     bank: classpath:duel-bank-test.json

@@ -65,6 +65,8 @@ x-backend: &backend
     NEWS_ENABLED: ${NEWS_ENABLED:-true}
     NEWS_CRON: ${NEWS_CRON:-0 0 7 * * *}
     BLOG_KEYWORDS: ${BLOG_KEYWORDS:-나의쿠키,홈서버}
+    # 문제 검색(PostgreSQL pg_trgm). false면 화면이 브라우저 검색으로 대신한다
+    SEARCH_ENABLED: ${SEARCH_ENABLED:-true}
     # 접속자 수, 채팅 참여자, 요청 제한은 Redis에(운영과 스테이징은 키 앞머리로 나눈다)
     REDIS_ENABLED: ${REDIS_ENABLED:-true}
     REDIS_HOST: redis
