@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { visitorId } from '../track';
-import { NICKNAME_MAX, cleanNickname, myNickname, saveNickname, savedNickname } from '../nickname';
+import { NICKNAME_MAX, cleanNickname, isAutoNickname, myNickname, rerollNickname, saveNickname, savedNickname } from '../nickname';
 import { account, changeNickname, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
 import DirectChat from './DirectChat';
@@ -48,6 +48,8 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
   const [pending, setPending] = useState([]);
   const [streaming, setStreaming] = useState(false);
   const [nickname, setNickname] = useState(savedNickname);
+  // 자동 이름이 겹쳐 새로 지은 횟수(한 화면에서 끝없이 바꾸지 않게 세 번까지)
+  const rerolls = useRef(0);
   const [naming, setNaming] = useState(false);
   const [draftName, setDraftName] = useState('');
   const [participants, setParticipants] = useState([]);
@@ -170,9 +172,19 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
     const id = visitorId();
     const beat = () => {
       if (document.hidden) return;
-      api.post('/lounge/presence', { visitorId: id, nickname: account()?.nickname || nickname || myNickname() }, { headers: membershipHeaders(), timeout: 20000 })
+      const sent = account()?.nickname || nickname || myNickname();
+      api.post('/lounge/presence', { visitorId: id, nickname: sent }, { headers: membershipHeaders(), timeout: 20000 })
         .then(({ data }) => { if (active) { setParticipants(data.participants); setSelf(data.self); } })
-        .catch(error => { if (active && error.response?.status === 409) setError('닉네임이 중복됩니다. 다른 닉네임을 정해 주세요.'); });
+        .catch(error => {
+          if (!active || error.response?.status !== 409) return;
+          // 자동으로 지은 손님 이름이 겹쳤으면 새 이름을 지어 다시 들어간다(같은 이름으로 계속 보내지 않는다)
+          if (!account() && isAutoNickname(sent) && rerolls.current < 3) {
+            rerolls.current += 1;
+            setNickname(rerollNickname());
+            return;
+          }
+          setError('닉네임이 중복됩니다. 다른 닉네임을 정해 주세요.');
+        });
     };
     beat();
     const timer = setInterval(beat, 30000);
