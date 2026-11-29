@@ -37,7 +37,7 @@ function CategoryPicker() {
   const companyCount = COMPANIES.filter(c => categories.some(cat => cat.key === c.category)).length;
   return (
     <div className="fade-in">
-      <HubHeader art="exam" tone="#7a6cf0" eyebrow="전공필기" title="기업별 기출문제" desc="공기업 IT직무 전공필기 문제집을 즉시 채점, 오답노트, 북마크와 함께 풀어요."
+      <HubHeader art="exam" tone="var(--tone-exam)" eyebrow="전공필기" title="기업별 기출문제" desc="공기업 IT직무 전공필기 문제집을 즉시 채점, 오답노트, 북마크와 함께 풀어요."
         stats={[{ value: companyCount, label: '기업 문제집' }, { value: categories.length, label: '분류' }, { value: '즉시', label: '채점 · 해설' }]} />
       <HubSection title="분류별로 고르기">
         {categories.map(cat => (
