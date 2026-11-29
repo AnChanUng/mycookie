@@ -30,7 +30,7 @@ const safeRefs = refs => (Array.isArray(refs) ? refs : []).filter(r => r && type
 const readJson = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 
 // doc: 서버에 저장된 질문 모음 키(소유자 전용). title, intro: 화면 제목과 한 줄 소개. recording: 녹음 연습을 보일지. draftOpen: 직접 적어보기 칸을 접지 않고 바로 보일지
-export default function TechInterviewPage({ back, doc = 'tech-interview', recording = true, draftOpen = false, depthNames = DEPTH_NAME, title = '기술면접', intro = '이력서의 경험마다 기본 질문에서 시작해 꼬리질문을 4단계까지 이어서 연습해요.' }) {
+export default function TechInterviewPage({ back, embedded = false, doc = 'tech-interview', recording = true, draftOpen = false, depthNames = DEPTH_NAME, title = '기술면접', intro = '이력서의 경험마다 기본 질문에서 시작해 꼬리질문을 4단계까지 이어서 연습해요.' }) {
   const DOC = `/private/docs/${doc}`;
   const [state, setState] = useState({ status: 'loading', topics: [] });
   const [draft, setDraft] = useState('');
@@ -65,11 +65,11 @@ export default function TechInterviewPage({ back, doc = 'tech-interview', record
   const questions = useMemo(() => flatten(state.topics), [state.topics]);
 
   return (
-    <div className="cs-notes chanung-page ti-page fade-in">
-      <header className="notes-heading">
+    <div className={embedded ? "ti-page official-interview-content" : "cs-notes chanung-page ti-page fade-in"}>
+      {embedded ? <div><h2>{title}</h2><p>{intro}</p></div> : <header className="notes-heading">
         <div><h1>{title}</h1><p>{intro}</p></div>
         <div><Link to={back.to}>{back.label}</Link> · <Link to="/">홈으로</Link></div>
-      </header>
+      </header>}
 
       {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
       {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 로그인 상태와 권한을 확인한 뒤 새로고침해 주세요.</p>}
