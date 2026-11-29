@@ -41,8 +41,8 @@
 .mn-qs-fields { margin-top: 22px; }
 .mn-qs-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--ds-text-3); }
 .mn-qs-chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 540px; }
-.mn-qs-chip { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-surface) 85%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent); color: var(--ds-text); font-size: 14px; font-weight: 700; text-decoration: none; transition: background var(--ds-fast) ease, transform var(--ds-fast) ease; }
-.mn-qs-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.mn-qs-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-surface) 85%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent); color: var(--ds-text); font-size: 14px; font-weight: 700; text-decoration: none; transition: background var(--ds-fast) ease, transform var(--ds-fast) ease; }
+.mn-qs-chip .line-icon { flex: none; color: var(--tone); }
 .mn-qs-chip:hover { background: color-mix(in srgb, var(--tone) 12%, var(--ds-surface)); transform: translateY(-1px); }
 /* 히어로 안의 순위 카드는 살짝 띄워 보이게 */
 .mn-hero .hr { border-color: color-mix(in srgb, var(--ds-surface) 70%, transparent); border-radius: 24px; box-shadow: 0 20px 50px rgb(70 50 160 / .08); }

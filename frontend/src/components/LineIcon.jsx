@@ -17,6 +17,7 @@ const PATHS = {
   chevron: 'M9 6l6 6-6 6',
   external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   pencil: 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4',
+  medal: 'M8.5 2.5 11 9M15.5 2.5 13 9M12 9.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
 };
 
 export default function LineIcon({ name, size = 22, className = '' }) {
