@@ -58,19 +58,19 @@ export default function AlgoPage() {
       <div className="page-header">
         <Link to="/" className="back-link">← 홈으로</Link>
         <h1>코테 풀이 모아보기</h1>
-        <p>같은 문제를 여러 사람이 어떻게 풀었는지 한 화면에서 비교합니다 · {data.length}문제 · 풀이 {total}개 · Java</p>
+        <p>같은 문제를 여러 사람이 어떻게 풀었는지 한 화면에서 비교합니다, {data.length}문제, 풀이 {total}개, Java</p>
       </div>
 
 
       <div className="algo-body">
         <aside className="algo-side">
-          <input type="text" placeholder="문제 번호·이름 검색" value={query} onChange={e => setQuery(e.target.value)} />
+          <input type="text" placeholder="문제 번호, 이름 검색" value={query} onChange={e => setQuery(e.target.value)} />
           <ul>
             {list.map(({ p, i }) => (
               <li key={i}>
                 <button type="button" className={i === pi ? 'on' : ''} onClick={() => openProblem(i)}>
                   <span className="t">{p.title}</span>
-                  <span className="d">{p.date} · 풀이 {p.solutions.length}개</span>
+                  <span className="d">{p.date}, 풀이 {p.solutions.length}개</span>
                 </button>
               </li>
             ))}

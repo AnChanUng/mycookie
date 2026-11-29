@@ -141,8 +141,8 @@ export default function Layout() {
                   </div>
                 ))}
               </nav>
-              <aside className="cm-out" aria-label="바깥 연습 사이트">
-                <p className="cm-title">바깥 연습 사이트 <small>새 탭</small></p>
+              <aside className="cm-out" aria-label="추천 연습 사이트">
+                <p className="cm-title">추천 연습 사이트 <small>새 탭에서 열려요</small></p>
                 {[{ title: '인적성 모의고사', sites: APTITUDE_SITES.filter(site => site.href) }, { title: '코딩테스트', sites: CODING_SITES }].map(part => (
                   <div key={part.title} className="cm-out-part">
                     <span className="cm-out-label">{part.title}</span>

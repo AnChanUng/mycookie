@@ -38,7 +38,7 @@ function CategoryPicker() {
   return (
     <div className="fade-in">
       <HubHeader art="exam" tone="var(--tone-exam)" eyebrow="전공필기" title="기업별 기출문제" desc="공기업 IT직무 전공필기 문제집을 즉시 채점, 오답노트, 북마크와 함께 풀어요."
-        stats={[{ value: companyCount, label: '기업 문제집' }, { value: categories.length, label: '분류' }, { value: '즉시', label: '채점 · 해설' }]} />
+        stats={[{ value: companyCount, label: '기업 문제집' }, { value: categories.length, label: '분류' }, { value: '즉시', label: '채점, 해설' }]} />
       <HubSection title="분류별로 고르기">
         {categories.map(cat => (
           <HubCard key={cat.key} to={`/exam/category/${cat.key}`} icon={CATEGORY_ICONS[cat.key] || '📚'}
@@ -48,7 +48,7 @@ function CategoryPicker() {
       {/* 문제 수는 문제은행 데이터를 다 읽어야 나오므로 여기서는 세지 않는다 */}
       <HubSection title="과목으로 연습하기">
         <HubCard to="/topics" icon="🧩" badge="8개 과목" title="주제별 통합" desc="기업 구분 없이 과목별로 20문제씩 모아 풀어요." go="과목 고르기" />
-        <HubCard to="/calc" icon="🧮" badge="19종" title="계산 무한 연습" topics="스케줄링 · 페이지 교체 · 서브넷" desc="숫자가 매번 바뀌는 계산 문제를 그림 해설과 함께 풀어요." go="연습하기" />
+        <HubCard to="/calc" icon="🧮" badge="19종" title="계산 무한 연습" topics="스케줄링, 페이지 교체, 서브넷" desc="숫자가 매번 바뀌는 계산 문제를 그림 해설과 함께 풀어요." go="연습하기" />
       </HubSection>
       {/* 예전 첫 화면의 "더 많은 연습" 바로가기를 전공필기로 옮겼다 */}
       <HubSection title="더 많은 연습">
@@ -73,7 +73,7 @@ export function CompanyCard({ company }) {
       {/* 아직 안 푼 곳은 표시를 생략해 타일을 작게 유지한다 */}
       {(!company.ready || s?.attempts > 0) && (
         <span className={`exam-tag ${company.ready ? '' : 'soon'}`}>
-          {!company.ready ? '준비 중' : `응시 ${s.attempts}회 · 오답 ${s.wrong}문제`}
+          {!company.ready ? '준비 중' : `응시 ${s.attempts}회, 오답 ${s.wrong}문제`}
         </span>
       )}
     </>

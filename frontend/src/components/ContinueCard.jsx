@@ -35,7 +35,7 @@ export default function ContinueCard() {
     if (quiz) {
       return {
         to: `${quiz.to}?resume=1`, kind: '풀던 문제 이어서 하기', name: quiz.name,
-        detail: `${quiz.label || '문제 풀이'} · ${Object.keys(quiz.answers || {}).length} / ${quiz.ids.length} 답변`,
+        detail: `${quiz.label || '문제 풀이'}, ${Object.keys(quiz.answers || {}).length} / ${quiz.ids.length} 답변`,
       };
     }
     const bank = lastBank();

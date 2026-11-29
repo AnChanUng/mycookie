@@ -42,7 +42,7 @@ function Celebration({ notice, dismiss }) {
       <p id="promotion-description"><strong>{notice.nickname}</strong>님이 <strong>{notice.tierName}</strong>로 승급했습니다!</p>
       <p className="promotion-cheer">차곡차곡 쌓은 실력, 드디어 빛나는 순간.<br />정말 축하합니다! 🎉</p>
       <button ref={close} type="button" className="promotion-dismiss" onClick={dismiss} aria-label="승급 알림 닫기">멋져요! 계속 공부하기 <span aria-hidden="true">→</span></button>
-      <small>12초 후 자동으로 닫혀요 · Esc로 닫기</small>
+      <small>12초 후 자동으로 닫혀요, Esc로 닫기</small>
     </section>
   </div>;
 }

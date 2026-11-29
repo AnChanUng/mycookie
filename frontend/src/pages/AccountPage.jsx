@@ -94,8 +94,8 @@ function AccountDashboard({ user, openForgot }) {
     {user && <header className="page-header"><h1>내 계정</h1><p>프로필과 로그인 설정</p></header>}
     {user && <ProfileCard user={user} tier={tierStatus} />}
     {user && <section className="account-links" aria-label="학습 바로가기">
-      <Link to="/stats"><b>내 학습</b><span>푼 문제 · 정답률 · 전공노트 진도</span></Link>
-      <Link to="/shop"><b>포인트 상점</b><span>출석 · 풀이 · 승급 포인트로 프로필 꾸미기</span></Link>
+      <Link to="/stats"><b>내 학습</b><span>푼 문제, 정답률, 전공노트 진도</span></Link>
+      <Link to="/shop"><b>포인트 상점</b><span>출석, 풀이, 승급 포인트로 프로필 꾸미기</span></Link>
       {retryCount > 0
         ? <Link to="/account/retry"><b>오답 다시 풀기</b><span>계정에 남은 오답 {retryCount}문제</span></Link>
         : <Link to="/weak"><b>오답노트</b><span>{loading ? '기록을 불러오는 중…' : '틀린 문제를 모아 봐요'}</span></Link>}
@@ -172,7 +172,7 @@ function AccountDashboard({ user, openForgot }) {
         {message && <p className="auth-message" role="alert">{message}</p>}
       </div>}
       {user && <div className="personal-badges" aria-label="내 교육생 배지">
-        <h3>개인정보 · 교육생 배지</h3>
+        <h3>개인정보, 교육생 배지</h3>
         {badges.loading ? <p role="status">배지를 불러오는 중…</p> : badges.error ? <p role="alert">배지를 불러오지 못했습니다. 새로고침해 주세요.</p>
           : badges.values.length ? badges.values.map(badge => <span className="cohort-badge" key={badge.name}>🎖 {badge.name}</span>) : <p>부여된 교육생 배지가 없습니다.</p>}
       </div>}

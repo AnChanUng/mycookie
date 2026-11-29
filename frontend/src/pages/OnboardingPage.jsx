@@ -40,9 +40,9 @@ function Onboarding() {
         <h2 id="bomin-work-title">보민의 담당업무</h2>
         <p>매일 아래 세 영역을 확인하고, 발견한 문제는 개발 일지에 기록합니다. 학습 콘텐츠는 기존 이메일 구독으로 전달합니다.</p>
         <div className="bomin-work-grid">
-          <article><h3>01 · 학습 메일 콘텐츠</h3><p>웹 필수지식의 설명·질문·원문 링크를 검수하고, 구독자가 받는 메일 내용에 오류가 없는지 확인합니다.</p></article>
-          <article><h3>02 · 메일과 발송 상태</h3><p>누락·오류 제보와 발송 로그를 확인합니다. 실패 원인을 조사하고 수정 후 테스트 수신으로 확인합니다.</p><a href="https://grafana.mycookie.dev">Grafana에서 로그 확인</a></article>
-          <article><h3>03 · 공개 전 품질 점검</h3><p>가입·로그인·비밀번호 변경·구독을 스테이징에서 확인하고, 테스트 계정의 등급별 화면과 권한을 점검합니다.</p><a href="https://staging.mycookie.dev/account">스테이징 계정 화면</a></article>
+          <article><h3>01 학습 메일 콘텐츠</h3><p>웹 필수지식의 설명·질문·원문 링크를 검수하고, 구독자가 받는 메일 내용에 오류가 없는지 확인합니다.</p></article>
+          <article><h3>02 메일과 발송 상태</h3><p>누락·오류 제보와 발송 로그를 확인합니다. 실패 원인을 조사하고 수정 후 테스트 수신으로 확인합니다.</p><a href="https://grafana.mycookie.dev">Grafana에서 로그 확인</a></article>
+          <article><h3>03 공개 전 품질 점검</h3><p>가입·로그인·비밀번호 변경·구독을 스테이징에서 확인하고, 테스트 계정의 등급별 화면과 권한을 점검합니다.</p><a href="https://staging.mycookie.dev/account">스테이징 계정 화면</a></article>
         </div>
       </section>
 
@@ -139,7 +139,7 @@ function Onboarding() {
             <tr><td>백엔드</td><td>Java 17, Spring Boot 3.5, Spring Data JPA, Spring Mail, Spring AI 1.1(RAG, 선택)</td></tr>
             <tr><td>DB</td><td>PostgreSQL 18 (테스트는 H2, 동시성 테스트는 Testcontainers)</td></tr>
             <tr><td>인프라</td><td>Docker Compose, nginx, Cloudflare Tunnel, systemd 타이머(배포, 백업), WSL2 Ubuntu 24.04</td></tr>
-            <tr><td>외부 연동</td><td>소셜 로그인(네이버 등), 토스페이먼츠(테스트 키), GitHub 이슈(건의, 제보), SMTP 메일</td></tr>
+            <tr><td>외부 연동</td><td>소셜 로그인(네이버 등), 토스페이먼츠(테스트 키), GitHub 이슈(건의와 제보), SMTP 메일</td></tr>
             <tr><td>테스트</td><td>JUnit 5, MockMvc, ESLint, 데이터 검사 스크립트(<code>npm run check:*</code>)</td></tr>
           </tbody>
         </table>
@@ -251,10 +251,10 @@ npm run check:today-cs        # 데이터 검사는 check:* 하나씩 돌릴 수
 
       <Section id="github" no="08" title="GitHub으로 일하는 순서">
         <ol className="ob-steps">
-          <li><b>이슈 등록:</b> 할 일을 GitHub 이슈로 먼저 적습니다. <b>New issue</b>에서 양식(기능과 개선, 버그와 문제)을 고르면 제목 머리말과 라벨이 붙습니다. 사이트의 <Link to="/feedback">건의, 제보</Link> 양식으로 들어온 글도 <code>[기능개발]</code>, <code>[버그]</code> 이슈로 자동 등록되니, 이슈 목록이 곧 할 일 목록입니다.</li>
+          <li><b>이슈 등록:</b> 할 일을 GitHub 이슈로 먼저 적습니다. <b>New issue</b>에서 양식(기능과 개선, 버그와 문제)을 고르면 제목 머리말과 라벨이 붙습니다. 사이트의 <Link to="/feedback">건의와 제보</Link> 양식으로 들어온 글도 <code>[기능개발]</code>, <code>[버그]</code> 이슈로 자동 등록되니, 이슈 목록이 곧 할 일 목록입니다.</li>
           <li><b>브랜치 만들기:</b> 최신 <code>dev</code>에서 <code>feature/</code>, <code>fix/</code>, <code>docs/</code>, <code>refactor/</code>, <code>chore/</code>, <code>hotfix/</code> 중 하나로 시작하는 브랜치를 만듭니다.</li>
           <li><b>커밋:</b> 한 커밋에 한 가지 일만 담고, 첫 줄은 <code>타입: 한글 요약</code>으로 씁니다. 예) <code>fix: 모의고사 채점이 0점으로 나오는 문제</code></li>
-          <li><b>PR 올리기:</b> 관련 이슈를 같은 작업 브랜치에 모아 <code>dev</code>로 PR 하나를 엽니다. 이슈가 20개 이상이어도 함께 검토하고 배포할 수 있으면 묶고, 후속 수정은 같은 PR에 추가합니다. 제목은 <code>타입: 요약</code>, 본문은 결과 요약 · 관련 이슈 · 검증 결과를 적습니다. <code>Closes #번호</code>의 자동 종료는 기본 브랜치 <code>master</code> 병합 때 적용됩니다. 배포 시점이나 승인 담당이 다른 작업은 나눕니다. 개인 학습과 블로그 초안은 개인 메모로 관리합니다.</li>
+          <li><b>PR 올리기:</b> 관련 이슈를 같은 작업 브랜치에 모아 <code>dev</code>로 PR 하나를 엽니다. 이슈가 20개 이상이어도 함께 검토하고 배포할 수 있으면 묶고, 후속 수정은 같은 PR에 추가합니다. 제목은 <code>타입: 요약</code>, 본문은 결과 요약, 관련 이슈, 검증 결과를 적습니다. <code>Closes #번호</code>의 자동 종료는 기본 브랜치 <code>master</code> 병합 때 적용됩니다. 배포 시점이나 승인 담당이 다른 작업은 나눕니다. 개인 학습과 블로그 초안은 개인 메모로 관리합니다.</li>
           <li><b>리뷰:</b> 요청을 받으면 하루 안에 첫 의견을 남깁니다. 댓글 머리말 <code>[필수]</code>는 꼭 고칠 것, <code>[제안]</code>, <code>[질문]</code>, <code>[사소]</code>는 그보다 가벼운 의견입니다.</li>
           <li><b>위험도에 따라 머지:</b> PR을 올리면 바뀐 파일을 보고 위험도 라벨이 자동으로 붙습니다(아래 표). 조건을 채우면 머지되고, 5분 안에 스테이징에 자동 배포됩니다.</li>
           <li><b>운영 배포:</b> 스테이징에서 확인이 끝나면 <code>dev</code> → <code>master</code> PR을 엽니다. <b>운영 머지는 관리자(찬웅님)만</b> 할 수 있습니다. 5분 안에 운영에 반영됩니다.</li>

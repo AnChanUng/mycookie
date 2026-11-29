@@ -67,7 +67,7 @@ function DailyPractice({ day }) {
 
   return <div className="daily-page fade-in">
     <header className="page-header">
-      <p className="daily-kicker">오늘 주제 · {data.theme}</p>
+      <p className="daily-kicker">오늘 주제, {data.theme}</p>
       <h1>{done ? '결과' : `${step + 1} / ${order.length}번 문제`}</h1>
     </header>
 

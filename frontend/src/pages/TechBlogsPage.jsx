@@ -249,7 +249,7 @@ export default function TechBlogsPage() {
         </div>}
 
         {(company || q) && !loading && !error && <p className="tb-status" role="status">
-          {company && <b>{company}</b>}{company && q && ' · '}{q && <>“{q}” 검색</>} 결과 {total.toLocaleString()}개
+          {company && <b>{company}</b>}{company && q && ', '}{q && <>“{q}” 검색</>} 결과 {total.toLocaleString()}개
           <button type="button" className="tb-link" onClick={() => { update({ company: '', q: '' }); setDraft(''); }}>모두 보기</button>
         </p>}
 
@@ -286,7 +286,7 @@ export default function TechBlogsPage() {
         </>
         : <p className="tb-empty">아직 읽은 글이 없어요. 새 글 탭에서 제목을 누르면 여기에 기록돼요.</p>)}
 
-      <p className="tb-note">나중에 읽기와 읽은 글은 이 기기에만 기억해요. 글의 저작권은 각 회사에 있고, 나의쿠키는 제목과 짧은 요약만 보여 드려요. 각 회사와 제휴하거나 보증하는 관계가 아니며, 삭제를 원하시면 <Link to="/feedback">건의 · 제보</Link>로 알려 주세요.</p>
+      <p className="tb-note">나중에 읽기와 읽은 글은 이 기기에만 기억해요. 글의 저작권은 각 회사에 있고, 나의쿠키는 제목과 짧은 요약만 보여 드려요. 각 회사와 제휴하거나 보증하는 관계가 아니며, 삭제를 원하시면 <Link to="/feedback">건의와 제보</Link>로 알려 주세요.</p>
     </div>
   );
 }

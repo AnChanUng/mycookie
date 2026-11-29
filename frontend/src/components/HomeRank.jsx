@@ -85,7 +85,7 @@ export default function HomeRank() {
         <span className="hr-mine-rank">{me.rank}위</span>
         <TierBadge tier={me.tier} division={me.division} />
         <span className="hr-name"><ProfileAvatar look={looks[me.nickname]} size={24} /><ProfileName nickname={me.nickname} /><em>나</em></span>
-        <span className="hr-mine-gap">{Number(me.count).toLocaleString()}문제{toPodium && ` · 3위까지 ${toPodium.toLocaleString()}문제`}</span>
+        <span className="hr-mine-gap">{Number(me.count).toLocaleString()}문제{toPodium && `, 3위까지 ${toPodium.toLocaleString()}문제`}</span>
       </Link>}
       {!me && <p className="hr-hint">문제를 풀면 내 순위가 여기 생겨요</p>}
     </>}

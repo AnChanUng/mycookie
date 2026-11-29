@@ -320,7 +320,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
       <div className="lounge-tabs" role="tablist">
         <button type="button" role="tab" aria-pressed={tab === 'public'} aria-selected={tab === 'public'} onClick={() => setTab('public')}>전체 채팅</button>
         <button type="button" role="tab" aria-pressed={tab === 'direct'} aria-selected={tab === 'direct'} onClick={() => setTab('direct')}>
-          친구 · 1:1 대화{directUnread > 0 && <span className="lounge-tab-badge">{directUnread > 99 ? '99+' : directUnread}</span>}
+          친구, 1:1 대화{directUnread > 0 && <span className="lounge-tab-badge">{directUnread > 99 ? '99+' : directUnread}</span>}
         </button>
       </div>
       {tab === 'direct' ? <DirectChat key={identity} participants={participants} self={self} openWith={directTarget} /> : <>
