@@ -28,6 +28,7 @@
     "check:company-news": "node --import ./scripts/extensionless-loader.mjs scripts/check-company-news.mjs",
     "check:tech-blogs": "node --import ./scripts/extensionless-loader.mjs scripts/check-tech-blogs.mjs",
     "check:daily-quote": "node scripts/check-daily-quote.mjs",
+    "check:official-interview": "node --import ./scripts/extensionless-loader.mjs scripts/check-official-interview.mjs",
     "check:tech-interview": "node --import ./scripts/extensionless-loader.mjs scripts/check-tech-interview.mjs",
     "check:spring-practice": "node --import ./scripts/extensionless-loader.mjs scripts/check-spring-practice.mjs",
     "check:member-menu": "node --import ./scripts/extensionless-loader.mjs scripts/check-member-menu.mjs",

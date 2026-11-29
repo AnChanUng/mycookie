@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import InterviewAudio from '../components/InterviewAudio';
@@ -13,21 +13,32 @@ import useChanungCompletion from '../hooks/useChanungCompletion';
 import './CsNotesPage.css';
 import './ChanungPage.css';
 import './CompanyPrep.css';
+import './OfficialInterview.css';
+
+const PortfolioPractice = lazy(() => import('./TechInterviewPage'));
 
 const isConcept = q => q.id === 'cu-rag' || q.id.endsWith('-concept');
 
 const identity = () => account()?.token || '';
 export default function ChanungPage() {
   const token = useSyncExternalStore(onAccountChange, identity, () => '');
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
+  const portfolio = params.get('section') === 'portfolio';
   const version = params.get('version');
   const archived = version === snapshot.id;
   const versionMissing = version && !archived;
   return <div className="cs-notes chanung-page">
-    <header className="notes-heading"><div><h1>딜로이트 안진 면접 준비</h1><p>딜로이트 안진 · 경영지원부문 IT AI 엔지니어</p></div><div><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience">경험 정리</Link> · <Link to="/">홈으로</Link></div></header>
-    <nav className="prep-entry-links" aria-label="딜로이트 준비 메뉴"><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/ai-focus">AI 직무 집중 준비 →</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/loyalty">기업 로열티 집중 준비 →</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/companies">기업 선택</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience">경험 정리</Link></nav>
-    {params.get('view') === 'versions' ? <AnswerVersions snapshot={snapshot} /> : versionMissing
+    <header className="notes-heading"><div><h1>면접준비 (Official)</h1><p>공식 질문과 포트폴리오 질문을 한곳에서 준비해요.</p></div><div><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience">경험 정리</Link>, <Link to="/">홈으로</Link></div></header>
+    <nav className="prep-entry-links" aria-label="면접 준비 메뉴"><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/ai-focus">AI 직무 집중 준비 →</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/loyalty">기업 로열티 집중 준비 →</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/companies">기업 선택</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience">경험 정리</Link></nav>
+    <nav className="official-interview-sections" aria-label="면접 연습 종류">
+      <Link to={pathname} aria-current={!portfolio ? 'page' : undefined}>공식 질문</Link>
+      <Link to={pathname + '?section=portfolio'} aria-current={portfolio ? 'page' : undefined}>포트폴리오</Link>
+    </nav>
+    {portfolio ? <Suspense fallback={<p role="status">포트폴리오 질문을 불러오는 중…</p>}>
+      <PortfolioPractice embedded doc="portfolio-tech" recording={false} draftOpen title="포트폴리오"
+        intro="이력서에 적은 기술마다 1단계 개념에서 4단계 내부 동작과 장애 상황까지 꼬리질문으로 이어서 연습해요. 모범답안 아래에 근거 공식 문서 링크가 있어요." />
+    </Suspense> : params.get('view') === 'versions' ? <AnswerVersions snapshot={snapshot} /> : versionMissing
       ? <p role="alert">찾을 수 없는 답변 버전입니다. <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">저장된 버전 보기</Link></p>
       : <><p><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">답변 버전 관리</Link> · 현재 답변: <strong>{archived ? snapshot.id : '최신 답변'}</strong> {archived && <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9">최신 답변으로 돌아가기</Link>}</p>
       <Practice key={token + ':' + (archived ? snapshot.id : 'latest')} snapshot={archived ? snapshot : null} /></>}
