@@ -9,7 +9,7 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.0.2', date: '2026-11-29', status: 'dev',
+    version: '2.0.2', date: '2026-11-29', status: 'released',
     title: '찾기 쉬운 메뉴',
     summary: '기술블로그를 상단 메뉴로 꺼내고, 취업 준비 메뉴를 묶음별로 정리했습니다.',
     items: [
