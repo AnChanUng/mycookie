@@ -1,0 +1,6 @@
+.official-interview-sections { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+.official-interview-sections a { padding: 12px 20px; border: 1px solid var(--ds-line); border-radius: 999px; color: var(--ds-text); background: var(--ds-surface); text-decoration: none; font-weight: 700; }
+.official-interview-sections a[aria-current="page"] { color: var(--accent-blue); border-color: var(--accent-blue); background: color-mix(in srgb, var(--accent-blue) 10%, var(--ds-surface)); }
+.official-interview-sections a:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
+.official-interview-content > div > h2 { font-size: 26px; font-weight: 800; }
+.official-interview-content > div > p { color: var(--ds-text-2); line-height: 1.7; }
