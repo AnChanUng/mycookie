@@ -51,6 +51,11 @@ class SearchPostgresTest {
         Integer index = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM pg_indexes WHERE indexname = 'idx_search_documents_trgm'", Integer.class);
         assertTrue(index != null && index == 1, "pg_trgm GIN 인덱스가 있어야 한다");
+        Integer news = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM pg_indexes WHERE indexname = 'idx_news_articles_search_trgm'", Integer.class);
+        assertTrue(news != null && news == 1, "기술블로그 검색용 GIN 인덱스가 있어야 한다");
+        Integer notes = jdbc.queryForObject("SELECT COUNT(*) FROM search_documents WHERE kind IN ('note', 'web')", Integer.class);
+        assertTrue(notes != null && notes > 100, "전공노트와 웹노트도 들어가야 한다: " + notes);
     }
 
     @Test

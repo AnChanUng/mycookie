@@ -1,4 +1,4 @@
-# 문제 검색 (PostgreSQL pg_trgm)
+# 검색 (PostgreSQL pg_trgm)
 
 문제 검색(`/search`)을 브라우저 안 글자 비교에서 서버 DB 검색으로 옮긴다. 관련 깊은 문제가 먼저 나오고, 글자 그대로 맞는 문제가 없으면 비슷한 말이 들어 있는 문제(오타 보정)를 보여 준다.
 
@@ -103,6 +103,16 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_trgm ON search_documents USING g
   ```
   문서 수가 적으면 플래너가 순차 탐색을 고를 수 있다. 인덱스를 쓸 수 있는지만 볼 때는 `SET enable_seqscan = off;` 뒤에 본다.
 
+## 2단계: 노트와 기술블로그, 종류 탭
+
+- **색인 범위**: `search-bank.json`에 문제(question) 말고도 전공노트(note, `CS_NOTES`)와 웹노트(web, `WEB_ESSENTIALS`)를 넣는다. 노트 행에는 화면의 그 문답으로 가는 링크(`/notes#번호`, `/web-essentials#번호`)를 단다. 본문은 질문과 모범답안이고 3000자로 자른다.
+- **테이블**: `search_documents`에 `kind`(question, note, web)와 `url` 열을 더했다. 이미 있는 행이 있어도 열을 더할 수 있게 둘 다 비어 있을 수 있고, 비어 있는 `kind`는 question으로 본다.
+- **기술블로그**: 매일 모으는 `news_articles`를 따로 복사하지 않고 바로 찾는다(기술 출처만, 제목과 요약). 인덱스와 쿼리가 같은 식을 써야 GIN 인덱스를 타므로 `LOWER(title || ' ' || COALESCE(summary, ''))`에 trigram 인덱스(`idx_news_articles_search_trgm`)를 건다.
+- **API**: `GET /api/v1/search?q=&kind=all|question|note|web|tech`. 응답에 `kind`, 종류별 맞는 수 `counts`, 항목마다 `kind`와 `url`이 붙는다. 예전 필드(`bank`, `id`, `title`, `snippet`)는 그대로라 예전 화면도 깨지지 않는다. 잘못된 `kind`는 `INVALID_REQUEST`.
+- **순서**: all이면 문서 쿼리(제목 일치, 유사도 순)와 기술블로그 쿼리(제목 일치, 최신순)를 합쳐 제목에 든 단어 수로 다시 정렬한다(같으면 각 쿼리 순서 유지).
+- **바뀐 때만 다시 넣기**: 파일의 SHA-256을 `search_index_state`에 적어 두고, 같으면서 행이 있으면 넣지 않는다. 재시작이 잦아도 2500여 행을 매번 지우고 넣지 않는다.
+- **화면**: 종류 탭(전체, 문제, 전공노트, 웹노트, 기술블로그)에 맞는 수를 붙인다. 문제는 예전처럼 해설까지 펼쳐 보이고, 노트와 기술블로그는 제목, 미리보기, 링크 카드다. 서버가 실패하면 브라우저 검색으로 문제만 찾는다(`check:search-page`).
+
 ## 진행 상황
 
 - [x] 설계 정리(이 문서)
@@ -113,4 +123,4 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_trgm ON search_documents USING g
 - [x] 시험(`SearchTest`, `SearchPostgresTest`)
 - [x] 검색 화면을 서버 검색으로 바꾸고 실패 시 브라우저 검색으로 대신
 - [ ] 스테이징에서 `EXPLAIN ANALYZE` 결과와 응답 시간을 재서 이 문서에 남기기
-- [ ] (나중에) 전공노트, 웹노트, 기술블로그 글도 같은 테이블에 넣어 한곳에서 찾기
+- [x] 2단계: 전공노트, 웹노트, 기술블로그 글도 한곳에서 찾기, 종류 탭, 바뀐 때만 다시 넣기(위 "2단계" 참고)

@@ -1,4 +1,6 @@
 [{"bank":"csnote","id":"os-1","title":"교착상태가 일어나는 네 가지 조건은?","body":"운영체제\n교착상태가 일어나는 네 가지 조건은?\n상호 배제, 점유와 대기, 비선점, 순환 대기\n교착상태(Deadlock)는 네 조건이 모두 성립할 때 생긴다."},
 {"bank":"csnote","id":"db-1","title":"제3정규형의 조건은?","body":"데이터베이스\n제3정규형의 조건은?\n이행적 함수 종속을 없앤다. 교착상태와는 관계없다."},
 {"bank":"cu","id":"net-1","title":"TCP 흐름제어에 쓰는 것은?","body":"네트워크\nTCP 흐름제어에 쓰는 것은?\n슬라이딩 윈도우\n받는 쪽 버퍼 크기에 맞춰 보내는 양을 조절한다."},
-{"bank":"cu","id":"esc-1","title":"100% 확률 문제","body":"기타\n100% 확률과 a_b 이름"}]
+{"bank":"cu","id":"esc-1","title":"100% 확률 문제","body":"기타\n100% 확률과 a_b 이름"},
+{"kind":"note","bank":"notes","id":"idem-note","title":"멱등키란 무엇인가요?","body":"멱등키란 무엇인가요?\nPUT과 DELETE는 멱등키 없이도 멱등하다.","url":"/notes#idem-note"},
+{"kind":"web","bank":"web-essentials","id":"web-idem","title":"API 재시도와 중복 요청","body":"재시도할 때 멱등키로 중복 결제를 막는다.","url":"/web-essentials#web-idem"}]
