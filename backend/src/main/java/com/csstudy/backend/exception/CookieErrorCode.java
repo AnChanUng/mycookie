@@ -31,6 +31,9 @@ public enum CookieErrorCode {
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 기능을 쓸 수 없어요. 잠시 후 다시 시도해 주세요."),
 
+    // 검색
+    SEARCH_QUERY_INVALID(HttpStatus.BAD_REQUEST, "검색어를 1자 이상 100자 이하로 입력해 주세요."),
+
     // 학습 메일
     NEWSLETTER_CODE_WRONG(HttpStatus.BAD_REQUEST, "인증 번호가 맞지 않아요. 메일의 6자리 번호를 다시 확인해 주세요."),
     NEWSLETTER_CODE_EXPIRED(HttpStatus.BAD_REQUEST, "인증 번호가 만료되었거나 받은 적이 없어요. 새 번호를 받아 주세요."),
