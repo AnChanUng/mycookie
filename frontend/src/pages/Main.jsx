@@ -40,12 +40,12 @@ const scrollToFields = event => {
 // 히어로 왼쪽 "바로 시작": 인사는 한 줄로 줄이고, 지금 누를 일 하나를 크게 보여 준다.
 // 풀던 문제가 있으면 이어 풀기, 없으면 틀린 문제 다시 풀기, 둘 다 없으면 분야 고르기로 내려간다
 const QUICK = [
-  { to: '/web', name: '웹 개발', tone: '#4f7cf0' },
-  { to: '/exam', name: '전공필기', tone: '#7a6cf0' },
-  { to: '/ai', name: 'AI', tone: '#d0458a' },
-  { to: '/aptitude', name: '인적성', tone: '#c9961a' },
-  { to: '/interview', name: '면접', tone: '#e0662f' },
-  { to: '/certifications', name: '자격증', tone: '#2f9a63' },
+  { to: '/web', name: '웹 개발', tone: '#4f7cf0', icon: 'code' },
+  { to: '/exam', name: '전공필기', tone: '#7a6cf0', icon: 'book' },
+  { to: '/ai', name: 'AI', tone: '#d0458a', icon: 'brain' },
+  { to: '/aptitude', name: '인적성', tone: '#c9961a', icon: 'puzzle' },
+  { to: '/interview', name: '면접', tone: '#e0662f', icon: 'video' },
+  { to: '/certifications', name: '자격증', tone: '#2f9a63', icon: 'medal' },
 ];
 
 function QuickStart({ user, dateLabel, learning, resume }) {
@@ -80,7 +80,7 @@ function QuickStart({ user, dateLabel, learning, resume }) {
       <div className="mn-qs-fields">
         <span className="mn-qs-label">바로 풀기</span>
         <div className="mn-qs-chips">
-          {QUICK.map(f => <Link key={f.to} to={f.to} className="mn-qs-chip" style={{ '--tone': f.tone }}><i aria-hidden="true" />{f.name}</Link>)}
+          {QUICK.map(f => <Link key={f.to} to={f.to} className="mn-qs-chip" style={{ '--tone': f.tone }}><LineIcon name={f.icon} size={16} />{f.name}</Link>)}
         </div>
       </div>
     </div>
