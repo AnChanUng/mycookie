@@ -390,3 +390,40 @@ body .l-final .l-btn.light { background: var(--ds-surface); color: var(--ds-bran
   body .l-feature-grid { gap: 24px; }
   body .l-numbers, body .l-final { border-radius: 24px; }
 }
+
+/* 7차: 권한별 화면의 배치만 통일한다. 권한과 자료는 변경하지 않는다. */
+body .ob-hero, body .admin-monitor .admin-hero,
+body .company-prep > header, body .experience-heading {
+  margin: 16px 0 32px; padding: 36px 40px 32px;
+  border: 0; border-radius: 32px; background: var(--v2-hero);
+}
+body .ob-hero h1, body .admin-monitor .admin-hero h1,
+body .company-prep > header h1, body .experience-heading h1 {
+  font-size: clamp(28px, 3vw, 40px); font-weight: 800; line-height: 1.22; letter-spacing: -.035em;
+}
+body .ob-card, body .ob-links a, body .ob-blog a,
+body .ob .dl-entry, body .dl-cal, body .admin-navigation,
+body .admin-public-metrics, body .admin-monitor .admin-login,
+body .company-card, body .prep-question, body .experience-card,
+body .loyalty-summary, body .experience-guide, body .private-blog {
+  border-color: var(--ds-line); border-radius: 24px;
+}
+body .ob-card, body .ob-links a, body .company-card { background: var(--v2-lilac); }
+body .ob-toc a, body .ob-tabs, body .dl-dates button,
+body .prep-jd, body .experience-prompts, body .prep-search input,
+body .experience-search input, body .experience-search select { border-radius: 16px; }
+body .ob-section h2, body .admin-tab-content > .section-title { font-size: clamp(24px, 2.4vw, 28px); font-weight: 800; }
+body .dl-cal-today, body .prep-entry-links a, body .prep-answer-toggle { border-radius: var(--ds-r-full); }
+body .company-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+body .company-card, body .ob-links a, body .ob-blog a { transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease); }
+body .company-card:hover, body .ob-links a:hover, body .ob-blog a:hover { transform: translateY(-3px); box-shadow: var(--ds-shadow-md); }
+@media (max-width: 640px) {
+  body .ob-hero, body .admin-monitor .admin-hero,
+  body .company-prep > header, body .experience-heading { margin: 12px 0 24px; padding: 26px 22px 24px; border-radius: 24px; }
+  body .ob-card, body .ob .dl-entry, body .dl-cal,
+  body .company-card, body .prep-question, body .experience-card { padding: 20px; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .company-card, body .ob-links a, body .ob-blog a { transition: none; }
+  body .company-card:hover, body .ob-links a:hover, body .ob-blog a:hover { transform: none; }
+}

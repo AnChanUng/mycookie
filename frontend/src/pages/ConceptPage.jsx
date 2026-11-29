@@ -72,7 +72,7 @@ function Concept({ slug }) {
       <h2 id="concept-sets">이 개념이 나온 문제</h2>
       <ul className="concept-list">
         {data.sets.map(set => <li key={set.day}>
-          <Link to={`/daily/${set.day}`}>#{set.day} {set.theme} · {set.title}</Link>
+          <Link to={`/daily/${set.day}`}>#{set.day} {set.theme}, {set.title}</Link>
           <span className="concept-muted"> (같은 주제 5문제 풀기)</span>
         </li>)}
       </ul>

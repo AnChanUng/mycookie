@@ -194,7 +194,7 @@ export default function DirectChat({ participants, self, openWith = null }) {
           <Avatar name={current.nickname} look={looks[current.nickname]} online={online} />
           <div className="direct-peer">
             <strong>{current.nickname}</strong>
-            <span>{online ? '접속 중' : '오프라인'}{STATE_LABEL[current.friendship] ? ` · ${STATE_LABEL[current.friendship]}` : ''}</span>
+            <span>{online ? '접속 중' : '오프라인'}{STATE_LABEL[current.friendship] ? `, ${STATE_LABEL[current.friendship]}` : ''}</span>
           </div>
           <span className="direct-menu">
             <button type="button" className="chat-icon-btn" onClick={() => setMenu(m => !m)} aria-label="친구 관리" aria-expanded={menu}>⋯</button>

@@ -34,7 +34,7 @@ export default function PaymentResultPage({ ok }) {
       {state.status === 'failed' && <>
         <b>결제가 완료되지 않았어요</b>
         <p>{state.message}</p>
-        <p className="ts-sub">돈이 빠져나갔는데 등급이 바뀌지 않았다면 <Link to="/feedback">건의 · 제보</Link>로 알려 주세요.</p>
+        <p className="ts-sub">돈이 빠져나갔는데 등급이 바뀌지 않았다면 <Link to="/feedback">건의와 제보</Link>로 알려 주세요.</p>
         <div className="ts-result-actions"><Link to="/tiers" className="ts-buy">다시 시도하기</Link></div>
       </>}
     </div>

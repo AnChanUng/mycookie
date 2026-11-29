@@ -11,7 +11,7 @@ import './PointShopPage.css';
 // 지급 기준은 서버 PointService와 같은 값이다. 새 풀이는 하루 100문제까지 인정하고, 넘는 몫(예전 기록 포함)은 다음 날 이어서 들어온다
 const REASONS = { ATTEND: '출석', SOLVED: '문제 풀이', TIER_UP: '승급', QUEST: '퀘스트', PURCHASE: '구매' };
 const KINDS = [
-  { kind: 'avatar', title: '대표 아이콘', note: '프로필 · 채팅 · 순위에 보이는 아이콘' },
+  { kind: 'avatar', title: '대표 아이콘', note: '프로필, 채팅, 순위에 보이는 아이콘' },
   { kind: 'theme', title: '카드 테마', note: '프로필 카드의 강조 색' },
   { kind: 'frame', title: '아이콘 테두리', note: '아이콘을 감싸는 움직이는 고리' },
 ];

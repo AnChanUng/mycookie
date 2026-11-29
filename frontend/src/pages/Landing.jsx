@@ -55,11 +55,11 @@ function CountUp({ to, suffix = '' }) {
 const FEATURES = [
   {
     key: 'interview',
-    eyebrow: 'CS · 면접',
+    eyebrow: 'CS, 면접',
     title: ['면접 질문, 먼저 말해 보고', '답을 펼쳐 보세요'],
     body: '전공노트와 웹 필수지식을 주제별로 정리했어요. 직접 설명해 본 뒤 정리된 답으로 빈틈을 채워요.',
     to: '/cs',
-    cta: 'CS · 면접 준비하기',
+    cta: 'CS, 면접 준비하기',
     visual: 'interview',
   },
   {
@@ -75,7 +75,7 @@ const FEATURES = [
     key: 'coding',
     eyebrow: '코딩테스트',
     title: ['코딩테스트는', '유형별로 차근차근'],
-    body: '정렬 · 탐색 · DP · 그래프처럼 자주 나오는 유형을 모아 풀이를 정리했어요.',
+    body: '정렬, 탐색, DP, 그래프처럼 자주 나오는 유형을 모아 풀이를 정리했어요.',
     to: '/algo',
     cta: '코테 둘러보기',
     visual: 'coding',
@@ -106,7 +106,7 @@ function Visual({ kind }) {
   );
   if (kind === 'duel') return (
     <div className="lv-panel" aria-hidden="true">
-      <div className="lv-panel-head"><span>단체전 · 데이터베이스</span><span className="lv-live">LIVE</span></div>
+      <div className="lv-panel-head"><span>단체전, 데이터베이스</span><span className="lv-live">LIVE</span></div>
       {[['쿠키러버', 9, '1:42'], ['나', 8, '1:35'], ['알고왕', 8, '2:10']].map(([name, score, time], i) => (
         <div key={name} className={`lv-row${name === '나' ? ' me' : ''}`}>
           <span className="lv-rank">{i + 1}</span><span className="lv-name">{name}</span>
@@ -118,7 +118,7 @@ function Visual({ kind }) {
   );
   if (kind === 'coding') return (
     <div className="lv-chips" aria-hidden="true">
-      {['정렬', '이분 탐색', 'DFS · BFS', '다익스트라', 'DP', '투 포인터', '비트마스크', '구현'].map((t, i) => (
+      {['정렬', '이분 탐색', 'DFS, BFS', '다익스트라', 'DP', '투 포인터', '비트마스크', '구현'].map((t, i) => (
         <span key={t} className="lv-pill" style={{ '--i': i }}>{t}</span>
       ))}
     </div>
@@ -155,7 +155,7 @@ export default function Landing() {
         <div className="l-wrap">
           <p className="l-eyebrow" data-reveal>나의쿠키</p>
           <h1 className="l-hero-title" data-reveal>개발자 취업 준비,<br />이제 쿠키 하나로.</h1>
-          <p className="l-hero-sub" data-reveal>CS · 기술면접부터 코딩테스트, 실전 대결까지.<br />매일 조금씩 쌓아서 합격까지 이어지게.</p>
+          <p className="l-hero-sub" data-reveal>CS, 기술면접부터 코딩테스트, 실전 대결까지.<br />매일 조금씩 쌓아서 합격까지 이어지게.</p>
           <div className="l-cta" data-reveal>
             {signedIn
               ? <Link to="/stats" className="l-btn primary">내 학습 이어가기</Link>
@@ -191,7 +191,7 @@ export default function Landing() {
             </p>
           </div>
           <ul className="l-story-points">
-            <li data-reveal><b>넓게 이해하기</b><span>컴퓨터공학 · 웹 개발 · AI · 인프라를 고루</span></li>
+            <li data-reveal><b>넓게 이해하기</b><span>컴퓨터공학, 웹 개발, AI, 인프라를 고루</span></li>
             <li data-reveal><b>하나는 깊게</b><span>내가 고른 분야는 면접에서 막히지 않을 만큼</span></li>
             <li data-reveal><b>매일 조금씩</b><span>하루 한 문제라도 꾸준히 쌓기</span></li>
           </ul>
@@ -247,7 +247,7 @@ export default function Landing() {
               <div className="lv-chat" aria-hidden="true">
                 <p className="lv-q">교착 상태가 생기는 조건은?</p>
                 <p className="lv-a">상호 배제, 점유와 대기, 비선점, 순환 대기 네 조건이 모두 성립할 때 생겨요.<span className="lv-ok">근거 있음</span></p>
-                <p className="lv-src">근거 · 운영체제 › 데드락</p>
+                <p className="lv-src">근거, 운영체제 › 데드락</p>
               </div>
             </div>
           </div>

@@ -131,10 +131,10 @@ export default function WeakPage() {
       {daily.length > 0 && <DailyWrongSection rows={daily} />}
 
       {hasExam && <details className="weak-analysis">
-      <summary>학습 분석 보기 <small>정답률 · 약한 영역 · 문제은행별 진도{s.lastAt ? ` · 마지막 풀이 ${fmtDay(s.lastAt)}` : ''}</small></summary>
+      <summary>학습 분석 보기 <small>정답률, 약한 영역, 문제은행별 진도{s.lastAt ? `, 마지막 풀이 ${fmtDay(s.lastAt)}` : ''}</small></summary>
       <div className="exam-stats">
         <Tile k="푼 문제" v={s.seen} unit=" 문제" sub={`전체 ${s.total}문제 중 ${Math.round(s.seen / s.total * 100)}%`} />
-        <Tile k="전체 정답률" v={s.percent} unit=" %" sub={`맞힘 ${s.correct} · 틀림 ${s.wrong}`} />
+        <Tile k="전체 정답률" v={s.percent} unit=" %" sub={`맞힘 ${s.correct}, 틀림 ${s.wrong}`} />
         <Tile k="다시 풀 문제" v={s.banks.reduce((n, b) => n + b.open, 0)} unit=" 문제" sub="마지막 풀이에서 틀린 문제" />
         <Tile k="북마크" v={s.marks} unit=" 문제" sub="별표로 표시해 둔 문제" />
       </div>

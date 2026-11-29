@@ -16,6 +16,7 @@ import './styles/inner.css';
 import './styles/v2.css';
 // 2.0 공통 패널(머리말 펼침 메뉴, 채팅 창)
 import './styles/v2-shared.css';
+import './styles/v2-pages.css';
 
 const PromotionExamPage = lazy(() => import('./pages/PromotionExamPage'));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'));

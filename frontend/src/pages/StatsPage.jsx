@@ -102,7 +102,7 @@ export default function StatsPage() {
               <li key={r.id}>
                 <span className={`ml-dot${r.ok ? ' ok' : ''}`} aria-label={r.ok ? '정답' : '오답'} />
                 <span className="ml-recent-title">{r.title}</span>
-                <small>{r.bank} · {ago(r.at)}</small>
+                <small>{r.bank}, {ago(r.at)}</small>
               </li>
             ))}
           </ul>

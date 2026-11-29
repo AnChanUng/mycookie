@@ -38,7 +38,7 @@ export default function CalcPage() {
       <div className="page-header">
         <Link to="/exam" className="back-link">← 기업별 기출문제</Link>
         <h1>계산 문제 무한 연습</h1>
-        <p>풀 때마다 숫자가 새로 바뀌는 계산 문제입니다. 정답과 풀이는 프로그램이 직접 계산하고, 스케줄링 · 페이지 교체 · 디스크 문제는 해설을 그림으로 한 단계씩 볼 수 있습니다.</p>
+        <p>풀 때마다 숫자가 새로 바뀌는 계산 문제입니다. 정답과 풀이는 프로그램이 직접 계산하고, 스케줄링, 페이지 교체, 디스크 문제는 해설을 그림으로 한 단계씩 볼 수 있습니다.</p>
       </div>
 
       <div className="exam-filters">

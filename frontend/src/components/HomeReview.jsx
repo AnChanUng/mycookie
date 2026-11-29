@@ -26,7 +26,7 @@ export default function HomeReview() {
   return <section className="mn-section hr" aria-labelledby="mn-review">
     <div className="mn-section-head">
       <h2 id="mn-review">오늘의 복습</h2>
-      <span className="mn-note">틀렸던 문제 {rows.length}개 · 맞히면 오답노트에서 빠져요</span>
+      <span className="mn-note">틀렸던 문제 {rows.length}개, 맞히면 오답노트에서 빠져요</span>
       <Link to="/weak" className="mn-section-more">오답노트</Link>
     </div>
     <div className="hr-list">

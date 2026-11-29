@@ -169,13 +169,13 @@ function Solo() {
     <div className="fade-in exam-quiz duel-page duel-solo">
       <div className="page-header">
         <Link to="/duel" className="back-link">← 대결</Link>
-        <h1>혼자 풀기 · {name}</h1>
-        <p>{total}문제 · 많이 맞힐수록, 같으면 빨리 끝낼수록 좋은 기록입니다 · 푼 문제는 풀이 기록에 들어갑니다</p>
+        <h1>{name} 혼자 풀기</h1>
+        <p>{total}문제, 많이 맞힐수록, 같으면 빨리 끝낼수록 좋은 기록입니다, 푼 문제는 풀이 기록에 들어갑니다</p>
       </div>
       <div className="exam-quiz-main">
         {!started && (
           <div className="exam-qcard duel-ready">
-            <p>{best ? `내 최고 기록은 ${best.score}점 · ${fmt(best.seconds)}입니다. 이 기록을 넘어 보세요.` : '준비되면 시작하세요. 시작하는 순간부터 시간이 흐릅니다.'}</p>
+            <p>{best ? `내 최고 기록은 ${best.score}점, ${fmt(best.seconds)}입니다. 이 기록을 넘어 보세요.` : '준비되면 시작하세요. 시작하는 순간부터 시간이 흐릅니다.'}</p>
             <button type="button" className="exam-btn primary" onClick={start}>시작하기</button>
           </div>
         )}
@@ -191,7 +191,7 @@ function Solo() {
             <span className="duel-result-icon" aria-hidden="true">{result.newBest ? '🏆' : '💪'}</span>
             <h2>{result.newBest ? (result.best ? '최고 기록을 넘었습니다!' : '첫 기록을 세웠습니다!') : '수고했어요!'}</h2>
             <div className="exam-score"><span className="big">{result.score}</span><span className="of">/ {total}문제</span></div>
-            <p>걸린 시간 {fmt(result.seconds)}{result.best && ` · 이전 최고 기록 ${result.best.score}점 · ${fmt(result.best.seconds)}`}</p>
+            <p>걸린 시간 {fmt(result.seconds)}{result.best && `, 이전 최고 기록 ${result.best.score}점, ${fmt(result.best.seconds)}`}</p>
             <p>푼 문제는 풀이 기록에 들어갔어요. 틀린 문제는 주제별 통합 문제집의 오답노트에서 다시 풀 수 있어요.</p>
             <div className="exam-actions">
               <button type="button" className="exam-btn primary" onClick={again}>새 문제로 한 번 더</button>
@@ -350,7 +350,7 @@ function Lobby() {
           {rooms?.length > 0 && <ul className="dl-rooms">
             {rooms.map(r => (
               <li key={r.code}><Link to={`/duel/${r.code}`}>
-                <span><b>{r.title || '대결'}</b><small>{r.total}문제 · {clock(r.createdAt)}에 열림</small></span>
+                <span><b>{r.title || '대결'}</b><small>{r.total}문제, {clock(r.createdAt)}에 열림</small></span>
                 <span className="dl-room-players">{r.players}명</span>
                 <span className="dl-room-go">참가</span>
               </Link></li>
@@ -374,11 +374,11 @@ function Lobby() {
             {record.recent.length > 0 && <ul className="dl-recent">{record.recent.map(r => (
               <li key={r.code}><Link to={`/duel/${r.code}`}>
                 <strong className={r.result}>{({ win: '승리', loss: '패배', draw: '무승부' })[r.result]}</strong>
-                <span>{r.score}점 · {fmt(r.seconds)}</span><small>{r.code}</small>
+                <span>{r.score}점, {fmt(r.seconds)}</span><small>{r.code}</small>
               </Link></li>
             ))}</ul>}
             {!record.total && <p className="dl-empty">첫 대결을 끝내면 여기에 전적이 쌓여요.</p>}
-            <p className="dl-note">현재 브라우저 기준 · 2명 이상이 모두 끝낸 대결만 셉니다</p>
+            <p className="dl-note">현재 브라우저 기준, 2명 이상이 모두 끝낸 대결만 셉니다</p>
           </>}
         </section>
       </div>
@@ -645,8 +645,8 @@ function Room({ code }) {
     <div className="fade-in exam-quiz duel-page">
       <div className="page-header">
         <Link to="/duel" className="back-link">← 대결</Link>
-        <h1>{room.open ? '단체전' : '1:1 대결'} · {room.title ? `${room.title} · ` : ''}방 {code}</h1>
-        <p>{total}문제 · 맞힌 수가 같으면 빨리 끝낸 사람이 위로 갑니다 · 내 이름: {me.nickname}</p>
+        <h1>{room.open ? '단체전' : '1:1 대결'}, {room.title ? `${room.title}, ` : ''}방 {code}</h1>
+        <p>{total}문제, 맞힌 수가 같으면 빨리 끝낸 사람이 위로 갑니다, 내 이름: {me.nickname}</p>
       </div>
       {room.nextCode && !(started && done) && (
         <div className="exam-resume">
@@ -675,8 +675,8 @@ function Room({ code }) {
               <span className="duel-result-icon" aria-hidden="true">{({win:'🏆',loss:'🌱',draw:'🤝',waiting:'⏳'})[outcome]}</span>
               <h2>{({win:'승리했습니다!',loss:'아쉽게 패배했습니다',draw:'무승부입니다!',waiting:'결과를 기다리고 있어요'})[outcome]}</h2>
               <div className="exam-score"><span className="big">{score}</span><span className="of">/ {total}문제</span></div>
-              <p>{settled ? `우승: ${tiedTop.map(p => p.nickname).join(', ')} · ${top.score}점 · ${fmt(top.seconds)}. 점수 우선, 동점이면 소요 시간으로 결정합니다.` : '참가자들이 모두 완료하면 승패가 표시됩니다. 혼자 푼 대결은 전적에 포함되지 않지만, 푼 문제는 풀이 기록에 들어갑니다.'}</p>
-              {mine?.done && <p>나의 기록 · {fmt(mine.seconds)} · {room.players.length}명 참가</p>}
+              <p>{settled ? `우승: ${tiedTop.map(p => p.nickname).join(', ')}, ${top.score}점, ${fmt(top.seconds)}. 점수 우선, 동점이면 소요 시간으로 결정합니다.` : '참가자들이 모두 완료하면 승패가 표시됩니다. 혼자 푼 대결은 전적에 포함되지 않지만, 푼 문제는 풀이 기록에 들어갑니다.'}</p>
+              {mine?.done && <p>나의 기록, {fmt(mine.seconds)}, {room.players.length}명 참가</p>}
               <div className="exam-actions">
                 {room.nextCode
                   ? <Link className="exam-btn primary" to={`/duel/${room.nextCode}`}>열린 재대결 방으로 →</Link>

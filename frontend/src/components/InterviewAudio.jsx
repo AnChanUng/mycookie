@@ -79,16 +79,16 @@ export default function InterviewAudio({ questionId, recording, saveRecording, g
       <span aria-live="polite">{phase === 'recording' ? `녹음 중 ${seconds}초 / 180초` : phase === 'permission' ? '마이크 권한 확인 중…' : phase === 'stopping' ? '녹음 정리 중…' : phase === 'transcribing' ? '음성 인식 중…' : phase === 'grading' ? '채점 중…' : ''}</span>
     </div>
     {recording?.blob && url && <div className="audio-playback"><audio controls src={url} aria-label="내 답변 다시 듣기" /><a href={url} download={`${questionId}.${extension}`}>녹음 다운로드</a></div>}
-    {!account() && <p className="audio-hint">녹음·재생은 바로 이용할 수 있습니다. {gradingDisabled ? 'AI 음성 인식은' : 'AI 인식·채점은'} 로그인해 주세요.</p>}
+    {!account() && <p className="audio-hint">녹음과 재생은 바로 이용할 수 있습니다. {gradingDisabled ? 'AI 음성 인식은' : 'AI 인식, 채점은'} 로그인해 주세요.</p>}
     {availability === 'unreachable' && <p className="audio-hint">AI 서버 상태를 확인하지 못했습니다. 녹음 후 다시 요청할 수 있습니다.</p>}
     {recording?.blob && <button type="button" className="exam-btn sm" disabled={aiDisabled} onClick={() => request('transcribing')}>녹음 내용 인식</button>}
     {recording?.transcribed && <>
-      <label className="chanung-label" htmlFor="audio-transcript">{studio && gradingDisabled ? '인식된 답변 · 잘못 들린 부분을 수정해 보세요' : '인식된 답변 · 잘못 들린 부분을 수정한 뒤 채점하세요'}</label>
+      <label className="chanung-label" htmlFor="audio-transcript">{studio && gradingDisabled ? '인식된 답변, 잘못 들린 부분을 수정해 보세요' : '인식된 답변, 잘못 들린 부분을 수정한 뒤 채점하세요'}</label>
       <textarea id="audio-transcript" rows={5} maxLength={12000} disabled={busy} value={recording.transcript} onChange={e => update({ transcript: e.target.value, result: null })} />
       {!(studio && gradingDisabled) && <button type="button" className="exam-btn sm" disabled={aiDisabled || gradingDisabled || !recording.transcript.trim()} onClick={() => request('grading')}>확인한 답변으로 채점</button>}
     </>}
     {gradingDisabled && gradingHint && <p className="audio-hint">{gradingHint}</p>}
-    {gradingDisabled && !gradingHint && !studio && <p className="audio-hint">저장된 버전에서는 녹음·재생·음성 인식을 사용할 수 있습니다. AI 채점은 최신 답변 기준이므로 최신 버전에서 이용하세요.</p>}
+    {gradingDisabled && !gradingHint && !studio && <p className="audio-hint">저장된 버전에서는 녹음, 재생, 음성 인식을 사용할 수 있습니다. AI 채점은 최신 답변 기준이므로 최신 버전에서 이용하세요.</p>}
     {error && <p role="alert" className="audio-error">{error}</p>}
     {result && <section className="audio-result" aria-label="음성 답변 채점 결과"><h3>연습 점수 {result.total} / 100</h3>
       <ul><li>핵심 내용 {result.relevance}/40</li><li>정확성 {result.accuracy}/30</li><li>구성 {result.structure}/20</li><li>명료성 {result.clarity}/10</li></ul>

@@ -93,17 +93,17 @@ function BugHuntGame() {
       <section className="bug-hunt-lobby">
         <h2>오늘은 어떤 코드를 조사할까요?</h2>
         <label>언어 <select value={language} onChange={event => { setLanguage(event.target.value); setEmpty(false); }}>
-          <option value="all">전체 · C / Java / Python</option>
+          <option value="all">전체, C / Java / Python</option>
           {Object.entries(BUG_HUNT.sections).map(([key, section]) => <option key={key} value={key}>{section.name}</option>)}
         </select></label>
-        <p>한 판 최대 5문제 · 아직 풀지 않은 문제 우선 · 줄과 이유 각 10점</p>
+        <p>한 판 최대 5문제, 아직 풀지 않은 문제 우선, 줄과 이유 각 10점</p>
         <div className="bug-hunt-actions">
           <button type="button" className="exam-btn primary" onClick={() => start()}>수사 시작</button>
           <button type="button" className="exam-btn" disabled={!wrong} onClick={() => start(true)}>오답만 재수사 ({wrong})</button>
         </div>
         {empty && <p role="status">선택한 조건의 문제가 없습니다. 다른 언어를 골라 주세요.</p>}
-        <p className="bug-hunt-record">전체 {BUG_HUNT.questions.length}사건 중 {solved}사건 조사 · 최근 정답 {correct}사건</p>
-        <p>한 문제에서 줄과 이유를 모두 맞히면 정답으로 기록됩니다. 풀이와 오답은 내 계정·오답노트에도 반영됩니다. 비로그인은 이 브라우저에, 로그인하면 서버에도 저장됩니다.</p>
+        <p className="bug-hunt-record">전체 {BUG_HUNT.questions.length}사건 중 {solved}사건 조사, 최근 정답 {correct}사건</p>
+        <p>한 문제에서 줄과 이유를 모두 맞히면 정답으로 기록됩니다. 풀이와 오답은 내 계정, 오답노트에도 반영됩니다. 비로그인은 이 브라우저에, 로그인하면 서버에도 저장됩니다.</p>
       </section>
     </> : complete ? <section className="bug-hunt-result" aria-label="수사 결과">
       <span className="bug-hunt-kicker">CASE CLOSED</span>
@@ -155,9 +155,9 @@ function BugCase({ question: q, answer, onSubmit }) {
       <button type="button" className="exam-btn" aria-expanded={hint} onClick={() => setHint(value => !value)}>{hint ? '힌트 접기' : '힌트 보기'}</button>
       {hint && <p className="bug-hunt-hint">힌트: {q.hint}</p>}
     </div> : <section className={`bug-hunt-review ${answer.correct ? 'correct' : ''}`} aria-label="사건 해설">
-      <h3 role="status">{answer.correct ? '정확히 검거했습니다!' : '놓친 단서를 확인해 보세요.'} · {answer.points} / 20점</h3>
-      <p>줄 찾기 {answer.lineCorrect ? '정답' : '오답'} · 이유 찾기 {answer.reasonCorrect ? '정답' : '오답'}</p>
-      <p><strong>정답: {q.bugLine}행 · {q.reasons[q.a]}</strong></p>
+      <h3 role="status">{answer.correct ? '정확히 검거했습니다!' : '놓친 단서를 확인해 보세요.'} {answer.points} / 20점</h3>
+      <p>줄 찾기 {answer.lineCorrect ? '정답' : '오답'}, 이유 찾기 {answer.reasonCorrect ? '정답' : '오답'}</p>
+      <p><strong>정답: {q.bugLine}행, {q.reasons[q.a]}</strong></p>
       <p>{q.e}</p><h4>이렇게 고치면 됩니다</h4><Code code={q.fixedCode} />
     </section>}
   </article>;

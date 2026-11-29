@@ -1,0 +1,13 @@
+/* 점검 안내도 메인과 같은 테마색과 둥근 카드로 표시한다. */
+.renewal-notice { position: fixed; inset: 0; overflow-y: auto; z-index: 10; padding: 48px 24px; background: var(--ds-bg); color: var(--ds-text); display: grid; }
+.renewal-card { width: 100%; max-width: 960px; margin: auto; padding: 40px; border-radius: 32px; background: var(--v2-hero); }
+.renewal-card h1 { margin: 0 0 28px; font-size: clamp(28px, 3vw, 40px); font-weight: 800; line-height: 1.22; letter-spacing: -.035em; word-break: keep-all; }
+.renewal-card p { margin: 0 0 16px; font-size: 16px; line-height: 1.75; color: var(--ds-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.renewal-card .renewal-signature { margin-top: 28px; }
+.renewal-card nav { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 32px; }
+.renewal-card nav a { padding: 10px 16px; border-radius: var(--ds-r-full); background: var(--ds-surface); color: var(--ds-text); font-size: 14px; text-decoration: none; }
+.renewal-card nav a:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .renewal-notice { padding: 20px 16px; }
+  .renewal-card { padding: 26px 22px 24px; border-radius: 24px; }
+}
