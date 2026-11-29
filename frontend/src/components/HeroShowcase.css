@@ -82,3 +82,20 @@
   .hsc .hr-pcount b { font-size: 18px; }
   .hsc .hr-step.p1 .hr-pcount b { font-size: 20px; }
 }
+
+/* 순위 카드 다듬기: 칸 테두리를 빼고 메달 색이 위에서 은은하게 내려오는 바탕으로.
+   1위는 금빛 그림자로 띄우고, 내 자리는 굵은 파란 테두리 대신 옅은 연보라 테두리로 표시한다 */
+.hsc .hr { border-color: transparent; box-shadow: 0 24px 60px rgb(var(--ds-shadow-tint) / .10); }
+.hsc .hr-step { border: 0; background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--hr-tone) 34%, var(--ds-surface)) 0%, color-mix(in srgb, var(--hr-tone) 9%, var(--ds-surface)) 52%, var(--ds-surface) 82%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-tone) 26%, transparent); }
+.hsc .hr-step.p1 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-tone) 45%, transparent), 0 18px 36px color-mix(in srgb, var(--hr-tone) 28%, transparent); }
+.hsc .hr-step.me { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ds-accent) 50%, transparent), 0 18px 36px color-mix(in srgb, var(--hr-tone) 24%, transparent); }
+.hsc .hr-step:hover { transform: translateY(-3px); }
+.hsc .hr-medal.rank-medal { top: -14px; }
+.hsc .hr-pname b { font-weight: 800; }
+.hsc .hr-actions .tier-guide-toggle { border: 0; background: color-mix(in srgb, var(--ds-accent) 9%, var(--ds-surface)); color: var(--ds-accent); }
+/* 4위 안내 줄은 선 없이 가볍게, 시상대 아래에는 옅은 바닥 그림자 */
+.hsc .hr-hint { border-top: 0; color: var(--ds-text-3); text-align: center; }
+.hsc .hr-podium { position: relative; }
+.hsc .hr-podium::after { content: ''; position: absolute; z-index: 0; left: 8%; right: 8%; bottom: 6px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--ds-shadow-tint) / .10), transparent); pointer-events: none; }
+.hsc .hr-step { z-index: 1; }

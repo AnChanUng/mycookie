@@ -32,3 +32,23 @@ body .home-menu-go { color: var(--tone); }
 @media (max-width: 640px) {
   body .home-top { padding: 24px 18px; border-radius: 26px; }
 }
+
+/* 메뉴 머리 카드(웹 개발, 전공필기, AI, 자격증, 기술블로그): 첫 화면처럼 상자 없이 바탕에 두고,
+   분야 색은 그림 뒤에 가장자리 없는 빛으로만 깐다. 그림은 칸 없이 띄우고, 요약 숫자는 칸 대신 얇은 선으로 나눈다 */
+body .page-header.hub-head { position: relative; isolation: isolate; margin: 8px 0 28px; padding: 28px 4px 12px; border-radius: 0; background: none; }
+body .page-header.hub-head::before { content: ''; position: absolute; z-index: -1; inset: -48px -6% -32px 42%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tone, var(--ds-accent)) 16%, transparent), color-mix(in srgb, var(--tone, var(--ds-accent)) 6%, transparent) 55%, transparent); }
+body .page-header.hub-head .ds-eyebrow { color: var(--tone, var(--ds-accent)); }
+body .hub-head-art { width: 300px; height: 200px; border-radius: 0; background: none; }
+body .hub-head-art .fa { width: 270px; filter: drop-shadow(0 18px 28px color-mix(in srgb, var(--tone, var(--ds-accent)) 22%, transparent)); }
+body .hub-head .hub-stats { gap: 0; margin-top: 26px; }
+body .hub-head .hub-stats li { min-width: 0; padding: 2px 28px; border-radius: 0; background: none; border-left: 1px solid var(--ds-line); }
+body .hub-head .hub-stats li:first-child { padding-left: 0; border-left: 0; }
+body .hub-head .hub-stats b { font-size: 28px; }
+body .hub-head .hub-stats span { font-size: 13px; color: var(--ds-text-3); }
+@media (max-width: 760px) {
+  body .page-header.hub-head { padding: 16px 0 4px; margin-bottom: 20px; }
+  body .page-header.hub-head::before { inset: -20px -10% 10% 30%; }
+  body .hub-head .hub-stats li { padding: 2px 18px; }
+  body .hub-head .hub-stats b { font-size: 22px; }
+}
