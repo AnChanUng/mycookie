@@ -11,14 +11,13 @@ import LineIcon from '../components/LineIcon';
 import HomeRank from '../components/HomeRank';
 import HomeReview from '../components/HomeReview';
 import HomeFieldArt from '../components/HomeFieldArt';
+import HomeReads, { HomeTicker } from '../components/HomeReads';
 import { OPEN_SUBSCRIBE_EVENT } from '../components/HeaderSubscribe';
 import './Main.css';
 
-// 바로가기 카드 아이콘(직접 그린 플랫 일러스트 SVG). 파일 이름이 카드의 icon 값이다
-const HOME_ICONS = import.meta.glob('../assets/home-icons/*.svg', { eager: true, query: '?url', import: 'default' });
-
-// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 오늘의 CS → 소식 띠 →
-// 분야별로 골라 풀기 → 더 많은 연습 순서로 읽힌다. 학습 메일 구독은 상단 오른쪽 [구독] 버튼이 맡는다.
+// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 오늘의 CS → 소식 띠 → 흐르는 소식 →
+// 분야별로 골라 풀기 → 이번 주 읽을거리 순서로 읽힌다. 학습 메일 구독은 상단 오른쪽 [구독] 버튼이 맡고,
+// 예전의 "더 많은 연습" 바로가기는 전공필기 화면(/exam)으로 옮겼다.
 // 학습 기록 요약은 무거운 문제은행 데이터를 쓰므로 화면이 뜬 뒤에 불러온다(첫 화면을 가볍게)
 
 // 분야 카드. tone은 카드 바탕과 그림의 대표 색, art는 HomeFieldArt의 장면 이름
@@ -30,15 +29,6 @@ const FIELDS = [
   { to: '/aptitude', art: 'aptitude', tone: '#c9961a', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
   { to: '/certifications', art: 'cert', tone: '#2f9a63', name: '자격증', sub: '추천 자격증과 시험 달력' },
   { to: '/news', art: 'news', tone: '#2a8fb8', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
-];
-// 분야 카드에 다 담지 못한 연습 바로가기
-const MORE_PRACTICE = [
-  { to: '/quests', icon: 'quest', name: '오늘의 퀘스트', sub: '하루 5, 15, 30문제 풀고 포인트 받기' },
-  { to: '/duel', icon: 'duel', name: '친구와 CS 대결', sub: '같은 10문제로 1:1 실시간 대결' },
-  { to: '/notes', icon: 'notes', name: '전공노트', sub: '운영체제, 네트워크, DB 개념 정리' },
-  { to: '/topics', icon: 'topics', name: '주제별 통합 문제집', sub: '과목별로 모아 풀기' },
-  { to: '/calc', icon: 'calc', name: '계산 문제 무한 연습', sub: '서브넷, 페이지, 진법' },
-  { to: '/bug-hunt', icon: 'bug', name: '버그 찾기', sub: '코드 읽고 원인 찾기' },
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const tokenSnapshot = () => account()?.token || '';
@@ -129,6 +119,9 @@ export default function Main() {
         </button>}
       </div>
 
+      {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
+      <HomeTicker />
+
       {/* 학습 메일 연습에서 틀린 문제가 있으면 하루 3개 복습(없으면 안 보인다) */}
       <HomeReview />
 
@@ -146,9 +139,7 @@ export default function Main() {
         </div>
       </Section>
 
-      <Section id="mn-more" title="더 많은 연습">
-        <div className="mn-cards">{MORE_PRACTICE.map(item => <Category key={item.to} {...item} />)}</div>
-      </Section>
+      <HomeReads />
     </div>
   );
 }
@@ -176,10 +167,3 @@ function Section({ id, title, more, children }) {
   </section>;
 }
 
-function Category({ to, icon, name, sub }) {
-  return <Link to={to} className="ds-card mn-cat">
-    <img className="mn-cat-icon" src={HOME_ICONS[`../assets/home-icons/${icon}.svg`]} alt="" width="44" height="44" />
-    <span className="mn-cat-text"><b>{name}</b><small>{sub}</small></span>
-    <LineIcon name="chevron" size={18} className="mn-chev" />
-  </Link>;
-}

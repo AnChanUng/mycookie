@@ -1,0 +1,53 @@
+/* 2.0 머리말: 흰 바탕, 가운데 메뉴 여섯 개, 오른쪽 끝 검은 알약 [구독].
+   예전 머리말 규칙(App.css)을 지우지 않고 .header--v2 아래에서만 덮어쓴다 */
+.header.header--v2 { background: color-mix(in srgb, var(--ds-surface) 90%, transparent); border-bottom: 1px solid var(--ds-line); }
+.header--v2 .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; height: 64px; }
+.header--v2 .logo { justify-self: start; max-width: none; }
+
+/* 가운데 메뉴: 글자만, 켜진 메뉴 아래 짧은 막대 */
+.header--v2 .hd2-nav { justify-self: center; gap: 28px; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.header--v2 .hd2-nav a,
+.header--v2 .hd2-nav .ct-toggle { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 64px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ds-text-2); font-size: 15px; font-weight: 500; white-space: nowrap; text-decoration: none; }
+.header--v2 .hd2-nav a:hover,
+.header--v2 .hd2-nav .ct-toggle:hover { background: none; color: var(--ds-text); }
+.header--v2 .hd2-nav a.active,
+.header--v2 .hd2-nav .ct-toggle.active,
+.header--v2 .hd2-nav .ct-toggle[aria-expanded="true"] { background: none; color: var(--ds-text); font-weight: 700; }
+.header--v2 .hd2-nav a.active::after,
+.header--v2 .hd2-nav .ct-toggle.active::after { content: ''; position: absolute; left: 50%; bottom: 14px; width: 16px; height: 2px; border-radius: 2px; background: var(--ds-text); transform: translateX(-50%); }
+.header--v2 .hd2-nav .ct-caret { font-size: 10px; opacity: .6; }
+
+/* 오른쪽: 로그인은 글자, 구독은 검은 알약(어두운 테마에서는 밝은 알약) */
+.header--v2 .header-right { justify-self: end; flex: none; width: auto; gap: 8px; }
+.header--v2 .header-login { height: 38px; padding: 0 12px; border-radius: var(--ds-r-full); background: none; color: var(--ds-text-2); font-size: 14px; font-weight: 600; }
+.header--v2 .header-login:hover { background: var(--ds-surface-3); color: var(--ds-text); filter: none; }
+.header--v2 .hs-trigger { height: 38px; padding: 0 18px; background: var(--ds-text); color: var(--ds-surface); font-size: 14px; }
+.header--v2 .study-count { position: static; }
+.header--v2 .member-menu-actions { position: static; }
+
+/* 취업 준비 펼침: 두 묶음(나의쿠키 안, 바깥 사이트) */
+.hd2-panel .ct-inner { display: grid; gap: 10px; }
+.hd2-panel .ct-title { margin-top: 6px; }
+.hd2-panel .ct-title small { margin-left: 6px; font-weight: 500; color: var(--ds-text-3); }
+.hd2-panel .ct-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* 좁은 화면: 첫 줄 로고와 오른쪽 버튼, 둘째 줄 메뉴(가로로 넘겨 본다) */
+@media (max-width: 960px) {
+  .header--v2 .header-inner { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'logo right' 'nav nav'; height: auto; row-gap: 0; padding-top: 10px; padding-bottom: 0; }
+  .header--v2 .logo { grid-area: logo; }
+  .header--v2 .header-right { grid-area: right; }
+  .header--v2 .hd2-nav { grid-area: nav; justify-self: stretch; gap: 22px; overflow-x: auto; scrollbar-width: none; }
+  .header--v2 .hd2-nav::-webkit-scrollbar { display: none; }
+  .header--v2 .hd2-nav a,
+  .header--v2 .hd2-nav .ct-toggle { flex: none; height: 44px; font-size: 14px; }
+  .header--v2 .hd2-nav a.active::after,
+  .header--v2 .hd2-nav .ct-toggle.active::after { bottom: 6px; }
+  .hd2-panel .ct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .header--v2 .header-right { width: auto; justify-content: flex-end; gap: 6px; }
+  .header--v2 .header-login { height: 32px; padding: 0 8px; font-size: 13px; }
+  .header--v2 .hs-trigger { height: 32px; padding: 0 14px; font-size: 13px; }
+  .header--v2 .logo { max-width: none; }
+  .header--v2 .hd2-nav { gap: 18px; }
+}
