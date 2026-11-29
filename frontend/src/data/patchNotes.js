@@ -9,6 +9,16 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.0.2', date: '2026-11-29', status: 'dev',
+    title: '찾기 쉬운 메뉴',
+    summary: '기술블로그를 상단 메뉴로 꺼내고, 취업 준비 메뉴를 묶음별로 정리했습니다.',
+    items: [
+      { type: 'improve', text: '상단 메뉴에 기술블로그가 따로 생겨, 기업 기술블로그 새 글로 바로 갑니다.' },
+      { type: 'improve', text: '취업 준비 메뉴를 필기와 적성, 면접과 코칭, 실무 감각으로 나누고 칸마다 아이콘을 달았습니다. 다른 연습 사이트는 오른쪽 추천 연습 사이트에 모았습니다.' },
+      { type: 'improve', text: '첫 화면 바로 풀기에 분야마다 아이콘이 붙고, 모든 학습 메뉴를 비롯한 다른 화면도 첫 화면과 같은 모양으로 맞췄습니다.' },
+    ],
+  },
+  {
     version: '2.0.1', date: '2026-11-29', status: 'released',
     title: '바로 시작하는 첫 화면',
     summary: '첫 화면에서 하던 공부로 바로 돌아가고, 흐르는 소식까지 한눈에 봅니다. 푸터와 등급 안내 창도 다듬었습니다.',
