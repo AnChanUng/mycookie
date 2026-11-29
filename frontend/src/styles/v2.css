@@ -344,3 +344,49 @@ body .web-channel-toc { border-color: color-mix(in srgb, var(--ds-text) 8%, tran
 .web-levels > :nth-child(4) { --tone: #e0662f; }
 body .web-levels > * { border-radius: 20px; border-color: transparent; background: color-mix(in srgb, var(--tone) 8%, var(--ds-surface)); }
 body .web-levels > .on { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone) inset; }
+
+/* 6차: 공개 안내와 상점. 상태색과 결제 제공자 영역은 유지한다. */
+body .cert-cal { border-color: var(--ds-line); border-radius: 24px; background: var(--v2-green); }
+body .cert-cal-head h2 { min-width: 0; font-size: clamp(20px, 2vw, 26px); }
+body .cert-cal-head button { flex-shrink: 0; border-radius: var(--ds-r-full); }
+body .exam-search { border-radius: 16px; }
+body .fb-card { border-color: var(--ds-line); border-radius: 24px; padding: 28px; }
+body .fb-field input, body .fb-field textarea, body .fb-attach { border-radius: 16px; }
+body .fb-submit, body .ts-buy, body .l-btn { border-radius: var(--ds-r-full); }
+body .ts-now, body .ts-banner { border: 0; border-radius: 20px; background: var(--v2-lilac); padding: 20px; }
+body .ts-grid { gap: 16px; }
+body .ts-card { border-color: var(--ds-line); border-radius: 24px; }
+body .ts-card:not(.owned) { background: var(--v2-lilac); }
+body .ts-card .ts-buy:not(:disabled) { background: var(--ds-surface); color: var(--ds-brand); border: 1px solid var(--ds-brand); }
+body .ts-result { border: 0; border-radius: 32px; background: var(--v2-hero); padding: 36px 32px; }
+body .ts-result b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+body .ts-result p { line-height: 1.7; overflow-wrap: anywhere; }
+body .ts-result-actions, body .ts-checkout-head, body .fb-actions { flex-wrap: wrap; }
+body .ts-checkout { border-radius: 24px; }
+body .legal-body section, body .changelog-month { margin-top: 16px; padding: 24px; border: 1px solid var(--ds-line); border-radius: 24px; background: var(--ds-surface); }
+body .legal-body h2 { font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+body .changelog-body { min-width: 0; overflow-wrap: anywhere; }
+body .landing { width: 100%; margin-left: 0; overflow-x: visible; }
+body .l-hero { min-height: 0; margin: 16px 0 32px; padding: 48px 40px 88px; border-radius: 32px; background: var(--v2-hero); }
+body .l-hero-glow { display: none; }
+body .l-hero .l-wrap { width: 100%; padding: 0; }
+body .l-hero-title { font-size: clamp(30px, 3.4vw, 44px); }
+body .l-hero-sub { font-size: 17px; }
+body .l-feature, body .l-numbers, body .l-story { padding-block: 56px; }
+body .l-feature-text h2, body .l-numbers h2, body .l-story h2, body .l-final h2 { font-size: clamp(24px, 2.4vw, 28px); }
+body .l-story-points li { border: 0; border-radius: 24px; background: var(--v2-lilac); }
+body .l-numbers { border-radius: 32px; background: var(--v2-blue); }
+body .l-final { padding: 56px 24px; border-radius: 32px; color: var(--ds-text); background: var(--v2-hero); }
+body .l-final .l-all a { color: var(--ds-text-2); }
+body .l-final .l-btn.light { background: var(--ds-surface); color: var(--ds-brand); }
+@media (max-width: 640px) {
+  body .cert-cal { border-radius: 20px; }
+  body .cert-cal-head { gap: 8px; }
+  body .cert-cal-head h2 { font-size: 18px; }
+  body .fb-card, body .legal-body section, body .changelog-month { padding: 20px; border-radius: 20px; }
+  body .ts-result { padding: 28px 22px; border-radius: 24px; }
+  body .l-hero { margin: 12px 0 24px; padding: 26px 22px 80px; border-radius: 24px; }
+  body .l-feature, body .l-numbers, body .l-story { padding-block: 36px; }
+  body .l-feature-grid { gap: 24px; }
+  body .l-numbers, body .l-final { border-radius: 24px; }
+}
