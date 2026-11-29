@@ -1,5 +1,5 @@
 /* 첫 화면 흐르는 소식 띠 */
-.rd-ticker { position: relative; margin: 36px 0 0; padding: 16px 0; border-top: 1px solid var(--ds-line); border-bottom: 1px solid var(--ds-line); overflow: hidden; white-space: nowrap;
+.rd-ticker { position: relative; margin: 18px 0 0; padding: 16px 0; border-top: 1px solid var(--ds-line); border-bottom: 1px solid var(--ds-line); overflow: hidden; white-space: nowrap;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
 .rd-ticker--empty { height: 58px; }
 .rd-track { display: inline-flex; animation: rd-flow 60s linear infinite; }

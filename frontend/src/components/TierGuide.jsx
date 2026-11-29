@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import TierBadge from './TierBadge';
 import { TIER_NAMES } from '../membership';
@@ -14,10 +15,13 @@ const TIERS = [
   ['RUBY', '서로 다른 문제 1,000개 이상', ['1,000~1,099', '1,100~1,299', '1,300~1,699', '1,700~2,299', '2,300 이상']],
 ];
 const STEPS = [
-  ['문제를 풀어요', '전공노트 · 모의고사 · 대결 등 어디서 풀든 서로 다른 문제 수가 쌓여요. 같은 문제를 여러 번 풀면 1문제로 셉니다.'],
+  ['문제를 풀어요', '전공노트, 모의고사, 대결 등 어디서 풀든 서로 다른 문제 수가 쌓여요. 같은 문제를 여러 번 풀면 1문제로 셉니다.'],
   ['로그인해 두세요', '로그인하면 여러 기기에서 푼 문제가 한 계정으로 합쳐져 순위에 반영돼요.'],
   ['시험으로 한 번에', '승급 시험에서 95점 이상이면 바로 한 단계 올라가고, 시험으로 얻은 등급은 유지돼요.'],
 ];
+
+// 화면 없이 그리는 검사(react-test-renderer)에는 body가 없어 그 자리에 그린다
+const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
 export default function TierGuide() {
   const [open, setOpen] = useState(false);
@@ -36,10 +40,11 @@ export default function TierGuide() {
       aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}
       onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>등급 안내</button>
     <Link to="/shop" className="tier-guide-toggle tier-guide-shop" title="포인트로 꾸미기 아이템 사기">상점</Link>
-    {open && <div className="tier-guide-backdrop" onClick={() => setOpen(false)}>
+    {/* 창은 body에 그린다: 첫 화면 순위 카드처럼 움직임(transform)이 걸린 칸 안에 있으면 고정 위치가 그 칸에 갇힌다 */}
+    {open && inBody(<div className="tier-guide-backdrop" onClick={() => setOpen(false)}>
       <section id={id} className="tier-guide-panel" role="dialog" aria-modal="true" aria-label="티어 등급 기준" onClick={event => event.stopPropagation()}>
         <header className="tier-guide-head">
-          <h2>등급 안내 · 순위 올리는 법</h2>
+          <h2>등급 안내와 순위 올리는 법</h2>
           <button type="button" className="tier-guide-x" aria-label="등급 안내 닫기" onClick={() => setOpen(false)}>×</button>
         </header>
 
@@ -50,7 +55,7 @@ export default function TierGuide() {
 
         <div className="tier-guide-table-wrap">
           <table className="tier-guide-table">
-            <caption>등급별 기준 · 누적 문제 수</caption>
+            <caption>등급별 기준(누적 문제 수)</caption>
             <thead><tr><th scope="col">등급</th><th scope="col">되는 방법</th>{DIVISIONS.map(d => <th key={d} scope="col">{d}</th>)}</tr></thead>
             <tbody>{TIERS.map(([tier, how, ranges]) => <tr key={tier}>
               <th scope="row"><span className="tier-guide-name"><TierBadge tier={tier} />{TIER_NAMES[tier]}</span></th>
@@ -67,6 +72,6 @@ export default function TierGuide() {
         </ul>
         <div className="tier-guide-foot"><button type="button" className="exam-btn sm" onClick={() => setOpen(false)}>닫기</button></div>
       </section>
-    </div>}
+    </div>)}
   </div>;
 }

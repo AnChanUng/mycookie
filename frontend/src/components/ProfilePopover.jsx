@@ -137,7 +137,7 @@ function ProfilePopover({ nickname, anchor, onClose, returnFocus }) {
           : state.error ? <p className="profile-pop-muted">프로필을 불러오지 못했어요.</p>
           : !d ? <p className="profile-pop-muted">로그인하지 않은 방문자예요.</p>
           : <>
-            <p className="profile-pop-meta"><b>{d.tierName}</b> · 누적 {Number(d.solvedCount || 0).toLocaleString()}문제</p>
+            <p className="profile-pop-meta"><b>{d.tierName}</b>, 누적 {Number(d.solvedCount || 0).toLocaleString()}문제</p>
             {d.bio && <p className="profile-pop-bio">{d.bio}</p>}
             {d.interests?.length > 0 && <ul className="profile-pop-tags" aria-label="관심 분야">{d.interests.map(k => <li key={k}>#{labelOf(k)}</li>)}</ul>}
             <div className="profile-pop-actions">

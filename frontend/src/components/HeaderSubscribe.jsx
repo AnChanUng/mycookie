@@ -120,7 +120,7 @@ export default function HeaderSubscribe() {
           disabled={busy} value={email} onChange={e => setEmail(e.target.value)} />
         <label className="hs-agree">
           <input type="checkbox" checked={agree} disabled={busy} onChange={e => setAgree(e.target.checked)} />
-          <span>학습 메일 수신과 이메일 주소 수집·이용에 동의합니다. 이메일은 구독을 해지하면 바로 지워요.</span>
+          <span>학습 메일 수신과 이메일 주소 수집과 이용에 동의합니다. 이메일은 구독을 해지하면 바로 지워요.</span>
         </label>
         <button type="submit" className="hs-submit" disabled={busy || !agree || !email.trim()}>{busy ? '보내는 중…' : '인증 번호 받기'}</button>
         {error && <p className="hs-error" role="alert">{error}</p>}
@@ -138,7 +138,7 @@ export default function HeaderSubscribe() {
         {error && <p className="hs-error" role="alert">{error}</p>}
       </form>}
 
-      {step !== 'done' && <p className="hs-trust">광고 없이 학습 메일만 보내요 · 메일마다 수신 거부 링크가 있어요 · 해지하면 이메일은 바로 삭제돼요</p>}
+      {step !== 'done' && <p className="hs-trust">광고 없이 학습 메일만 보내요. 메일마다 수신 거부 링크가 있고, 해지하면 이메일은 바로 삭제돼요</p>}
     </div>}
   </div>;
 }

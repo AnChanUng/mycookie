@@ -120,7 +120,7 @@ export default function ProfileCard({ user, tier }) {
             {tier?.loading ? <span>등급을 불러오는 중…</span>
               : !m ? <span>등급을 불러오지 못했어요.</span>
               : m.nextThreshold == null ? <span><b>MAX</b></span>
-              : <span>{m.tierName || TIER_NAMES[m.tier]} → <b>{m.nextTierName || TIER_NAMES[m.nextTier]}</b> · {percent}%</span>}
+              : <span>{m.tierName || TIER_NAMES[m.tier]} → <b>{m.nextTierName || TIER_NAMES[m.nextTier]}</b>, {percent}%</span>}
           </div>
           {m && <span className="profile-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="다음 등급까지 진행">
             <i style={{ width: `${percent}%` }} />
@@ -130,13 +130,13 @@ export default function ProfileCard({ user, tier }) {
         <div className="profile-collection">
           <div className="profile-collection-head">
             <strong>등급 보상</strong>
-            <span>테마 {unlockedThemes}/{TIER_THEMES.length} · 테두리 {unlockedFrames}/{TIER_FRAMES.length}</span>
+            <span>테마 {unlockedThemes}/{TIER_THEMES.length}, 테두리 {unlockedFrames}/{TIER_FRAMES.length}</span>
           </div>
           <ul className="profile-slots" aria-label="등급 보상 모음">
             {TIER_THEMES.map(t => {
               const open = isUnlocked(t.minTier, m?.tier);
               return <li key={`t-${t.key}`} className={`profile-slot${open ? '' : ' locked'}${shown.theme === t.key || (!shown.theme && t.key === 'basic') ? ' on' : ''}`}
-                title={open ? `${t.label} 테마` : `${t.label} 테마 · ${lockText(t.minTier)}`} style={{ '--swatch': t.color, '--lock': TIER_COLORS[t.minTier] }}>
+                title={open ? `${t.label} 테마` : `${t.label} 테마, ${lockText(t.minTier)}`} style={{ '--swatch': t.color, '--lock': TIER_COLORS[t.minTier] }}>
                 <i className="profile-slot-swatch" aria-hidden="true" />{!open && <em aria-hidden="true">🔒</em>}
                 <span className="sr-only">{open ? `${t.label} 테마` : `${t.label} 테마, ${lockText(t.minTier)}`}</span>
               </li>;
@@ -144,13 +144,13 @@ export default function ProfileCard({ user, tier }) {
             {TIER_FRAMES.filter(f => f.key !== 'none').map(f => {
               const open = isUnlocked(f.minTier, m?.tier);
               return <li key={`f-${f.key}`} className={`profile-slot frame-slot${open ? '' : ' locked'}${frame === f.key ? ' on' : ''}`}
-                title={open ? f.label : `${f.label} · ${lockText(f.minTier)}`} style={{ '--lock': TIER_COLORS[f.minTier] }}>
+                title={open ? f.label : `${f.label}, ${lockText(f.minTier)}`} style={{ '--lock': TIER_COLORS[f.minTier] }}>
                 <span className={`profile-slot-ring pf-small frame-${f.key}`} aria-hidden="true">{initial}</span>{!open && <em aria-hidden="true">🔒</em>}
                 <span className="sr-only">{open ? f.label : `${f.label}, ${lockText(f.minTier)}`}</span>
               </li>;
             })}
           </ul>
-          {rewards && <p className="profile-rewards"><span aria-hidden="true">🎁</span> <b style={{ color: TIER_COLORS[rewards.tier] }}>{TIER_NAMES[rewards.tier]}</b>가 되면 열려요: {rewards.items.join(' · ')}</p>}
+          {rewards && <p className="profile-rewards"><span aria-hidden="true">🎁</span> <b style={{ color: TIER_COLORS[rewards.tier] }}>{TIER_NAMES[rewards.tier]}</b>가 되면 열려요: {rewards.items.join(', ')}</p>}
         </div>
 
         {draft && (

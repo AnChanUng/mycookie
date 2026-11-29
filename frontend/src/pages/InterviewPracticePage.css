@@ -1,7 +1,7 @@
 .interview-practice { max-width: 1500px; margin-inline: auto; }
 .ip-random { margin: 22px 0 32px; padding: 28px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-primary); scroll-margin-top: 90px; }
 .ip-random-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.ip-eyebrow, .audio-studio-label { color: var(--accent-blue); font-size: .67rem; font-weight: 800; letter-spacing: .13em; }
+.ip-eyebrow, .audio-studio-label { color: var(--accent-blue); font-size: .8rem; font-weight: 800; letter-spacing: -0.01em; }
 .ip-random-heading h2 { margin: 6px 0 0; font-size: 1.3rem; }
 .ip-count { white-space: nowrap; color: var(--text-secondary); font-size: .8rem; font-variant-numeric: tabular-nums; }
 .ip-toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding-bottom: 22px; border-bottom: 1px solid var(--border-color); }
