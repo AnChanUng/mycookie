@@ -262,6 +262,15 @@ body a.ssafy-card:focus-visible { outline: 3px solid var(--ds-brand); outline-of
   body .exam-company-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* ---------- 메뉴 화면 머리 카드의 분야 그림: 첫 화면 히어로처럼 오른쪽에 장면 하나 ---------- */
+body .hub-head--art { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 40px; }
+body .hub-head-art { display: grid; place-items: center; width: 248px; height: 172px; border-radius: 26px; background: color-mix(in srgb, var(--tone, #7a6cf0) 11%, var(--ds-surface)); }
+body .hub-head-art .fa { display: block; width: 208px; height: auto; }
+@media (max-width: 760px) {
+  body .hub-head--art { grid-template-columns: minmax(0, 1fr); }
+  body .hub-head-art { display: none; }
+}
+
 /* ---------- 휴대폰 ---------- */
 @media (max-width: 640px) {
   body .page-header,
