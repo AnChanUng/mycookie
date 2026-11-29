@@ -4,18 +4,16 @@ import { account, onAccountChange } from '../sync';
 import { visitorId } from '../track';
 import { useMembership, TIER_NAMES } from '../membership';
 import { factForDay, koreanDay, QUIZ_SIZE } from '../data/todayCs';
-import { QUOTES, quoteForDay } from '../data/quotes';
-import { loadNewsletterEnabled } from '../newsletterStatus';
+import { quoteForDay } from '../data/quotes';
 import TierBadge from '../components/TierBadge';
 import LineIcon from '../components/LineIcon';
 import HomeRank from '../components/HomeRank';
 import HomeReview from '../components/HomeReview';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
-import { OPEN_SUBSCRIBE_EVENT } from '../components/HeaderSubscribe';
 import './Main.css';
 
-// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 오늘의 CS → 소식 띠 → 흐르는 소식 →
+// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 오늘의 CS → 흐르는 소식 →
 // 분야별로 골라 풀기 → 이번 주 읽을거리 순서로 읽힌다. 학습 메일 구독은 상단 오른쪽 [구독] 버튼이 맡고,
 // 예전의 "더 많은 연습" 바로가기는 전공필기 화면(/exam)으로 옮겼다.
 // 학습 기록 요약은 무거운 문제은행 데이터를 쓰므로 화면이 뜬 뒤에 불러온다(첫 화면을 가볍게)
@@ -31,6 +29,13 @@ const FIELDS = [
   { to: '/news', art: 'news', tone: '#2a8fb8', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+// "오늘의 CS부터": 주소의 #만으로는 화면이 내려가지 않아 직접 그 카드로 내린다(상단 머리말 높이는 scroll-margin으로 비운다)
+const scrollToToday = event => {
+  const card = document.getElementById('mn-today');
+  if (!card) return;
+  event.preventDefault();
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 const tokenSnapshot = () => account()?.token || '';
 
 // 오늘의 CS 5문제 중 몇 개를 풀었는지(오늘의 CS가 쓰는 저장 위치를 읽기만 한다)
@@ -47,7 +52,6 @@ export default function Main() {
   const user = account();
   const { membership } = useMembership();
   const [learning, setLearning] = useState(null);
-  const [mailOn, setMailOn] = useState(false);
   const day = koreanDay();
   const today = factForDay(day);
   const [todayDone] = useState(() => readTodayDone(day));
@@ -59,7 +63,6 @@ export default function Main() {
     import('../learningStats')
       .then(m => { if (alive) setLearning(m.collectLearning(account())); })
       .catch(() => {});
-    loadNewsletterEnabled().then(value => { if (alive) setMailOn(value); });
     return () => { alive = false; };
   }, []);
 
@@ -84,7 +87,7 @@ export default function Main() {
           </div>}
           <div className="mn-cta">
             <Link to="/cs" className="ds-btn ds-btn--primary mn-start">공부 시작하기</Link>
-            <a href="#mn-today" className="mn-textlink">오늘의 CS부터 <LineIcon name="chevron" size={15} /></a>
+            <a href="#mn-today" className="mn-textlink" onClick={scrollToToday}>오늘의 CS부터 <LineIcon name="chevron" size={15} /></a>
           </div>
         </div>
         <HomeRank />
@@ -104,20 +107,6 @@ export default function Main() {
           <span className="mn-today-go">{goalDone ? '오늘 5문제 완료' : todayDone ? `이어 풀기 ${todayDone}/${QUIZ_SIZE}` : `${QUIZ_SIZE}문제 풀기`} <LineIcon name="chevron" size={15} /></span>
         </span>
       </Link>
-
-      {/* 소식 띠: 새 문제집과 학습 메일(메일은 상단 [구독] 창을 연다) */}
-      <div className={`mn-promos${mailOn ? '' : ' one'}`}>
-        <Link to="/web/practical" className="mn-promo" style={{ '--tone': '#e0662f' }}>
-          <code>SELECT ... FOR UPDATE</code>
-          <span><b>실무형 문제 50개</b><small>실제 코드를 읽고 무엇이 문제인지 찾아요</small></span>
-          <LineIcon name="chevron" size={18} className="mn-chev" />
-        </Link>
-        {mailOn && <button type="button" className="mn-promo" style={{ '--tone': '#2f9a63' }} onClick={() => window.dispatchEvent(new Event(OPEN_SUBSCRIBE_EVENT))}>
-          <code>08:30</code>
-          <span><b>평일 아침, 학습 메일 한 통</b><small>실무형 문제와 이어지는 기술블로그, 해설까지</small></span>
-          <LineIcon name="chevron" size={18} className="mn-chev" />
-        </button>}
-      </div>
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
       <HomeTicker />
@@ -144,16 +133,12 @@ export default function Main() {
   );
 }
 
-// 오늘의 한 줄: 맨 위 가운데 작은 한 줄. 옆 버튼으로 다른 문장을 본다
+// 오늘의 한 줄: 맨 위 가운데 작은 한 줄. 하루에 한 문장으로 고정한다
 function QuoteLine() {
-  const [quote, setQuote] = useState(quoteForDay);
-  const next = () => setQuote(q => QUOTES[(Math.max(0, QUOTES.indexOf(q)) + 1) % QUOTES.length]);
+  const [quote] = useState(quoteForDay);
   return <figure className="mn-quote">
     <blockquote>{quote.text}</blockquote>
     {quote.by && <figcaption>{quote.by}</figcaption>}
-    <button type="button" className="mn-quote-next" onClick={next} aria-label="다른 문장 보기" title="다른 문장 보기">
-      <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 8A6 6 0 0 0 4.6 7M4.5 12a6 6 0 0 0 10.9 1M15.5 3.5V8H11M4.5 16.5V12H9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-    </button>
   </figure>;
 }
 

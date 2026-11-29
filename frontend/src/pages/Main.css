@@ -9,8 +9,6 @@
 .mn-quote blockquote::after { content: '”'; }
 .mn-quote figcaption { font-size: 13px; color: var(--ds-text-3); white-space: nowrap; }
 .mn-quote figcaption::before { content: ''; display: inline-block; width: 14px; height: 1px; margin-right: 8px; background: currentColor; opacity: .5; vertical-align: middle; }
-.mn-quote-next { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ds-text-3); cursor: pointer; }
-.mn-quote-next:hover { background: var(--ds-surface-3); color: var(--ds-text); }
 
 /* 히어로: 연보라 둥근 카드 안에 소개와 순위 */
 .mn-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 1.05fr); align-items: center; gap: 44px; padding: 52px 48px; border-radius: 32px;
@@ -43,15 +41,6 @@
 .mn-dots i.on { background: #e0662f; }
 .mn-today-go { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: var(--ds-brand); }
 
-/* 소식 띠 */
-.mn-promos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
-.mn-promos.one { grid-template-columns: 1fr; }
-.mn-promo { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--tone) 11%, var(--ds-surface)); color: var(--ds-text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: transform var(--ds-fast) ease; }
-.mn-promo:hover { transform: translateY(-2px); }
-.mn-promo code { flex: none; padding: 6px 9px; border-radius: 8px; background: color-mix(in srgb, var(--ds-surface) 75%, transparent); color: var(--tone); font-size: 12px; font-weight: 700; white-space: nowrap; }
-.mn-promo > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.mn-promo b { font-size: 15px; letter-spacing: -0.02em; }
-.mn-promo small { font-size: 13px; color: var(--ds-text-2); }
 
 /* 섹션 */
 .mn-section { margin-top: 72px; }
@@ -109,8 +98,6 @@
 .fa-wire { stroke: color-mix(in srgb, var(--ds-text) 14%, transparent); stroke-width: 1.2; }
 .fa-wire-on { stroke: var(--tone); stroke-width: 2.2; }
 
-.mn-chev { flex: none; color: var(--ds-text-3); transition: transform var(--ds-fast) ease, color var(--ds-fast) ease; }
-a:hover > .mn-chev, button:hover > .mn-chev { color: var(--ds-brand); transform: translateX(3px); }
 
 /* 태블릿 */
 @media (max-width: 1024px) {
@@ -133,8 +120,6 @@ a:hover > .mn-chev, button:hover > .mn-chev { color: var(--ds-brand); transform:
   .mn-hero .hr-head h2, .mn-hero .hr-total, .mn-hero .hr-more { white-space: nowrap; }
   .mn-today { flex-direction: column; align-items: stretch; gap: 14px; padding: 20px; }
   .mn-today-side { justify-items: start; grid-auto-flow: column; justify-content: space-between; align-items: center; }
-  .mn-promos { grid-template-columns: 1fr; }
-  .mn-promo code { display: none; }
   .mn-section { margin-top: 52px; }
   .mn-fields { gap: 12px; }
   .mn-field { padding: 14px 14px 18px; border-radius: 20px; }
@@ -145,5 +130,4 @@ a:hover > .mn-chev, button:hover > .mn-chev { color: var(--ds-brand); transform:
   .mn-field.wide .mn-field-text b { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mn-field, .mn-field .fa, .mn-promo, .mn-start.ds-btn { transition: none; }
 }
