@@ -11,7 +11,7 @@
 .mn-quote figcaption::before { content: ''; display: inline-block; width: 14px; height: 1px; margin-right: 8px; background: currentColor; opacity: .5; vertical-align: middle; }
 
 /* 히어로: 연보라 둥근 카드 안에 소개와 순위 */
-.mn-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 1.05fr); align-items: center; gap: 44px; padding: 52px 48px; border-radius: 32px;
+.mn-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 1.05fr); align-items: center; gap: 44px; padding: 40px 48px; border-radius: 32px;
   background: radial-gradient(110% 130% at 100% 0%, color-mix(in srgb, #7a6cf0 18%, var(--ds-surface-2)) 0%, color-mix(in srgb, #7a6cf0 7%, var(--ds-surface-2)) 42%, var(--ds-surface-2) 78%); }
 .mn-intro { display: grid; gap: 0; min-width: 0; }
 .mn-eyebrow { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: #7a6cf0; }
@@ -29,7 +29,7 @@
 
 
 /* 섹션 */
-.mn-section { margin-top: 72px; }
+.mn-section { margin-top: 72px; scroll-margin-top: 88px; }
 .mn-section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 22px; }
 .mn-section-head h2 { margin: 0; font-size: clamp(24px, 2.4vw, 32px); font-weight: 800; letter-spacing: -0.035em; }
 .mn-note { font-size: 13px; color: var(--ds-text-3); }
