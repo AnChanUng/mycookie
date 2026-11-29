@@ -23,6 +23,25 @@
 .mn-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 32px; }
 .mn-start.ds-btn { height: 50px; padding: 0 26px; border-radius: var(--ds-r-full); font-size: 16px; box-shadow: 0 8px 20px color-mix(in srgb, var(--ds-brand) 28%, transparent); transition: transform var(--ds-fast) ease; }
 .mn-start.ds-btn:hover { transform: translateY(-2px); }
+/* 바로 시작: 짧은 인사, 지금 할 일 하나, 분야 바로가기 */
+.mn-qs-title { font-size: clamp(28px, 3vw, 40px); }
+.mn-qs .mn-sub { margin-bottom: 4px; }
+.mn-qs-main { position: relative; display: grid; gap: 6px; margin-top: 22px; max-width: 460px; padding: 20px 64px 20px 22px; border-radius: 22px; background: var(--ds-surface); color: var(--ds-text); text-decoration: none; box-shadow: 0 14px 34px rgb(70 50 160 / .10); transition: transform var(--ds-fast) ease, box-shadow var(--ds-fast) ease; }
+.mn-qs-main:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgb(70 50 160 / .14); }
+.mn-qs-kind { font-size: 13px; font-weight: 700; color: var(--ds-brand); }
+.mn-qs-main b { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; word-break: keep-all; }
+.mn-qs-main small { font-size: 13px; color: var(--ds-text-3); }
+.mn-qs-bar { display: block; height: 6px; margin-top: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ds-brand) 12%, var(--ds-surface)); overflow: hidden; }
+.mn-qs-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-brand); }
+.mn-qs-go { position: absolute; right: 20px; top: 50%; display: grid; place-items: center; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; background: var(--ds-brand); color: #fff; }
+.mn-qs-sub { justify-self: start; margin-top: 12px; font-size: 14px; font-weight: 700; color: var(--ds-text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+.mn-qs-sub:hover { color: var(--ds-brand); }
+.mn-qs-fields { margin-top: 28px; }
+.mn-qs-label { display: block; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--ds-text-3); }
+.mn-qs-chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 540px; }
+.mn-qs-chip { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-surface) 85%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent); color: var(--ds-text); font-size: 14px; font-weight: 700; text-decoration: none; transition: background var(--ds-fast) ease, transform var(--ds-fast) ease; }
+.mn-qs-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.mn-qs-chip:hover { background: color-mix(in srgb, var(--tone) 12%, var(--ds-surface)); transform: translateY(-1px); }
 /* 히어로 안의 순위 카드는 살짝 띄워 보이게 */
 .mn-hero .hr { border-color: color-mix(in srgb, var(--ds-surface) 70%, transparent); border-radius: 24px; box-shadow: 0 20px 50px rgb(70 50 160 / .08); }
 

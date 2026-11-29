@@ -1,12 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { account, onAccountChange } from '../sync';
-import { useMembership, TIER_NAMES } from '../membership';
+import { useMembership } from '../membership';
 import { quoteForDay } from '../data/quotes';
-import TierBadge from '../components/TierBadge';
 import LineIcon from '../components/LineIcon';
 import HeroShowcase from '../components/HeroShowcase';
 import { buildNotes } from '../heroNotes';
+import { continueTarget } from '../continueTarget';
 import HomeReview from '../components/HomeReview';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
@@ -37,11 +37,61 @@ const scrollToFields = event => {
   section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
+// 히어로 왼쪽 "바로 시작": 인사는 한 줄로 줄이고, 지금 누를 일 하나를 크게 보여 준다.
+// 풀던 문제가 있으면 이어 풀기, 없으면 틀린 문제 다시 풀기, 둘 다 없으면 분야 고르기로 내려간다
+const QUICK = [
+  { to: '/web', name: '웹 개발', tone: '#4f7cf0' },
+  { to: '/exam', name: '전공필기', tone: '#7a6cf0' },
+  { to: '/ai', name: 'AI', tone: '#d0458a' },
+  { to: '/aptitude', name: '인적성', tone: '#c9961a' },
+  { to: '/interview', name: '면접', tone: '#e0662f' },
+  { to: '/certifications', name: '자격증', tone: '#2f9a63' },
+];
+
+function QuickStart({ user, dateLabel, learning, resume }) {
+  const wrong = learning?.wrongOpen || 0;
+  const greet = user?.nickname ? `${dateLabel}, ${user.nickname}님` : '개발자 취업 준비, 나의쿠키';
+  return (
+    <div className="mn-intro mn-qs">
+      <p className="mn-eyebrow">{greet}</p>
+      <h1 id="mn-hero-title" className="mn-h1 mn-qs-title">{resume ? '하던 공부부터 이어서 해요' : wrong > 0 ? '틀린 문제부터 다시 풀어요' : '오늘 한 문제, 바로 풀어 봐요'}</h1>
+      {!user && <p className="mn-sub">전공필기, 웹 개발, AI, 인적성, 면접까지 한곳에서 풀고 순위로 쌓아요.</p>}
+
+      {resume ? (
+        <Link to={resume.to} className="mn-qs-main">
+          <span className="mn-qs-kind">{resume.kind}</span>
+          <b>{resume.name}</b>
+          {resume.total ? <>
+            <span className="mn-qs-bar" aria-hidden="true"><i style={{ width: `${Math.round((resume.done / resume.total) * 100)}%` }} /></span>
+            <small>{resume.done} / {resume.total} 답변</small>
+          </> : <small>이어서 풀러 가기</small>}
+          <span className="mn-qs-go" aria-hidden="true"><LineIcon name="chevron" size={18} /></span>
+        </Link>
+      ) : (
+        <div className="mn-cta">
+          {wrong > 0
+            ? <Link to="/weak" className="ds-btn ds-btn--primary mn-start">틀린 문제 {wrong}개 다시 풀기</Link>
+            : <a href="#mn-fields" className="ds-btn ds-btn--primary mn-start" onClick={scrollToFields}>공부 시작하기</a>}
+        </div>
+      )}
+      {resume && wrong > 0 && <Link to="/weak" className="mn-qs-sub">틀린 문제 {wrong}개 다시 풀기</Link>}
+
+      <div className="mn-qs-fields">
+        <span className="mn-qs-label">바로 풀기</span>
+        <div className="mn-qs-chips">
+          {QUICK.map(f => <Link key={f.to} to={f.to} className="mn-qs-chip" style={{ '--tone': f.tone }}><i aria-hidden="true" />{f.name}</Link>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Main() {
   useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const user = account();
   const { membership } = useMembership();
   const [learning, setLearning] = useState(null);
+  const [resume] = useState(continueTarget);
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
 
@@ -59,21 +109,7 @@ export default function Main() {
 
       {/* 히어로: 왼쪽 소개(로그인하면 인사), 오른쪽 실시간 순위 */}
       <section className="mn-hero ds-rise" aria-labelledby="mn-hero-title">
-        <div className="mn-intro">
-          <p className="mn-eyebrow">{user?.nickname ? dateLabel : '개발자 취업 준비, 나의쿠키'}</p>
-          <h1 id="mn-hero-title" className="mn-h1">
-            {user?.nickname ? <>{user.nickname}님,<br />오늘은 뭘 공부해 볼까요?</> : <>매일 한 문제씩,<br />합격까지 쌓아 가요</>}
-          </h1>
-          <p className="mn-sub">전공필기부터 웹 개발, AI, 인적성, 면접까지 한곳에서 풀어요. 푼 만큼 순위가 오르고, 틀린 문제는 오답노트에 모여요.</p>
-          {(membership || learning?.streak > 0) && <div className="mn-chips">
-            {membership && <Link to="/account" className="ds-chip"><TierBadge tier={membership.tier} division={membership.division} />{TIER_NAMES[membership.tier]}</Link>}
-            {learning?.streak > 0 && <Link to="/stats" className="ds-chip">{learning.streak}일 연속 학습</Link>}
-            {membership?.nextTier && <span className="ds-chip ds-chip--soft">승급까지 {membership.remaining.toLocaleString()}문제</span>}
-          </div>}
-          <div className="mn-cta">
-            <a href="#mn-fields" className="ds-btn ds-btn--primary mn-start" onClick={scrollToFields}>공부 시작하기</a>
-          </div>
-        </div>
+        <QuickStart user={user} dateLabel={dateLabel} learning={learning} resume={resume} />
         {/* 실시간 순위와 휴대폰 알림 화면을 10초마다 번갈아 보여 준다 */}
         <HeroShowcase notes={buildNotes({ learning, membership })} />
       </section>
