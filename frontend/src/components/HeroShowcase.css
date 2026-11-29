@@ -13,34 +13,34 @@
 .hsc.hold .hsc-bar { animation-play-state: paused; }
 @keyframes hsc-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* 휴대폰: 위에 스피커와 카메라, 아래에 동그란 홈 버튼이 있는 모양. 기울이지 않고 똑바로 세운다 */
-.hph { position: relative; width: 272px; height: 528px; padding: 58px 14px 70px; border-radius: 42px; background: linear-gradient(160deg, #2a2b33, #15161b 60%);
-  box-shadow: inset 0 0 0 2px #3b3c46, 0 30px 60px rgb(40 30 90 / .25); }
-.hph::before { content: ''; position: absolute; left: 50%; top: 27px; width: 52px; height: 6px; border-radius: 3px; background: #3b3c46; transform: translateX(-50%); box-shadow: -26px 0 0 -1px #2f3038; }
-.hph::after { content: ''; position: absolute; left: 50%; bottom: 15px; width: 42px; height: 42px; border-radius: 50%; box-shadow: inset 0 0 0 2px #4a4b56; transform: translateX(-50%); }
-.hph-screen { position: relative; height: 100%; overflow: hidden; border-radius: 6px; padding: 6px 10px 0; color: #fff;
-  background: linear-gradient(172deg, #2f2552 0%, #4f3266 38%, #8a4a6c 68%, #d07a62 100%); }
-.hph-status { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 20px; padding: 0 4px; font-size: 11px; }
+/* 휴대폰: 위에 스피커와 카메라, 아래에 동그란 홈 버튼. 몸체는 밝은 진주색, 화면은 첫 화면 히어로와 같은 연보라, 시계는 강조색.
+   어두운 테마에서도 휴대폰 자체는 밝게 둔다(그림이라서) */
+.hph { position: relative; width: 272px; height: 528px; padding: 58px 14px 70px; border-radius: 42px; background: linear-gradient(160deg, #ffffff, #eceaf6 70%);
+  box-shadow: inset 0 0 0 1.5px #dcd9ea, inset 0 0 0 7px #f7f6fc, 0 30px 60px rgb(70 50 160 / .16); }
+.hph::before { content: ''; position: absolute; left: 50%; top: 27px; width: 52px; height: 6px; border-radius: 3px; background: #d6d3e6; transform: translateX(-50%); box-shadow: -26px 0 0 -1px #cbc7de; }
+.hph::after { content: ''; position: absolute; left: 50%; bottom: 15px; width: 42px; height: 42px; border-radius: 50%; box-shadow: inset 0 0 0 2px #d6d3e6; transform: translateX(-50%); }
+.hph-screen { position: relative; height: 100%; overflow: hidden; border-radius: 8px; padding: 6px 10px 0; color: #1d1d2b; box-shadow: inset 0 0 0 1px rgb(90 70 180 / .08);
+  background: radial-gradient(120% 90% at 100% 0%, #dcd5fb 0%, transparent 60%), radial-gradient(110% 80% at 0% 100%, #d9e8fb 0%, transparent 60%), #f3f1fd; }
+.hph-status { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 20px; padding: 0 4px; font-size: 11px; color: #3a3a4a; }
 .hph-status b { grid-column: 2; }
 .hph-status .hph-sys { grid-column: 3; justify-self: end; }
 .hph-island { display: none; }
 .hph-sys { display: flex; align-items: flex-end; gap: 2px; }
-.hph-sys i { width: 3px; border-radius: 1px; background: #fff; }
+.hph-sys i { width: 3px; border-radius: 1px; background: #3a3a4a; }
 .hph-sys i:nth-child(1) { height: 4px; } .hph-sys i:nth-child(2) { height: 6px; } .hph-sys i:nth-child(3) { height: 8px; } .hph-sys i:nth-child(4) { height: 10px; }
-.hph-sys em { width: 20px; height: 10px; margin-left: 5px; border-radius: 3px; background: #fff; }
-.hph-date { margin: 12px 0 0; text-align: center; font-size: 12px; font-weight: 600; opacity: .9; }
-.hph-clock { margin: 0; text-align: center; font-size: 52px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.hph-sys em { width: 20px; height: 10px; margin-left: 5px; border-radius: 3px; background: #3a3a4a; }
+.hph-date { margin: 12px 0 0; text-align: center; font-size: 12px; font-weight: 600; color: #6b62c9; }
+.hph-clock { margin: 0; text-align: center; font-size: 52px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #4b3fb8; }
 .hph-notes { position: absolute; left: 8px; right: 8px; bottom: 10px; display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-.hph-note { display: flex; gap: 9px; padding: 9px 11px; border-radius: 17px; background: rgb(255 255 255 / .8); color: #1d1d24; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+.hph-note { display: flex; gap: 9px; padding: 9px 11px; border-radius: 16px; background: #fff; color: #1d1d2b; box-shadow: 0 6px 16px rgb(70 50 160 / .1);
   animation: hph-in .55s var(--ds-ease) both; animation-delay: calc(var(--i) * .7s + .35s); }
-.hph-note img { flex: none; width: 30px; height: 30px; padding: 3px; border-radius: 8px; background: #fff; }
-.hph-note-body { display: grid; gap: 2px; min-width: 0; }
+.hph-note img { flex: none; width: 30px; height: 30px; padding: 4px; border-radius: 9px; background: color-mix(in srgb, var(--tone, #7a6cf0) 12%, #fff); }
+.hph-note-body { display: grid; gap: 3px; min-width: 0; }
 .hph-note-head { display: flex; align-items: center; gap: 5px; font-size: 11px; }
 .hph-note-head b { font-weight: 700; }
-.hph-note-head em { font-style: normal; color: #5b5b66; }
-.hph-note-head em::before { content: ''; display: inline-block; width: 3px; height: 3px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: middle; }
-.hph-note-head small { margin-left: auto; font-size: 10px; color: #6b6b75; white-space: nowrap; }
-.hph-note-text { font-size: 12px; line-height: 1.4; word-break: keep-all; }
+.hph-note-head em { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--tone, #7a6cf0) 12%, #fff); color: var(--tone, #7a6cf0); font-size: 10px; font-style: normal; font-weight: 700; }
+.hph-note-head small { margin-left: auto; font-size: 10px; color: #8a8a98; white-space: nowrap; }
+.hph-note-text { font-size: 12px; line-height: 1.4; color: #3a3a4a; word-break: keep-all; }
 @keyframes hph-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {

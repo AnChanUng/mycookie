@@ -45,8 +45,18 @@ export default function HeroShowcase({ notes }) {
 }
 
 // 휴대폰 잠금화면. 알림은 하나씩 아래에서 올라온다(화면이 보일 때마다 다시)
+// 시계는 지금 시각(이 기기 기준)을 보여 주고, 분이 바뀌면 따라 바뀐다
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
 function Phone({ notes }) {
-  const now = new Date();
+  const now = useNow();
   const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
   return <div className="hph" aria-label="나의쿠키 알림이 쌓인 휴대폰 화면" role="img">
     <div className="hph-screen">
@@ -54,7 +64,7 @@ function Phone({ notes }) {
       <p className="hph-date">{now.getMonth() + 1}월 {now.getDate()}일 {WEEKDAYS[now.getDay()]}요일</p>
       <p className="hph-clock">{time}</p>
       <ul className="hph-notes">
-        {notes.map((n, i) => <li key={n.app} className="hph-note" style={{ '--i': i }}>
+        {notes.map((n, i) => <li key={n.app} className="hph-note" style={{ '--i': i, '--tone': n.tone }}>
           <img src="/brand-cookie.svg" alt="" width="30" height="30" />
           <span className="hph-note-body">
             <span className="hph-note-head"><b>나의쿠키</b><em>{n.app}</em><small>{n.when}</small></span>
