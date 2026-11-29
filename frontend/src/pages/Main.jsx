@@ -29,6 +29,13 @@ const FIELDS = [
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const tokenSnapshot = () => account()?.token || '';
+// "공부 시작하기": 아래 "분야별로 골라 풀기"로 부드럽게 내려간다(머리말 높이는 scroll-margin으로 비운다)
+const scrollToFields = event => {
+  const section = document.getElementById('mn-fields')?.closest('section');
+  if (!section) return;
+  event.preventDefault();
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 export default function Main() {
   useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
@@ -64,7 +71,7 @@ export default function Main() {
             {membership?.nextTier && <span className="ds-chip ds-chip--soft">승급까지 {membership.remaining.toLocaleString()}문제</span>}
           </div>}
           <div className="mn-cta">
-            <Link to="/cs" className="ds-btn ds-btn--primary mn-start">공부 시작하기</Link>
+            <a href="#mn-fields" className="ds-btn ds-btn--primary mn-start" onClick={scrollToFields}>공부 시작하기</a>
           </div>
         </div>
         {/* 실시간 순위와 휴대폰 알림 화면을 10초마다 번갈아 보여 준다 */}
