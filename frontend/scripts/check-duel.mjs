@@ -63,7 +63,7 @@ try {
  await mount('/duel');
  assert.ok(text(view.toJSON()).includes('혼자 풀기'));
  await mount('/duel/solo?s=all');
- assert.ok(text(view.toJSON()).includes('혼자 풀기 · 전체 과목'));
+ assert.ok(text(view.toJSON()).includes('전체 과목 혼자 풀기'));
  assert.ok(!text(view.toJSON()).includes('링크 복사'),'solo has no share link');
  await act(()=>find('시작하기').props.onClick());
  for(let n=0;n<10;n++){

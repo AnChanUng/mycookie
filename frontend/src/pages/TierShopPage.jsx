@@ -71,7 +71,7 @@ export default function TierShopPage() {
       <p>문제를 풀어 오르는 등급 기준은 그대로예요. 구매한 등급은 그 아래로 내려가지 않는 최소 등급이 되고, 순위는 지금처럼 푼 문제 수로 정해져요.</p>
     </header>
 
-    {m && <div className="ts-now"><TierBadge tier={m.tier} division={m.division} /><span>지금 내 등급 <b>{m.tierName}</b> · 누적 {m.solvedCount.toLocaleString()}문제</span></div>}
+    {m && <div className="ts-now"><TierBadge tier={m.tier} division={m.division} /><span>지금 내 등급 <b>{m.tierName}</b>, 누적 {m.solvedCount.toLocaleString()}문제</span></div>}
     {!token && <p className="ts-banner">등급은 계정에 저장돼요. <Link to="/account#settings">로그인</Link>한 뒤 구매할 수 있어요.</p>}
     {!data.loading && !data.error && !data.enabled && <p className="ts-banner">결제를 준비하고 있어요. 곧 열릴 예정이에요.</p>}
     {data.error && <p className="ts-banner" role="alert">{data.error}</p>}
@@ -112,7 +112,7 @@ export default function TierShopPage() {
 
     <ul className="ts-notes">
       <li>한 번 결제하면 기간 제한 없이 유지돼요. 문제를 더 풀어 더 높은 등급에 오르면 그 등급이 보여요.</li>
-      <li>결제 즉시 등급이 적용되는 디지털 상품이라, 적용된 뒤에는 청약철회(환불)가 제한될 수 있어요. 결제 오류는 <Link to="/feedback">건의 · 제보</Link>로 알려 주세요.</li>
+      <li>결제 즉시 등급이 적용되는 디지털 상품이라, 적용된 뒤에는 청약철회(환불)가 제한될 수 있어요. 결제 오류는 <Link to="/feedback">건의와 제보</Link>로 알려 주세요.</li>
       <li>결제는 토스페이먼츠가 처리하며, 나의쿠키는 카드 번호를 저장하지 않아요.</li>
     </ul>
   </div>;

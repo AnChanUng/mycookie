@@ -1,0 +1,34 @@
+/* ============================================================
+   2.0 화면 점검 후속: 첫 화면(Main)과 어긋나 있던 안쪽 화면 조각을 맞춘다.
+   v2.css, v2-shared.css 뒤에서 덮어쓴다(App.jsx). 색과 둥글기는 ds.css 공통값을 쓴다
+   ============================================================ */
+
+/* 머리 카드 위 작은 이름표: 첫 화면처럼 연보라 강조색 */
+body .ds-eyebrow, body .ml-eyebrow, body .dl-eyebrow, body .sp-eyebrow { color: var(--ds-accent); }
+
+/* 탭처럼 고르는 버튼은 첫 화면 칩처럼 알약 모양 */
+body .major-tab, body .ip-modes > button { border-radius: var(--ds-r-full); }
+
+/* 작은 모서리로 남아 있던 카드와 목록 상자 */
+body .notes-collection-link, body .notes-index, body .algo-side { border-radius: var(--ds-r-card); }
+body .web-levels:not(.ip-modes) > button { border-radius: var(--ds-r-tile); }
+body .exam-book { border-radius: 14px; }
+
+/* 모든 학습 메뉴(/all): 위쪽은 첫 화면 히어로 같은 연보라 큰 카드, 메뉴는 첫 화면 분야 카드처럼 */
+body .home-top { margin-top: 24px; padding: 32px 36px; border-radius: var(--ds-r-hero); background: var(--ds-hero-bg); }
+body .home .hero h1 { margin-top: 6px; background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: currentColor; color: var(--ds-text); font-size: clamp(30px, 3.2vw, 40px); letter-spacing: -0.035em; }
+body .home-eyebrow { margin: 0; font-size: 14px; font-weight: 700; color: var(--ds-accent); }
+body .home-menu-item.exam { --tone: var(--tone-exam); }
+body .home-menu-item.aptitude { --tone: var(--tone-aptitude); }
+body .home-menu-item.web { --tone: var(--tone-web); }
+body .home-menu-item.news { --tone: var(--tone-news); }
+body .home-menu-item { --tone-light: color-mix(in srgb, var(--tone) 12%, var(--ds-surface)); border: 0; border-radius: var(--ds-r-card); background: color-mix(in srgb, var(--tone) 9%, var(--ds-surface)); box-shadow: none; }
+body .home-menu-item::before { display: none; }
+body .home-menu-item:hover { border: 0; transform: translateY(-4px); box-shadow: 0 14px 30px color-mix(in srgb, var(--tone) 16%, transparent); }
+body .home-menu-no { border-radius: 12px; background: color-mix(in srgb, var(--ds-surface) 75%, transparent); color: var(--tone); }
+body .home-menu-tag { background: color-mix(in srgb, var(--ds-surface) 75%, transparent); color: var(--tone); }
+body .home-menu-go { color: var(--tone); }
+
+@media (max-width: 640px) {
+  body .home-top { padding: 24px 18px; border-radius: 26px; }
+}

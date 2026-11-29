@@ -20,10 +20,10 @@ const EXTERNAL = [
 
 // 인적성검사에 흔히 나오는 영역. 기업마다 이름은 조금씩 달라도 이 네 갈래로 묶인다
 const AREAS = [
-  { icon: '가', name: '언어', desc: '유의어 · 반의어 · 어휘 관계 · 맞춤법 · 독해' },
-  { icon: '＋', name: '수리', desc: '속력 · 농도 · 일률 · 확률 · 수열 · 자료 계산' },
-  { icon: '∴', name: '추리', desc: '명제 · 참거짓 · 배치 · 순서 · 규칙 찾기' },
-  { icon: '✓', name: '문제해결', desc: '규정 적용 · 비용 비교 · 일정 · 우선순위' },
+  { icon: '가', name: '언어', desc: '유의어, 반의어, 어휘 관계, 맞춤법, 독해' },
+  { icon: '＋', name: '수리', desc: '속력, 농도, 일률, 확률, 수열, 자료 계산' },
+  { icon: '∴', name: '추리', desc: '명제, 참거짓, 배치, 순서, 규칙 찾기' },
+  { icon: '✓', name: '문제해결', desc: '규정 적용, 비용 비교, 일정, 우선순위' },
 ];
 
 function progress(bank) {
@@ -50,7 +50,7 @@ export default function AptitudePage() {
 
       <section className="ssafy-hero">
         <div className="ssafy-hero-text">
-          <span className="ssafy-eyebrow">직업기초 · 기업별 적성검사</span>
+          <span className="ssafy-eyebrow">직업기초, 기업별 적성검사</span>
           <h1>NCS/인적성</h1>
           <p>기업별 문제를 풀고 영역별 정답률로 약한 곳을 확인하세요. 사이트 내 문제집은 시간 제한 없이 풀 수 있으며, SKCT와 삼성 GSAT는 외부 CBT로 연결됩니다.</p>
         </div>
@@ -79,7 +79,7 @@ export default function AptitudePage() {
         <Link to="/ncs" className="ssafy-card">
           <div className="ssafy-card-top"><span className="ssafy-tag">NCS</span></div>
           <h2>NCS 직업기초능력</h2>
-          <p className="ssafy-desc">PSAT형 직업기초능력 모의고사 · 의사소통 · 수리 · 문제해결</p>
+          <p className="ssafy-desc">PSAT형 직업기초능력 모의고사, 의사소통, 수리, 문제해결</p>
           <span className="ssafy-go">NCS 풀러 가기 →</span>
         </Link>
         <a href="https://cbt.linkareer.com/exam/detail/1231?tab=COMMUNITY" target="_blank" rel="noopener noreferrer" className="ssafy-card apt-ext">
@@ -100,7 +100,7 @@ export default function AptitudePage() {
             <Link key={bank.key} to={companyPath(bank)} className="ssafy-card">
               <div className="ssafy-card-top">
                 <span className="ssafy-tag">{bank.abbr}</span>
-                <span className="ssafy-time">⏱ {bank.minutes}분 · {nSets > 1 ? `${nSets}회분 ${qs.length}문항` : `${qs.length}문항`}</span>
+                <span className="ssafy-time">⏱ {bank.minutes}분, {nSets > 1 ? `${nSets}회분 ${qs.length}문항` : `${qs.length}문항`}</span>
               </div>
               <h2>{bank.name}</h2>
               <p className="ssafy-desc">{bank.meta}</p>
@@ -123,8 +123,8 @@ export default function AptitudePage() {
                 <div className="ssafy-progress">
                   <div className="ssafy-progress-label">
                     {p
-                      ? <>푼 문제 {p.solved}/{qs.length} · 응시 {p.attempts}회{p.last !== null && <> · 최근 {p.last}점</>} · 오답 {p.wrong}</>
-                      : <>아직 풀지 않았어요 · {qs.length}문항</>}
+                      ? <>푼 문제 {p.solved}/{qs.length}, 응시 {p.attempts}회{p.last !== null && <>, 최근 {p.last}점</>}, 오답 {p.wrong}</>
+                      : <>아직 풀지 않았어요, {qs.length}문항</>}
                   </div>
                   <div className="ssafy-bar"><i style={{ width: `${pct}%` }} /></div>
                 </div>
@@ -138,7 +138,7 @@ export default function AptitudePage() {
           <a key={x.key} href={x.url} target="_blank" rel="noopener noreferrer" className="ssafy-card apt-ext">
             <div className="ssafy-card-top">
               <span className="ssafy-tag">{x.abbr}</span>
-              <span className="ssafy-time">⏱ {x.minutes}분 · 외부 사이트</span>
+              <span className="ssafy-time">⏱ {x.minutes}분, 외부 사이트</span>
             </div>
             <h2>{x.name}</h2>
             <p className="ssafy-desc">{x.meta}</p>

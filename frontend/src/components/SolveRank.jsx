@@ -145,7 +145,7 @@ function SolveRankContent({ cacheKey }) {
         {rank && Number.isFinite(rank.totalSolved) && <p className="solve-rank-total" aria-label={`전체 총 ${rank.totalSolved.toLocaleString()}문제 풀이 완료`}>전체 <strong>{rank.totalSolved.toLocaleString()}</strong>문제</p>}
       </div>
 
-      {rank && <p className="solve-rank-empty" role="status">{settledTick !== tick ? '저장된 순위 · 업데이트 중…' : failed ? '업데이트하지 못했어요 · 마지막 순위 표시 중' : '최신 조회 결과'}</p>}
+      {rank && <p className="solve-rank-empty" role="status">{settledTick !== tick ? '저장된 순위, 업데이트 중…' : failed ? '업데이트하지 못했어요, 마지막 순위 표시 중' : '최신 조회 결과'}</p>}
       <div id="solve-rank-results" className={expanded ? 'solve-rank-expanded' : undefined}>
       {!rank && <p className="solve-rank-empty">순위를 불러오는 중...</p>}
       {rank && rows.length === 0 && <p className="solve-rank-empty">아직 순위가 없습니다. 첫 번째로 이름을 올려 보세요.</p>}

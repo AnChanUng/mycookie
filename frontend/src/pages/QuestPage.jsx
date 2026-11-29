@@ -9,8 +9,8 @@ import './PointShopPage.css';
 // 지급 기준은 서버 PointService와 같은 값이다
 const RULES = [
   { icon: '📅', title: '출석', text: '접속하면 하루 10P 자동', sub: '7일 연속마다 50P 더' },
-  { icon: '✏️', title: '문제 풀이', text: '새로 푼 문제 1개당 1P', sub: '같은 문제는 한 번만 · 하루 100문제까지' },
-  { icon: '🏅', title: '승급', text: '단계마다 20 · 50 · 100 · 150 · 300P', sub: '새 등급에 오르면 200~1,500P 더' },
+  { icon: '✏️', title: '문제 풀이', text: '새로 푼 문제 1개당 1P', sub: '같은 문제는 한 번만, 하루 100문제까지' },
+  { icon: '🏅', title: '승급', text: '단계마다 20, 50, 100, 150, 300P', sub: '새 등급에 오르면 200~1,500P 더' },
 ];
 const snapshot = () => account()?.token || '';
 
@@ -41,7 +41,7 @@ export default function QuestPage() {
     {error && <p className="ps-message bad" role="alert">{error}</p>}
 
     {s?.quests?.length > 0 && <section className="ps-quests" aria-label="오늘의 퀘스트">
-      <div className="ps-section-head"><h2>오늘 진행</h2><span>오늘 새로 푼 문제 {s.todaySolved.toLocaleString()}개 · 다 채우면 자동으로 받아요</span></div>
+      <div className="ps-section-head"><h2>오늘 진행</h2><span>오늘 새로 푼 문제 {s.todaySolved.toLocaleString()}개, 다 채우면 자동으로 받아요</span></div>
       <ul>
         {s.quests.map(q => {
           const percent = Math.min(100, Math.round(s.todaySolved / q.count * 100));

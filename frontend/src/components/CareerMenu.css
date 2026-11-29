@@ -1,4 +1,4 @@
-/* 머리말 "취업 준비" 펼침 메뉴: 왼쪽은 나의쿠키 안 화면을 성격별 세 묶음으로, 오른쪽은 바깥 연습 사이트를 옅은 상자에 모은다.
+/* 머리말 "취업 준비" 펼침 메뉴: 왼쪽은 나의쿠키 안 화면을 성격별 세 묶음으로, 오른쪽은 추천 연습 사이트를 옅은 상자에 모은다.
    칸마다 분야 색(--tone)과 선 아이콘을 두고, 색은 테마 변수에 섞어 어두운 테마에서도 맞춘다 */
 .hd2-panel .cm { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 1.25fr); gap: 28px; padding-top: 24px; padding-bottom: 28px; }
 .cm-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
@@ -14,7 +14,7 @@
 .cm-text b { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
 .cm-text small { font-size: 13px; color: var(--ds-text-3); word-break: keep-all; }
 
-/* 바깥 연습 사이트: 사이트 밖으로 나가는 링크라 옅은 회색 상자에 이름만 짧게 */
+/* 추천 연습 사이트: 사이트 밖으로 나가는 링크라 옅은 회색 상자에 이름만 짧게 */
 .cm-out { display: grid; align-content: start; gap: 14px; padding: 18px 16px 20px; border-radius: 20px; background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-surface)); }
 .cm-out .cm-title { margin: 0; padding-left: 0; }
 .cm-out-part { display: grid; gap: 8px; }

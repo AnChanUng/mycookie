@@ -116,7 +116,7 @@ export default function InterviewPracticePage() {
         </div>
         {mode === 'tech' && <div id="ip-answer" hidden={!open}>{open && <Answer question={current} label="구술형 모범답안" />}</div>}
       </article> : <div className="notes-empty" role="status"><h2>{pool.length ? '선택한 범위의 질문을 모두 연습했습니다' : '선택한 범위에 질문이 없습니다'}</h2><p>범위를 바꾸거나 처음부터 다시 연습해 보세요.</p>{!!pool.length && <button type="button" className="exam-btn" onClick={() => choose(pool, true)}>이 범위 다시 연습</button>}</div>}
-      <p className="ip-session-note">{audioBusy ? '녹음이나 음성 인식을 마친 뒤 질문을 바꿀 수 있습니다.' : `남은 질문 ${pool.length - practiced}개 · 랜덤 질문은 중복 없이 출제됩니다.`} 출제 기록과 녹음은 페이지를 나가면 초기화됩니다.</p>
+      <p className="ip-session-note">{audioBusy ? '녹음이나 음성 인식을 마친 뒤 질문을 바꿀 수 있습니다.' : `남은 질문 ${pool.length - practiced}개, 랜덤 질문은 중복 없이 출제됩니다.`} 출제 기록과 녹음은 페이지를 나가면 초기화됩니다.</p>
     </section>
     <div className="ip-library-heading"><h2>질문 노트 <small>{pool.length}문항</small></h2><p>목차에서 질문을 고르거나, 원하는 질문으로 녹음 연습을 시작하세요.</p></div>
     <div className="web-channel-layout">

@@ -39,7 +39,7 @@ export default function AutoAttend() {
   if (!toast) return null;
   return <div className="auto-attend" role="status">
     <span aria-hidden="true">📅</span>
-    <p><b>출석 완료 +{toast.earned}P</b><small>{toast.streak}일 연속 출석 · 내 포인트 {toast.balance.toLocaleString()}P</small></p>
+    <p><b>출석 완료 +{toast.earned}P</b><small>{toast.streak}일 연속 출석, 내 포인트 {toast.balance.toLocaleString()}P</small></p>
     <Link to="/shop" onClick={() => setToast(null)}>상점</Link>
     <button type="button" aria-label="닫기" onClick={() => setToast(null)}>×</button>
   </div>;

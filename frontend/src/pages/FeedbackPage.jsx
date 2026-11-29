@@ -44,7 +44,7 @@ export default function FeedbackPage() {
   return <div className="fb fade-in">
     <header className="page-header">
       <Link to={from || '/'} className="back-link">← {from ? '보던 화면으로' : '홈으로'}</Link>
-      <h1>건의 · 제보</h1>
+      <h1>건의와 제보</h1>
       <p>보내 주신 내용은 바로 개발 목록에 올라가요. 하나씩 확인해서 고치거나 만들게요.</p>
     </header>
 

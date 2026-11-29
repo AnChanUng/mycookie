@@ -27,22 +27,22 @@ export default function CsHubPage() {
   const tracks = [
     {
       to: '/notes', icon: 'book', title: '전공노트',
-      body: '운영체제 · 네트워크 · 데이터베이스 · 자료구조를 주제별로 정리했어요.',
+      body: '운영체제, 네트워크, 데이터베이스, 자료구조를 주제별로 정리했어요.',
       done: notesDone, total: notesTotal, unit: '개념', hint: user ? null : '로그인하면 완료 표시가 저장돼요',
     },
     {
       to: '/web-essentials', icon: 'globe', title: '웹 필수지식',
-      body: 'HTTP · 쿠키 · 세션 · JWT · CORS처럼 백엔드 면접 단골 질문을 문답으로.',
+      body: 'HTTP, 쿠키, 세션, JWT, CORS처럼 백엔드 면접 단골 질문을 문답으로.',
       total: WEB_ESSENTIALS.items.length, unit: '문답',
     },
     {
       to: '/cs/csnote', icon: 'pencil', title: '전공노트 문제풀이',
-      body: '전공노트로 객관식 · 단답형을 풀고, 틀리면 해당 노트로 바로 돌아가 복습해요.',
+      body: '전공노트로 객관식, 단답형을 풀고, 틀리면 해당 노트로 바로 돌아가 복습해요.',
       total: CS_NOTE_QUESTIONS.length, unit: '문항',
     },
     {
       to: '/web/webnote', icon: 'pencil', title: '웹노트 문제풀이',
-      body: '웹 필수지식을 객관식 · 단답형으로 확인해요. 단답형은 바로 자동 채점돼요.',
+      body: '웹 필수지식을 객관식, 단답형으로 확인해요. 단답형은 바로 자동 채점돼요.',
       total: WEB_NOTE_QUESTIONS.length, unit: '문항',
     },
     {
@@ -51,7 +51,7 @@ export default function CsHubPage() {
     },
     {
       to: '/interview', icon: 'video', title: '면접 공통질문 연습',
-      body: '카메라를 켜고 자기소개 · 지원동기 같은 공통질문에 실제처럼 답해 봐요.',
+      body: '카메라를 켜고 자기소개, 지원동기 같은 공통질문에 실제처럼 답해 봐요.',
     },
   ];
 
@@ -75,7 +75,7 @@ export default function CsHubPage() {
                 {t.total ? (
                   <span className="cs-track-meta">
                     {pct !== null ? <>{t.done} / {t.total} {t.unit}</> : <>{t.total} {t.unit}</>}
-                    {t.hint && <em> · {t.hint}</em>}
+                    {t.hint && <em>, {t.hint}</em>}
                   </span>
                 ) : null}
                 {pct !== null && <span className="ml-bar"><i style={{ width: `${Math.max(pct, 2)}%` }} /></span>}

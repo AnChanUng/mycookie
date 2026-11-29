@@ -56,9 +56,9 @@ function DailyConcept({ day, identity }) {
     <div className="today-cs-head"><b>오늘의 CS</b><span>{fact.t}</span></div>
     <p className="today-cs-body">{fact.s}</p>
     <div className="today-cs-check">
-      <span className="today-cs-date">{dayLabel(day)} · 한국 시간 00시 갱신</span>
+      <span className="today-cs-date">{dayLabel(day)}, 한국 시간 00시 갱신</span>
       <button type="button" className="exam-btn sm" ref={trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>
-        오늘 배운 내용 확인하기 · 5문제
+        오늘 배운 내용 확인하기, 5문제
       </button>
     </div>
     {open && <QuizDialog id={panelId} fact={fact} date={dayLabel(day)} onClose={() => setOpen(false)} trigger={trigger}>
@@ -105,7 +105,7 @@ function QuizDialog({ id, fact, date, children, onClose, trigger }) {
     onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="today-cs-dialog-inner">
       <header className="today-cs-dialog-header">
-        <div><span className="today-cs-date">{date} · 오늘의 CS</span><h2 id={`${id}-title`}>오늘 배운 내용 확인하기</h2></div>
+        <div><span className="today-cs-date">{date} 오늘의 CS</span><h2 id={`${id}-title`}>오늘 배운 내용 확인하기</h2></div>
         <button type="button" className="exam-btn sm" onClick={onClose} aria-label="확인 문제 닫기">✕ 닫기</button>
       </header>
       <h3>{fact.t}</h3><p id={`${id}-summary`} className="today-cs-dialog-summary">{fact.s}</p>
