@@ -23,23 +23,9 @@
 .mn-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 32px; }
 .mn-start.ds-btn { height: 50px; padding: 0 26px; border-radius: var(--ds-r-full); font-size: 16px; box-shadow: 0 8px 20px color-mix(in srgb, var(--ds-brand) 28%, transparent); transition: transform var(--ds-fast) ease; }
 .mn-start.ds-btn:hover { transform: translateY(-2px); }
-.mn-textlink { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 600; color: var(--ds-brand); text-decoration: none; }
 /* 히어로 안의 순위 카드는 살짝 띄워 보이게 */
 .mn-hero .hr { border-color: color-mix(in srgb, var(--ds-surface) 70%, transparent); border-radius: 24px; box-shadow: 0 20px 50px rgb(70 50 160 / .08); }
 
-/* 오늘의 CS 한 줄 카드 */
-.mn-today { display: flex; align-items: center; gap: 28px; margin-top: 20px; padding: 22px 26px; border: 1px solid var(--ds-line-strong); border-radius: 24px; background: var(--ds-surface); color: var(--ds-text); text-decoration: none; scroll-margin-top: 90px; transition: border-color var(--ds-fast) ease; }
-.mn-today:hover { border-color: var(--ds-brand); }
-.mn-today-text { display: grid; gap: 6px; flex: 1; min-width: 0; }
-.mn-today-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--ds-text-3); }
-.mn-today-meta em { padding: 4px 10px; border-radius: var(--ds-r-full); background: #e0662f; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; }
-.mn-today-text b { font-size: 19px; letter-spacing: -0.02em; }
-.mn-today-text small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; font-size: 14px; color: var(--ds-text-2); }
-.mn-today-side { display: grid; justify-items: end; gap: 10px; flex: none; }
-.mn-dots { display: flex; gap: 5px; }
-.mn-dots i { width: 18px; height: 6px; border-radius: 3px; background: var(--ds-surface-3); }
-.mn-dots i.on { background: #e0662f; }
-.mn-today-go { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: var(--ds-brand); }
 
 
 /* 섹션 */
@@ -118,8 +104,6 @@
   /* 히어로 안 순위 카드는 폭이 좁아 제목 줄을 두 줄로 나눈다(글자가 세로로 꺾이지 않게) */
   .mn-hero .hr-head { flex-wrap: wrap; row-gap: 6px; }
   .mn-hero .hr-head h2, .mn-hero .hr-total, .mn-hero .hr-more { white-space: nowrap; }
-  .mn-today { flex-direction: column; align-items: stretch; gap: 14px; padding: 20px; }
-  .mn-today-side { justify-items: start; grid-auto-flow: column; justify-content: space-between; align-items: center; }
   .mn-section { margin-top: 52px; }
   .mn-fields { gap: 12px; }
   .mn-field { padding: 14px 14px 18px; border-radius: 20px; }

@@ -1,9 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { account, onAccountChange } from '../sync';
-import { visitorId } from '../track';
 import { useMembership, TIER_NAMES } from '../membership';
-import { factForDay, koreanDay, QUIZ_SIZE } from '../data/todayCs';
 import { quoteForDay } from '../data/quotes';
 import TierBadge from '../components/TierBadge';
 import LineIcon from '../components/LineIcon';
@@ -13,7 +11,7 @@ import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
 import './Main.css';
 
-// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 오늘의 CS → 흐르는 소식 →
+// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 흐르는 소식 →
 // 분야별로 골라 풀기 → 이번 주 읽을거리 순서로 읽힌다. 학습 메일 구독은 상단 오른쪽 [구독] 버튼이 맡고,
 // 예전의 "더 많은 연습" 바로가기는 전공필기 화면(/exam)으로 옮겼다.
 // 학습 기록 요약은 무거운 문제은행 데이터를 쓰므로 화면이 뜬 뒤에 불러온다(첫 화면을 가볍게)
@@ -29,32 +27,13 @@ const FIELDS = [
   { to: '/news', art: 'news', tone: '#2a8fb8', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-// "오늘의 CS부터": 주소의 #만으로는 화면이 내려가지 않아 직접 그 카드로 내린다(상단 머리말 높이는 scroll-margin으로 비운다)
-const scrollToToday = event => {
-  const card = document.getElementById('mn-today');
-  if (!card) return;
-  event.preventDefault();
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
 const tokenSnapshot = () => account()?.token || '';
-
-// 오늘의 CS 5문제 중 몇 개를 풀었는지(오늘의 CS가 쓰는 저장 위치를 읽기만 한다)
-function readTodayDone(day) {
-  const identity = account() ? `account:${account().id || account().token}` : `visitor:${visitorId()}`;
-  try {
-    const saved = JSON.parse(localStorage.getItem(`today-cs:v1:${day}:${identity}`));
-    return saved && typeof saved === 'object' ? Math.min(QUIZ_SIZE, Object.keys(saved).length) : 0;
-  } catch { return 0; }
-}
 
 export default function Main() {
   useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const user = account();
   const { membership } = useMembership();
   const [learning, setLearning] = useState(null);
-  const day = koreanDay();
-  const today = factForDay(day);
-  const [todayDone] = useState(() => readTodayDone(day));
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
 
@@ -65,8 +44,6 @@ export default function Main() {
       .catch(() => {});
     return () => { alive = false; };
   }, []);
-
-  const goalDone = todayDone >= QUIZ_SIZE;
 
   return (
     <div className="mn">
@@ -87,26 +64,10 @@ export default function Main() {
           </div>}
           <div className="mn-cta">
             <Link to="/cs" className="ds-btn ds-btn--primary mn-start">공부 시작하기</Link>
-            <a href="#mn-today" className="mn-textlink" onClick={scrollToToday}>오늘의 CS부터 <LineIcon name="chevron" size={15} /></a>
           </div>
         </div>
         <HomeRank />
       </section>
-
-      {/* 오늘의 CS: 날마다 바뀌는 개념 하나와 5문제 */}
-      <Link to="/cs" id="mn-today" className="mn-today">
-        <span className="mn-today-text">
-          <span className="mn-today-meta"><em>오늘의 CS</em>{dateLabel}, 한국 시간 00시에 바뀌어요</span>
-          <b>{today.t}</b>
-          <small>{today.s}</small>
-        </span>
-        <span className="mn-today-side">
-          <span className="mn-dots" role="img" aria-label={`${QUIZ_SIZE}문제 중 ${todayDone}문제 풀었어요`}>
-            {Array.from({ length: QUIZ_SIZE }, (_, i) => <i key={i} className={i < todayDone ? 'on' : ''} />)}
-          </span>
-          <span className="mn-today-go">{goalDone ? '오늘 5문제 완료' : todayDone ? `이어 풀기 ${todayDone}/${QUIZ_SIZE}` : `${QUIZ_SIZE}문제 풀기`} <LineIcon name="chevron" size={15} /></span>
-        </span>
-      </Link>
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
       <HomeTicker />
