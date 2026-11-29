@@ -1,0 +1,127 @@
+/* ============================================================
+   2.0 안쪽 화면: 첫 화면(Main)과 같은 느낌으로 맞춘다.
+   - 화면 제목은 첫 화면 히어로처럼 연보라 둥근 카드
+   - 카드는 더 둥글게, 테두리 대신 연한 색 바탕, 올리면 살짝 떠오른다
+   - 주요 버튼은 알약 모양, 구역 제목은 크게
+   화면별 CSS를 고치지 않고 inner.css 뒤에서 덮어쓴다(App.jsx). 색은 테마 변수에 섞어 어두운 테마에서도 맞춘다
+   ============================================================ */
+
+:root {
+  --ds-r-lg: 16px;
+  --ds-r-xl: 22px;
+  --v2-hero: radial-gradient(110% 130% at 100% 0%, color-mix(in srgb, #7a6cf0 16%, var(--ds-surface-2)) 0%, color-mix(in srgb, #7a6cf0 6%, var(--ds-surface-2)) 42%, var(--ds-surface-2) 78%);
+}
+
+/* ---------- 화면 제목: 연보라 둥근 카드 ---------- */
+body .page-header,
+body .ssafy-hero,
+body .apt .ssafy-hero,
+body .notes-heading,
+body .ml-head,
+body .weak-hero,
+body .info-hero,
+body .sp-hero {
+  margin: 16px 0 32px;
+  padding: 36px 40px 32px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--v2-hero);
+  box-shadow: none;
+}
+body .page-header h1,
+body .ssafy-hero h1,
+body .notes-heading h1,
+body .ml-head h1,
+body .info-hero h1 { margin: 0 0 10px; font-size: clamp(28px, 3vw, 40px); font-weight: 800; line-height: 1.22; letter-spacing: -0.035em; word-break: keep-all; }
+body .page-header p,
+body .ssafy-hero p { max-width: 680px; font-size: 16px; line-height: 1.6; color: var(--ds-text-2); word-break: keep-all; }
+body .page-header .back-link { margin-bottom: 14px; }
+body .page-header .ds-eyebrow,
+body .ssafy-eyebrow { color: #7a6cf0; }
+body .hub-stats { margin-top: 22px; }
+body .ssafy-stat { border: 0; border-radius: 18px; background: color-mix(in srgb, var(--ds-surface) 80%, transparent); }
+
+/* ---------- 구역 제목 ---------- */
+body .hub-section-title,
+body .ds-section-head h2,
+body .section-title { font-size: clamp(20px, 2vw, 26px); font-weight: 800; letter-spacing: -0.03em; }
+body .hub-section + .hub-section,
+body .hub-feature + .hub-section { margin-top: 56px; }
+
+/* ---------- 메뉴 첫 화면 칸(components/Hub.jsx): 연한 색을 돌아가며 ---------- */
+.hub-grid > :nth-child(6n + 1) { --tone: #7a6cf0; }
+.hub-grid > :nth-child(6n + 2) { --tone: #4f7cf0; }
+.hub-grid > :nth-child(6n + 3) { --tone: #e0662f; }
+.hub-grid > :nth-child(6n + 4) { --tone: #2f9a63; }
+.hub-grid > :nth-child(6n + 5) { --tone: #c9961a; }
+.hub-grid > :nth-child(6n + 6) { --tone: #d0458a; }
+body .hub-grid { gap: 16px; }
+body .hub-card {
+  padding: 24px;
+  border: 0;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--tone, #7a6cf0) 9%, var(--ds-surface));
+  transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease);
+}
+body a.hub-card:hover { border-color: transparent; transform: translateY(-4px); box-shadow: 0 14px 30px color-mix(in srgb, var(--tone, #7a6cf0) 16%, transparent); }
+body a.hub-card:hover .hub-card-go { color: var(--tone, var(--ds-brand)); }
+body .hub-card .ds-icon { border: 0; border-radius: 14px; background: color-mix(in srgb, var(--ds-surface) 82%, transparent); }
+body .hub-card .ds-badge,
+body .hub-topic { background: color-mix(in srgb, var(--ds-surface) 78%, transparent); color: var(--tone, var(--ds-brand)); }
+body .hub-card-title { font-size: 20px; letter-spacing: -0.03em; }
+body .hub-card-go { border-top-color: color-mix(in srgb, var(--tone, #7a6cf0) 18%, transparent); }
+
+body .hub-feature {
+  border: 0;
+  border-radius: 28px;
+  padding: 28px 32px;
+  background: linear-gradient(120deg, color-mix(in srgb, #4f7cf0 9%, var(--ds-surface)), color-mix(in srgb, #4f7cf0 18%, var(--ds-surface)));
+  transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease);
+}
+body a.hub-feature:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, #4f7cf0 16%, transparent); }
+body .hub-feature-icon { border: 0; border-radius: 16px; }
+
+/* ---------- 그 밖의 카드: 더 둥글게, 누를 수 있는 카드는 올리면 떠오름 ---------- */
+body .exam-section,
+body .exam-company-card,
+body .exam-mode,
+body .ssafy-card,
+body .ssafy.apt .ssafy-card,
+body .apt-area,
+body .stat-card,
+body .stats-summary-card,
+body .category-card,
+body .notes-detail-card { border-radius: 20px; }
+body a.ds-card,
+body .exam-section,
+body .exam-company-card,
+body .ssafy-card { transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease), border-color var(--ds-fast); }
+body a.ds-card:hover,
+body .exam-section:hover,
+body .exam-company-card:hover,
+body .ssafy-card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgb(15 23 42 / .07); }
+
+/* ---------- 버튼: 알약 모양 ---------- */
+body .ds-btn,
+body .ds-btn--sm,
+body .home-cta-btn,
+body .ssafy-go { border-radius: var(--ds-r-full); }
+
+/* ---------- 휴대폰 ---------- */
+@media (max-width: 640px) {
+  body .page-header,
+  body .ssafy-hero,
+  body .apt .ssafy-hero,
+  body .notes-heading,
+  body .ml-head,
+  body .weak-hero,
+  body .info-hero,
+  body .sp-hero { margin: 12px 0 24px; padding: 26px 22px 24px; border-radius: 24px; }
+  body .hub-card { padding: 20px; border-radius: 20px; }
+  body .hub-feature { padding: 22px; border-radius: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .hub-card, body .hub-feature, body a.ds-card, body .exam-section, body .exam-company-card, body .ssafy-card { transition: none; }
+  body a.hub-card:hover, body a.hub-feature:hover, body a.ds-card:hover, body .exam-section:hover, body .exam-company-card:hover, body .ssafy-card:hover { transform: none; }
+}
