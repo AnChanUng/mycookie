@@ -1,5 +1,6 @@
 import { Children } from 'react';
 import { Link } from 'react-router-dom';
+import HomeFieldArt from './HomeFieldArt';
 import '../styles/hub.css';
 
 // 메뉴 첫 화면(AI · 웹 개발 · 전공필기 · 자격증 등)이 함께 쓰는 틀.
@@ -13,19 +14,23 @@ function Tile({ to, href, className, label, children }) {
   return <div className={`${className} disabled`} aria-label={label}>{children}</div>;
 }
 
-// 화면 제목: 뒤로 가기, 작은 라벨, 큰 제목, 설명, 요약 숫자
-export function HubHeader({ back = { to: '/', label: '홈으로' }, eyebrow, title, desc, stats = [] }) {
+// 화면 제목: (안쪽 화면이면) 뒤로 가기, 작은 라벨, 큰 제목, 설명, 요약 숫자.
+// 최상위 메뉴 화면은 머리말 메뉴가 있으니 "홈으로"를 두지 않는다. art를 주면 첫 화면 분야 카드와 같은 그림을 오른쪽에 둔다
+export function HubHeader({ back = null, eyebrow, title, desc, stats = [], art, tone }) {
   return (
-    <div className="page-header hub-head">
-      {back && <Link to={back.to} className="back-link">← {back.label}</Link>}
-      {eyebrow && <p className="ds-eyebrow hub-eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
-      {desc && <p className="hub-desc">{desc}</p>}
-      {stats.length > 0 && (
-        <ul className="hub-stats" aria-label="요약">
-          {stats.map(s => <li key={s.label}><b>{s.value}</b><span>{s.label}</span></li>)}
-        </ul>
-      )}
+    <div className={`page-header hub-head${art ? ' hub-head--art' : ''}`} style={tone ? { '--tone': tone } : undefined}>
+      <div className="hub-head-text">
+        {back && <Link to={back.to} className="back-link">← {back.label}</Link>}
+        {eyebrow && <p className="ds-eyebrow hub-eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {desc && <p className="hub-desc">{desc}</p>}
+        {stats.length > 0 && (
+          <ul className="hub-stats" aria-label="요약">
+            {stats.map(s => <li key={s.label}><b>{s.value}</b><span>{s.label}</span></li>)}
+          </ul>
+        )}
+      </div>
+      {art && <div className="hub-head-art"><HomeFieldArt name={art} /></div>}
     </div>
   );
 }
