@@ -14,6 +14,8 @@ import './exam.css';
 import './styles/inner.css';
 // 2.0: 안쪽 화면을 새 첫 화면(둥근 큰 카드, 연한 색)에 맞춘다. inner.css 뒤에 둔다
 import './styles/v2.css';
+// 2.0 공통 패널(머리말 펼침 메뉴, 채팅 창)
+import './styles/v2-shared.css';
 
 const PromotionExamPage = lazy(() => import('./pages/PromotionExamPage'));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'));
