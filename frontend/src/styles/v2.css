@@ -211,6 +211,57 @@ body .auth-submit:focus-visible,
 body .auth-links button:focus-visible,
 body .auth-links a:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 3px; }
 
+/* ---------- 학습 첫 화면: 메뉴 수에 맞는 배치와 읽기 쉬운 목록 ---------- */
+body .hub-grid--1 { grid-template-columns: minmax(0, 1fr); }
+body .hub-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body .hub-card { min-width: 0; }
+body .hub-card-desc, body .hub-feature-desc { line-height: 1.7; overflow-wrap: anywhere; }
+body .hub-card-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+body .hub-stats { gap: 12px; }
+body .hub-stats li { min-width: 100px; padding: 14px 18px; border-radius: 18px; background: color-mix(in srgb, var(--ds-surface) 75%, transparent); }
+body .hub-stats span { color: var(--ds-text-2); }
+body .hub-card.disabled .hub-card-go { visibility: hidden; }
+body .hub-feature-title { line-height: 1.4; word-break: keep-all; }
+
+body .exam-company-grid.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+body .exam-company-grid.compact .exam-company-card { align-items: flex-start; text-align: left; min-width: 0; padding: 24px; border: 1px solid transparent; border-radius: 24px; background: var(--v2-lilac); }
+body .exam-company-grid.compact .exam-company-card:nth-child(3n + 2) { background: var(--v2-blue); }
+body .exam-company-grid.compact .exam-company-card:nth-child(3n) { background: var(--v2-green); }
+body .exam-company-grid.compact .exam-company-name { font-size: 18px; line-height: 1.5; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+body .exam-company-grid.compact .exam-company-meta { display: block; font-size: 13px; line-height: 1.6; white-space: normal; color: var(--ds-text-2); }
+body .exam-company-grid.compact .exam-company-source,
+body .exam-company-grid.compact .exam-tag { font-size: 12px; line-height: 1.5; white-space: normal; }
+body .exam-company-grid.compact a.exam-company-card:hover { border-color: var(--ds-brand); }
+body .exam-company-grid.compact .exam-company-card.disabled:hover { transform: none; box-shadow: none; border-color: transparent; }
+
+body .cs-tracks { gap: 16px; }
+body .cs-track { padding: 28px; border: 1px solid transparent; border-radius: 24px; background: var(--v2-lilac); }
+body .cs-track:nth-child(3n + 2) { background: var(--v2-blue); }
+body .cs-track:nth-child(3n) { background: var(--v2-green); }
+body .cs-track:hover { border-color: var(--ds-brand); box-shadow: var(--ds-shadow-md); }
+body .cs-track-icon { border-radius: 16px; background: var(--ds-surface); }
+body .cs-track-text b { font-size: 20px; }
+body .cs-track-text > span:not(.ml-bar) { line-height: 1.7; overflow-wrap: anywhere; }
+body .cs-links a { color: var(--ds-brand); }
+body .ssafy-grid { gap: 20px; }
+body .ssafy .ssafy-card, body .ssafy.apt .ssafy-card { padding: 28px; border: 1px solid transparent; border-radius: 24px; background: var(--v2-blue); }
+body .ssafy .ssafy-card:nth-child(3n + 2) { background: var(--v2-lilac); }
+body .ssafy .ssafy-card:nth-child(3n) { background: var(--v2-green); }
+body .ssafy .ssafy-card:hover { border-color: var(--ds-brand); }
+body .ssafy-card h2 { font-size: 22px; font-weight: 800; }
+body .ssafy-desc { line-height: 1.7; }
+body .apt-area { padding: 20px; border: 0; border-radius: 20px; background: var(--ds-surface-2); }
+body .ssafy.apt .apt-area-icon { background: var(--ds-surface); color: var(--ds-brand); }
+body .apt-area div > span { font-size: 13px; line-height: 1.6; }
+body .notes-empty { padding: 28px; border: 1px solid var(--ds-line); border-radius: 24px; background: var(--ds-surface); }
+body a.hub-card:focus-visible, body a.hub-feature:focus-visible,
+body a.exam-company-card:focus-visible, body a.cs-track:focus-visible,
+body a.ssafy-card:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 4px; }
+
+@media (max-width: 1000px) {
+  body .exam-company-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ---------- 휴대폰 ---------- */
 @media (max-width: 640px) {
   body .page-header,
@@ -240,6 +291,18 @@ body .auth-links a:focus-visible { outline: 3px solid var(--ds-brand); outline-o
   body .account-auth > .auth-card { padding: 28px 22px; border-radius: 24px; }
   body .account-links a { padding: 20px; border-radius: 20px; }
   body .account-auth > .acc-label { margin-top: 24px; padding-top: 20px; }
+  body .hub-grid--2 { grid-template-columns: minmax(0, 1fr); }
+  body .hub-stats li { min-width: 0; padding: 12px 14px; }
+  body .hub-stats b { font-size: 22px; }
+  body .hub-section + .hub-section, body .hub-feature + .hub-section { margin-top: 36px; }
+  body .exam-company-grid.compact { gap: 12px; }
+  body .exam-company-grid.compact .exam-company-card { padding: 18px; border-radius: 20px; }
+  body .cs-track, body .ssafy .ssafy-card, body .ssafy.apt .ssafy-card { padding: 20px; border-radius: 20px; }
+  body .cs-track-text b { font-size: 18px; }
+}
+
+@media (max-width: 400px) {
+  body .exam-company-grid.compact { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

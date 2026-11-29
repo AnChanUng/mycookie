@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import '../styles/hub.css';
 
 // 메뉴 첫 화면(AI · 웹 개발 · 전공필기 · 자격증 등)이 함께 쓰는 틀.
-// 흰 면 + 얇은 테두리 + 파란 강조 하나(styles/inner.css의 웹 스타일)에 맞춘다
+// 메인과 같은 둥근 카드와 연한 분야색(styles/v2.css)을 사용한다.
 
 // 칸 하나를 사이트 안 주소(to), 바깥 주소(href, 새 탭), 누를 수 없는 칸(둘 다 없음) 중 하나로 그린다
 function Tile({ to, href, className, label, children }) {
@@ -47,12 +47,13 @@ export function HubFeature({ to, href, icon, title, desc, meta, cta }) {
 
 // 제목이 붙은 칸 묶음. 칸은 3열(4개일 때는 4열)
 export function HubSection({ title, note, children }) {
+  const count = Children.toArray(children).length;
   return (
     <section className="hub-section" aria-label={title}>
       {title && <h2 className="hub-section-title">{title}</h2>}
       {note && <p className="hub-section-note">{note}</p>}
-      {/* 칸이 딱 4개면 한 줄에 4개를 놓아 한 칸만 아래로 떨어지지 않게 한다 */}
-      <div className={`hub-grid${Children.count(children) === 4 ? ' hub-grid--4' : ''}`}>{children}</div>
+      {/* 한두 개의 메뉴도 구역 폭을 채우고, 네 개는 두 줄로 균등하게 접힌다. */}
+      <div className={`hub-grid${[1, 2, 4].includes(count) ? ` hub-grid--${count}` : ''}`}>{children}</div>
     </section>
   );
 }
