@@ -80,7 +80,7 @@ function BugHuntGame() {
   return <div className="bug-hunt fade-in">
     <header className="page-header">
       <Link to="/" className="back-link">← 홈으로</Link>
-      <span className="bug-hunt-kicker">DEBUG CHALLENGE</span>
+      <span className="bug-hunt-kicker">버그 찾기 도전</span>
       <h1>코드 범인 찾기</h1>
       <p>수상한 코드 한 줄, 그 이유까지 찾아보세요.</p>
     </header>
