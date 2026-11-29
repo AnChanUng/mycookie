@@ -5,6 +5,8 @@ import './HeaderSubscribe.css';
 // 상단 오른쪽 [구독] 버튼. 흐름: 이메일 입력 → 메일로 받은 6자리 인증 번호 입력 → 확인.
 // 확인 버튼은 번호 6자리를 넣어야만 눌리고, 번호는 60초가 지나야 다시 받을 수 있다. 저장하는 것은 이메일 주소와 신청·확인 시각뿐이다.
 export const RESEND_SECONDS = 60;
+// 다른 화면(첫 화면 소식 띠 등)에서 이 이름의 이벤트를 보내면 구독 창을 연다
+export const OPEN_SUBSCRIBE_EVENT = 'mycookie:open-subscribe';
 
 const BENEFITS = [
   ['실무형 문제 1개', '코드와 상황이 있는 4지선다'],
@@ -29,6 +31,12 @@ export default function HeaderSubscribe() {
     let alive = true;
     loadNewsletterEnabled().then(value => { if (alive) setEnabled(value); });
     return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const openPanel = () => { setOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    window.addEventListener(OPEN_SUBSCRIBE_EVENT, openPanel);
+    return () => window.removeEventListener(OPEN_SUBSCRIBE_EVENT, openPanel);
   }, []);
 
   useEffect(() => {
@@ -80,7 +88,7 @@ export default function HeaderSubscribe() {
   const stepNo = step === 'email' ? 1 : 2;
 
   return <div className="hs" ref={box}>
-    <button type="button" className="hs-trigger" aria-expanded={open} aria-controls="hs-panel" onClick={toggle}>구독</button>
+    <button type="button" className="hs-trigger" aria-expanded={open} aria-controls="hs-panel" onClick={toggle}>구독하기</button>
     {open && <div id="hs-panel" className="hs-panel" role="dialog" aria-label="학습 메일 구독">
       <header className="hs-head">
         <span className="hs-icon" aria-hidden="true">✉</span>

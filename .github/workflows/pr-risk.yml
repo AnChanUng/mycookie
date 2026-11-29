@@ -1,5 +1,6 @@
 # PR 위험도 검사: 바뀐 파일로 위험도를 정하고, 위험도에 맞는 조건을 채웠는지 확인한다.
-#   🟢 낮음  문서, 문제 데이터, 테스트만        → CI 통과하면 자동 병합
+#   🟢 낮음  문서, 문제 데이터, 테스트,         → CI 통과하면 자동 병합
+#           화면 모양(CSS 파일)만
 #   🟡 중간  그 외 백엔드, 화면 코드            → 저장소 주인(찬웅)이 올린 PR은 CI 통과하면 dev까지 자동 병합,
 #                                                 다른 사람이 올린 PR은 저장소 주인의 승인 필요
 #   🔴 높음  보안, 결제, 기존 DB 엔티티 변경,    → 저장소 주인(찬웅)이 올린 PR은 CI 통과하면 dev까지 자동 병합("사후 리뷰" 라벨),
@@ -80,6 +81,8 @@ jobs:
                 fi ;;
               *.md|docs/*|content/*|frontend/src/data/*|backend/src/main/resources/content/*|backend/src/main/resources/*-bank.json|backend/src/main/resources/newsletter/*|backend/src/test/*|frontend/public/*)
                 ;;  # 낮음
+              frontend/src/*.css)
+                ;;  # 낮음: 화면 모양(style)만. 동작은 바뀌지 않고 CI가 빌드를 확인한다
               *)
                 bump medium "\`$f\` 코드" ;;
             esac

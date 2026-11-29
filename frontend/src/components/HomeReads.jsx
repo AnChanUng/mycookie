@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../api';
+import { CHANGELOG } from '../data/changelog';
+import { addToShelf, loadShelf, toggleShelf } from '../techBlogShelf';
+import LineIcon from './LineIcon';
+import './HomeReads.css';
+
+// 첫 화면의 읽을거리: 흐르는 소식 띠(HomeTicker)와 "이번 주 읽을거리"(HomeReads).
+// 기업 기술블로그(/tech-blogs)가 매일 모으는 새 글을 쓴다. 뉴스룸 글은 빼고 개발 글만 고른다.
+// 글을 열면 "읽은 글", 책갈피를 누르면 "나중에 읽기"에 담겨 기술블로그 화면과 같은 기록을 쓴다
+const TONES = ['#4f7cf0', '#7a6cf0', '#e0662f', '#d0458a', '#c9961a', '#2f9a63', '#2a8fb8'];
+const toneOf = name => TONES[[...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES.length];
+const isDevPost = item => item?.url && item?.title && !/뉴스룸|newsroom/i.test(item.source || '');
+const shortDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const dotDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+
+let shared = null; // 띠와 읽을거리가 한 번만 불러오게 같은 요청을 나눠 쓴다
+function loadPosts() {
+  if (!shared) {
+    shared = api.get('/news', { params: { page: 0, kind: 'tech' }, timeout: 15000 })
+      .then(({ data }) => (data?.items || []).filter(isDevPost))
+      .catch(() => []);
+  }
+  return shared;
+}
+
+function usePosts() {
+  const [posts, setPosts] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadPosts().then(list => { if (alive) setPosts(list); });
+    return () => { alive = false; };
+  }, []);
+  return posts;
+}
+
+/** 히어로 아래 흐르는 소식 띠: 새 기술블로그 글과 최근 패치노트. 마우스를 올리면 멈춘다 */
+export function HomeTicker() {
+  const posts = usePosts();
+  if (!posts) return <div className="rd-ticker rd-ticker--empty" aria-hidden="true" />;
+  const latest = CHANGELOG[0]?.months?.[0];
+  const entries = [
+    ...(latest ? [{ key: 'patch', label: '소식', text: `${latest.version} ${latest.title}`, to: '/changelog' }] : []),
+    ...posts.slice(0, 7).map(p => ({ key: p.url, label: dotDate(p.publishedAt), text: `${p.company}, ${p.title}`, href: p.url, post: p })),
+  ];
+  if (entries.length < 2) return null;
+  const row = (copy) => entries.map(e => e.to
+    ? <Link key={`${copy}${e.key}`} to={e.to} className="rd-tick" tabIndex={copy ? -1 : undefined}><em>{e.label}</em>{e.text}</Link>
+    : <a key={`${copy}${e.key}`} href={e.href} target="_blank" rel="noopener noreferrer" className="rd-tick" tabIndex={copy ? -1 : undefined} onClick={() => addToShelf('read', e.post)}><em>{e.label}</em>{e.text}</a>);
+  return <div className="rd-ticker" role="region" aria-label="새 소식">
+    <div className="rd-track">{row('')}<span className="rd-copy" aria-hidden="true">{row('c')}</span></div>
+  </div>;
+}
+
+// 글의 대표 이미지가 있으면 그 사진, 없거나 못 불러오면 회사 이름과 색으로 만든 타일
+function Thumb({ post, big }) {
+  const [broken, setBroken] = useState(false);
+  const tone = { '--tone': toneOf(post.company) };
+  if (post.imageUrl && !broken) {
+    return <span className={`rd-thumb rd-thumb--img${big ? ' big' : ''}`} style={tone} aria-hidden="true">
+      <img src={post.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+      {big && <span className="rd-thumb-badge">{post.company}</span>}
+    </span>;
+  }
+  return <span className={`rd-thumb${big ? ' big' : ''}`} style={tone} aria-hidden="true">
+    <span className="rd-thumb-deco" />
+    <b>{post.company}</b>
+    <small>{post.source}</small>
+  </span>;
+}
+
+/** "이번 주 읽을거리": 가장 새 글 하나를 크게, 다음 네 글은 목록으로 */
+export default function HomeReads() {
+  const posts = usePosts();
+  const [saved, setSaved] = useState(() => new Set(loadShelf('saved').map(a => a.url)));
+  if (!posts || posts.length < 3) return null;
+  const [first, ...rest] = posts.slice(0, 5);
+  const toggle = post => setSaved(new Set(toggleShelf('saved', post).map(a => a.url)));
+  const open = post => addToShelf('read', post);
+
+  return <section className="mn-section rd" aria-labelledby="rd-title">
+    <div className="mn-section-head">
+      <h2 id="rd-title">이번 주 읽을거리</h2>
+      <span className="mn-note">기업 기술블로그 새 글</span>
+      <Link to="/tech-blogs" className="mn-section-more">전체 보기 <LineIcon name="chevron" size={14} /></Link>
+    </div>
+    <div className="rd-grid">
+      <a className="rd-feature" href={first.url} target="_blank" rel="noopener noreferrer" onClick={() => open(first)}>
+        <Thumb post={first} big />
+        <span className="rd-meta">{first.source}<i />{shortDate(first.publishedAt)}</span>
+        <b className="rd-title">{first.title}</b>
+        {first.summary && <small className="rd-summary">{first.summary}</small>}
+      </a>
+      <ul className="rd-list">
+        {rest.map(post => <li key={post.url} className="rd-row">
+          <a href={post.url} target="_blank" rel="noopener noreferrer" onClick={() => open(post)}>
+            <Thumb post={post} />
+            <span className="rd-row-text">
+              <span className="rd-meta">{post.company}<i />{shortDate(post.publishedAt)}</span>
+              <b className="rd-title">{post.title}</b>
+            </span>
+          </a>
+          <button type="button" className={`rd-save${saved.has(post.url) ? ' on' : ''}`} aria-pressed={saved.has(post.url)}
+            aria-label={saved.has(post.url) ? '나중에 읽기에서 빼기' : '나중에 읽기에 담기'} onClick={() => toggle(post)}>
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10v14l-5-3.5L5 17z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
+          </button>
+        </li>)}
+      </ul>
+    </div>
+  </section>;
+}

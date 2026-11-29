@@ -15,6 +15,7 @@ import HeaderSubscribe from './HeaderSubscribe';
 import SplashReady from './SplashReady';
 import { account, onAccountChange } from '../sync';
 import PromotionAnnouncements from './PromotionAnnouncements';
+import './SiteHeader.css';
 
 
 // 큰 푸터(소개, 약관 링크)는 이 화면들에서만 보인다. 문제를 풀거나 노트를 읽는 공부 화면에서는 어디서든 숨기고,
@@ -23,16 +24,27 @@ const FOOTER_PATHS = [/^\/$/, /^\/(intro|changelog|terms|privacy|feedback)(\/|$)
 
 // 주 메뉴. 하위 화면에 있어도 해당 메뉴가 켜져 보이게 경로 묶음으로 판단한다
 const startsWithAny = (p, list) => list.some(x => p === x || p.startsWith(x + '/'));
+// 메뉴는 여섯 개만 가운데에 둔다. 인적성, 자격증, 코테, 면접, 기업 소식, AI 학습 코치는 "취업 준비"를 누르면 펼쳐지고,
+// 서비스 소개, 패치노트, 건의는 푸터에 있다
 const NAV = [
-  { to: '/study-coach', label: 'AI 학습 코치', beta: true, match: p => startsWithAny(p, ['/study-coach']) },
-  { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
+  { to: '/', label: '홈', match: p => p === '/' },
+  { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam', '/notes', '/cs']) },
   { to: '/web', label: '웹 개발', match: p => startsWithAny(p, ['/web', '/web-essentials']) },
-  { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam']) },
-  { to: '/aptitude', label: '인적성', menu: 'aptitude', match: p => startsWithAny(p, ['/aptitude', '/ncs']) },
-  { to: '/certifications', label: '자격증', match: p => startsWithAny(p, ['/certifications']) },
-  { to: '/algo', label: '코테', menu: 'coding', match: p => startsWithAny(p, ['/algo', '/bug-hunt']) },
+  { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
+  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/news', '/tech-blogs', '/study-coach']) },
   { to: '/stats', label: '내 학습', match: p => startsWithAny(p, ['/stats', '/weak', '/account', '/all', '/rank', '/shop', '/quests']) },
-  { to: '/intro', label: '소개', menu: 'about', match: p => startsWithAny(p, ['/intro', '/feedback', '/changelog']) },
+];
+
+// "취업 준비"를 누르면 펼쳐지는 나의쿠키 안 화면
+const CAREER_LINKS = [
+  { to: '/aptitude', name: 'NCS와 인적성', desc: '언어, 수리, 추리' },
+  { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서' },
+  { to: '/interview', name: '면접 공통질문 연습', desc: '카메라로 실전처럼' },
+  { to: '/news', name: '기업 소식', desc: '뉴스룸과 채용 소식' },
+  { to: '/tech-blogs', name: '기업 기술블로그', desc: '19개 기업 새 글' },
+  { to: '/algo', name: '코딩테스트', desc: '유형별 연습' },
+  { to: '/bug-hunt', name: '버그 찾기', desc: '코드 읽고 원인 찾기' },
+  { to: '/study-coach', name: 'AI 학습 코치', desc: '베타, 공부 계획 세우기' },
 ];
 
 // "인적성"을 누르면 펼쳐지는 대기업 인적성 모의고사(링커리어 CBT, 새 탭) + 사이트 안 NCS
@@ -41,13 +53,6 @@ const APTITUDE_SITES = [
   { name: '삼성 GSAT', desc: '삼성 직무적성검사 · 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1230' },
   { name: 'LG 인적성', desc: 'LG Way Fit Test · 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1232' },
   { name: 'NCS 직업기초', desc: '나의쿠키에서 바로 풀기', to: '/ncs' },
-];
-
-// "소개"를 누르면 펼쳐지는 사이트 안내
-const ABOUT_LINKS = [
-  { to: '/intro', name: '서비스 소개' },
-  { to: '/feedback', name: '건의 · 제보' },
-  { to: '/changelog', name: '패치노트' },
 ];
 
 // "코테"를 누르면 헤더 아래에 펼쳐지는 코딩테스트 사이트 바로가기(새 탭)
@@ -86,71 +91,55 @@ export default function Layout() {
 
   return (
     <>
-      <header className="header">
+      <header className="header header--v2">
         <div className="container header-inner">
           <Link to="/" className="logo">
             <img className="logo-cookie" src="/brand-cookie.svg" alt="" width="30" height="30" />
             <span className="logo-title">나의쿠키</span>
           </Link>
+          <nav className="nav-links hd2-nav" aria-label="주 메뉴">
+            {NAV.map(n => n.menu ? (
+              <button key={n.label} type="button" className={`ct-toggle${openMenu === n.menu || n.match(location.pathname) ? ' active' : ''}`}
+                aria-expanded={openMenu === n.menu} aria-controls="ct-panel" onClick={() => setOpenMenu(o => (o === n.menu ? null : n.menu))}>
+                {n.label} <span aria-hidden="true" className="ct-caret">▾</span>
+              </button>
+            ) : (
+              <Link key={n.label} to={n.to} className={n.match(location.pathname) ? 'active' : ''}
+                aria-current={n.match(location.pathname) ? 'page' : undefined}>
+                {n.label}
+              </Link>
+            ))}
+          </nav>
           <div className="header-right">
-            <nav className="nav-links" aria-label="주 메뉴">
-              {NAV.map(n => n.menu ? (
-                <button key={n.to} type="button" className={`ct-toggle${openMenu === n.menu || n.match(location.pathname) ? ' active' : ''}`}
-                  aria-expanded={openMenu === n.menu} aria-controls="ct-panel" onClick={() => setOpenMenu(o => (o === n.menu ? null : n.menu))}>
-                  {n.label} <span aria-hidden="true" className="ct-caret">▾</span>
-                </button>
-              ) : (
-                <Link key={n.to} to={n.to} className={n.match(location.pathname) ? 'active' : ''}
-                  aria-current={n.match(location.pathname) ? 'page' : undefined}>
-                  {n.label}{n.beta && <span className="nav-beta">베타</span>}
-                </Link>
-              ))}
-            </nav>
-            <HeaderSubscribe />
             {!signedIn && <Link to="/account#settings" className="header-login">로그인</Link>}
             <StudyCount />
             <MemberMenu />
             <AutoAttend />
+            <HeaderSubscribe />
           </div>
         </div>
-        {openMenu && (
-          <div id="ct-panel" className="ct-panel" ref={menuRef}>
+        {openMenu === 'career' && (
+          <div id="ct-panel" className="ct-panel hd2-panel" ref={menuRef}>
             <div className="container ct-inner">
-              {openMenu === 'aptitude' ? <>
-                <p className="ct-title">대기업 인적성 모의고사</p>
-                <div className="ct-grid">
-                  {APTITUDE_SITES.map(site => site.to
-                    ? <Link key={site.name} to={site.to} className="ct-site" onClick={() => setOpenMenu(null)}>
-                      <b>{site.name}</b>
-                      <small>{site.desc}</small>
-                    </Link>
-                    : <a key={site.name} href={site.href} target="_blank" rel="noopener noreferrer" className="ct-site" onClick={() => setOpenMenu(null)}>
-                      <b>{site.name} <span aria-hidden="true">↗</span></b>
-                      <small>{site.desc}</small>
-                      <span className="sr-only">(새 탭에서 열림)</span>
-                    </a>)}
-                </div>
-              </> : openMenu === 'about' ? <>
-                <p className="ct-title">나의쿠키 소개</p>
-                <div className="ct-grid">
-                  {ABOUT_LINKS.map(item => (
-                    <Link key={item.name} to={item.to} className="ct-site" onClick={() => setOpenMenu(null)}>
-                      <b>{item.name}</b>
-                    </Link>
-                  ))}
-                </div>
-              </> : <>
-                <p className="ct-title">코딩테스트 연습 사이트</p>
-                <div className="ct-grid">
-                  {CODING_SITES.map(site => (
-                    <a key={site.name} href={site.href} target="_blank" rel="noopener noreferrer" className="ct-site" onClick={() => setOpenMenu(null)}>
-                      <b>{site.name} <span aria-hidden="true">↗</span></b>
-                      <small>{site.desc}</small>
-                      <span className="sr-only">(새 탭에서 열림)</span>
-                    </a>
-                  ))}
-                </div>
-              </>}
+              <p className="ct-title">나의쿠키에서 준비하기</p>
+              <div className="ct-grid">
+                {CAREER_LINKS.map(item => (
+                  <Link key={item.to} to={item.to} className="ct-site" onClick={() => setOpenMenu(null)}>
+                    <b>{item.name}</b>
+                    <small>{item.desc}</small>
+                  </Link>
+                ))}
+              </div>
+              <p className="ct-title">바깥 연습 사이트 <small>새 탭에서 열려요</small></p>
+              <div className="ct-grid">
+                {[...APTITUDE_SITES.filter(site => site.href), ...CODING_SITES].map(site => (
+                  <a key={site.name} href={site.href} target="_blank" rel="noopener noreferrer" className="ct-site" onClick={() => setOpenMenu(null)}>
+                    <b>{site.name} <span aria-hidden="true">↗</span></b>
+                    <small>{site.desc}</small>
+                    <span className="sr-only">(새 탭에서 열림)</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         )}

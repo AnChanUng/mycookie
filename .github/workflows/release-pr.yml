@@ -6,11 +6,20 @@
 # 필요한 설정(한 번만): Settings → Actions → General → Workflow permissions →
 #   "Allow GitHub Actions to create and approve pull requests" 체크
 # 유료 API 없이 gh와 git만 쓴다.
+# 실행 시점: dev 푸시, PR의 CI가 끝난 뒤, 매일 오전 9시(한국 시간), 손으로 실행.
+#   저장소 주인 PR은 봇(github-actions)이 자동 병합하는데, 봇 토큰으로 생긴 dev 푸시는 다른 워크플로를 깨우지 않는다.
+#   그래서 PR의 CI가 끝나면(자동 병합 직후) 한 번 더 돌고, 사람 승인 뒤 늦게 병합된 것은 매일 아침 실행이 챙긴다.
+#   workflow_run과 schedule은 기본 브랜치(master)의 이 파일로 돈다
 name: 운영 배포 PR
 
 on:
   push:
     branches: [dev]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  schedule:
+    - cron: '0 0 * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +33,11 @@ concurrency:
 jobs:
   release-pr:
     name: 운영 배포 PR 준비
+    # CI가 끝나 깨어난 경우는 dev로 가는 PR의 CI가 성공했을 때만 돈다
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.pull_requests[0].base.ref == 'dev')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -37,6 +51,17 @@ jobs:
       - name: dev → master PR 열기 또는 갱신
         run: |
           set -euo pipefail
+          # CI가 끝난 직후에는 자동 병합이 아직 안 끝났을 수 있어 잠깐(최대 2분) 기다린다
+          if [ "${{ github.event_name }}" = workflow_run ]; then
+            pr_num="${{ github.event.workflow_run.pull_requests[0].number }}"
+            for _ in $(seq 1 8); do
+              state=$(gh pr view "$pr_num" --repo "$REPO" --json state --jq .state 2>/dev/null || echo UNKNOWN)
+              [ "$state" = MERGED ] && break
+              [ "$state" = OPEN ] || { echo "PR #$pr_num 상태 $state, 할 일 없음"; exit 0; }
+              sleep 15
+            done
+            [ "$state" = MERGED ] || { echo "PR #$pr_num 아직 병합 전(승인 대기 등). 매일 아침 실행이 챙겨요"; exit 0; }
+          fi
           git fetch -q origin master dev
           ahead=$(git rev-list --count origin/master..origin/dev)
           if [ "$ahead" = 0 ]; then echo "master와 dev가 같아요. 할 일 없음"; exit 0; fi
@@ -79,6 +104,8 @@ jobs:
             else
               new="$old"$'\n\n'"$section"
             fi
+            # 바뀐 게 없으면 고치지 않는다(매일 아침 실행이 같은 내용으로 PR을 건드리지 않게)
+            if [ "$new" = "$old" ]; then echo "운영 배포 PR #$pr 목록 그대로"; exit 0; fi
             gh pr edit "$pr" --repo "$REPO" --body "$new"
             echo "운영 배포 PR #$pr 목록 갱신"
           fi

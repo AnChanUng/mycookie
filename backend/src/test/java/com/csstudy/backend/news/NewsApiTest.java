@@ -55,6 +55,9 @@ class NewsApiTest {
             if (s.key().equals("kakao")) {
                 server.expect(requestTo(s.feedUrl())).andExpect(method(HttpMethod.GET))
                         .andRespond(withSuccess(rss("카카오 글", "https://tech.kakao.com/p/1?utm_source=x", "Fri, 20 Nov 2026 01:00:00 GMT"), MediaType.APPLICATION_XML));
+                // 피드에 그림이 없으면 같은 호스트의 글 페이지에서 대표 이미지를 한 번 읽는다
+                server.expect(requestTo("https://tech.kakao.com/p/1")).andRespond(withSuccess(
+                        "<html><head><meta content=\"https://img1.kakaocdn.net/thumb/a.png\" property=\"og:image\"></head></html>", MediaType.TEXT_HTML));
             } else if (s.key().equals("toss")) {
                 server.expect(requestTo(s.feedUrl())).andRespond(withServerError());
             } else {
@@ -63,8 +66,12 @@ class NewsApiTest {
         }
         assertThat(collector.collectAll()).isEqualTo(1);
         assertThat(articles.count()).isEqualTo(1);
+        NewsArticle first = articles.findAll().get(0);
+        assertThat(first.getImageUrl()).isEqualTo("https://img1.kakaocdn.net/thumb/a.png");
+        assertThat(first.getImageChecked()).isTrue();
+        server.verify();
 
-        // 같은 글은 다시 저장하지 않는다
+        // 같은 글은 다시 저장하지 않고, 대표 이미지도 다시 찾지 않는다(글 페이지 요청이 없다)
         MockRestServiceServer again = MockRestServiceServer.bindTo(http).ignoreExpectOrder(true).build();
         for (NewsSources.Source s : NewsSources.ALL) {
             again.expect(requestTo(s.feedUrl())).andRespond(withSuccess(
@@ -73,6 +80,36 @@ class NewsApiTest {
         }
         assertThat(collector.collectAll()).isZero();
         assertThat(articles.count()).isEqualTo(1);
+        again.verify();
+    }
+
+    @Test
+    void readsLargeFeedsAndFillsImagesOfOlderArticles() throws Exception {
+        // 대표 이미지 칸을 만들기 전에 모은 글(image_checked가 비어 있음)
+        articles.save(NewsArticle.builder().sourceKey("inflab").company("인프랩").sourceName("인프랩 기술 블로그")
+                .urlHash(NewsFeedParser.hash("https://tech.inflab.com/old/")).url("https://tech.inflab.com/old/").title("예전 글")
+                .publishedAt(Instant.parse("2026-11-01T00:00:00Z")).fetchedAt(Instant.parse("2026-11-01T00:00:00Z")).build());
+
+        RestTemplate http = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(http).ignoreExpectOrder(true).build();
+        NewsCollector collector = new NewsCollector(articles, http, Clock.fixed(Instant.parse("2026-11-29T00:00:00Z"), ZoneOffset.UTC));
+        // 본문 전체를 담아 4MB가 넘는 피드(예전 3MB 제한에 걸려 한 번도 수집되지 않았다)
+        String big = "<rss version=\"2.0\"><channel><item><title>큰 피드 글</title><link>https://tech.inflab.com/new/</link>"
+                + "<content:encoded><![CDATA[<p>" + "가".repeat(1_400_000) + "</p><img src=\"/static/cover.png\">]]></content:encoded>"
+                + "<pubDate>Mon, 23 Nov 2026 13:00:00 GMT</pubDate></item></channel></rss>";
+        NewsSources.Source inflab = NewsSources.ALL.stream().filter(s -> s.key().equals("inflab")).findFirst().orElseThrow();
+        server.expect(requestTo(inflab.feedUrl())).andRespond(withSuccess(big, MediaType.APPLICATION_XML));
+        server.expect(requestTo("https://tech.inflab.com/old/")).andRespond(withSuccess(
+                "<meta property=\"og:image\" content=\"/og/old.png\">", MediaType.TEXT_HTML));
+
+        assertThat(collector.collect(java.util.List.of(inflab))).isEqualTo(1);
+        server.verify();
+        assertThat(articles.findByUrlHash(NewsFeedParser.hash("https://tech.inflab.com/new/")).orElseThrow().getImageUrl())
+                .isEqualTo("https://tech.inflab.com/static/cover.png");
+        NewsArticle old = articles.findByUrlHash(NewsFeedParser.hash("https://tech.inflab.com/old/")).orElseThrow();
+        assertThat(old.getImageUrl()).isEqualTo("https://tech.inflab.com/og/old.png");
+        assertThat(old.getImageChecked()).isTrue();
+        assertThat(collector.needsImages()).isFalse();
     }
 
     private void save(String key, String company, String title, String publishedAt) {

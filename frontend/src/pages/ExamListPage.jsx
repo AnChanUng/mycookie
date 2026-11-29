@@ -37,7 +37,7 @@ function CategoryPicker() {
   const companyCount = COMPANIES.filter(c => categories.some(cat => cat.key === c.category)).length;
   return (
     <div className="fade-in">
-      <HubHeader eyebrow="전공필기" title="기업별 기출문제" desc="공기업 IT직무 전공필기 문제집을 즉시 채점, 오답노트, 북마크와 함께 풀어요."
+      <HubHeader art="exam" tone="#7a6cf0" eyebrow="전공필기" title="기업별 기출문제" desc="공기업 IT직무 전공필기 문제집을 즉시 채점, 오답노트, 북마크와 함께 풀어요."
         stats={[{ value: companyCount, label: '기업 문제집' }, { value: categories.length, label: '분류' }, { value: '즉시', label: '채점 · 해설' }]} />
       <HubSection title="분류별로 고르기">
         {categories.map(cat => (
@@ -49,6 +49,13 @@ function CategoryPicker() {
       <HubSection title="과목으로 연습하기">
         <HubCard to="/topics" icon="🧩" badge="8개 과목" title="주제별 통합" desc="기업 구분 없이 과목별로 20문제씩 모아 풀어요." go="과목 고르기" />
         <HubCard to="/calc" icon="🧮" badge="19종" title="계산 무한 연습" topics="스케줄링 · 페이지 교체 · 서브넷" desc="숫자가 매번 바뀌는 계산 문제를 그림 해설과 함께 풀어요." go="연습하기" />
+      </HubSection>
+      {/* 예전 첫 화면의 "더 많은 연습" 바로가기를 전공필기로 옮겼다 */}
+      <HubSection title="더 많은 연습">
+        <HubCard to="/notes" icon="📒" title="전공노트" desc="운영체제, 네트워크, DB 개념을 읽고 문제로 확인해요." go="노트 열기" />
+        <HubCard to="/duel" icon="⚔️" title="친구와 CS 대결" desc="같은 10문제로 1:1 실시간 대결을 하거나 혼자 풀어요." go="대결하기" />
+        <HubCard to="/quests" icon="🎯" title="오늘의 퀘스트" desc="하루 5, 15, 30문제를 풀고 포인트를 받아요." go="퀘스트 보기" />
+        <HubCard to="/bug-hunt" icon="🐞" title="버그 찾기" desc="코드를 읽고 버그의 원인을 찾아요." go="찾으러 가기" />
       </HubSection>
     </div>
   );

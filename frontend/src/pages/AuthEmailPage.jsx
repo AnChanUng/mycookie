@@ -64,10 +64,14 @@ export function ResetPasswordPage() {
     <header className="page-header"><h1>비밀번호 재설정</h1></header>
     <section className="account-auth">
       {done ? <p role="status">비밀번호를 바꿨습니다. 모든 기기에서 로그아웃되었으니 새 비밀번호로 로그인해 주세요.</p>
-        : token && <form onSubmit={e => { e.preventDefault(); submit(); }}>
-          <input aria-label="새 비밀번호" type="password" placeholder="새 비밀번호" autoComplete="new-password" maxLength={72} disabled={busy} value={password.next} onChange={e => setPassword({ ...password, next: e.target.value })} />
-          <input aria-label="새 비밀번호 확인" type="password" placeholder="새 비밀번호 확인" autoComplete="new-password" maxLength={72} disabled={busy} value={password.confirm} onChange={e => setPassword({ ...password, confirm: e.target.value })} />
-          <button className="exam-btn sm primary" disabled={busy || !password.next.trim() || password.next !== password.confirm}>비밀번호 바꾸기</button>
+        : token && <form className="auth-form auth-reset-form" onSubmit={e => { e.preventDefault(); submit(); }}>
+          <label className="auth-field"><span>새 비밀번호</span>
+            <input aria-label="새 비밀번호" type="password" placeholder="새 비밀번호" autoComplete="new-password" maxLength={72} disabled={busy} value={password.next} onChange={e => setPassword({ ...password, next: e.target.value })} />
+          </label>
+          <label className="auth-field"><span>새 비밀번호 확인</span>
+            <input aria-label="새 비밀번호 확인" type="password" placeholder="새 비밀번호 확인" autoComplete="new-password" maxLength={72} disabled={busy} value={password.confirm} onChange={e => setPassword({ ...password, confirm: e.target.value })} />
+          </label>
+          <button className="auth-submit" disabled={busy || !password.next.trim() || password.next !== password.confirm}>비밀번호 바꾸기</button>
         </form>}
       {mismatch && !done && <p role="alert">두 비밀번호가 다릅니다.</p>}
       {message && <p role="alert">{message}</p>}

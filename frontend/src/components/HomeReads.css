@@ -1,0 +1,62 @@
+/* 첫 화면 흐르는 소식 띠 */
+.rd-ticker { position: relative; margin: 36px 0 0; padding: 16px 0; border-top: 1px solid var(--ds-line); border-bottom: 1px solid var(--ds-line); overflow: hidden; white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.rd-ticker--empty { height: 58px; }
+.rd-track { display: inline-flex; animation: rd-flow 60s linear infinite; }
+.rd-ticker:hover .rd-track, .rd-ticker:focus-within .rd-track { animation-play-state: paused; }
+.rd-copy { display: inline-flex; }
+.rd-tick { display: inline-flex; align-items: center; padding: 0 28px; color: var(--ds-text); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+.rd-tick:hover { color: var(--ds-brand); }
+.rd-tick em { margin-right: 10px; font-size: 13px; font-style: normal; font-weight: 500; color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
+.rd-tick::after { content: ''; width: 5px; height: 5px; margin-left: 56px; border-radius: 50%; background: color-mix(in srgb, #7a6cf0 55%, transparent); }
+@keyframes rd-flow { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .rd-track { animation: none; } .rd-ticker { overflow-x: auto; } }
+
+/* 회사 썸네일(글에 그림이 없어 회사 이름과 색으로 만든다) */
+.rd-thumb { position: relative; display: flex; flex-direction: column; justify-content: flex-end; flex: none; width: 104px; height: 76px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--tone) 13%, var(--ds-surface)); color: var(--tone); overflow: hidden; }
+.rd-thumb b { position: relative; font-size: 15px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+.rd-thumb small { position: relative; overflow: hidden; font-size: 10px; color: color-mix(in srgb, var(--tone) 70%, var(--ds-text-2)); white-space: nowrap; text-overflow: ellipsis; }
+.rd-thumb-deco { position: absolute; right: -16px; top: -16px; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 22%, var(--ds-surface)); }
+/* 대표 이미지가 있는 글: 사진을 꽉 채우고, 큰 칸에는 회사 이름 배지를 얹는다 */
+.rd-thumb--img { padding: 0; background: var(--ds-surface-3); }
+.rd-thumb--img.big { height: auto; aspect-ratio: 1200 / 630; }
+.rd-thumb--img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rd-thumb-badge { position: absolute; left: 14px; bottom: 14px; padding: 5px 11px; border-radius: var(--ds-r-full); background: rgb(255 255 255 / .92); color: var(--tone); font-size: 13px; font-weight: 800; letter-spacing: -0.02em; box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
+.rd-thumb.big { width: 100%; height: 210px; padding: 22px; border-radius: 22px; }
+.rd-thumb.big b { font-size: 34px; }
+.rd-thumb.big small { font-size: 14px; }
+.rd-thumb.big .rd-thumb-deco { width: 150px; height: 150px; right: -36px; top: -36px; }
+
+/* 이번 주 읽을거리 */
+.rd-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 44px; }
+.rd-feature { display: grid; gap: 8px; align-content: start; color: var(--ds-text); text-decoration: none; }
+.rd-feature .rd-thumb { margin-bottom: 8px; transition: transform .25s var(--ds-ease); }
+.rd-feature:hover .rd-thumb { transform: scale(1.015); }
+.rd-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ds-text-3); }
+.rd-meta i { width: 2px; height: 2px; border-radius: 50%; background: currentColor; }
+.rd-title { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 16px; font-weight: 700; line-height: 1.45; letter-spacing: -0.02em; word-break: keep-all; }
+.rd-feature .rd-title { font-size: 21px; }
+.rd-summary { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 14px; line-height: 1.6; color: var(--ds-text-2); }
+a:hover > .rd-title, a:hover .rd-row-text .rd-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.rd-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.rd-row { display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid var(--ds-line); }
+.rd-row:first-child { border-top: 0; padding-top: 0; }
+.rd-row > a { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; color: var(--ds-text); text-decoration: none; }
+.rd-row-text { display: grid; gap: 4px; min-width: 0; }
+.rd-save { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ds-text-3); cursor: pointer; }
+.rd-save:hover { background: var(--ds-surface-3); color: var(--ds-text); }
+.rd-save.on { color: var(--ds-brand); }
+.rd-save.on path { fill: currentColor; }
+
+@media (max-width: 860px) {
+  .rd-grid { grid-template-columns: 1fr; gap: 24px; }
+  .rd-thumb.big { height: 160px; }
+}
+@media (max-width: 640px) {
+  .rd-ticker { margin-top: 28px; padding: 12px 0; }
+  .rd-tick { font-size: 15px; padding: 0 18px; }
+  .rd-tick::after { margin-left: 36px; }
+  .rd-thumb { width: 84px; height: 64px; }
+  .rd-thumb b { font-size: 13px; }
+  .rd-feature .rd-title { font-size: 18px; }
+}
