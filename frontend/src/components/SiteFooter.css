@@ -1,30 +1,30 @@
-/* 푸터: 첫 화면 히어로와 같은 연보라 둥근 카드 + 아래 저작권 한 줄. 색은 테마 변수에 섞어 어두운 테마에서도 맞춘다 */
-.site-footer { margin-top: 88px; color: var(--ds-text); }
-.sf-inner { max-width: calc(var(--page-max, 1280px) + 48px); margin: 0 auto; padding: 0 24px 28px; box-sizing: border-box; }
-.sf-card { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; padding: 44px 48px; border-radius: 32px;
-  background: radial-gradient(110% 140% at 0% 100%, color-mix(in srgb, #7a6cf0 14%, var(--ds-surface-2)) 0%, color-mix(in srgb, #7a6cf0 5%, var(--ds-surface-2)) 45%, var(--ds-surface-2) 80%); }
+/* 푸터: 화면 끝까지 이어지는 옅은 회색 띠(본문 바탕보다 한 단계 짙게) 위에 굵은 칸 제목과 회색 링크.
+   색은 테마 변수에 섞어 어두운 테마에서도 맞춘다 */
+.site-footer { margin-top: 96px; border-top: 1px solid var(--ds-line); background: color-mix(in srgb, var(--ds-surface-3) 65%, var(--ds-surface-2)); color: var(--ds-text); }
+.sf-inner { max-width: var(--page-max, 1280px); margin: 0 auto; padding: 56px 24px 36px; box-sizing: content-box; }
+.sf-top { display: flex; gap: 48px 120px; flex-wrap: wrap; }
 
-.sf-brand { display: grid; align-content: start; gap: 14px; }
-.sf-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--ds-text); text-decoration: none; }
-.sf-tagline { margin: 0; font-size: clamp(22px, 2.4vw, 28px); font-weight: 800; line-height: 1.35; letter-spacing: -0.03em; word-break: keep-all; }
-.sf-subscribe { justify-self: start; margin-top: 6px; height: 42px; padding: 0 20px; border: 0; border-radius: var(--ds-r-full); background: var(--ds-text); color: var(--ds-surface); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform var(--ds-fast) ease; }
-.sf-subscribe:hover { transform: translateY(-2px); }
+.sf-brand { display: grid; align-content: start; gap: 10px; min-width: 240px; }
+.sf-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--ds-text); text-decoration: none; }
+.sf-tagline { margin: 0; font-size: 14px; color: var(--ds-text-3); word-break: keep-all; }
 
-.sf-links { display: grid; grid-template-columns: repeat(2, minmax(140px, auto)); gap: 28px 64px; }
-.sf-links h2 { margin: 0 0 14px; font-size: 13px; font-weight: 600; color: var(--ds-text-3); }
-.sf-links ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.sf-links a { font-size: 15px; font-weight: 500; color: var(--ds-text-2); text-decoration: none; }
-.sf-links a:hover, .sf-links a:focus-visible { color: var(--ds-text); text-decoration: underline; text-underline-offset: 3px; }
+.sf-links { display: grid; grid-template-columns: repeat(3, minmax(120px, auto)); gap: 28px 72px; }
+.sf-links h2 { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: var(--ds-text); }
+.sf-links ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sf-links a, .sf-links button { padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--ds-text-2); text-decoration: none; text-align: left; cursor: pointer; }
+.sf-links strong { font-weight: 700; }
+.sf-links a:hover, .sf-links a:focus-visible, .sf-links button:hover, .sf-links button:focus-visible { color: var(--ds-text); text-decoration: underline; text-underline-offset: 3px; }
 
-.sf-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 8px 0; }
+.sf-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--ds-line); }
 .sf-copy { margin: 0; font-size: 13px; color: var(--ds-text-3); }
 .sf-social { display: flex; gap: 8px; }
-.sf-social a { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--ds-text-2); background: var(--ds-surface-3); transition: color var(--ds-fast), background var(--ds-fast); }
+.sf-social a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--ds-text-2); background: color-mix(in srgb, var(--ds-text) 7%, transparent); transition: color var(--ds-fast), background var(--ds-fast); }
 .sf-social a:hover, .sf-social a:focus-visible { color: var(--ds-surface); background: var(--ds-text); }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .site-footer { margin-top: 64px; }
-  .sf-inner { padding: 0 16px 24px; }
-  .sf-card { flex-direction: column; gap: 28px; padding: 30px 24px; border-radius: 26px; }
-  .sf-links { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .sf-inner { padding: 40px 20px 28px; }
+  .sf-top { flex-direction: column; gap: 32px; }
+  .sf-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+  .sf-bottom { margin-top: 36px; }
 }
