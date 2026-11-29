@@ -59,13 +59,14 @@ function QuickStart({ user, dateLabel, learning, resume }) {
 
       {resume ? (
         <Link to={resume.to} className="mn-qs-main">
-          <span className="mn-qs-kind">{resume.kind}</span>
-          <b>{resume.name}</b>
-          {resume.total ? <>
-            <span className="mn-qs-bar" aria-hidden="true"><i style={{ width: `${Math.round((resume.done / resume.total) * 100)}%` }} /></span>
-            <small>{resume.done} / {resume.total} 답변</small>
-          </> : <small>이어서 풀러 가기</small>}
-          <span className="mn-qs-go" aria-hidden="true"><LineIcon name="chevron" size={18} /></span>
+          <span className="mn-qs-text">
+            {/* 다 답했지만 채점을 누르지 않은 상태는 "채점만 남았어요"로 따로 알린다 */}
+            <span className="mn-qs-kind">{resume.total && resume.done >= resume.total ? '채점만 남았어요' : resume.kind}</span>
+            <b>{resume.name}</b>
+          </span>
+          <small>{!resume.total ? '이어서 풀기' : resume.done >= resume.total ? '채점하러 가기' : `${resume.done} / ${resume.total} 답변`}</small>
+          <span className="mn-qs-go" aria-hidden="true"><LineIcon name="chevron" size={16} /></span>
+          {resume.total > 0 && <span className="mn-qs-bar" aria-hidden="true"><i style={{ width: `${Math.round((Math.min(resume.done, resume.total) / resume.total) * 100)}%` }} /></span>}
         </Link>
       ) : (
         <div className="mn-cta">
