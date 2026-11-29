@@ -48,4 +48,12 @@ public class NewsArticle {
 
     @Column(name = "fetched_at", nullable = false)
     private Instant fetchedAt;
+
+    // 글의 대표 이미지 원래 주소(NewsImages가 고른 곳만). 없으면 null이고 화면은 회사 색 타일을 보여 준다
+    @Column(name = "image_url", length = 1000)
+    private String imageUrl;
+
+    // 대표 이미지를 찾아봤는지. null이면 아직 안 찾은 글이라 다음 수집 때 찾는다(이미지가 없어도 true)
+    @Column(name = "image_checked")
+    private Boolean imageChecked;
 }

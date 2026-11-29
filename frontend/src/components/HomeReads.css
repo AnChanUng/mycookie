@@ -17,6 +17,11 @@
 .rd-thumb b { position: relative; font-size: 15px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
 .rd-thumb small { position: relative; overflow: hidden; font-size: 10px; color: color-mix(in srgb, var(--tone) 70%, var(--ds-text-2)); white-space: nowrap; text-overflow: ellipsis; }
 .rd-thumb-deco { position: absolute; right: -16px; top: -16px; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 22%, var(--ds-surface)); }
+/* 대표 이미지가 있는 글: 사진을 꽉 채우고, 큰 칸에는 회사 이름 배지를 얹는다 */
+.rd-thumb--img { padding: 0; background: var(--ds-surface-3); }
+.rd-thumb--img.big { height: auto; aspect-ratio: 1200 / 630; }
+.rd-thumb--img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rd-thumb-badge { position: absolute; left: 14px; bottom: 14px; padding: 5px 11px; border-radius: var(--ds-r-full); background: rgb(255 255 255 / .92); color: var(--tone); font-size: 13px; font-weight: 800; letter-spacing: -0.02em; box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
 .rd-thumb.big { width: 100%; height: 210px; padding: 22px; border-radius: 22px; }
 .rd-thumb.big b { font-size: 34px; }
 .rd-thumb.big small { font-size: 14px; }

@@ -18,7 +18,7 @@ const dotDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime(
 let shared = null; // 띠와 읽을거리가 한 번만 불러오게 같은 요청을 나눠 쓴다
 function loadPosts() {
   if (!shared) {
-    shared = api.get('/news', { params: { page: 0 }, timeout: 15000 })
+    shared = api.get('/news', { params: { page: 0, kind: 'tech' }, timeout: 15000 })
       .then(({ data }) => (data?.items || []).filter(isDevPost))
       .catch(() => []);
   }
@@ -53,8 +53,17 @@ export function HomeTicker() {
   </div>;
 }
 
+// 글의 대표 이미지가 있으면 그 사진, 없거나 못 불러오면 회사 이름과 색으로 만든 타일
 function Thumb({ post, big }) {
-  return <span className={`rd-thumb${big ? ' big' : ''}`} style={{ '--tone': toneOf(post.company) }} aria-hidden="true">
+  const [broken, setBroken] = useState(false);
+  const tone = { '--tone': toneOf(post.company) };
+  if (post.imageUrl && !broken) {
+    return <span className={`rd-thumb rd-thumb--img${big ? ' big' : ''}`} style={tone} aria-hidden="true">
+      <img src={post.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+      {big && <span className="rd-thumb-badge">{post.company}</span>}
+    </span>;
+  }
+  return <span className={`rd-thumb${big ? ' big' : ''}`} style={tone} aria-hidden="true">
     <span className="rd-thumb-deco" />
     <b>{post.company}</b>
     <small>{post.source}</small>
