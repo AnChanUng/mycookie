@@ -5,7 +5,8 @@ import { useMembership, TIER_NAMES } from '../membership';
 import { quoteForDay } from '../data/quotes';
 import TierBadge from '../components/TierBadge';
 import LineIcon from '../components/LineIcon';
-import HomeRank from '../components/HomeRank';
+import HeroShowcase from '../components/HeroShowcase';
+import { buildNotes } from '../heroNotes';
 import HomeReview from '../components/HomeReview';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
@@ -66,7 +67,8 @@ export default function Main() {
             <Link to="/cs" className="ds-btn ds-btn--primary mn-start">공부 시작하기</Link>
           </div>
         </div>
-        <HomeRank />
+        {/* 실시간 순위와 휴대폰 알림 화면을 10초마다 번갈아 보여 준다 */}
+        <HeroShowcase notes={buildNotes({ learning, membership })} />
       </section>
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}

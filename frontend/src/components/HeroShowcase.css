@@ -1,0 +1,51 @@
+/* 첫 화면 히어로 오른쪽: 실시간 순위 ↔ 휴대폰 알림 */
+.hsc { display: grid; gap: 14px; min-width: 0; }
+.hsc-stage { display: grid; align-items: center; min-width: 0; }
+.hsc-pane { grid-area: 1 / 1; min-width: 0; opacity: 0; transform: translateY(10px) scale(.985); transition: opacity .5s var(--ds-ease), transform .5s var(--ds-ease); pointer-events: none; }
+.hsc-pane.on { opacity: 1; transform: none; pointer-events: auto; }
+.hsc-pane--phone { display: grid; justify-items: center; }
+
+/* 아래 고르기 버튼: 지금 화면에는 10초 진행 막대 */
+.hsc-tabs { display: flex; justify-content: center; gap: 6px; }
+.hsc-tabs button { position: relative; overflow: hidden; height: 30px; padding: 0 14px; border: 0; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-surface) 70%, transparent); color: var(--ds-text-3); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.hsc-tabs button.on { background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 2px 8px rgb(70 50 160 / .08); }
+.hsc-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #7a6cf0; transform-origin: left; animation: hsc-fill 10s linear both; }
+.hsc.hold .hsc-bar { animation-play-state: paused; }
+@keyframes hsc-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* 휴대폰 */
+.hph { width: 300px; height: 440px; padding: 10px; border-radius: 48px; background: #16161b; box-shadow: 0 26px 60px rgb(40 30 90 / .22); }
+.hph-screen { position: relative; height: 100%; overflow: hidden; border-radius: 39px; padding: 14px 14px 0; color: #fff;
+  background: linear-gradient(172deg, #2f2552 0%, #4f3266 38%, #8a4a6c 68%, #d07a62 100%); }
+.hph-status { display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 10px; font-size: 13px; }
+.hph-island { position: absolute; left: 50%; top: 12px; width: 92px; height: 26px; border-radius: 999px; background: #0c0c10; transform: translateX(-50%); }
+.hph-sys { display: flex; align-items: flex-end; gap: 2px; }
+.hph-sys i { width: 3px; border-radius: 1px; background: #fff; }
+.hph-sys i:nth-child(1) { height: 4px; } .hph-sys i:nth-child(2) { height: 6px; } .hph-sys i:nth-child(3) { height: 8px; } .hph-sys i:nth-child(4) { height: 10px; }
+.hph-sys em { width: 20px; height: 10px; margin-left: 5px; border-radius: 3px; background: #fff; }
+.hph-date { margin: 14px 0 0; text-align: center; font-size: 13px; font-weight: 600; opacity: .9; }
+.hph-clock { margin: 0; text-align: center; font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.hph-notes { position: absolute; left: 10px; right: 10px; bottom: 12px; display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.hph-note { display: flex; gap: 9px; padding: 9px 11px; border-radius: 17px; background: rgb(255 255 255 / .8); color: #1d1d24; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  animation: hph-in .55s var(--ds-ease) both; animation-delay: calc(var(--i) * .7s + .35s); }
+.hph-note img { flex: none; width: 30px; height: 30px; padding: 3px; border-radius: 8px; background: #fff; }
+.hph-note-body { display: grid; gap: 2px; min-width: 0; }
+.hph-note-head { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.hph-note-head b { font-weight: 700; }
+.hph-note-head em { font-style: normal; color: #5b5b66; }
+.hph-note-head em::before { content: ''; display: inline-block; width: 3px; height: 3px; margin-right: 5px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.hph-note-head small { margin-left: auto; font-size: 10px; color: #6b6b75; white-space: nowrap; }
+.hph-note-text { font-size: 12px; line-height: 1.4; word-break: keep-all; }
+@keyframes hph-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 640px) {
+  .hph { width: 286px; height: 430px; }
+  .hph-date { margin-top: 10px; }
+  .hph-clock { font-size: 50px; }
+  .hph-note { padding: 8px 10px; }
+  .hph-note-text { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hsc-pane { transition: none; transform: none; }
+  .hph-note { animation: none; }
+}
