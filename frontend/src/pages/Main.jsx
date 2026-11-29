@@ -41,6 +41,13 @@ const MORE_PRACTICE = [
   { to: '/bug-hunt', icon: 'bug', name: '버그 찾기', sub: '코드 읽고 원인 찾기' },
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+// "오늘의 CS부터": 주소의 #만으로는 화면이 내려가지 않아 직접 그 카드로 내린다(상단 머리말 높이는 scroll-margin으로 비운다)
+const scrollToToday = event => {
+  const card = document.getElementById('mn-today');
+  if (!card) return;
+  event.preventDefault();
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 const tokenSnapshot = () => account()?.token || '';
 
 // 오늘의 CS 5문제 중 몇 개를 풀었는지(오늘의 CS가 쓰는 저장 위치를 읽기만 한다)
@@ -94,7 +101,7 @@ export default function Main() {
           </div>}
           <div className="mn-cta">
             <Link to="/cs" className="ds-btn ds-btn--primary mn-start">공부 시작하기</Link>
-            <a href="#mn-today" className="mn-textlink">오늘의 CS부터 <LineIcon name="chevron" size={15} /></a>
+            <a href="#mn-today" className="mn-textlink" onClick={scrollToToday}>오늘의 CS부터 <LineIcon name="chevron" size={15} /></a>
           </div>
         </div>
         <HomeRank />
