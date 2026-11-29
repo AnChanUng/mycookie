@@ -9,7 +9,18 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '1.5.1', date: '2026-11-28', status: 'dev',
+    version: '2.0.0', date: '2026-11-29', status: 'dev',
+    title: '새 첫 화면',
+    summary: '첫 화면을 새로 꾸몄습니다. 맨 위에 소개와 실시간 순위를 두고, 분야는 그림 카드로 한눈에 고릅니다.',
+    items: [
+      { type: 'improve', text: '첫 화면 맨 위의 오늘의 한 줄은 작은 한 줄로 바뀌고, 옆 버튼으로 다른 문장을 봅니다. 그 아래 큰 카드에 사이트 소개(로그인하면 인사)와 실시간 순위가 나란히 나옵니다.' },
+      { type: 'feature', text: '오늘의 CS를 첫 화면 한 줄 카드에서 바로 열고, 5문제 중 몇 개를 풀었는지 봅니다.' },
+      { type: 'improve', text: '분야별로 골라 풀기: 웹 개발, 전공필기, 면접 연습, AI, NCS와 인적성, 자격증, 기업 소식을 분야마다 다른 그림 카드로 보여 줍니다.' },
+      { type: 'feature', text: '첫 화면 소식 띠에서 실무형 문제 50개로 가거나 학습 메일 구독 창을 바로 엽니다.' },
+    ],
+  },
+  {
+    version: '1.5.1', date: '2026-11-28', status: 'released',
     title: '기술블로그를 읽기 좋게',
     summary: '기업 기술블로그의 새 글을 매일 모아 한 화면에서 골라 읽습니다.',
     items: [
