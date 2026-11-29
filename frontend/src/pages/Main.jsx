@@ -19,13 +19,13 @@ import './Main.css';
 
 // 분야 카드. tone은 카드 바탕과 그림의 대표 색, art는 HomeFieldArt의 장면 이름
 const FIELDS = [
-  { to: '/web', art: 'web', tone: '#4f7cf0', name: '웹 개발', sub: '웹노트로 개념을 읽고, 개념 문제와 실무형 문제로 확인해요', tags: ['HTTP', 'Spring', 'JPA', '실무형 50문제'], wide: true },
-  { to: '/exam', art: 'exam', tone: '#7a6cf0', name: '전공필기', sub: '운영체제, 네트워크, DB 기업별 기출' },
-  { to: '/interview', art: 'interview', tone: '#e0662f', name: '면접 연습', sub: '카메라를 켜고 실전처럼 답해요' },
-  { to: '/ai', art: 'ai', tone: '#d0458a', name: 'AI', sub: '딥러닝, 머신러닝, 빅데이터' },
-  { to: '/aptitude', art: 'aptitude', tone: '#c9961a', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
-  { to: '/certifications', art: 'cert', tone: '#2f9a63', name: '자격증', sub: '추천 자격증과 시험 달력' },
-  { to: '/news', art: 'news', tone: '#2a8fb8', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
+  { to: '/web', art: 'web', tone: 'var(--tone-web)', name: '웹 개발', sub: '웹노트로 개념을 읽고, 개념 문제와 실무형 문제로 확인해요', tags: ['HTTP', 'Spring', 'JPA', '실무형 50문제'], wide: true },
+  { to: '/exam', art: 'exam', tone: 'var(--tone-exam)', name: '전공필기', sub: '운영체제, 네트워크, DB 기업별 기출' },
+  { to: '/interview', art: 'interview', tone: 'var(--tone-interview)', name: '면접 연습', sub: '카메라를 켜고 실전처럼 답해요' },
+  { to: '/ai', art: 'ai', tone: 'var(--tone-ai)', name: 'AI', sub: '딥러닝, 머신러닝, 빅데이터' },
+  { to: '/aptitude', art: 'aptitude', tone: 'var(--tone-aptitude)', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
+  { to: '/certifications', art: 'cert', tone: 'var(--tone-cert)', name: '자격증', sub: '추천 자격증과 시험 달력' },
+  { to: '/news', art: 'news', tone: 'var(--tone-news)', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const tokenSnapshot = () => account()?.token || '';
@@ -40,12 +40,12 @@ const scrollToFields = event => {
 // 히어로 왼쪽 "바로 시작": 인사는 한 줄로 줄이고, 지금 누를 일 하나를 크게 보여 준다.
 // 풀던 문제가 있으면 이어 풀기, 없으면 틀린 문제 다시 풀기, 둘 다 없으면 분야 고르기로 내려간다
 const QUICK = [
-  { to: '/web', name: '웹 개발', tone: '#4f7cf0', icon: 'code' },
-  { to: '/exam', name: '전공필기', tone: '#7a6cf0', icon: 'book' },
-  { to: '/ai', name: 'AI', tone: '#d0458a', icon: 'brain' },
-  { to: '/aptitude', name: '인적성', tone: '#c9961a', icon: 'puzzle' },
-  { to: '/interview', name: '면접', tone: '#e0662f', icon: 'video' },
-  { to: '/certifications', name: '자격증', tone: '#2f9a63', icon: 'medal' },
+  { to: '/web', name: '웹 개발', tone: 'var(--tone-web)', icon: 'code' },
+  { to: '/exam', name: '전공필기', tone: 'var(--tone-exam)', icon: 'book' },
+  { to: '/ai', name: 'AI', tone: 'var(--tone-ai)', icon: 'brain' },
+  { to: '/aptitude', name: '인적성', tone: 'var(--tone-aptitude)', icon: 'puzzle' },
+  { to: '/interview', name: '면접', tone: 'var(--tone-interview)', icon: 'video' },
+  { to: '/certifications', name: '자격증', tone: 'var(--tone-cert)', icon: 'medal' },
 ];
 
 function QuickStart({ user, dateLabel, learning, resume }) {
