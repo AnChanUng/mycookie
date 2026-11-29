@@ -13,9 +13,9 @@
 .hsc.hold .hsc-bar { animation-play-state: paused; }
 @keyframes hsc-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* 휴대폰: 위에 스피커와 카메라, 아래에 동그란 홈 버튼이 있는 모양. 손에 든 것처럼 살짝 기울인다 */
+/* 휴대폰: 위에 스피커와 카메라, 아래에 동그란 홈 버튼이 있는 모양. 기울이지 않고 똑바로 세운다 */
 .hph { position: relative; width: 272px; height: 528px; padding: 58px 14px 70px; border-radius: 42px; background: linear-gradient(160deg, #2a2b33, #15161b 60%);
-  box-shadow: inset 0 0 0 2px #3b3c46, 0 30px 60px rgb(40 30 90 / .25); transform: rotate(-5deg); }
+  box-shadow: inset 0 0 0 2px #3b3c46, 0 30px 60px rgb(40 30 90 / .25); }
 .hph::before { content: ''; position: absolute; left: 50%; top: 27px; width: 52px; height: 6px; border-radius: 3px; background: #3b3c46; transform: translateX(-50%); box-shadow: -26px 0 0 -1px #2f3038; }
 .hph::after { content: ''; position: absolute; left: 50%; bottom: 15px; width: 42px; height: 42px; border-radius: 50%; box-shadow: inset 0 0 0 2px #4a4b56; transform: translateX(-50%); }
 .hph-screen { position: relative; height: 100%; overflow: hidden; border-radius: 6px; padding: 6px 10px 0; color: #fff;
@@ -44,7 +44,7 @@
 @keyframes hph-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {
-  .hph { width: 262px; height: 510px; transform: rotate(-3deg); }
+  .hph { width: 262px; height: 510px; }
   .hph-clock { font-size: 46px; }
   .hph-note { padding: 8px 10px; }
   .hph-note-text { font-size: 11.5px; }
