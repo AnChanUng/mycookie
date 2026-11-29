@@ -88,7 +88,7 @@ export default function HeaderSubscribe() {
   const stepNo = step === 'email' ? 1 : 2;
 
   return <div className="hs" ref={box}>
-    <button type="button" className="hs-trigger" aria-expanded={open} aria-controls="hs-panel" onClick={toggle}>구독</button>
+    <button type="button" className="hs-trigger" aria-expanded={open} aria-controls="hs-panel" onClick={toggle}>구독하기</button>
     {open && <div id="hs-panel" className="hs-panel" role="dialog" aria-label="학습 메일 구독">
       <header className="hs-head">
         <span className="hs-icon" aria-hidden="true">✉</span>
