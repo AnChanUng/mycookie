@@ -63,10 +63,12 @@ export default function StudyCount() {
 
   return (
     <>
+      {/* 머리말에는 말풍선 아이콘만 둔다(진하게 칠한 버튼은 구독 하나만) */}
       <button type="button" className={`study-count${open ? ' on' : ''}`} onClick={() => setOpen(o => !o)}
-        aria-expanded={open} title="채팅 열기">
-        채팅
-        <span className="study-count-chat" aria-hidden="true">💬</span>
+        aria-expanded={open} aria-label="채팅" title="채팅 열기">
+        <svg className="study-count-icon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path d="M4 12a8 7 0 1 1 3.4 5.7L4 19l1.1-3.3A6.6 6.6 0 0 1 4 12z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        </svg>
         {(unread || directUnread > 0) && !open && <span className="study-count-new" aria-label="새 채팅 또는 친구 요청" />}
       </button>
       {/* 헤더의 흐림 효과 안에서는 고정 위치가 헤더 기준이 되므로 body에 붙인다 */}
