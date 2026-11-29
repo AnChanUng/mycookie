@@ -51,6 +51,8 @@
 }
 @media (max-width: 640px) {
   .header--v2 .header-right { width: auto; justify-content: flex-end; gap: 6px; }
+  /* 메뉴가 일곱 개라 좁은 화면에서는 옆으로 넘겨 본다. 오른쪽 끝을 흐리게 해 더 있다는 걸 알린다 */
+  .header--v2 .hd2-nav { gap: 18px; padding-right: 28px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
   .header--v2 .header-login { height: 32px; padding: 0 8px; font-size: 13px; }
   .header--v2 .hs-trigger { height: 32px; padding: 0 14px; font-size: 13px; }
   .header--v2 .study-count { width: 32px; height: 32px; }
