@@ -4,17 +4,17 @@
 
 /* 오늘의 한 줄: 맨 위 가운데 작은 한 줄 */
 .mn-quote { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 18px auto 16px; padding: 0 8px; text-align: center; }
-.mn-quote blockquote { margin: 0; font-family: 'Nanum Myeongjo', 'Noto Serif KR', serif; font-size: 15px; color: var(--ds-text-2); word-break: keep-all; }
+.mn-quote blockquote { margin: 0; font-family: var(--ds-font-serif); font-size: 15px; color: var(--ds-text-2); word-break: keep-all; }
 .mn-quote blockquote::before { content: '“'; }
 .mn-quote blockquote::after { content: '”'; }
 .mn-quote figcaption { font-size: 13px; color: var(--ds-text-3); white-space: nowrap; }
 .mn-quote figcaption::before { content: ''; display: inline-block; width: 14px; height: 1px; margin-right: 8px; background: currentColor; opacity: .5; vertical-align: middle; }
 
 /* 히어로: 연보라 둥근 카드 안에 소개와 순위 */
-.mn-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 1.05fr); align-items: center; gap: 40px; padding: 24px 44px; border-radius: 32px;
-  background: radial-gradient(110% 130% at 100% 0%, color-mix(in srgb, #7a6cf0 18%, var(--ds-surface-2)) 0%, color-mix(in srgb, #7a6cf0 7%, var(--ds-surface-2)) 42%, var(--ds-surface-2) 78%); }
+.mn-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 1.05fr); align-items: center; gap: 40px; padding: 24px 44px; border-radius: var(--ds-r-hero);
+  background: var(--ds-hero-bg); }
 .mn-intro { display: grid; gap: 0; min-width: 0; }
-.mn-eyebrow { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: #7a6cf0; }
+.mn-eyebrow { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: var(--ds-accent); }
 .mn-h1 { margin: 0 0 18px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; line-height: 1.22; letter-spacing: -0.035em; word-break: keep-all; }
 .mn-sub { margin: 0; max-width: 460px; font-size: 17px; line-height: 1.6; color: var(--ds-text-2); word-break: keep-all; }
 .mn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
@@ -27,8 +27,8 @@
 .mn-qs-title { margin-bottom: 0; font-size: clamp(26px, 2.5vw, 34px); }
 .mn-qs .mn-eyebrow { margin-bottom: 10px; font-size: 14px; }
 .mn-qs .mn-sub { margin-bottom: 4px; }
-.mn-qs-main { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 20px; max-width: 460px; padding: 14px 14px 18px 20px; border-radius: 18px; background: var(--ds-surface); color: var(--ds-text); text-decoration: none; overflow: hidden; box-shadow: 0 10px 26px rgb(70 50 160 / .09); transition: transform var(--ds-fast) ease, box-shadow var(--ds-fast) ease; }
-.mn-qs-main:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgb(70 50 160 / .14); }
+.mn-qs-main { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 20px; max-width: 460px; padding: 14px 14px 18px 20px; border-radius: var(--ds-r-tile); background: var(--ds-surface); color: var(--ds-text); text-decoration: none; overflow: hidden; box-shadow: 0 10px 26px rgb(var(--ds-shadow-tint) / .09); transition: transform var(--ds-fast) ease, box-shadow var(--ds-fast) ease; }
+.mn-qs-main:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgb(var(--ds-shadow-tint) / .14); }
 .mn-qs-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .mn-qs-kind { font-size: 12px; font-weight: 700; color: var(--ds-brand); }
 .mn-qs-main b { overflow: hidden; font-size: 16px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; text-overflow: ellipsis; }
@@ -45,7 +45,7 @@
 .mn-qs-chip .line-icon { flex: none; color: var(--tone); }
 .mn-qs-chip:hover { background: color-mix(in srgb, var(--tone) 12%, var(--ds-surface)); transform: translateY(-1px); }
 /* 히어로 안의 순위 카드는 살짝 띄워 보이게 */
-.mn-hero .hr { border-color: color-mix(in srgb, var(--ds-surface) 70%, transparent); border-radius: 24px; box-shadow: 0 20px 50px rgb(70 50 160 / .08); }
+.mn-hero .hr { border-color: color-mix(in srgb, var(--ds-surface) 70%, transparent); border-radius: var(--ds-r-card); box-shadow: 0 20px 50px rgb(var(--ds-shadow-tint) / .08); }
 
 
 
@@ -59,7 +59,7 @@
 
 /* 분야별로 골라 풀기: 그림이 있는 카드. 웹 개발은 두 칸 */
 .mn-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.mn-field { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px 20px 22px; border-radius: 24px; background: color-mix(in srgb, var(--tone) 10%, var(--ds-surface)); color: var(--ds-text); text-decoration: none; overflow: hidden; transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease); }
+.mn-field { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px 20px 22px; border-radius: var(--ds-r-card); background: color-mix(in srgb, var(--tone) 10%, var(--ds-surface)); color: var(--ds-text); text-decoration: none; overflow: hidden; transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease); }
 .mn-field:hover { transform: translateY(-4px); box-shadow: 0 14px 30px color-mix(in srgb, var(--tone) 16%, transparent); }
 .mn-field-art { display: block; height: 112px; }
 .mn-field-art .fa { display: block; height: 100%; width: auto; max-width: 100%; transition: transform .3s var(--ds-ease); }

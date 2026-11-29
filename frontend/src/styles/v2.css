@@ -9,10 +9,10 @@
 :root {
   --ds-r-lg: 16px;
   --ds-r-xl: 22px;
-  --v2-lilac: color-mix(in srgb, #7a6cf0 9%, var(--ds-surface));
-  --v2-blue: color-mix(in srgb, #4f7cf0 9%, var(--ds-surface));
-  --v2-green: color-mix(in srgb, #2f9a63 9%, var(--ds-surface));
-  --v2-hero: radial-gradient(110% 130% at 100% 0%, color-mix(in srgb, #7a6cf0 16%, var(--ds-surface-2)) 0%, color-mix(in srgb, #7a6cf0 6%, var(--ds-surface-2)) 42%, var(--ds-surface-2) 78%);
+  --v2-lilac: color-mix(in srgb, var(--ds-accent) 9%, var(--ds-surface));
+  --v2-blue: color-mix(in srgb, var(--tone-web) 9%, var(--ds-surface));
+  --v2-green: color-mix(in srgb, var(--tone-cert) 9%, var(--ds-surface));
+  --v2-hero: var(--ds-hero-bg);
 }
 
 /* ---------- 화면 제목: 연보라 둥근 카드 ---------- */
@@ -44,7 +44,7 @@ body .page-header p,
 body .ssafy-hero p { max-width: 680px; font-size: 16px; line-height: 1.6; color: var(--ds-text-2); word-break: keep-all; }
 body .page-header .back-link { margin-bottom: 14px; }
 body .page-header .ds-eyebrow,
-body .ssafy-eyebrow { color: #7a6cf0; }
+body .ssafy-eyebrow { color: var(--ds-accent); }
 body .hub-stats { margin-top: 22px; }
 body .ssafy-stat { border: 0; border-radius: 18px; background: color-mix(in srgb, var(--ds-surface) 80%, transparent); }
 
@@ -56,36 +56,36 @@ body .hub-section + .hub-section,
 body .hub-feature + .hub-section { margin-top: 56px; }
 
 /* ---------- 메뉴 첫 화면 칸(components/Hub.jsx): 연한 색을 돌아가며 ---------- */
-.hub-grid > :nth-child(6n + 1) { --tone: #7a6cf0; }
-.hub-grid > :nth-child(6n + 2) { --tone: #4f7cf0; }
-.hub-grid > :nth-child(6n + 3) { --tone: #e0662f; }
-.hub-grid > :nth-child(6n + 4) { --tone: #2f9a63; }
-.hub-grid > :nth-child(6n + 5) { --tone: #c9961a; }
-.hub-grid > :nth-child(6n + 6) { --tone: #d0458a; }
+.hub-grid > :nth-child(6n + 1) { --tone: var(--tone-exam); }
+.hub-grid > :nth-child(6n + 2) { --tone: var(--tone-web); }
+.hub-grid > :nth-child(6n + 3) { --tone: var(--tone-interview); }
+.hub-grid > :nth-child(6n + 4) { --tone: var(--tone-cert); }
+.hub-grid > :nth-child(6n + 5) { --tone: var(--tone-aptitude); }
+.hub-grid > :nth-child(6n + 6) { --tone: var(--tone-ai); }
 body .hub-grid { gap: 16px; }
 body .hub-card {
   padding: 24px;
   border: 0;
   border-radius: 24px;
-  background: color-mix(in srgb, var(--tone, #7a6cf0) 9%, var(--ds-surface));
+  background: color-mix(in srgb, var(--tone, var(--ds-accent)) 9%, var(--ds-surface));
   transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease);
 }
-body a.hub-card:hover { border-color: transparent; transform: translateY(-4px); box-shadow: 0 14px 30px color-mix(in srgb, var(--tone, #7a6cf0) 16%, transparent); }
+body a.hub-card:hover { border-color: transparent; transform: translateY(-4px); box-shadow: 0 14px 30px color-mix(in srgb, var(--tone, var(--ds-accent)) 16%, transparent); }
 body a.hub-card:hover .hub-card-go { color: var(--tone, var(--ds-brand)); }
 body .hub-card .ds-icon { border: 0; border-radius: 14px; background: color-mix(in srgb, var(--ds-surface) 82%, transparent); }
 body .hub-card .ds-badge,
 body .hub-topic { background: color-mix(in srgb, var(--ds-surface) 78%, transparent); color: var(--tone, var(--ds-brand)); }
 body .hub-card-title { font-size: 20px; letter-spacing: -0.03em; }
-body .hub-card-go { border-top-color: color-mix(in srgb, var(--tone, #7a6cf0) 18%, transparent); }
+body .hub-card-go { border-top-color: color-mix(in srgb, var(--tone, var(--ds-accent)) 18%, transparent); }
 
 body .hub-feature {
   border: 0;
   border-radius: 28px;
   padding: 28px 32px;
-  background: linear-gradient(120deg, color-mix(in srgb, #4f7cf0 9%, var(--ds-surface)), color-mix(in srgb, #4f7cf0 18%, var(--ds-surface)));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tone-web) 9%, var(--ds-surface)), color-mix(in srgb, var(--tone-web) 18%, var(--ds-surface)));
   transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease);
 }
-body a.hub-feature:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, #4f7cf0 16%, transparent); }
+body a.hub-feature:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix(in srgb, var(--tone-web) 16%, transparent); }
 body .hub-feature-icon { border: 0; border-radius: 16px; }
 
 /* ---------- 그 밖의 카드: 더 둥글게, 누를 수 있는 카드는 올리면 떠오름 ---------- */
@@ -152,7 +152,7 @@ body .tb-tabs { padding: 5px; border-radius: 18px; }
 body .tb-tabs button { min-height: 40px; border-radius: 14px; }
 body .tb-search { min-height: 48px; border-radius: 16px; }
 body .tb-group-title { margin-top: 36px; font-size: 22px; }
-body .tb-feature { padding: 24px; border-radius: 24px; background: color-mix(in srgb, var(--tb-brand, #7a6cf0) 7%, var(--ds-surface)); }
+body .tb-feature { padding: 24px; border-radius: 24px; background: color-mix(in srgb, var(--tb-brand, var(--ds-accent)) 7%, var(--ds-surface)); }
 body .cn-list { gap: 16px; }
 body .cn-item { padding: 24px; border-radius: 24px; }
 body .cn-title { margin-top: 12px; font-size: 18px; }
@@ -264,7 +264,7 @@ body a.ssafy-card:focus-visible { outline: 3px solid var(--ds-brand); outline-of
 
 /* ---------- 메뉴 화면 머리 카드의 분야 그림: 첫 화면 히어로처럼 오른쪽에 장면 하나 ---------- */
 body .hub-head--art { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 40px; }
-body .hub-head-art { display: grid; place-items: center; width: 248px; height: 172px; border-radius: 26px; background: color-mix(in srgb, var(--tone, #7a6cf0) 11%, var(--ds-surface)); }
+body .hub-head-art { display: grid; place-items: center; width: 248px; height: 172px; border-radius: 26px; background: color-mix(in srgb, var(--tone, var(--ds-accent)) 11%, var(--ds-surface)); }
 body .hub-head-art .fa { display: block; width: 208px; height: auto; }
 @media (max-width: 760px) {
   body .hub-head--art { grid-template-columns: minmax(0, 1fr); }
@@ -322,12 +322,12 @@ body .hub-head-art .fa { display: block; width: 208px; height: auto; }
 }
 
 /* ---------- 4차: 문제 풀이, 결과, 노트 화면. 모양과 간격만 맞추고 선택, 정답, 오답 색은 그대로 둔다 ---------- */
-body .exam-qcard { padding: 26px 28px; border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 24px; box-shadow: 0 12px 32px rgb(70 50 160 / .05); }
+body .exam-qcard { padding: 26px 28px; border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 24px; box-shadow: 0 12px 32px rgb(var(--ds-shadow-tint) / .05); }
 body .exam-opt { border-radius: 14px; }
 body .exam-opt:not(.sel):not(.right):not(.wrong):hover:not(:disabled) { background: color-mix(in srgb, var(--ds-brand) 5%, var(--ds-surface)); }
 body .exam-btn { border-radius: var(--ds-r-full); padding-left: 18px; padding-right: 18px; }
 body .exam-gridnav .gn { border-radius: 10px; }
-body .exam-stat { border: 0; border-radius: 20px; background: color-mix(in srgb, #7a6cf0 7%, var(--ds-surface)); }
+body .exam-stat { border: 0; border-radius: 20px; background: color-mix(in srgb, var(--ds-accent) 7%, var(--ds-surface)); }
 body .exam-table-wrap { border-radius: 20px; }
 
 /* 문제 상세(서술형): 답 입력과 모범답안 */
@@ -338,10 +338,10 @@ body .answer-box { border-radius: 20px; }
 body .notes-detail-card,
 body .web-channel-topic { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 22px; }
 body .web-channel-toc { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 22px; }
-.web-levels > :nth-child(1) { --tone: #7a6cf0; }
-.web-levels > :nth-child(2) { --tone: #2f9a63; }
-.web-levels > :nth-child(3) { --tone: #4f7cf0; }
-.web-levels > :nth-child(4) { --tone: #e0662f; }
+.web-levels > :nth-child(1) { --tone: var(--tone-exam); }
+.web-levels > :nth-child(2) { --tone: var(--tone-cert); }
+.web-levels > :nth-child(3) { --tone: var(--tone-web); }
+.web-levels > :nth-child(4) { --tone: var(--tone-interview); }
 body .web-levels > * { border-radius: 20px; border-color: transparent; background: color-mix(in srgb, var(--tone) 8%, var(--ds-surface)); }
 body .web-levels > .on { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone) inset; }
 

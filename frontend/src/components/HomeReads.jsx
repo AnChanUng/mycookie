@@ -9,7 +9,7 @@ import './HomeReads.css';
 // 첫 화면의 읽을거리: 흐르는 소식 띠(HomeTicker)와 "이번 주 읽을거리"(HomeReads).
 // 기업 기술블로그(/tech-blogs)가 매일 모으는 새 글을 쓴다. 뉴스룸 글은 빼고 개발 글만 고른다.
 // 글을 열면 "읽은 글", 책갈피를 누르면 "나중에 읽기"에 담겨 기술블로그 화면과 같은 기록을 쓴다
-const TONES = ['#4f7cf0', '#7a6cf0', '#e0662f', '#d0458a', '#c9961a', '#2f9a63', '#2a8fb8'];
+const TONES = ['var(--tone-web)', 'var(--tone-exam)', 'var(--tone-interview)', 'var(--tone-ai)', 'var(--tone-aptitude)', 'var(--tone-cert)', 'var(--tone-news)'];
 const toneOf = name => TONES[[...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES.length];
 const isDevPost = item => item?.url && item?.title && !/뉴스룸|newsroom/i.test(item.source || '');
 const shortDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };

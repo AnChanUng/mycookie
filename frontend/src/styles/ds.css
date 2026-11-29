@@ -51,6 +51,27 @@
   --ds-shadow-sm: none;
   --ds-shadow-md: 0 1px 3px rgba(15, 23, 42, .06);
   --ds-shadow-lg: 0 6px 16px rgba(15, 23, 42, .07);
+  /* 2.0 첫 화면 기준 공통값 ----------------------------------------
+     분야 색: 분야 카드, 바로 풀기 칩, 메뉴 머리 카드, 알림 표시가 같은 색을 쓴다 */
+  --tone-web: #4f7cf0;
+  --tone-exam: #7a6cf0;
+  --tone-interview: #e0662f;
+  --tone-ai: #d0458a;
+  --tone-aptitude: #c9961a;
+  --tone-cert: #2f9a63;
+  --tone-news: #2a8fb8;
+  /* 연보라 강조색(전공필기 색과 같다)과, 이 색이 섞인 큰 카드 바탕 */
+  --ds-accent: var(--tone-exam);
+  --ds-hero-bg: radial-gradient(110% 130% at 100% 0%, color-mix(in srgb, var(--ds-accent) 18%, var(--ds-surface-2)) 0%, color-mix(in srgb, var(--ds-accent) 7%, var(--ds-surface-2)) 42%, var(--ds-surface-2) 78%);
+  --ds-panel-head-bg: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--ds-accent) 16%, var(--ds-surface)) 0%, color-mix(in srgb, var(--ds-accent) 6%, var(--ds-surface)) 55%, var(--ds-surface) 100%);
+  /* 큰 카드 둥글기: 작은 칸 18, 카드 24, 창과 큰 카드 28, 히어로 32 */
+  --ds-r-tile: 18px; --ds-r-card: 24px; --ds-r-panel: 28px; --ds-r-hero: 32px;
+  /* 그림자 색(연보라빛). rgb(var(--ds-shadow-tint) / .12)처럼 진하기만 정해 쓴다 */
+  --ds-shadow-tint: 70 50 160;
+  --ds-shadow-float: 0 24px 60px rgb(var(--ds-shadow-tint) / .18);
+  /* 오늘의 한 줄 같은 인용문 글꼴 */
+  --ds-font-serif: 'Nanum Myeongjo', 'Noto Serif KR', serif;
+
 
   /* 움직임 */
   --ds-ease: cubic-bezier(.2, .7, .2, 1);

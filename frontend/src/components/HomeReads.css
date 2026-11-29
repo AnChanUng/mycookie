@@ -8,7 +8,7 @@
 .rd-tick { display: inline-flex; align-items: center; padding: 0 28px; color: var(--ds-text); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
 .rd-tick:hover { color: var(--ds-brand); }
 .rd-tick em { margin-right: 10px; font-size: 13px; font-style: normal; font-weight: 500; color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
-.rd-tick::after { content: ''; width: 5px; height: 5px; margin-left: 56px; border-radius: 50%; background: color-mix(in srgb, #7a6cf0 55%, transparent); }
+.rd-tick::after { content: ''; width: 5px; height: 5px; margin-left: 56px; border-radius: 50%; background: color-mix(in srgb, var(--ds-accent) 55%, transparent); }
 @keyframes rd-flow { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .rd-track { animation: none; } .rd-ticker { overflow-x: auto; } }
 
