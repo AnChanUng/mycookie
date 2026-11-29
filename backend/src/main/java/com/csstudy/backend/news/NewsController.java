@@ -31,7 +31,7 @@ public class NewsController {
 
     private final NewsArticleRepository articles;
 
-    public record Row(Long id, String company, String source, String title, String url, String summary, Instant publishedAt) {}
+    public record Row(Long id, String company, String source, String title, String url, String summary, Instant publishedAt, String imageUrl) {}
 
     @GetMapping
     public Map<String, Object> list(@RequestParam(required = false) String company,
@@ -69,7 +69,7 @@ public class NewsController {
         Page<NewsArticle> result = articles.findAll(where, request);
 
         List<Row> rows = result.getContent().stream()
-                .map(a -> new Row(a.getId(), a.getCompany(), a.getSourceName(), a.getTitle(), a.getUrl(), a.getSummary(), a.getPublishedAt()))
+                .map(a -> new Row(a.getId(), a.getCompany(), a.getSourceName(), a.getTitle(), a.getUrl(), a.getSummary(), a.getPublishedAt(), a.getImageUrl()))
                 .toList();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("items", rows);

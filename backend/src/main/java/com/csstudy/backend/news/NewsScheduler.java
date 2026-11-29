@@ -29,7 +29,9 @@ public class NewsScheduler {
 
     @EventListener(ApplicationReadyEvent.class)
     public void firstRun() {
-        List<NewsSources.Source> empty = NewsSources.ALL.stream().filter(s -> !articles.existsBySourceKey(s.key())).toList();
+        // 대표 이미지를 아직 찾지 않은 글이 있으면(이미지 칸을 만든 첫 배포) 아침을 기다리지 않고 바로 한 번 모은다
+        List<NewsSources.Source> empty = collector.needsImages() ? NewsSources.ALL
+                : NewsSources.ALL.stream().filter(s -> !articles.existsBySourceKey(s.key())).toList();
         if (empty.isEmpty()) return;
         // 시작이 늦어지지 않게 따로 돌린다
         CompletableFuture.runAsync(() -> collector.collect(empty)).exceptionally(e -> {

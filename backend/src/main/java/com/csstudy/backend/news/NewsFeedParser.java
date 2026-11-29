@@ -27,7 +27,10 @@ public final class NewsFeedParser {
 
     private NewsFeedParser() {}
 
-    public record Item(String title, String url, String summary, Instant publishedAt) {}
+    // imageUrl은 피드 안에 있는 대표 이미지(NewsImages가 받는 곳만). 없으면 null이고 수집기가 글 페이지에서 찾는다
+    public record Item(String title, String url, String summary, Instant publishedAt, String imageUrl) {
+        public Item(String title, String url, String summary, Instant publishedAt) { this(title, url, summary, publishedAt, null); }
+    }
 
     static final int MAX_ITEMS = 30;
     static final int TITLE_MAX = 300;
@@ -64,7 +67,7 @@ public final class NewsFeedParser {
             if (title.isEmpty() || url == null) continue;
             String summary = clean(firstText(e, "description", "summary", "content:encoded", "content"), SUMMARY_MAX);
             items.add(new Item(title, url, summary.isEmpty() ? null : summary,
-                    date(firstText(e, "pubDate", "published", "dc:date", "updated"))));
+                    date(firstText(e, "pubDate", "published", "dc:date", "updated")), image(e, url)));
         }
         return List.copyOf(items);
     }
@@ -97,6 +100,20 @@ public final class NewsFeedParser {
             }
         }
         return fallback == null ? "" : fallback;
+    }
+
+    // 대표 이미지: <media:thumbnail>, <media:content>, 그림 <enclosure> 순서로 보고, 없으면 본문 HTML의 첫 그림
+    private static String image(Element entry, String itemUrl) {
+        for (Node n = entry.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element c)) continue;
+            String tag = c.getTagName();
+            boolean media = tag.equals("media:thumbnail") || tag.equals("media:content");
+            boolean picture = tag.equals("enclosure") && c.getAttribute("type").toLowerCase(Locale.ROOT).startsWith("image/");
+            if (!media && !picture) continue;
+            String found = NewsImages.accept(c.getAttribute("url"), itemUrl);
+            if (found != null) return found;
+        }
+        return NewsImages.firstImage(firstText(entry, "content:encoded", "content", "description", "summary"), itemUrl);
     }
 
     // 상대 주소만 피드 주소에 붙인다. javascript: 같은 다른 스킴은 절대 주소라 그대로 두고, 뒤에서 걸러진다
