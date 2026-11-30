@@ -101,6 +101,9 @@ app:
   news:
     enabled: ${NEWS_ENABLED:false}
     cron: ${NEWS_CRON:0 0 7 * * *}
+    # 이번 주 읽을거리: 매일 이 시각에 이번 주 추천이 없을 때만 Gemini로 고른다(보통 월요일 한 번). GEMINI_API_KEY가 없으면 최신 글을 보여 준다
+    picks-cron: ${NEWS_PICKS_CRON:0 30 7 * * *}
+    picks-model: ${NEWS_PICKS_MODEL:gemini-flash-lite-latest}
   # 메일 링크(비밀번호 재설정, 이메일 인증)가 가리키는 사이트 주소
   base-url: ${APP_BASE_URL:http://localhost:3000}
   # 장애·제보 운영 알림. 웹훅이 비어 있으면 꺼진다.

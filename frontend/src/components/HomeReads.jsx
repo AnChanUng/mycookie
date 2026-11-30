@@ -8,6 +8,7 @@ import './HomeReads.css';
 
 // 첫 화면의 읽을거리: 흐르는 소식 띠(HomeTicker)와 "이번 주 읽을거리"(HomeReads).
 // 기업 기술블로그(/tech-blogs)가 매일 모으는 새 글을 쓴다. 뉴스룸 글은 빼고 개발 글만 고른다.
+// 이번 주 읽을거리는 매주 LLM이 지난 일주일 글에서 골라 둔 추천(GET /news/picks)을 한 줄 이유와 함께 먼저 쓰고, 추천이 없으면 최신 글을 쓴다.
 // 글을 열면 "읽은 글", 책갈피를 누르면 "나중에 읽기"에 담겨 기술블로그 화면과 같은 기록을 쓴다
 const TONES = ['var(--tone-web)', 'var(--tone-exam)', 'var(--tone-interview)', 'var(--tone-ai)', 'var(--tone-aptitude)', 'var(--tone-cert)', 'var(--tone-news)'];
 const toneOf = name => TONES[[...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES.length];
@@ -33,6 +34,23 @@ function usePosts() {
     return () => { alive = false; };
   }, []);
   return posts;
+}
+
+// 이번 주 추천. 3개보다 적거나 못 불러오면 null(최신 글로 대신한다). 불러오는 중에는 undefined
+let sharedPicks = null;
+function usePicks() {
+  const [picks, setPicks] = useState(undefined);
+  useEffect(() => {
+    let alive = true;
+    if (!sharedPicks) {
+      sharedPicks = api.get('/news/picks', { timeout: 15000 })
+        .then(({ data }) => { const items = (data?.items || []).filter(isDevPost); return items.length >= 3 ? items : null; })
+        .catch(() => null);
+    }
+    sharedPicks.then(list => { if (alive) setPicks(list); });
+    return () => { alive = false; };
+  }, []);
+  return picks;
 }
 
 /** 히어로 아래 흐르는 소식 띠: 새 기술블로그 글과 최근 패치노트. 마우스를 올리면 멈춘다 */
@@ -73,16 +91,19 @@ function Thumb({ post, big }) {
 /** "이번 주 읽을거리": 가장 새 글 하나를 크게, 다음 네 글은 목록으로 */
 export default function HomeReads() {
   const posts = usePosts();
+  const picks = usePicks();
   const [saved, setSaved] = useState(() => new Set(loadShelf('saved').map(a => a.url)));
-  if (!posts || posts.length < 3) return null;
-  const [first, ...rest] = posts.slice(0, 5);
+  if (picks === undefined) return null; // 추천을 불러오는 동안은 그리지 않아 최신 글이 잠깐 보였다 바뀌지 않게 한다
+  const list = picks || posts;
+  if (!list || list.length < 3) return null;
+  const [first, ...rest] = list.slice(0, 5);
   const toggle = post => setSaved(new Set(toggleShelf('saved', post).map(a => a.url)));
   const open = post => addToShelf('read', post);
 
   return <section className="mn-section rd" aria-labelledby="rd-title">
     <div className="mn-section-head">
       <h2 id="rd-title">이번 주 읽을거리</h2>
-      <span className="mn-note">기업 기술블로그 새 글</span>
+      <span className="mn-note">{picks ? '취업 준비에 도움 될 기술블로그 글을 골랐어요' : '기업 기술블로그 새 글'}</span>
       <Link to="/tech-blogs" className="mn-section-more">전체 보기 <LineIcon name="chevron" size={14} /></Link>
     </div>
     <div className="rd-grid">
@@ -90,7 +111,9 @@ export default function HomeReads() {
         <Thumb post={first} big />
         <span className="rd-meta">{first.source}<i />{shortDate(first.publishedAt)}</span>
         <b className="rd-title">{first.title}</b>
-        {first.summary && <small className="rd-summary">{first.summary}</small>}
+        {first.reason && <span className="rd-why">{first.reason}</span>}
+        {first.topics?.length > 0 && <span className="rd-topics">{first.topics.map(t => <i key={t}>{t}</i>)}</span>}
+        {!first.reason && first.summary && <small className="rd-summary">{first.summary}</small>}
       </a>
       <ul className="rd-list">
         {rest.map(post => <li key={post.url} className="rd-row">
@@ -99,6 +122,7 @@ export default function HomeReads() {
             <span className="rd-row-text">
               <span className="rd-meta">{post.company}<i />{shortDate(post.publishedAt)}</span>
               <b className="rd-title">{post.title}</b>
+              {post.reason && <span className="rd-why">{post.reason}</span>}
             </span>
           </a>
           <button type="button" className={`rd-save${saved.has(post.url) ? ' on' : ''}`} aria-pressed={saved.has(post.url)}
