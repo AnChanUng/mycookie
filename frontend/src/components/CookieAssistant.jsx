@@ -26,9 +26,8 @@ export default function CookieAssistant() {
     if (open && turn) turn.parentElement.scrollTop = turn.offsetTop;
   },[open, turns]);
   function close(){ setOpen(false); toggle.current?.focus(); }
-  async function send(event){
-    event.preventDefault();
-    const question=message.trim();
+  async function send(text){
+    const question=text.trim();
     if(!question || busy) return;
     setBusy(true); setMessage('');
     setTurns(old=>[...old,{question}]);
@@ -70,14 +69,14 @@ export default function CookieAssistant() {
       <header><strong>쿠키 도우미</strong><button disabled={busy} onClick={()=>setTurns([])}>새 대화</button><button onClick={close}>닫기</button></header>
       <small>개인정보는 입력하지 마세요.</small>
       <div className="cookie-turns" aria-live="polite">
-      {!turns.length && <div className="cookie-suggestions">{['트랜잭션 격리 수준이 뭐예요?','등급은 어떻게 올라가요?','대결은 어떻게 해요?','전공노트 사용법을 알려주세요.'].map(q=><button key={q} onClick={()=>{setMessage(q);input.current?.focus();}}>{q}</button>)}</div>}
+      {!turns.length && <div className="cookie-suggestions">{['트랜잭션 격리 수준이 뭐예요?','등급은 어떻게 올라가요?','대결은 어떻게 해요?','전공노트 사용법을 알려주세요.'].map(q=><button type="button" key={q} onClick={()=>send(q)}>{q}</button>)}</div>}
       {turns.map((t,i)=><article key={i} ref={i===turns.length-1?latestTurn:null}><p className="cookie-question">{t.question}</p>
         {!t.answer ? <p className="cookie-wait">자료를 찾아 답변을 작성하고 있어요…</p> : <div className="cookie-answer">
         {t.sources && (!t.status || t.status==='ANSWERED') && <small>{t.grounded?'학습 자료 기반':'근거 미확인 · 틀릴 수 있어요'}</small>}
         <ReactMarkdown skipHtml components={{a:({children})=><span>{children}</span>,img:()=>null}}>{t.answer}</ReactMarkdown>
         {t.sources?.map(s=><details key={s.n}><summary>[{s.n}] {s.title}</summary>
           <p>{s.excerpt}</p><a href={s.url}>학습 메뉴 열기</a></details>)}</div>}</article>)}</div>
-      <form onSubmit={send}><textarea ref={input} aria-label="질문" placeholder="궁금한 점을 물어보세요" rows={2} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}
+      <form onSubmit={event=>{event.preventDefault();send(message);}}><textarea ref={input} aria-label="질문" placeholder="궁금한 점을 물어보세요" rows={2} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}
         onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
         <button disabled={busy || !message.trim()}>질문 보내기</button></form>
       {remaining!==null && <small>오늘 남은 개인 질문 {remaining}회</small>}

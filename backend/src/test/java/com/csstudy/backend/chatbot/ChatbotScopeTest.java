@@ -71,6 +71,22 @@ class ChatbotScopeTest {
         assertEquals(List.of(),response.get("sources"));
     }
 
+    @Test void gradeSuggestionReturnsPublicGuideWithoutGeneration() throws Exception {
+        var publicIndex = new ChatbotIndex(null, model, new ObjectMapper(), true);
+        String question = "등급은 어떻게 올라가요?";
+        var guide = publicIndex.suggestedGuide(question);
+        assertTrue(guide.orElseThrow().text().contains("95점"));
+        assertTrue(publicIndex.suggestedGuide(question + " 현금도 주나요?").isEmpty());
+        when(index.enabled()).thenReturn(true);
+        when(index.suggestedGuide(question)).thenReturn(guide);
+        when(address.resolve(any())).thenReturn("127.0.0.1");
+        var response = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
+        assertEquals(guide.get().text() + " [1]", response.get("answer"));
+        assertEquals(true, response.get("grounded"));
+        verify(quota).reserve(anyString(), eq(false));
+        verifyNoInteractions(model);
+    }
+
     @Test
     void unexpectedClassificationReturnsNoModelTextOrSources() throws Exception {
         var response = ask("{\"intent\":\"UNKNOWN\",\"answer\":\"임의 답변\"}");

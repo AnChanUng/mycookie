@@ -26,6 +26,9 @@ public class ChatbotIndex {
     private final JdbcTemplate db;
     private final GeminiClient gemini;
     private final List<HybridIndex.Chunk> chunks;
+    record Guide(String title, String url, String text, String question) {}
+    private final Map<String,Guide> suggestedGuides = new HashMap<>();
+    Optional<Guide> suggestedGuide(String question) { return Optional.ofNullable(suggestedGuides.get(question)); }
     private final boolean enabled;
     private volatile HybridIndex active;
     private volatile boolean complete;
@@ -35,6 +38,11 @@ public class ChatbotIndex {
         this.db=db; this.gemini=gemini; this.enabled=enabled;
         try(var in=new ClassPathResource("chatbot/public.json").getInputStream()) {
             chunks=List.of(json.readValue(in,HybridIndex.Chunk[].class));
+        }
+        try(var in=new ClassPathResource("chatbot/guides.json").getInputStream()) {
+            for (var guide : json.readValue(in, Guide[].class)) {
+                if (guide.question() != null) suggestedGuides.put(guide.question(), guide);
+            }
         }
         active=new HybridIndex(chunks,new float[chunks.size()][]);
     }

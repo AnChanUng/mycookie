@@ -34,6 +34,13 @@ public class ChatbotController {
         String actor=user.map(u->"user:"+u.getId()).orElse("guest:"+ChatbotIndex.hash(address.resolve(req)));
         quota.initialize();
         int remaining=quota.reserve(actor,user.isPresent());
+        var suggestedGuide = index.suggestedGuide(q);
+        if (suggestedGuide.isPresent()) {
+            var guide = suggestedGuide.get();
+            var source = Map.of("n", 1, "title", guide.title(), "url", guide.url(), "excerpt", guide.text());
+            return Map.of("status", "ANSWERED", "answer", guide.text() + " [1]", "grounded", true,
+                "sources", List.of(source), "remainingToday", remaining);
+        }
         List<HybridIndex.Chunk> hits;
         try { hits=index.search(q,index.complete()); }
         catch(Exception unavailable){ hits=index.search(q,false); }
