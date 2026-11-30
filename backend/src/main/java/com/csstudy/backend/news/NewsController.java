@@ -30,8 +30,15 @@ public class NewsController {
     private static final int MAX_QUERY = 50;
 
     private final NewsArticleRepository articles;
+    private final WeeklyReads weekly;
 
     public record Row(Long id, String company, String source, String title, String url, String summary, Instant publishedAt, String imageUrl) {}
+
+    // 첫 화면 "이번 주 읽을거리": 이번 주(없으면 지난주) LLM이 고른 글과 한 줄 이유. 아직 없으면 items가 비어 있고 화면은 최신 글을 쓴다
+    @GetMapping("/picks")
+    public Map<String, Object> picks() {
+        return weekly.current(Instant.now());
+    }
 
     @GetMapping
     public Map<String, Object> list(@RequestParam(required = false) String company,
