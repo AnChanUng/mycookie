@@ -1,0 +1,76 @@
+// 검색 화면: 서버 결과를 종류 탭(숫자 포함)과 함께 보여 주고, 노트는 화면 안 문답으로, 기술블로그는 원문(새 탭)으로 잇는다.
+// 서버가 실패하면 브라우저 검색으로 문제만 찾는다. 실제 네트워크는 쓰지 않는다.
+import assert from 'node:assert/strict';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { MemoryRouter } from 'react-router-dom';
+import { createServer } from 'vite';
+
+const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.localStorage = memory(); globalThis.sessionStorage = memory();
+globalThis.window = new EventTarget();
+globalThis.document = new EventTarget();
+window.location = { href: 'http://localhost/search', origin: 'http://localhost', hostname: 'localhost', pathname: '/search' };
+const originalError = console.error;
+console.error = (...a) => { if (!String(a[0]).startsWith('react-test-renderer is deprecated')) originalError(...a); };
+const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let view;
+try {
+  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { COMPANIES, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.js');
+  const bank = COMPANIES.find(c => c.ready);
+  const question = allQuestions(bank)[0];
+  const calls = [];
+  let fail = false;
+  api.defaults.adapter = async config => {
+    calls.push(config.params);
+    if (fail) throw new Error('offline');
+    const data = {
+      query: config.params.q, kind: config.params.kind, total: 3, fuzzy: false,
+      counts: { question: 1, note: 1, web: 0, tech: 1 },
+      items: [
+        { kind: 'note', bank: 'notes', id: 'n1', title: '멱등키란 무엇인가요?', snippet: '멱등키로 중복 요청을 막는다', url: '/notes#n1' },
+        { kind: 'question', bank: bank.key, id: String(question.id), title: 'q', snippet: '' },
+        { kind: 'tech', bank: '인프랩', id: '7', title: '멱등키 설계 회고', snippet: '요약', url: 'https://example.com/post' },
+      ],
+    };
+    return { data, status: 200, statusText: 'OK', headers: {}, config };
+  };
+  const { default: SearchPage } = await server.ssrLoadModule('/src/pages/SearchPage.jsx');
+  await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(SearchPage))); });
+  const input = () => view.root.find(n => n.type === 'input');
+  const tabs = () => view.root.findAll(n => n.type === 'button' && n.props.role === 'tab');
+
+  assert.equal(tabs().length, 0, '검색어가 없으면 종류 탭을 보여 주지 않는다');
+  await act(async () => { input().props.onChange({ target: { value: '멱등키' } }); });
+  await act(async () => { await wait(400); });
+  assert.deepEqual(calls.at(-1), { q: '멱등키', kind: 'all' });
+  assert.deepEqual(tabs().map(t => text(t)), ['전체3', '문제1', '전공노트1', '웹노트0', '기술블로그1'], '탭마다 맞는 수를 붙인다');
+  const links = view.root.findAll(n => n.type === 'a' && String(n.props.className || '').includes('sr-card'));
+  assert.equal(links.length, 2, '노트와 기술블로그는 카드로');
+  const tech = view.root.find(n => n.type === 'a' && n.props.href === 'https://example.com/post');
+  assert.equal(tech.props.target, '_blank');
+  assert.ok(text(view.toJSON()).includes('기술블로그, 인프랩'));
+  assert.ok(view.root.findAll(n => n.type === 'a' && n.props.href === '/notes#n1').length === 1, '노트는 화면 안 문답으로 잇는다');
+
+  // 기술블로그 탭을 고르면 kind=tech로 다시 묻는다
+  await act(async () => { tabs()[4].props.onClick(); });
+  await act(async () => { await wait(400); });
+  assert.deepEqual(calls.at(-1), { q: '멱등키', kind: 'tech' });
+
+  // 서버가 실패하면 브라우저 검색으로 문제만 찾는다
+  fail = true;
+  await act(async () => { tabs()[0].props.onClick(); });
+  const word = String(question.q).replace(/\s+/g, ' ').trim().split(' ').sort((a, b) => b.length - a.length)[0].toLowerCase();
+  await act(async () => { input().props.onChange({ target: { value: word } }); });
+  await act(async () => { await wait(400); });
+  assert.ok(text(view.toJSON()).includes('지금은 기본 검색으로 문제만 찾았습니다'), '서버 실패 안내');
+  console.log('Search page passed: kind tabs with counts, note and tech cards, kind re-query, browser fallback. No live network.');
+} finally {
+  if (view) await act(() => view.unmount());
+  console.error = originalError;
+  await server.close();
+}

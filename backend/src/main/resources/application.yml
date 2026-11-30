@@ -78,6 +78,10 @@ slack:
   weekly-cron: "0 0 9 * * MON"
 
 app:
+  # 문제 검색(GET /api/v1/search). 서버가 뜰 때 search-bank.json을 PostgreSQL에 넣고 pg_trgm으로 찾는다(docs/search.md).
+  # 끄면 검색 API가 503을 돌려주고 화면은 브라우저 검색으로 대신한다
+  search:
+    enabled: ${SEARCH_ENABLED:true}
   # 신규 개발자 안내 페이지에 보여 줄 기술 블로그 RSS(티스토리). 비우면 목록을 보여 주지 않는다
   blog:
     rss-url: ${BLOG_RSS_URL:https://cookie.tistory.com/rss}

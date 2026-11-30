@@ -45,6 +45,7 @@
     "check:nginx-headers": "node scripts/export-nginx-headers.mjs --check",
     "check:web-essentials-export": "node --import ./scripts/extensionless-loader.mjs scripts/export-web-essentials.mjs --check",
     "check:duel-bank": "node --import ./scripts/extensionless-loader.mjs scripts/export-duel-bank.mjs --check",
+    "check:search-bank": "node --import ./scripts/extensionless-loader.mjs scripts/export-search-bank.mjs --check",
     "check:promotion-announcements": "node --import ./scripts/extensionless-loader.mjs scripts/check-promotion-announcements.mjs",
     "check:today-cs": "node --import ./scripts/extensionless-loader.mjs scripts/check-today-cs.mjs",
     "check:bug-hunt": "node --import ./scripts/extensionless-loader.mjs scripts/check-bug-hunt.mjs",
@@ -67,7 +68,8 @@
     "check:reading-themes": "node scripts/check-reading-themes.mjs",
     "check:web-menu": "node scripts/check-web-menu.mjs",
     "check:chanung-versions": "node scripts/check-chanung-versions.mjs",
-    "check:direct-chat": "node scripts/check-direct-chat.mjs"
+    "check:direct-chat": "node scripts/check-direct-chat.mjs",
+    "check:search-page": "node --import ./scripts/extensionless-loader.mjs scripts/check-search-page.mjs"
   },
   "dependencies": {
     "axios": "^1.14.0",
