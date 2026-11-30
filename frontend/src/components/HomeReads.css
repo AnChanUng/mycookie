@@ -65,3 +65,9 @@ a:hover > .rd-title, a:hover .rd-row-text .rd-title { text-decoration: underline
   .rd-thumb b { font-size: 13px; }
   .rd-feature .rd-title { font-size: 18px; }
 }
+
+/* 이번 주 추천: 왜 읽으면 좋은지 한 줄(브랜드 색)과 주제 태그 */
+.rd-why { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 14px; line-height: 1.55; font-weight: 600; color: var(--ds-brand); word-break: keep-all; }
+.rd-row .rd-why { -webkit-line-clamp: 1; font-size: 13px; }
+.rd-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.rd-topics i { padding: 2px 9px; border-radius: var(--ds-r-full); background: var(--ds-surface-3); color: var(--ds-text-2); font-size: 12px; font-style: normal; font-weight: 600; }
