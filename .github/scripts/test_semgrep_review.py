@@ -47,6 +47,12 @@ class ReviewTest(unittest.TestCase):
         self.assertIn('%0A', self.lines[0])
         self.assertNotIn('\n', self.lines[0])
 
+    def test_partial_analysis_warning_is_advisory_only_on_full_scan(self):
+        warning = [{'level': 'warn', 'type': 'PartialParsing'}]
+        self.assertEqual(self.run_report([], 0, False, warning), 0)
+        self.assertTrue(any(line.startswith('::warning') for line in self.lines))
+        self.assertEqual(self.run_report([], 0, True, warning), 2)
+
     def test_invalid_baseline_rejected(self):
         with patch.dict(os.environ, {'REVIEW_BASE_SHA': '--option'}):
             with self.assertRaises(ValueError):

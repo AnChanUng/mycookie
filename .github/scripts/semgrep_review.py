@@ -14,7 +14,8 @@ def escape(value):
 def report(data, status, blocking, emit=print):
     findings = data.get('results', [])
     errors = data.get('errors', [])
-    failed = status not in (0, 1) or bool(errors) or (status == 1 and not findings)
+    failed = (status not in (0, 1) or any(e.get('level') != 'warn' for e in errors)
+              or (blocking and bool(errors)) or (status == 1 and not findings))
     for finding in findings[:50]:
         level = 'error' if blocking else 'warning'
         path = escape(finding['path'])
@@ -23,6 +24,8 @@ def report(data, status, blocking, emit=print):
         emit(f'::{level} file={path},line={line},title=Semgrep::{rule} 규칙에 해당합니다. 코드와 규칙을 확인해 주세요.')
     if failed:
         emit('::error title=Semgrep::검사를 완료하지 못했습니다. 검사 오류나 규칙 다운로드 상태를 확인해 주세요.')
+    elif errors:
+        emit('::warning title=Semgrep::일부 기존 코드에 분석 경고가 있어 전체 검사가 불완전합니다. 실행 요약을 확인해 주세요.')
     mode = 'PR에서 새로 발견한 항목' if blocking else '전체 코드 참고 항목'
     summary = f'### Semgrep 자동 코드 검사\n\n{mode}: {len(findings)}개\n\n검사 오류: {len(errors)}개, 종료 코드: {status}\n'
     if len(findings) > 50:
@@ -44,12 +47,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix='semgrep-review-') as folder:
         output = Path(folder) / 'report.json'
         command = ['semgrep', 'scan', '--config', 'p/ci', '--metrics=off',
-                   '--disable-version-check', '--oss-only', '--strict', '--error',
+                   '--disable-version-check', '--oss-only', '--error',
                    '--json', '--output', str(output)]
         if baseline:
-            command += ['--baseline-commit', baseline]
+            command += ['--strict', '--baseline-commit', baseline]
         command += ['.']
-        result = subprocess.run(command, check=False)
+        result = subprocess.run(command, check=False, env={**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8'})
         if not output.exists():
             print('::error title=Semgrep::검사 보고서가 생성되지 않았습니다.')
             return 2

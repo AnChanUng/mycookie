@@ -9,7 +9,7 @@ import tempfile
 def check_engine():
     with tempfile.TemporaryDirectory(prefix='semgrep-smoke-') as folder:
         root = Path(folder)
-        env = {**os.environ, 'GIT_AUTHOR_NAME': 'CI', 'GIT_COMMITTER_NAME': 'CI',
+        env = {**os.environ, 'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'utf-8', 'GIT_AUTHOR_NAME': 'CI', 'GIT_COMMITTER_NAME': 'CI',
                'GIT_AUTHOR_EMAIL': 'ci@example.invalid', 'GIT_COMMITTER_EMAIL': 'ci@example.invalid'}
 
         def git(*args):
