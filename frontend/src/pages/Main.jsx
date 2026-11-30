@@ -25,7 +25,7 @@ const FIELDS = [
   { to: '/ai', art: 'ai', tone: 'var(--tone-ai)', name: 'AI', sub: '딥러닝, 머신러닝, 빅데이터' },
   { to: '/aptitude', art: 'aptitude', tone: 'var(--tone-aptitude)', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
   { to: '/certifications', art: 'cert', tone: 'var(--tone-cert)', name: '자격증', sub: '추천 자격증과 시험 달력' },
-  { to: '/news', art: 'news', tone: 'var(--tone-news)', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
+  { to: '/tech-blogs', art: 'news', tone: 'var(--tone-news)', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
 ];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const tokenSnapshot = () => account()?.token || '';

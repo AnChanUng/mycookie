@@ -25,7 +25,6 @@
     "check:exam-flow": "node --import ./scripts/extensionless-loader.mjs scripts/check-exam-flow.mjs",
     "check:account-retry": "node --import ./scripts/extensionless-loader.mjs scripts/check-account-retry.mjs",
     "check:membership": "node --import ./scripts/extensionless-loader.mjs scripts/check-membership.mjs",
-    "check:company-news": "node --import ./scripts/extensionless-loader.mjs scripts/check-company-news.mjs",
     "check:tech-blogs": "node --import ./scripts/extensionless-loader.mjs scripts/check-tech-blogs.mjs",
     "check:daily-quote": "node scripts/check-daily-quote.mjs",
     "check:official-interview": "node --import ./scripts/extensionless-loader.mjs scripts/check-official-interview.mjs",
