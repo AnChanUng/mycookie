@@ -24,7 +24,7 @@ public class ChatbotController {
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("\\[\\s*[0-9]+\\s*\\]");
     @GetMapping("/status")
-    public Map<String,Boolean> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete()); }
+    public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore()); }
     @PostMapping("/ask")
     public Map<String,Object> ask(@RequestBody Question body,HttpServletRequest req) throws Exception {
         if(!index.enabled()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);

@@ -11,6 +11,18 @@
 
 하이브리드 검색은 BM25에서 놓친 a60, a81, a86의 정답도 상위 5개에서 찾았다. 이 평가에서는 답변 모델을 호출하지 않았다. 자료 밖 25문항의 답변 거부율, 실제 답변의 사실성, 스테이징 메모리와 응답 시간은 별도 검토한다.
 
+## 벡터 저장소: pgvector
+
+조각 임베딩은 PostgreSQL `chatbot_chunks`에 둔다. DB에 pgvector가 있으면 `embedding` 칸을 `vector(768)`로 두고 HNSW 인덱스(`idx_chatbot_chunks_hnsw`, 코사인 거리)로 질문과 가까운 조각 20개를 DB에서 찾는다. 예전 `real[]` 칸은 같은 값을 `vector`로 바꿔 옮기므로 임베딩 API를 다시 부르지 않는다. 자료가 바뀌어 쓰지 않게 된 조각은 지운다. pgvector가 없으면 예전처럼 `real[]`로 두고 서버 메모리에서 비교한다. 지금 어느 쪽인지는 `/api/v1/chatbot/status`의 `vectorStore`(`pgvector` 또는 `memory`)로 본다. BM25는 조각이 적어 계속 메모리에서 계산한다.
+
+메모리 직접 비교와 pgvector 검색의 Hit@5, 벡터 단계 지연(p50, p95), 상위 20개 일치 수는 pgvector가 있는 평가용 DB에서 아래처럼 잰다. 평가용 테이블을 만들었다 지우므로 운영 DB를 가리키지 않는다. 결과는 `backend/build/reports/chatbot-pgvector-compare.json`에 남는다. 벡터는 하이브리드 평가와 같은 `build/chatbot-eval-cache`를 쓰고, 캐시가 없으면 `GEMINI_API_KEY`로 임베딩 API를 부른다.
+
+~~~powershell
+$env:CHATBOT_PGVECTOR_URL = "jdbc:postgresql://localhost:5432/평가용DB"
+$env:CHATBOT_PGVECTOR_USER = "..."; $env:CHATBOT_PGVECTOR_PASSWORD = "..."
+.\gradlew.bat test --tests com.csstudy.backend.chatbot.ChatbotPgvectorEvalTest --rerun-tasks
+~~~
+
 ## 로컬 평가
 
 JDK 17~21로 backend 폴더에서 실행한다. 키워드 평가는 키와 DB가 필요 없다.
