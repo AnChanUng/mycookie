@@ -92,7 +92,7 @@ export default function InterviewPracticePage() {
       <Link to="/web-essentials">웹노트 →</Link>
     </header>
     <section id="interview-random" className="ip-random" aria-label="랜덤 면접 연습">
-      <div className="ip-random-heading"><div><span className="ip-eyebrow">무작위 질문 연습</span><h2>오늘은 어떤 질문이 나올까요?</h2></div><span className="ip-count">{practiced} / {pool.length}문항 출제</span></div>
+      <div className="ip-random-heading"><div><span className="ip-eyebrow">무작위 연습</span><h2>오늘은 어떤 질문이 나올까요?</h2></div><span className="ip-count">{practiced} / {pool.length}문항 출제</span></div>
       <div className="ip-toolbar">
         <div className="web-levels ip-modes" role="group" aria-label="면접 종류">
           <button type="button" aria-pressed={mode === 'personal'} className={mode === 'personal' ? 'on' : ''} disabled={audioBusy} onClick={() => switchMode('personal')}>인성면접</button>
