@@ -119,9 +119,9 @@ services:
   # 운영 · 스테이징 DB를 한 서버에 따로 둔다. 데이터는 노트북 디스크(/srv/devcookie/pgdata18)에 남고, backup.sh가 매일 덤프를 뜬다
   # 버전은 옮겨 오는 Neon(18)과 맞춘다(pg_dump는 자기보다 새 서버를 덤프하지 못한다)
   postgres:
-    # 공식 postgres:18-alpine에 pgvector(의미 검색)를 더한 이미지. 처음 한 번은 compose.sh build postgres로 만든다(docs/homeserver.md)
-    image: devcookie-postgres:18
-    build: ./app/deploy/homeserver/postgres
+    # 기본은 공식 postgres:18-alpine. 의미 검색(pgvector)을 켤 때만 홈서버에서 이미지를 직접 만들고 .env의 POSTGRES_IMAGE로 바꾼다(docs/homeserver.md).
+    # 자동 배포(deploy.sh)가 DB 이미지를 빌드하지 않게 build는 두지 않는다. 빌드가 실패해도 화면, 백엔드 배포가 멈추지 않도록
+    image: ${POSTGRES_IMAGE:-postgres:18-alpine}
     restart: unless-stopped
     mem_limit: 768m
     environment:

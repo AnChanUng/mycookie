@@ -37,15 +37,17 @@ deploy() {
   checkout "$dir" "$branch"
   local -a service_compose=(docker compose --project-directory "$ROOT" -f "$ROOT/$dir/deploy/homeserver/docker-compose.yml" --env-file "$ROOT/.env")
   local current target changed
-  current=$(git -C "$ROOT/$dir" rev-parse HEAD)
+  # 마지막으로 배포에 성공한 커밋과 비교한다. 빌드가 실패하면 기록이 안 바뀌어 다음 실행(5분 뒤)에 다시 빌드한다
+  local done_file="$ROOT/.deployed-$tag"
+  current=$(cat "$done_file" 2>/dev/null || git -C "$ROOT/$dir" rev-parse HEAD)
   target=$(git -C "$ROOT/$dir" rev-parse "origin/$branch")
-  changed=$(git -C "$ROOT/$dir" diff --name-only "$current" "$target")
+  changed=$(git -C "$ROOT/$dir" diff --name-only "$current" "$target" 2>/dev/null) || changed=$'backend/\nfrontend/'
   git -C "$ROOT/$dir" reset --quiet --hard "$target"
   # 바뀐 쪽만 다시 빌드한다. 문서만 바뀐 커밋으로 사이트를 재시작하지 않게
   local need_backend=0 need_frontend=0
   if [ "$FORCE" = "--force" ] || ! docker image inspect "devcookie-backend:$tag" >/dev/null 2>&1 || grep -q '^backend/' <<<"$changed"; then need_backend=1; fi
   if [ "$FORCE" = "--force" ] || ! docker image inspect "devcookie-frontend:$tag" >/dev/null 2>&1 || grep -q '^frontend/' <<<"$changed"; then need_frontend=1; fi
-  [ "$need_backend$need_frontend" = "00" ] && return
+  if [ "$need_backend$need_frontend" = "00" ]; then echo "$target" > "$done_file"; return; fi
   echo "[$(date '+%F %T')] $tag: ${current:0:7} → ${target:0:7} (백엔드 $need_backend, 화면 $need_frontend)"
   # 빌드가 실패하면 set -e로 여기서 멈추고, 돌던 컨테이너는 이전 이미지로 계속 돈다
   if [ "$need_backend" = 1 ]; then
@@ -59,11 +61,13 @@ deploy() {
     "${service_compose[@]}" up -d --no-deps "frontend-$tag"
     record_deployment "$tag" frontend "$target"
   fi
+  echo "$target" > "$done_file"
 }
 
 mkdir -p "$ROOT/pgdata18" "$ROOT/backups"
 # DB, Redis, Kafka가 먼저 떠 있어야 백엔드가 붙는다(처음 한 번은 postgres-init.sh가 운영 · 스테이징 DB를 만든다)
-"${COMPOSE[@]}" up -d postgres redis kafka
+# 여기서 실패해도(DB 이미지 문제 등) 이미 떠 있는 DB로 화면, 백엔드 배포는 이어 간다
+"${COMPOSE[@]}" up -d postgres redis kafka || echo "DB, Redis, Kafka 띄우기 실패. 떠 있는 것으로 배포를 이어 갑니다" >&2
 deploy app "$PROD_BRANCH" prod production
 deploy staging "$STAGING_BRANCH" staging preview
 # 터널 토큰을 넣기 전에는 그램 안(localhost:8080)에서만 확인한다
