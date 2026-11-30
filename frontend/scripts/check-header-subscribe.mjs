@@ -17,7 +17,7 @@ const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join
 const flush = () => act(async () => {});
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.js');
-  const sent = [], verified = [];
+  const sent = [], verified = [], cancelAsked = [], cancelled = [];
   let failSend = false, failVerify = false;
   api.defaults.adapter = async config => {
     const ok = data => ({ data, status: 200, statusText: 'OK', headers: {}, config });
@@ -29,6 +29,14 @@ try {
     if (config.method === 'post' && config.url.endsWith('/newsletter/verify')) {
       if (failVerify) throw bad('인증 번호가 맞지 않아요. 메일의 6자리 번호를 다시 확인해 주세요.');
       verified.push(JSON.parse(config.data)); return ok({ ok: true });
+    }
+    if (config.method === 'post' && config.url.endsWith('/newsletter/unsubscribe/request')) {
+      const body = JSON.parse(config.data);
+      if (body.email !== 'me@example.com') throw bad('구독 중인 메일이 아니에요. 구독할 때 쓴 주소를 다시 확인해 주세요.');
+      cancelAsked.push(body); return ok({ ok: true });
+    }
+    if (config.method === 'post' && config.url.endsWith('/newsletter/unsubscribe/verify')) {
+      cancelled.push(JSON.parse(config.data)); return ok({ ok: true });
     }
     return ok({ enabled: true });
   };
@@ -85,10 +93,31 @@ try {
   assert.ok(done.includes('구독이 시작됐어요') && done.includes('평일') && done.includes('8시 30분'));
   await act(() => button('닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props?.id === 'hs-panel').length, 0, '닫으면 창이 닫힌다');
+
+  // 4) 구독 해지: 탭을 바꾸면 처음부터. 구독 중인 이메일로 번호를 받아야 해지된다
+  await act(() => button('구독하기').props.onClick());
+  assert.ok(text(view.toJSON()).includes('인증 번호 받기'), '다시 열면 구독 처음 화면');
+  await act(() => button('구독 해지').props.onClick());
+  assert.ok(text(view.toJSON()).includes('언제든 해지할 수 있어요'));
+  assert.equal(view.root.findAll(n => n.type === 'input' && n.props.type === 'checkbox').length, 0, '해지에는 동의 칸이 없다');
+  const cancelEmail = () => view.root.findByProps({ 'aria-label': '구독 중인 이메일' });
+  await act(() => cancelEmail().props.onChange({ target: { value: 'other@example.com' } }));
+  await act(async () => { await view.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
+  assert.ok(text(view.toJSON()).includes('구독 중인 메일이 아니에요'), '구독하지 않은 주소면 알려 준다');
+  await act(() => cancelEmail().props.onChange({ target: { value: 'me@example.com' } }));
+  await act(async () => { await view.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
+  assert.deepEqual(cancelAsked, [{ email: 'me@example.com' }]);
+  assert.equal(button('해지하기').props.disabled, true, '번호 6자리 전에는 해지할 수 없다');
+  await act(() => codeInput().props.onChange({ target: { value: '654321' } }));
+  await act(async () => { await view.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
+  assert.deepEqual(cancelled, [{ email: 'me@example.com', code: '654321' }]);
+  assert.ok(text(view.toJSON()).includes('구독을 해지했어요'));
+  await act(() => button('다시 구독하기').props.onClick());
+  assert.ok(text(view.toJSON()).includes('평일 아침, 문제 한 통'), '다시 구독하기를 누르면 구독 탭으로');
   await act(() => view.unmount());
 
   assert.deepEqual(errors, []);
-  console.log('Header subscribe passed: email + consent → 6-digit code → confirm only with a full code, resend wait, server error messages, weekday 8:30 notice.');
+  console.log('Header subscribe passed: email + consent → 6-digit code → confirm only with a full code, resend wait, server error messages, weekday 8:30 notice, unsubscribe tab with code.');
 } finally {
   console.error = originalError;
   globalThis.setTimeout = realSetTimeout;
