@@ -26,23 +26,7 @@ export const INTERVIEW_STAGES = [
     ]
   },
   {
-    "title": "3. StarRoad·AI 기술",
-    "ids": [
-      "pf-rag-stack-1",
-      "pf-rag-stack-2",
-      "pf-rag-stack-3",
-      "cu-pipeline",
-      "cu-search-quality",
-      "pf-rag-quality-1",
-      "pf-rag-quality-2",
-      "pf-rag-quality-3",
-      "cu-rag-test",
-      "cu-threshold-standard",
-      "cu-threshold"
-    ]
-  },
-  {
-    "title": "4. 문제 해결·보안",
+    "title": "3. 문제 해결·보안",
     "ids": [
       "pf-batch-1",
       "pf-batch-2",
@@ -56,7 +40,7 @@ export const INTERVIEW_STAGES = [
     ]
   },
   {
-    "title": "5. 협업·인성",
+    "title": "4. 협업·인성",
     "ids": [
       "pf-ownership-2",
       "pf-ownership-3",
@@ -65,7 +49,7 @@ export const INTERVIEW_STAGES = [
     ]
   },
   {
-    "title": "6. 영어·마무리",
+    "title": "5. 영어·마무리",
     "ids": [
       "cu-intro-en",
       "cu-ask-company",
@@ -128,46 +112,6 @@ export const CHANUNG_QUESTIONS = [
     "category": "자소서꼬리질문",
     "question": "고객사 환경 재현 시스템은 무엇인가요?",
     "answer": "고객사의 운영체제와 DB를 입력하면 해당 서버에 맞게 구축해주는 프로그램입니다.",
-    "original": true,
-    "note": ""
-  },
-  {
-    "id": "cu-pipeline",
-    "category": "기술",
-    "question": "RAG는 어떻게 동작하나요?",
-    "answer": "데이터를 청크 단위로 나누고 임베딩해서 VectorDB에 저장합니다. 사용자가 질문하면 관련 문서를 검색하고, 유사도 임계값을 통과하면 해당 문서를 전달해 LLM을 호출합니다.",
-    "original": true,
-    "note": ""
-  },
-  {
-    "id": "cu-search-quality",
-    "category": "기술",
-    "question": "검색품질을 어떻게 개선했나요?",
-    "answer": "Chunk Size와 Overlap을 적절하게 조정해서 답변의 정확도를 올렸습니다.",
-    "original": true,
-    "note": ""
-  },
-  {
-    "id": "cu-rag-test",
-    "category": "기술",
-    "question": "RAG 검색 성능은 어떻게 테스트했나요?",
-    "answer": "청년정책 데이터 100개를 대상으로 검색 성능을 평가했습니다. 평가 지표는 Hit@3(히트 앳 쓰리)와 Recall@3(리콜 앳 쓰리)를 사용했습니다.\n\nHit@3는 상위 3개 검색 결과에 정답 문서가 하나라도 포함됐는지를 확인하는 지표입니다. Recall@3는 실제 관련 문서 전체 중 상위 3개 결과로 검색한 문서의 비율을 확인하는 지표입니다.",
-    "original": true,
-    "note": ""
-  },
-  {
-    "id": "cu-threshold-standard",
-    "category": "기술",
-    "question": "유사도 임계값을 정하는 기준은 무엇인가요?",
-    "answer": "관련 질문과 무관한 질문으로 평가셋을 만들고, 유사도 임계값을 높이거나 낮추며 답변 결과를 비교했습니다. 관련 질문에는 적절히 답하고 무관한 질문에는 답변을 제한하는 동작이 가장 안정적인 0.85를 기준으로 설정했습니다.",
-    "original": true,
-    "note": ""
-  },
-  {
-    "id": "cu-threshold",
-    "category": "기술",
-    "question": "유사도 임계값을 높이면 어떤 문제가 발생하나요?",
-    "answer": "임계값이 높으면 관련 있는 질문도 기준을 통과하지 못해 답변이 제한될 수 있습니다. 반대로 낮으면 관련 없는 문서가 검색되어 잘못된 답변을 생성할 가능성이 높아집니다.",
     "original": true,
     "note": ""
   },

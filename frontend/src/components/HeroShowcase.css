@@ -154,3 +154,9 @@
 .mn-hero .hsc .hr-step::after { box-shadow: 0 10px 22px color-mix(in srgb, var(--hr-tone) 22%, transparent); }
 .mn-hero .hsc .hr-hint { padding: 22px 8px 0; }
 .mn-hero .hsc .hr-mine { margin-top: 18px; border-top: 0; border-radius: 16px; }
+
+/* 두 단 화면에서는 순위를 휴대폰 높이 안에서 세로 가운데에 둔다. 위에 붙어 있으면 아래가 비어 왼쪽 글과 무게가 안 맞는다.
+   한 단(휴대폰, 태블릿)은 탭 바로 아래에 붙여 둔다 */
+@media (min-width: 901px) {
+  .mn-hero .hsc-pane:not(.hsc-pane--phone) { align-self: center; }
+}

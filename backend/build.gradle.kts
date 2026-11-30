@@ -12,6 +12,9 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// 운영 이미지(eclipse-temurin:17)는 JDK 17로 빌드한다. CI가 JDK 21로 돌아도 17에 없는 API(가상 스레드 등)를 쓰면 여기서 막는다
+tasks.withType<JavaCompile> { options.release.set(17) }
+
 configurations {
     compileOnly {
         extendsFrom(configurations.annotationProcessor.get())

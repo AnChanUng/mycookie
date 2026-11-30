@@ -84,7 +84,8 @@ public class SemanticIndex implements ApplicationRunner {
             log.info("의미 검색 꺼짐({}). 글자 검색만 한다", !enabled ? "SEARCH_SEMANTIC_ENABLED=false" : "GEMINI_API_KEY 없음");
             return;
         }
-        Thread.ofVirtual().name("semantic-index").start(() -> {
+        // 운영 이미지가 JDK 17이라 가상 스레드 대신 데몬 스레드로 돌린다
+        Thread worker = new Thread(() -> {
             try {
                 if (!prepare()) return;
                 // 검색 글이 먼저 들어가야 채울 수 있다(SearchIndexLoader가 같은 때 돈다)
@@ -95,7 +96,9 @@ public class SemanticIndex implements ApplicationRunner {
             } catch (Exception e) {
                 log.warn("의미 검색 준비 실패: {}", e.getMessage());
             }
-        });
+        }, "semantic-index");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     /** 새 기술블로그 글과 바뀐 글의 벡터를 채운다. */
