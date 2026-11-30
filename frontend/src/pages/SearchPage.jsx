@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { COMPANIES, NCS, allQuestions, companyPath } from '../data/examQuestions';
 import { ReviewCard } from './ExamCompanyPage';
@@ -48,7 +48,9 @@ function DocResult({ item }) {
 // 서버 검색(GET /api/v1/search, PostgreSQL pg_trgm)이 문제, 전공노트, 웹노트, 기술블로그를 관련도 순으로 찾고,
 // 서버가 꺼졌거나 느리면 브라우저에서 문제만 찾는다(docs/search.md)
 export default function SearchPage() {
-  const [input, setInput] = useState('');
+  // 머리말 검색창의 "전체 결과 보기"는 /search?q=검색어로 온다
+  const [params] = useSearchParams();
+  const [input, setInput] = useState(() => params.get('q') || '');
   const [kind, setKind] = useState('all');
   const [server, setServer] = useState({ query: '', kind: 'all', items: null, total: 0, counts: null, fuzzy: false, failed: false });
   const query = useMemo(() => input.trim().replace(/\s+/g, ' ').toLowerCase(), [input]);
