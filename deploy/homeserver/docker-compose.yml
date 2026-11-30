@@ -67,6 +67,9 @@ x-backend: &backend
     BLOG_KEYWORDS: ${BLOG_KEYWORDS:-나의쿠키,홈서버}
     # 문제 검색(PostgreSQL pg_trgm). false면 화면이 브라우저 검색으로 대신한다
     SEARCH_ENABLED: ${SEARCH_ENABLED:-true}
+    # 의미 검색(pgvector + Gemini 임베딩). DB에 pgvector가 없거나 GEMINI_API_KEY가 비면 저절로 글자 검색만 한다
+    SEARCH_SEMANTIC_ENABLED: ${SEARCH_SEMANTIC_ENABLED:-true}
+    SEARCH_SEMANTIC_DAILY_LIMIT: ${SEARCH_SEMANTIC_DAILY_LIMIT:-3000}
     # 접속자 수, 채팅 참여자, 요청 제한은 Redis에(운영과 스테이징은 키 앞머리로 나눈다)
     REDIS_ENABLED: ${REDIS_ENABLED:-true}
     REDIS_HOST: redis
@@ -116,7 +119,9 @@ services:
   # 운영 · 스테이징 DB를 한 서버에 따로 둔다. 데이터는 노트북 디스크(/srv/devcookie/pgdata18)에 남고, backup.sh가 매일 덤프를 뜬다
   # 버전은 옮겨 오는 Neon(18)과 맞춘다(pg_dump는 자기보다 새 서버를 덤프하지 못한다)
   postgres:
-    image: postgres:18-alpine
+    # 공식 postgres:18-alpine에 pgvector(의미 검색)를 더한 이미지. 처음 한 번은 compose.sh build postgres로 만든다(docs/homeserver.md)
+    image: devcookie-postgres:18
+    build: ./app/deploy/homeserver/postgres
     restart: unless-stopped
     mem_limit: 768m
     environment:

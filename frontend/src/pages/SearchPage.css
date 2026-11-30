@@ -19,3 +19,6 @@
 .sr-snippet { font-size: 14px; line-height: 1.55; color: var(--ds-text-2); word-break: keep-all; }
 .sr-go { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--ds-text-3); }
 @media (prefers-reduced-motion: reduce) { .sr-card { transition: none; } .sr-card:hover { transform: none; } }
+
+/* 글자로는 안 맞고 뜻이 비슷해 찾은 결과(의미 검색) */
+.sr-meaning { justify-self: start; display: inline-flex; align-items: center; height: 22px; margin-right: 6px; padding: 0 9px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-surface)); color: var(--ds-accent); font-size: 12px; font-weight: 700; vertical-align: middle; }

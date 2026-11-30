@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +26,8 @@ import java.util.Set;
 // 종류(kind): question(문제), note(전공노트), web(웹노트)은 search_documents에서, tech(기술블로그)는 news_articles에서 바로 찾는다.
 // all이면 둘을 합쳐 제목 일치 순으로 섞는다. 종류별 맞는 수(counts)도 함께 돌려준다.
 // pg_trgm이 없는 DB(시험용 H2, 확장 권한이 없는 DB)에서는 1)을 인덱스와 유사도 없이 돌린다.
+//  3) 의미 검색(SemanticIndex, pgvector)을 쓸 수 있으면 뜻이 가까운 글도 찾아, 글자 검색 순위와 RRF(순위 역수 합)로 합친다.
+//     글자로는 안 맞고 뜻으로만 찾은 글은 match=meaning으로 표시한다.
 @Service
 @RequiredArgsConstructor
 public class SearchService {
@@ -38,6 +41,7 @@ public class SearchService {
 
     private final JdbcTemplate jdbc;
     private final SearchIndexLoader index;
+    private final SemanticIndex semantic;
 
     public SearchResponse search(String raw) {
         return search(raw, null);
@@ -57,21 +61,82 @@ public class SearchService {
         if ("all".equals(kind) || "tech".equals(kind)) hits.addAll(tech(words));
         // 제목에 단어가 더 많이 든 글을 앞으로. 같으면 각 쿼리가 정한 순서(관련도, 최신순)를 지킨다(안정 정렬)
         hits.sort(Comparator.comparingInt(Hit::titleScore).reversed());
+
+        // 뜻이 가까운 글을 더해 RRF로 순위를 합친다. 뜻으로만 찾은 글은 종류별 수에도 더한다
+        List<Hit> near = semantic.ready() ? resolve(semantic.search(query, "all".equals(kind) ? null : kind, 30)) : List.of();
+        List<Ranked> ranked = fuse(hits, near);
+        for (Ranked r : ranked) if ("meaning".equals(r.match())) counts.merge(r.hit().kind(), 1L, Long::sum);
         long total = "all".equals(kind) ? counts.values().stream().mapToLong(Long::longValue).sum() : counts.getOrDefault(kind, 0L);
 
         boolean fuzzy = false;
-        if (hits.isEmpty() && !"tech".equals(kind) && index.trigram() && query.replace(" ", "").length() >= 3) {
-            hits = similar(query, "all".equals(kind) ? null : kind);
+        if (ranked.isEmpty() && !"tech".equals(kind) && index.trigram() && query.replace(" ", "").length() >= 3) {
+            ranked = similar(query, "all".equals(kind) ? null : kind).stream().map(h -> new Ranked(h, "keyword")).toList();
             fuzzy = true;
-            total = hits.size();
+            total = ranked.size();
         }
-        List<SearchResponse.Item> items = hits.stream().limit(LIMIT)
-                .map(h -> new SearchResponse.Item(h.kind(), h.bank(), h.id(), h.title(), snippet(h.body(), words), h.url()))
+        List<SearchResponse.Item> items = ranked.stream().limit(LIMIT)
+                .map(r -> new SearchResponse.Item(r.hit().kind(), r.hit().bank(), r.hit().id(), r.hit().title(),
+                        snippet(r.hit().body(), words), r.hit().url(), r.match()))
                 .toList();
         return new SearchResponse(query, kind, total, fuzzy, counts, items);
     }
 
-    record Hit(String kind, String bank, String id, String title, String body, String url, int titleScore) {}
+    record Hit(String kind, String bank, String id, String title, String body, String url, int titleScore) {
+        String key() { return kind + "|" + ("tech".equals(kind) ? "" : bank) + "|" + id; }
+    }
+
+    // match: keyword(글자로만), meaning(뜻으로만), both(둘 다)
+    record Ranked(Hit hit, String match) {}
+
+    static final int RRF_K = 60;
+
+    // RRF: 두 목록에서의 순위 r마다 1/(60 + r)을 더한 점수로 다시 줄 세운다. 한쪽 목록만 있으면 그 순서를 그대로 지킨다
+    static List<Ranked> fuse(List<Hit> keyword, List<Hit> meaning) {
+        Map<String, Hit> hits = new LinkedHashMap<>();
+        Map<String, Double> score = new HashMap<>();
+        Map<String, String> match = new HashMap<>();
+        for (int i = 0; i < keyword.size(); i++) {
+            Hit h = keyword.get(i);
+            if (hits.putIfAbsent(h.key(), h) != null) continue;
+            score.put(h.key(), 1.0 / (RRF_K + i + 1));
+            match.put(h.key(), "keyword");
+        }
+        for (int i = 0; i < meaning.size(); i++) {
+            Hit h = meaning.get(i);
+            double s = 1.0 / (RRF_K + i + 1);
+            if (hits.putIfAbsent(h.key(), h) == null) {
+                score.put(h.key(), s);
+                match.put(h.key(), "meaning");
+            } else if (!"both".equals(match.get(h.key())) && !"meaning".equals(match.get(h.key()))) {
+                score.merge(h.key(), s, Double::sum);
+                match.put(h.key(), "both");
+            }
+        }
+        List<String> order = new ArrayList<>(hits.keySet());
+        order.sort((a, b) -> Double.compare(score.get(b), score.get(a)));
+        return order.stream().map(k -> new Ranked(hits.get(k), match.get(k))).toList();
+    }
+
+    // 의미 검색이 준 (종류, 번호)를 화면에 보여 줄 글로 바꾼다. 가까운 순서를 지킨다
+    private List<Hit> resolve(List<SemanticIndex.Match> matches) {
+        List<Hit> out = new ArrayList<>();
+        for (SemanticIndex.Match m : matches) {
+            List<Hit> found;
+            if ("tech".equals(m.kind())) {
+                found = jdbc.query("SELECT id, company, title, summary, url FROM news_articles WHERE id = ?",
+                        (rs, n) -> new Hit("tech", rs.getString("company"), String.valueOf(rs.getLong("id")), rs.getString("title"),
+                                rs.getString("summary"), rs.getString("url"), 0), Long.parseLong(m.ref()));
+            } else {
+                int cut = m.ref().indexOf(':');
+                if (cut < 0) continue;
+                found = jdbc.query("SELECT COALESCE(kind, 'question') AS kind, bank, ref_id, title, body, url FROM search_documents WHERE bank = ? AND ref_id = ?",
+                        (rs, n) -> new Hit(rs.getString("kind"), rs.getString("bank"), rs.getString("ref_id"), rs.getString("title"),
+                                rs.getString("body"), rs.getString("url"), 0), m.ref().substring(0, cut), m.ref().substring(cut + 1));
+            }
+            out.addAll(found);
+        }
+        return out;
+    }
 
     // 단어마다 "LOWER(제목) LIKE ?"가 맞으면 1점씩 더한 식
     private static String titleScore(int n) {

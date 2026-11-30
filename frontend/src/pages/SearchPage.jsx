@@ -37,6 +37,7 @@ const BY_KEY = new Map(INDEX.map(x => [x.key, x]));
 function DocResult({ item }) {
   const body = <>
     <span className="sr-kind" data-kind={item.kind}>{KIND_LABEL[item.kind]}{item.kind === 'tech' && item.bank ? `, ${item.bank}` : ''}</span>
+    {item.match === 'meaning' && <span className="sr-meaning">뜻이 비슷함</span>}
     <b className="sr-title">{item.title}</b>
     {item.snippet && <span className="sr-snippet">{item.snippet}</span>}
   </>;
@@ -137,7 +138,7 @@ export default function SearchPage() {
                 key={local.key}
                 q={local.q}
                 sections={local.bank.sections}
-                extra={<Link to={local.to} className="exam-chip exam-search-bank">{local.bank.name} →</Link>}
+                extra={<>{item.match === 'meaning' && <span className="sr-meaning">뜻이 비슷함</span>}<Link to={local.to} className="exam-chip exam-search-bank">{local.bank.name} →</Link></>}
               />
             ) : (
               <DocResult key={`${item.kind}:${item.bank}:${item.id}`} item={item} />
