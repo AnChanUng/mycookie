@@ -156,3 +156,9 @@
   .tb-title { font-size: 16px; }
   .tb-summary { font-size: 14px; }
 }
+
+/* 위쪽 글 종류 고르기(기술블로그, 뉴스룸): 첫 화면 탭과 같은 알약 모양 */
+.tb-kinds { display: inline-flex; gap: 2px; margin: 4px 0 18px; padding: 4px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); }
+.tb-kinds button { height: 34px; padding: 0 18px; border: 0; border-radius: var(--ds-r-full); background: none; color: var(--ds-text-3); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.tb-kinds button.on { background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 2px 8px rgb(var(--ds-shadow-tint) / .1); }
+.tb-kinds button:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }

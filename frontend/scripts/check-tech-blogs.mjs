@@ -134,6 +134,18 @@ try {
   assert.equal(titleLinks().length, 1);
   await unmount();
 
+  // 기업 소식을 합친 뉴스룸: 위쪽에서 고르면 뉴스룸 글만 부르고, 회사 고르기는 지운다. 주소로도 바로 연다
+  await mount(Page, '/tech-blogs?company=토스');
+  await act(async () => view.root.findAll(n => n.type === 'button' && n.props.role === 'tab' && text(n) === '뉴스룸')[0].props.onClick());
+  assert.deepEqual(calls.at(-1), { kind: 'newsroom', page: 0, size: 20 });
+  assert.ok(all().includes('기업 뉴스룸'), '제목이 뉴스룸으로 바뀐다');
+  await act(async () => view.root.findAll(n => n.type === 'button' && n.props.role === 'tab' && text(n) === '기술블로그')[0].props.onClick());
+  assert.deepEqual(calls.at(-1), { kind: 'tech', page: 0, size: 20 });
+  await unmount();
+  await mount(Page, '/tech-blogs?kind=newsroom');
+  assert.deepEqual(calls.at(-1), { kind: 'newsroom', page: 0, size: 20 });
+  await unmount();
+
   // 실패하면 안내와 다시 시도
   fail = true;
   await mount(Page);
@@ -141,7 +153,7 @@ try {
   await unmount();
 
   assert.deepEqual(errors, []);
-  console.log('Tech blogs passed: tech-only list, featured three, date groups, company and search filters, saved and read shelves on this device, URL state, error state. No live network.');
+  console.log('Tech blogs passed: tech and newsroom kinds, tech-only list by default, featured three, date groups, company and search filters, saved and read shelves on this device, URL state, error state. No live network.');
 } finally {
   console.error = originalError;
   await server.close();
