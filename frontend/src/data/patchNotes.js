@@ -9,7 +9,7 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.1.0', date: '2026-11-30', status: 'dev',
+    version: '2.1.0', date: '2026-11-30', status: 'released',
     title: '한곳에서 찾는 검색',
     summary: '문제, 전공노트, 웹노트, 기업 기술블로그 글을 한 번에 찾고, 어느 화면에서나 머리말 돋보기로 바로 검색합니다.',
     items: [
