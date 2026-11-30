@@ -55,11 +55,6 @@ body .tier-guide-foot .exam-btn { height: 40px; padding: 0 22px; border-radius: 
   body .tier-guide-lede, body .tier-guide-steps, body .tier-guide-table-wrap, body .tier-guide-notes, body .tier-guide-foot { margin-left: 18px; margin-right: 18px; }
 }
 
-/* ---------- 구독 창: 둥근 큰 카드와 연보라 혜택 상자 ---------- */
-body .hs-panel { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 26px; box-shadow: var(--ds-shadow-float), 0 2px 6px rgb(15 23 42 / .06); }
-body .hs-icon { border-radius: 16px; }
-body .hs-benefits { border-radius: var(--ds-r-tile); background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-surface)); }
-
 /* ---------- 프로필 카드: 고른 테마 색은 그대로, 모서리와 그림자만 첫 화면처럼 ---------- */
 body .profile-pop { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: 22px; box-shadow: 0 22px 50px rgb(var(--ds-shadow-tint) / .2); }
 body .profile-card { border-color: color-mix(in srgb, var(--ds-text) 8%, transparent); border-radius: var(--ds-r-panel); }

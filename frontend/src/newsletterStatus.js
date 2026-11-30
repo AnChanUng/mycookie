@@ -20,3 +20,12 @@ export async function subscribeNewsletter(email) {
 export async function verifyNewsletter(email, code) {
   await api.post('/newsletter/verify', { email: email.trim(), code: code.trim() }, { timeout: 30000 });
 }
+
+// 구독 해지: 구독한 이메일로 6자리 번호를 받고(request), 번호가 맞으면 바로 해지되고 이메일도 지워진다
+export async function requestUnsubscribe(email) {
+  await api.post('/newsletter/unsubscribe/request', { email: email.trim() }, { timeout: 90000 });
+}
+
+export async function confirmUnsubscribe(email, code) {
+  await api.post('/newsletter/unsubscribe/verify', { email: email.trim(), code: code.trim() }, { timeout: 30000 });
+}
