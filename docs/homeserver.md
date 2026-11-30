@@ -223,6 +223,25 @@ sudo -u devcookie /srv/devcookie/app/deploy/homeserver/backup.sh   # 백업이 �
 - 정전 · 공유기 재부팅 · 노트북 고장 동안은 사이트가 멈춥니다. 집 인터넷 업로드 속도와 통신사 약관(가정용 회선의 서버 운영 제한)도 한 번 확인해 두세요.
 - RAG 스택(ChromaDB · 임베딩 · 재정렬 모델)은 RAM 8GB에서 백엔드 두 개와 함께 돌리기 어려워 넣지 않았습니다.
 
+## 의미 검색 켜기(pgvector)
+
+검색의 의미 검색(docs/search.md "3단계")은 DB에 pgvector 확장이 있어야 켜진다. 없으면 글자 검색만 하므로, 아래는 시간이 될 때 한 번 하면 된다.
+
+1. 먼저 백업한다: `./app/deploy/homeserver/backup.sh`
+2. pgvector가 든 DB 이미지를 만들고 DB 컨테이너만 다시 띄운다(몇 초 동안 운영과 스테이징 DB가 끊긴다. 데이터 폴더는 그대로다).
+   ```
+   ./app/deploy/homeserver/compose.sh build postgres
+   ./app/deploy/homeserver/compose.sh up -d --no-deps postgres
+   ```
+3. 두 DB에 확장을 만든다(앱도 시도하지만 권한이 없으면 실패하므로 관리자 계정으로 한 번 만든다).
+   ```
+   ./app/deploy/homeserver/compose.sh exec postgres psql -U postgres -d cookie_staging -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+   ./app/deploy/homeserver/compose.sh exec postgres psql -U postgres -d cookie_prod -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+   ```
+4. 백엔드를 다시 띄우면(`compose.sh restart backend-staging backend-prod`) 로그에 "의미 검색 준비됨(pgvector)"과 "의미 검색 벡터 N건을 채움"이 나온다. 처음 채우기는 1분쯤 걸리고, 그동안에도 검색은 글자 검색으로 돈다.
+
+되돌리려면 docker-compose.yml의 postgres 이미지를 `postgres:18-alpine`으로 바꾸고 2번처럼 다시 띄운다(확장은 남아 있어도 쓰지 않을 뿐이다).
+
 ## DB 도구로 보기 (DBeaver)
 
 DB는 노트북 자기 자신의 `127.0.0.1:15432`에만 열려 있습니다. 바깥에서는 닿지 않으니 **SSH 터널**로 들어옵니다.

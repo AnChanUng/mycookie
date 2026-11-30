@@ -37,3 +37,5 @@
   .hsr-esc { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .hsr-backdrop, .hsr-panel { animation: none; } }
+/* 뜻이 비슷해 찾은 결과 */
+.hsr-item .hsr-meaning { justify-self: start; padding: 1px 7px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-surface)); color: var(--ds-accent); font-size: 11px; font-style: normal; font-weight: 700; }

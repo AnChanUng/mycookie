@@ -82,6 +82,11 @@ app:
   # 끄면 검색 API가 503을 돌려주고 화면은 브라우저 검색으로 대신한다
   search:
     enabled: ${SEARCH_ENABLED:true}
+    # 의미 검색. pgvector 확장과 GEMINI_API_KEY가 있어야 켜지고, 하루 검색어 임베딩 수를 넘으면 글자 검색만 한다
+    semantic:
+      enabled: ${SEARCH_SEMANTIC_ENABLED:true}
+      daily-limit: ${SEARCH_SEMANTIC_DAILY_LIMIT:3000}
+      max-distance: ${SEARCH_SEMANTIC_MAX_DISTANCE:0.5}
   # 신규 개발자 안내 페이지에 보여 줄 기술 블로그 RSS(티스토리). 비우면 목록을 보여 주지 않는다
   blog:
     rss-url: ${BLOG_RSS_URL:https://cookie.tistory.com/rss}
