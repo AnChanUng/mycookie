@@ -8,6 +8,7 @@ import { installUsageClicks } from '../usageInsights';
 import CookieAssistant from './CookieAssistant';
 import StudyAmbience from './StudyAmbience';
 import StudyCount from './StudyCount';
+import HeaderSearch from './HeaderSearch';
 import RankWelcome from './RankWelcome';
 import AutoAttend from './AutoAttend';
 import MemberMenu from './MemberMenu';
@@ -119,6 +120,7 @@ export default function Layout() {
           </nav>
           <div className="header-right">
             {!signedIn && <Link to="/account#settings" className="header-login">로그인</Link>}
+            <HeaderSearch />
             <StudyCount />
             <MemberMenu />
             <AutoAttend />
