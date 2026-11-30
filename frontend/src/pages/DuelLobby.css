@@ -90,6 +90,8 @@
 .duel-page .duel-board li b { font-size: 1.15rem; }
 .duel-page .duel-result { border-radius: 20px !important; padding: 36px 24px; }
 .duel-page .duel-result-icon { animation: dl-pulse 1.6s ease-in-out 2; }
+.duel-page .duel-result .exam-actions { flex-wrap: wrap; width: 100%; }
+.duel-page .duel-result .exam-actions .exam-btn { flex: 1 1 220px; min-width: 0; max-width: 100%; height: auto; min-height: 52px; border-radius: 999px; }
 
 @media (max-width: 720px) {
   .dl-hero { grid-template-columns: 1fr; padding: 28px 24px; }

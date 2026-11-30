@@ -1,0 +1,248 @@
+package com.csstudy.backend.search;
+
+import com.csstudy.backend.news.NewsSources;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import javax.sql.DataSource;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.sql.Connection;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+// 의미 검색(pgvector). 글자가 달라도 뜻이 비슷한 글을 찾는다(예: "데드락"으로 "교착상태" 문제). docs/search.md "의미 검색"
+//  - PostgreSQL에 vector 확장을 만들고 search_vectors(종류, 번호, 글 해시, 768차원 벡터) 테이블과 HNSW 인덱스를 둔다.
+//  - 검색 글(search_documents)과 기술블로그 글(news_articles)을 Gemini 임베딩으로 바꿔 넣는다. 글 해시가 같으면 다시 만들지 않아
+//    서버를 다시 켜도 임베딩 요청을 하지 않는다. 새 기술블로그 글은 6시간마다 채운다.
+//  - 검색어는 한 번씩 임베딩해(최근 500개는 기억) 코사인 거리가 가까운 글을 고른다. 하루 상한을 넘으면 그날은 글자 검색만 한다.
+// vector 확장이 없는 DB(공식 postgres 이미지, 시험용 H2)이거나 GEMINI_API_KEY가 없으면 아무것도 하지 않고, 검색은 글자 검색으로 돈다
+@Slf4j
+@Component
+public class SemanticIndex implements ApplicationRunner {
+
+    record Match(String kind, String ref, double distance) {}
+
+    private static final int BATCH = 50;
+    private static final int TEXT_LIMIT = 2000;
+    private static final int QUERY_CACHE = 500;
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+    private final DataSource dataSource;
+    private final SearchEmbedder embedder;
+    private final SearchIndexLoader documents;
+    private final boolean enabled;
+    private final int dailyLimit;
+    private final double maxDistance;
+
+    private volatile boolean ready;
+    private final AtomicBoolean filling = new AtomicBoolean();
+    private final Map<String, float[]> queryCache = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, float[]> eldest) {
+            return size() > QUERY_CACHE;
+        }
+    });
+    private final AtomicInteger usedToday = new AtomicInteger();
+    private volatile LocalDate day = LocalDate.now(SEOUL);
+
+    public SemanticIndex(DataSource dataSource, SearchEmbedder embedder, SearchIndexLoader documents,
+                         @Value("${app.search.semantic.enabled:true}") boolean enabled,
+                         @Value("${app.search.semantic.daily-limit:3000}") int dailyLimit,
+                         @Value("${app.search.semantic.max-distance:0.5}") double maxDistance) {
+        this.dataSource = dataSource;
+        this.embedder = embedder;
+        this.documents = documents;
+        this.enabled = enabled;
+        this.dailyLimit = dailyLimit;
+        this.maxDistance = maxDistance;
+    }
+
+    /** vector 확장과 테이블이 있어 의미 검색을 쓸 수 있는지(벡터가 다 채워지지 않았어도 있는 만큼 찾는다). */
+    public boolean ready() {
+        return ready;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        if (!enabled || !embedder.available()) {
+            log.info("의미 검색 꺼짐({}). 글자 검색만 한다", !enabled ? "SEARCH_SEMANTIC_ENABLED=false" : "GEMINI_API_KEY 없음");
+            return;
+        }
+        Thread.ofVirtual().name("semantic-index").start(() -> {
+            try {
+                if (!prepare()) return;
+                // 검색 글이 먼저 들어가야 채울 수 있다(SearchIndexLoader가 같은 때 돈다)
+                for (int i = 0; i < 120 && !documents.ready(); i++) Thread.sleep(1000);
+                fill();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                log.warn("의미 검색 준비 실패: {}", e.getMessage());
+            }
+        });
+    }
+
+    /** 새 기술블로그 글과 바뀐 글의 벡터를 채운다. */
+    @Scheduled(initialDelay = 6 * 60 * 60 * 1000L, fixedDelay = 6 * 60 * 60 * 1000L)
+    public void refresh() {
+        if (ready && documents.ready()) fill();
+    }
+
+    boolean prepare() throws Exception {
+        try (Connection c = dataSource.getConnection()) {
+            if (!"PostgreSQL".equalsIgnoreCase(c.getMetaData().getDatabaseProductName())) return false;
+        }
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        try {
+            jdbc.execute("CREATE EXTENSION IF NOT EXISTS vector");
+        } catch (Exception e) {
+            log.warn("vector 확장이 없어 의미 검색을 끔(홈서버 DB를 pgvector 이미지로 바꾸면 켜진다): {}", e.getMessage());
+            return false;
+        }
+        jdbc.execute("CREATE TABLE IF NOT EXISTS search_vectors (kind VARCHAR(16) NOT NULL, ref VARCHAR(160) NOT NULL, "
+                + "content_hash VARCHAR(64) NOT NULL, embedding vector(" + SearchEmbedder.DIMENSIONS + ") NOT NULL, PRIMARY KEY (kind, ref))");
+        jdbc.execute("CREATE INDEX IF NOT EXISTS idx_search_vectors_hnsw ON search_vectors USING hnsw (embedding vector_cosine_ops)");
+        ready = true;
+        log.info("의미 검색 준비됨(pgvector)");
+        return true;
+    }
+
+    // 지금 있어야 할 글(종류, 번호, 임베딩할 글)
+    record Source(String kind, String ref, String text) {}
+
+    void fill() {
+        if (!filling.compareAndSet(false, true)) return;
+        try {
+            JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+            List<Source> sources = new ArrayList<>();
+            jdbc.query("SELECT COALESCE(kind, 'question') AS kind, bank, ref_id, title, body FROM search_documents", rs -> {
+                sources.add(new Source(rs.getString("kind"), rs.getString("bank") + ":" + rs.getString("ref_id"),
+                        text(rs.getString("title"), rs.getString("body"))));
+            });
+            List<String> keys = NewsSources.keys(NewsSources.Kind.TECH);
+            if (!keys.isEmpty()) {
+                jdbc.query("SELECT id, title, summary FROM news_articles WHERE source_key IN (" + String.join(", ", Collections.nCopies(keys.size(), "?")) + ")",
+                        rs -> { sources.add(new Source("tech", String.valueOf(rs.getLong("id")), text(rs.getString("title"), rs.getString("summary")))); },
+                        keys.toArray());
+            }
+            Map<String, String> stored = new HashMap<>();
+            jdbc.query("SELECT kind, ref, content_hash FROM search_vectors", rs -> { stored.put(rs.getString("kind") + "|" + rs.getString("ref"), rs.getString("content_hash")); });
+
+            // 없어진 글의 벡터는 지운다
+            Set<String> wanted = new java.util.HashSet<>();
+            for (Source s : sources) wanted.add(s.kind() + "|" + s.ref());
+            for (String k : stored.keySet()) {
+                if (!wanted.contains(k)) {
+                    String[] parts = k.split("\\|", 2);
+                    jdbc.update("DELETE FROM search_vectors WHERE kind = ? AND ref = ?", parts[0], parts[1]);
+                }
+            }
+            List<Source> todo = sources.stream().filter(s -> !hash(s.text()).equals(stored.get(s.kind() + "|" + s.ref()))).toList();
+            if (todo.isEmpty()) {
+                log.info("의미 검색 벡터 {}건이 최신", sources.size());
+                return;
+            }
+            long started = System.currentTimeMillis();
+            int done = 0;
+            for (int i = 0; i < todo.size(); i += BATCH) {
+                List<Source> batch = todo.subList(i, Math.min(todo.size(), i + BATCH));
+                List<float[]> vectors = embedder.embedDocuments(batch.stream().map(Source::text).toList());
+                for (int j = 0; j < batch.size(); j++) {
+                    Source s = batch.get(j);
+                    jdbc.update("INSERT INTO search_vectors (kind, ref, content_hash, embedding) VALUES (?, ?, ?, CAST(? AS vector)) "
+                            + "ON CONFLICT (kind, ref) DO UPDATE SET content_hash = EXCLUDED.content_hash, embedding = EXCLUDED.embedding",
+                            s.kind(), s.ref(), hash(s.text()), literal(vectors.get(j)));
+                }
+                done += batch.size();
+                // 무료 사용량 안에서 천천히 채운다
+                if (i + BATCH < todo.size()) Thread.sleep(1500);
+            }
+            log.info("의미 검색 벡터 {}건을 {}ms에 채움(전체 {}건)", done, System.currentTimeMillis() - started, sources.size());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.warn("의미 검색 벡터를 다 채우지 못함(다음에 이어서 채운다): {}", e.getMessage());
+        } finally {
+            filling.set(false);
+        }
+    }
+
+    /**
+     * 검색어와 뜻이 가까운 글. kind가 null이면 모든 종류. 쓸 수 없으면(준비 전, 하루 상한, 임베딩 실패) 빈 목록.
+     */
+    public List<Match> search(String query, String kind, int limit) {
+        if (!ready) return List.of();
+        float[] vector;
+        try {
+            vector = queryVector(query);
+        } catch (Exception e) {
+            log.debug("검색어 임베딩 실패: {}", e.getMessage());
+            return List.of();
+        }
+        if (vector == null) return List.of();
+        String v = literal(vector);
+        List<Object> args = new ArrayList<>(List.of(v, v));
+        if (kind != null) args.add(kind);
+        args.add(maxDistance);
+        args.add(limit);
+        try {
+            return new JdbcTemplate(dataSource).query(
+                    "SELECT kind, ref, distance FROM (SELECT kind, ref, embedding <=> CAST(? AS vector) AS distance FROM search_vectors"
+                            + " ORDER BY embedding <=> CAST(? AS vector) LIMIT 100) near"
+                            + " WHERE 1 = 1" + (kind != null ? " AND kind = ?" : "") + " AND distance <= ? ORDER BY distance LIMIT ?",
+                    (rs, n) -> new Match(rs.getString("kind"), rs.getString("ref"), rs.getDouble("distance")), args.toArray());
+        } catch (Exception e) {
+            log.warn("의미 검색 실패: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    private float[] queryVector(String query) throws Exception {
+        float[] cached = queryCache.get(query);
+        if (cached != null) return cached;
+        LocalDate today = LocalDate.now(SEOUL);
+        if (!today.equals(day)) {
+            day = today;
+            usedToday.set(0);
+        }
+        if (usedToday.incrementAndGet() > dailyLimit) return null;
+        float[] vector = embedder.embedQuery(query);
+        queryCache.put(query, vector);
+        return vector;
+    }
+
+    static String text(String title, String body) {
+        String t = (title == null ? "" : title) + "\n" + (body == null ? "" : body);
+        return t.length() > TEXT_LIMIT ? t.substring(0, TEXT_LIMIT) : t;
+    }
+
+    static String hash(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static String literal(float[] v) {
+        StringBuilder s = new StringBuilder(v.length * 10).append('[');
+        for (int i = 0; i < v.length; i++) s.append(i > 0 ? "," : "").append(v[i]);
+        return s.append(']').toString();
+    }
+}

@@ -103,6 +103,7 @@ function SearchPanel({ onClose }) {
                     <b>{item.title}</b>
                     {item.snippet && <span>{item.snippet}</span>}
                     {item.kind === 'tech' && <em>{item.bank} ↗</em>}
+                    {item.match === 'meaning' && <i className="hsr-meaning">뜻이 비슷함</i>}
                   </button>
                 );
               })}

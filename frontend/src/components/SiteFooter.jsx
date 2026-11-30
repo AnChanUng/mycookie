@@ -37,7 +37,6 @@ export default function SiteFooter() {
               <ul>
                 <li><Link to="/intro">서비스 소개</Link></li>
                 <li><Link to="/changelog">패치노트</Link></li>
-                <li><Link to="/tech-blogs">기업 기술블로그</Link></li>
               </ul>
             </div>
             <div>
