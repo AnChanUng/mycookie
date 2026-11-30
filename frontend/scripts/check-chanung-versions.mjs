@@ -20,8 +20,8 @@ try {
  const snapshot=JSON.parse(await readFile('src/data/interview-versions/20261103_ver1.json','utf8'));
  // 보관본은 그날 답변을 고정해 둔 기록이라 지금 답변과 달라도 된다. 문항 구성과 내용이 온전한지만 본다
  assert.ok(snapshot.questions.length>0,'snapshot has questions');
- const currentIds=new Set(current.map(q=>q.id));
- for(const q of snapshot.questions){assert.ok(currentIds.has(q.id),`snapshot question ${q.id} still exists`);assert.ok(typeof q.answer==='string'&&q.answer.trim(),`snapshot ${q.id} has an answer`);}
+ // 지금 문항에서 빠진 질문도 보관본에는 남아 있을 수 있다(보관본은 자기 문항으로 그린다)
+ for(const q of snapshot.questions){assert.ok(typeof q.answer==='string'&&q.answer.trim(),`snapshot ${q.id} has an answer`);}
  const snapshotIntro=snapshot.questions.find(q=>q.id==='cu-intro').answer;
  current.find(q=>q.id==='cu-intro').answer='Future revised answer';
  const mount=async path=>{
