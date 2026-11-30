@@ -240,7 +240,7 @@ sudo -u devcookie /srv/devcookie/app/deploy/homeserver/backup.sh   # 백업이 �
    ```
 4. 백엔드를 다시 띄우면(`compose.sh restart backend-staging backend-prod`) 로그에 "의미 검색 준비됨(pgvector)"과 "의미 검색 벡터 N건을 채움"이 나온다. 처음 채우기는 1분쯤 걸리고, 그동안에도 검색은 글자 검색으로 돈다.
 
-되돌리려면 docker-compose.yml의 postgres 이미지를 `postgres:18-alpine`으로 바꾸고 2번처럼 다시 띄운다(확장은 남아 있어도 쓰지 않을 뿐이다).
+되돌리려면 `.env`의 `POSTGRES_IMAGE` 줄을 비우고(기본값 `postgres:18-alpine`) 2번의 `up -d --no-deps postgres`로 다시 띄운다(확장은 남아 있어도 쓰지 않을 뿐이다).
 
 ## DB 도구로 보기 (DBeaver)
 
