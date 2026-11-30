@@ -9,6 +9,15 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.2', date: '2026-11-30', status: 'dev',
+    title: '새 구독 창과 구독 해지',
+    summary: '학습 메일 구독 창이 첫 화면과 같은 모양으로 바뀌고, 창에서 바로 구독을 해지할 수 있습니다.',
+    items: [
+      { type: 'improve', text: '구독하기를 누르면 화면 가운데에 새 구독 창이 뜨고, 받게 될 학습 메일을 미리 보며 이메일 한 칸으로 신청합니다.' },
+      { type: 'feature', text: '구독 창의 구독 해지 탭에서 구독한 이메일로 받은 6자리 번호를 넣으면 바로 해지되고, 이메일 주소도 지워집니다.' },
+    ],
+  },
+  {
     version: '2.1.1', date: '2026-11-30', status: 'released',
     title: '자연스러워진 첫 화면',
     summary: '실시간 순위와 이번 주 읽을거리가 첫 화면 바탕에 자연스럽게 놓이고, 메뉴 화면은 더 깔끔해졌습니다.',
