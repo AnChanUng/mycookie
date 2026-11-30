@@ -214,13 +214,7 @@ export default function TechBlogsPage() {
   return (
     <div className="tb fade-in">
       <HubHeader art="news" tone="var(--tone-news)" back={{ to: '/web', label: '웹 개발' }} eyebrow="웹 기본기" title="기업 기술블로그"
-        desc="국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다."
-        stats={[
-          ...(companies.length ? [{ value: companies.length, label: '기업' }] : []),
-          ...(total && !company && !q ? [{ value: total.toLocaleString(), label: '모인 글' }] : []),
-          // 읽은 글이 있을 때만(처음 온 사람에게 0을 보여 주지 않는다)
-          ...(shelf.read.length ? [{ value: shelf.read.length.toLocaleString(), label: '내가 읽은 글' }] : []),
-        ]} />
+        desc="국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다." />
 
       <div className="tb-toolbar">
         <div className="tb-tabs" role="tablist" aria-label="보기">

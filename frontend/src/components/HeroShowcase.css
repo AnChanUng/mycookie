@@ -143,3 +143,14 @@
   .hsc .hr-step.p2::after { height: 28px; }
   .hsc .hr-step.p3::after { height: 18px; }
 }
+
+/* 흰 카드(상자)를 빼고 첫 화면 바탕 위에 시상대를 바로 둔다. 옆 휴대폰처럼 물건이 바탕 위에 놓인 느낌.
+   받침대 바닥은 옅은 선 대신 부드러운 그림자로, 안내 줄은 선 없이 가운데 작은 글씨로 */
+.mn-hero .hsc .hr { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.mn-hero .hsc .hr-head { padding: 34px 8px 0; }
+.mn-hero .hsc .hr-podium { padding: 34px 8px 0; border-bottom: 0; }
+.mn-hero .hsc .hr-podium::after { display: block; content: ''; position: absolute; left: 4%; right: 4%; bottom: -10px; height: 22px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--ds-shadow-tint) / .16), transparent); pointer-events: none; z-index: 0; }
+.mn-hero .hsc .hr-step::after { box-shadow: 0 10px 22px color-mix(in srgb, var(--hr-tone) 22%, transparent); }
+.mn-hero .hsc .hr-hint { padding: 22px 8px 0; }
+.mn-hero .hsc .hr-mine { margin-top: 18px; border-top: 0; border-radius: 16px; }
