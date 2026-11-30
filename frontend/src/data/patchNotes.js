@@ -9,6 +9,16 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.1', date: '2026-11-30', status: 'dev',
+    title: '자연스러워진 첫 화면',
+    summary: '실시간 순위와 이번 주 읽을거리가 첫 화면 바탕에 자연스럽게 놓이고, 흐르는 띠에는 나의쿠키 소식이 흐릅니다.',
+    items: [
+      { type: 'improve', text: '첫 화면 실시간 순위가 흰 상자 없이 바탕 위 시상대로 놓이고, 넓은 화면에서는 왼쪽 글과 높이를 맞췄습니다.' },
+      { type: 'improve', text: '이번 주 읽을거리에서 사진을 못 불러와도 빈 회색 칸 대신 회사 타일이 보이고, 큰 카드와 목록의 높이가 맞습니다.' },
+      { type: 'improve', text: '흐르는 띠에는 나의쿠키 새 소식이 흐르고, 메뉴 화면 머리말의 숫자 칸을 걷어 내 더 깔끔해졌습니다.' },
+    ],
+  },
+  {
     version: '2.1.0', date: '2026-11-30', status: 'released',
     title: '한곳에서 찾는 검색',
     summary: '문제, 전공노트, 웹노트, 기업 기술블로그 글을 한 번에 찾고, 어느 화면에서나 머리말 돋보기로 바로 검색합니다.',
