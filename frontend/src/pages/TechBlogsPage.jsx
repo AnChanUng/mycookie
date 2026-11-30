@@ -218,7 +218,8 @@ export default function TechBlogsPage() {
         stats={[
           ...(companies.length ? [{ value: companies.length, label: '기업' }] : []),
           ...(total && !company && !q ? [{ value: total.toLocaleString(), label: '모인 글' }] : []),
-          { value: shelf.read.length.toLocaleString(), label: '내가 읽은 글' },
+          // 읽은 글이 있을 때만(처음 온 사람에게 0을 보여 주지 않는다)
+          ...(shelf.read.length ? [{ value: shelf.read.length.toLocaleString(), label: '내가 읽은 글' }] : []),
         ]} />
 
       <div className="tb-toolbar">
