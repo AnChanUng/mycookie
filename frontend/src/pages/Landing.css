@@ -302,3 +302,24 @@
 }
 .l-story { scroll-margin-top: 72px; }
 .l-team { padding-top: 64px; }
+
+/* 2.1 소개 그림: 전공필기 문제 카드, 웹 실무형 코드, 검색창 */
+.lv-exam { position: relative; display: grid; gap: 10px; width: min(100%, 420px); padding: 22px; color: var(--text-primary); }
+.lv-exam strong { font-size: 16px; line-height: 1.5; word-break: keep-all; }
+.lv-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg-secondary); font-size: 14px; }
+.lv-opt i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-tertiary); font-size: 12px; font-style: normal; font-weight: 700; }
+.lv-opt.right { background: color-mix(in srgb, #2f9a63 12%, var(--bg-primary)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #2f9a63 50%, transparent); }
+.lv-opt.right i { background: #2f9a63; color: #fff; }
+.lv-exam-foot { font-size: 13px; color: var(--text-secondary); }
+.lv-exam-foot b { color: #2f9a63; }
+.lv-code { display: grid; gap: 14px; }
+.lv-code pre { margin: 0; padding: 16px 18px; border-radius: 14px; background: #1d2333; color: #e7ebf5; font: 13px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; }
+.lv-code .lv-btn { justify-self: start; }
+.lv-search { display: grid; gap: 8px; }
+.lv-search-field { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 6px; border-radius: 14px; background: var(--bg-secondary); font-size: 16px; font-weight: 600; }
+.lv-search-field span { color: var(--text-tertiary); font-size: 18px; }
+.lv-search-field kbd { margin-left: auto; padding: 2px 8px; border-radius: 6px; background: var(--bg-tertiary); font: inherit; font-size: 12px; color: var(--text-tertiary); }
+.lv-search-row { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; }
+.lv-search-row:first-of-type { background: color-mix(in srgb, #7a6cf0 9%, var(--bg-primary)); }
+.lv-search-row small { font-size: 12px; font-weight: 700; color: #7a6cf0; }
+.lv-search-row span { overflow: hidden; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }

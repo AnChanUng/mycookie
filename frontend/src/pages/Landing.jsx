@@ -54,37 +54,55 @@ function CountUp({ to, suffix = '' }) {
 
 const FEATURES = [
   {
+    key: 'exam',
+    eyebrow: '전공필기',
+    title: ['기업별 기출 문제집으로', '실전처럼 풀어요'],
+    body: '금융공기업, 공기업, 컴퓨터일반 필기를 기업별 문제집으로 풀고 바로 채점해요. 틀린 문제는 오답노트에 모이고, 북마크한 문제만 따로 다시 풀 수 있어요.',
+    to: '/exam',
+    cta: '전공필기 풀러 가기',
+    visual: 'exam',
+  },
+  {
+    key: 'web',
+    eyebrow: '웹 개발',
+    title: ['개념을 읽고,', '실무 코드로 확인해요'],
+    body: '웹노트로 HTTP, Spring, JPA 개념을 읽고 개념 문제로 확인해요. 실무형 문제 50개는 실제 코드를 읽고 무엇이 문제인지 찾고, 고친 코드까지 함께 봐요.',
+    to: '/web',
+    cta: '웹 개발 공부하기',
+    visual: 'web',
+  },
+  {
     key: 'interview',
     eyebrow: 'CS, 면접',
     title: ['면접 질문, 먼저 말해 보고', '답을 펼쳐 보세요'],
-    body: '전공노트와 웹 필수지식을 주제별로 정리했어요. 직접 설명해 본 뒤 정리된 답으로 빈틈을 채워요.',
+    body: '전공노트와 면접 질문을 주제별로 정리했어요. 내 목소리로 답을 녹음해 보고, 정리된 답으로 빈틈을 채워요.',
     to: '/cs',
     cta: 'CS, 면접 준비하기',
     visual: 'interview',
   },
   {
+    key: 'search',
+    eyebrow: '검색과 기술블로그',
+    title: ['헷갈리는 개념은', '한 번에 찾아요'],
+    body: '머리말 돋보기나 키보드 /로 문제, 전공노트, 웹노트, 기업 기술블로그 글을 한곳에서 찾아요. 매일 아침 국내 IT 기업 기술블로그의 새 글도 모아 보여 드려요.',
+    to: '/search',
+    cta: '검색해 보기',
+    visual: 'search',
+  },
+  {
     key: 'duel',
     eyebrow: '실전',
     title: ['같은 10문제로', '실시간으로 겨뤄요'],
-    body: '친구와 1:1로, 또는 여럿이 단체전으로. 점수는 서버가 채점해서 공정하고, 끝나면 문제별로 서로의 답을 비교해요.',
+    body: '친구와 1:1로, 또는 여럿이 단체전으로. 혼자 풀기로 내 최고 기록과 겨룰 수도 있어요. 점수는 서버가 채점해서 공정해요.',
     to: '/duel',
     cta: '대결 시작하기',
     visual: 'duel',
   },
   {
-    key: 'coding',
-    eyebrow: '코딩테스트',
-    title: ['코딩테스트는', '유형별로 차근차근'],
-    body: '정렬, 탐색, DP, 그래프처럼 자주 나오는 유형을 모아 풀이를 정리했어요.',
-    to: '/algo',
-    cta: '코테 둘러보기',
-    visual: 'coding',
-  },
-  {
     key: 'me',
     eyebrow: '내 학습',
-    title: ['오늘 할 일과 약점을', '한눈에 확인해요'],
-    body: '푼 문제와 오답이 계정에 쌓이고, 여러 기기에서 이어져요. 풀수록 티어가 오르고 약한 주제를 다시 풀 수 있어요.',
+    title: ['하던 공부와 약점을', '한눈에 확인해요'],
+    body: '푼 문제와 오답이 계정에 쌓이고, 여러 기기에서 이어져요. 첫 화면에서 풀던 문제로 바로 돌아가고, 풀수록 등급과 순위가 올라가요.',
     to: '/stats',
     cta: '내 학습 보기',
     visual: 'me',
@@ -116,10 +134,28 @@ function Visual({ kind }) {
       ))}
     </div>
   );
-  if (kind === 'coding') return (
-    <div className="lv-chips" aria-hidden="true">
-      {['정렬', '이분 탐색', 'DFS, BFS', '다익스트라', 'DP', '투 포인터', '비트마스크', '구현'].map((t, i) => (
-        <span key={t} className="lv-pill" style={{ '--i': i }}>{t}</span>
+  if (kind === 'exam') return (
+    <div className="lv-card lv-exam" aria-hidden="true">
+      <span className="lv-chip">신협중앙회 IT, 1회</span>
+      <strong>교착상태가 일어나는 네 가지 조건이 아닌 것은?</strong>
+      {['상호 배제', '점유와 대기', '선점 가능', '순환 대기'].map((o, i) => (
+        <span key={o} className={`lv-opt${i === 2 ? ' right' : ''}`}><i>{i + 1}</i>{o}</span>
+      ))}
+      <span className="lv-exam-foot"><b>정답</b> 3번, 비선점이어야 교착상태가 생겨요</span>
+    </div>
+  );
+  if (kind === 'web') return (
+    <div className="lv-panel lv-code" aria-hidden="true">
+      <div className="lv-panel-head"><span>실무형 문제, 트랜잭션</span><span className="lv-chip">Spring</span></div>
+      <pre>{'@Transactional\npublic void order(Long id) {\n  stock.decrease(id);\n  mail.send(user);  // 롤백되면?\n}'}</pre>
+      <span className="lv-btn">무엇이 문제일까요?</span>
+    </div>
+  );
+  if (kind === 'search') return (
+    <div className="lv-panel lv-search" aria-hidden="true">
+      <div className="lv-search-field"><span>⌕</span>멱등성<kbd>/</kbd></div>
+      {[['문제', '다음 중 멱등한 HTTP 메서드가 아닌 것은?'], ['전공노트', '멱등성이란 무엇이며 메서드별로 어떻게 다른가요?'], ['기술블로그', '결제 API에서 중복 요청 막기']].map(([kind, title]) => (
+        <div key={title} className="lv-search-row"><small>{kind}</small><span>{title}</span></div>
       ))}
     </div>
   );
@@ -155,11 +191,11 @@ export default function Landing() {
         <div className="l-wrap">
           <p className="l-eyebrow" data-reveal>나의쿠키</p>
           <h1 className="l-hero-title" data-reveal>개발자 취업 준비,<br />이제 쿠키 하나로.</h1>
-          <p className="l-hero-sub" data-reveal>CS, 기술면접부터 코딩테스트, 실전 대결까지.<br />매일 조금씩 쌓아서 합격까지 이어지게.</p>
+          <p className="l-hero-sub" data-reveal>전공필기, 웹 개발, AI, 인적성, 면접까지 한곳에서.<br />매일 조금씩 쌓아서 합격까지 이어지게.</p>
           <div className="l-cta" data-reveal>
             {signedIn
               ? <Link to="/stats" className="l-btn primary">내 학습 이어가기</Link>
-              : <Link to="/cs" className="l-btn primary">지금 시작하기</Link>}
+              : <Link to="/" className="l-btn primary">지금 시작하기</Link>}
             <Link to="/duel" className="l-btn ghost">실전 대결 해보기</Link>
           </div>
         </div>
@@ -258,7 +294,7 @@ export default function Landing() {
         <div className="l-wrap">
           <h2 data-reveal>지금 준비할 수 있는 것들</h2>
           <div className="l-number-grid">
-            {[[169, '개', '전공 개념 정리'], [57, '개', '웹 필수지식 문답'], [109, '개', '전공 학습 문서'], [1393, '문제', '대결 문제']].map(([n, unit, label]) => (
+            {[[2305, '문제', '기업별 기출, 예상 문제'], [169, '개', '전공노트 문답'], [57, '개', '웹노트 문답'], [19, '곳', '기업 기술블로그']].map(([n, unit, label]) => (
               <div key={label} className="l-number" data-reveal>
                 <b><CountUp to={n} /></b><span>{unit}</span>
                 <p>{label}</p>
@@ -271,7 +307,7 @@ export default function Landing() {
       <section className="l-final">
         <div className="l-wrap" data-reveal>
           <h2>오늘의 한 문제부터<br />시작해 볼까요?</h2>
-          <Link to={signedIn ? '/stats' : '/cs'} className="l-btn light">{signedIn ? '내 학습 이어가기' : '무료로 시작하기'}</Link>
+          <Link to={signedIn ? '/stats' : '/'} className="l-btn light">{signedIn ? '내 학습 이어가기' : '무료로 시작하기'}</Link>
           <p className="l-all"><Link to="/all">모든 학습 메뉴 보기 →</Link></p>
         </div>
       </section>
