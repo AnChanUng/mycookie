@@ -8,14 +8,21 @@ import './TechBlogs.css';
 
 // 기술 블로그(/tech-blogs). 국내 IT 기업 기술 블로그의 새 글을 서버가 매일 모아 두면(RSS) 최신순으로 읽기 좋게 보여 준다.
 // 제목 · 짧은 요약 · 날짜만 보여 주고 원문은 새 탭에서 연다. "나중에 읽기"와 "읽은 글"은 이 기기에 기억한다.
-// 주소의 ?company= · ?q= · ?tab=으로 회사, 검색어, 탭을 바로 열 수 있다
+// 위쪽에서 기술블로그와 뉴스룸(기업의 서비스, 실적, 채용 소식)을 고른다(?kind=newsroom). 예전 기업 소식(/news)은 이 화면의 뉴스룸으로 넘어온다.
+// 주소의 ?kind=, ?company=, ?q=, ?tab=으로 종류, 회사, 검색어, 탭을 바로 열 수 있다
 const PAGE_SIZE = 20;
+const KINDS = [
+  { key: 'tech', label: '기술블로그', title: '기업 기술블로그', eyebrow: '웹 기본기', example: 'Kafka, 테스트',
+    desc: '국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다.' },
+  { key: 'newsroom', label: '뉴스룸', title: '기업 뉴스룸', eyebrow: '기업 분석', example: '채용, AI',
+    desc: '기업 뉴스룸의 새 소식(서비스, 실적, 채용)을 매일 아침 모아요. 지원할 회사를 알아보거나 면접을 준비할 때 읽어 보세요.' },
+];
 const TABS = [
   { key: 'new', label: '새 글' },
   { key: 'saved', label: '나중에 읽기' },
   { key: 'read', label: '읽은 글' },
 ];
-const params = (page, company, q) => ({ kind: 'tech', page, size: PAGE_SIZE, ...(company ? { company } : {}), ...(q ? { q } : {}) });
+const params = (kind, page, company, q) => ({ kind, page, size: PAGE_SIZE, ...(company ? { company } : {}), ...(q ? { q } : {}) });
 
 // 회사마다 알아보기 쉬운 색. 목록에 없는 회사는 이름으로 정해진 색을 쓴다
 const BRAND = {
@@ -127,6 +134,8 @@ function GroupedList({ items, now, rowProps }) {
 
 export default function TechBlogsPage() {
   const [search, setSearch] = useSearchParams();
+  const kindInfo = KINDS.find(k => k.key === search.get('kind')) || KINDS[0];
+  const kind = kindInfo.key;
   const company = search.get('company') || '';
   const q = (search.get('q') || '').trim().slice(0, 50);
   const tab = TABS.some(t => t.key === search.get('tab')) ? search.get('tab') : 'new';
@@ -163,7 +172,7 @@ export default function TechBlogsPage() {
   const rowProps = item => ({ saved: savedUrls.has(item.url), read: readUrls.has(item.url), onOpen, onToggleSave });
 
   // key는 지금 담긴 목록이 어느 회사 · 검색어의 것인지 나타낸다. 바뀌면 key가 달라져 "불러오는 중"이 된다
-  const listKey = `${company}\n${q}`;
+  const listKey = `${kind}\n${company}\n${q}`;
   const [state, setState] = useState({ key: null, items: [], page: 0, hasMore: false, total: 0, companies: [], error: false });
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState({ loading: false, error: false });
@@ -171,7 +180,7 @@ export default function TechBlogsPage() {
 
   useEffect(() => {
     let alive = true;
-    api.get('/news', { params: params(0, company, q), timeout: 15000 })
+    api.get('/news', { params: params(kind, 0, company, q), timeout: 15000 })
       .then(({ data }) => {
         if (!alive) return;
         setState(s => ({
@@ -196,7 +205,7 @@ export default function TechBlogsPage() {
   const loadMore = async () => {
     setMore({ loading: true, error: false });
     try {
-      const { data } = await api.get('/news', { params: params(state.page + 1, company, q), timeout: 15000 });
+      const { data } = await api.get('/news', { params: params(kind, state.page + 1, company, q), timeout: 15000 });
       setState(s => (s.key !== listKey ? s : { ...s, items: [...s.items, ...(data.items || [])], page: data.page, hasMore: !!data.hasMore, total: data.total || s.total }));
       setMore({ loading: false, error: false });
     } catch {
@@ -213,8 +222,14 @@ export default function TechBlogsPage() {
 
   return (
     <div className="tb fade-in">
-      <HubHeader art="news" tone="var(--tone-news)" back={{ to: '/web', label: '웹 개발' }} eyebrow="웹 기본기" title="기업 기술블로그"
-        desc="국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다." />
+      <HubHeader art="news" tone="var(--tone-news)" back={{ to: '/web', label: '웹 개발' }} eyebrow={kindInfo.eyebrow} title={kindInfo.title} desc={kindInfo.desc} />
+
+      <div className="tb-kinds" role="tablist" aria-label="글 종류">
+        {KINDS.map(k => (
+          <button key={k.key} type="button" role="tab" aria-selected={kind === k.key} className={kind === k.key ? 'on' : ''}
+            onClick={() => { update({ kind: k.key === 'tech' ? '' : k.key, company: '', q: '', tab: '' }); setDraft(''); }}>{k.label}</button>
+        ))}
+      </div>
 
       <div className="tb-toolbar">
         <div className="tb-tabs" role="tablist" aria-label="보기">
@@ -228,7 +243,7 @@ export default function TechBlogsPage() {
         <label className="tb-search">
           <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           <span className="sr-only">제목으로 찾기</span>
-          <input type="search" value={draft} maxLength={50} placeholder="제목으로 찾기 (예: Kafka, 테스트)" onChange={e => setDraft(e.target.value)} />
+          <input type="search" value={draft} maxLength={50} placeholder={`제목으로 찾기 (예: ${kindInfo.example})`} onChange={e => setDraft(e.target.value)} />
         </label>
       </div>
 

@@ -34,8 +34,8 @@ const NAV = [
   { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam', '/notes', '/cs']) },
   { to: '/web', label: '웹 개발', match: p => startsWithAny(p, ['/web', '/web-essentials']) },
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
-  { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs']) },
-  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/news', '/study-coach']) },
+  { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs', '/news']) },
+  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/study-coach']) },
   { to: '/stats', label: '내 학습', match: p => startsWithAny(p, ['/stats', '/weak', '/account', '/all', '/rank', '/shop', '/quests']) },
 ];
 
@@ -51,7 +51,6 @@ const CAREER_GROUPS = [
   ] },
   { title: '실무 감각', items: [
     { to: '/bug-hunt', name: '버그 찾기', desc: '코드 읽고 원인 찾기', icon: 'bug', tone: 'var(--tone-web, #4f7cf0)' },
-    { to: '/news', name: '기업 소식', desc: '뉴스룸과 채용 소식', icon: 'building', tone: 'var(--tone-news, #2a8fb8)' },
   ] },
 ];
 

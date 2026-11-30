@@ -35,7 +35,6 @@ const StatsPage = lazy(() => import('./pages/StatsPage'));
 const CsHubPage = lazy(() => import('./pages/CsHubPage'));
 const InterviewPracticePage = lazy(() => import('./pages/InterviewPracticePage'));
 const CsNotesPage = lazy(() => import('./pages/CsNotesPage'));
-const CompanyNewsPage = lazy(() => import('./pages/CompanyNewsPage'));
 const WebEssentialsPage = lazy(() => import('./pages/WebEssentialsPage'));
 const WebPage = lazy(() => import('./pages/WebPage'));
 const AiPage = lazy(() => import('./pages/AiPage'));
@@ -79,6 +78,14 @@ const NewsletterUnsubscribePage = lazy(() => import('./pages/AuthEmailPage').the
 function WebEssentialsRedirect() {
   const { hash, search } = useLocation();
   return <Navigate to={`/web-essentials${search}${hash}`} replace />;
+}
+
+// 예전 기업 소식(/news)은 기술블로그 화면의 뉴스룸으로 합쳤다. 회사 고르기 같은 주소 값은 그대로 넘긴다
+function NewsRedirect() {
+  const { search } = useLocation();
+  const next = new URLSearchParams(search);
+  next.set('kind', 'newsroom');
+  return <Navigate to={`/tech-blogs?${next}`} replace />;
 }
 
 function App() {
@@ -144,7 +151,8 @@ function App() {
           </Route>
           <Route path="ai-interview" element={<Navigate to="/" replace />} />
           <Route path="notes" element={<CsNotesPage />} />
-          <Route path="news" element={<CompanyNewsPage />} />
+          {/* 예전 기업 소식은 기술블로그 화면의 뉴스룸으로 합쳤다. 회사 고르기(?company=)는 그대로 넘긴다 */}
+          <Route path="news" element={<NewsRedirect />} />
           <Route path="web-essentials" element={<WebEssentialsPage />} />
           <Route path="notes/web-essentials" element={<WebEssentialsRedirect />} />
           <Route path="web" element={<WebPage />} />
