@@ -12,7 +12,7 @@ class HybridIndexTest {
                 new HybridIndex.Chunk("both","heap","/notes","heap tree memory"),
                 new HybridIndex.Chunk("meaning","priority","/notes","queue"));
         var index=new HybridIndex(chunks,new float[][]{{0,1},{0.9f,0.436f},{1,0}});
-        assertEquals("keyword",index.search("heap",null).get(0).source());
+        assertEquals("keyword",index.search("heap",List.of()).get(0).source());
         assertEquals("both",index.search("heap",new float[]{1,0}).get(0).source());
     }
     @Test void packagedCorpusHasOnlyPublicSourceFamilies() throws Exception {
