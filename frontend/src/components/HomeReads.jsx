@@ -6,14 +6,13 @@ import { addToShelf, loadShelf, toggleShelf } from '../techBlogShelf';
 import LineIcon from './LineIcon';
 import './HomeReads.css';
 
-// 첫 화면의 읽을거리: 흐르는 소식 띠(HomeTicker)와 "이번 주 읽을거리"(HomeReads).
-// 기업 기술블로그(/tech-blogs)가 매일 모으는 새 글을 쓴다. 뉴스룸 글은 빼고 개발 글만 고른다.
+// 첫 화면의 소식: 흐르는 소식 띠(HomeTicker)는 나의쿠키 소식(패치노트)만, "이번 주 읽을거리"(HomeReads)는 기업 기술블로그 새 글만 보여 준다.
+// 같은 글이 두 번 나오지 않게 역할을 나눈다. 읽을거리는 기술블로그(/tech-blogs)가 매일 모으는 글에서 뉴스룸 글을 빼고 개발 글만 고른다.
 // 글을 열면 "읽은 글", 책갈피를 누르면 "나중에 읽기"에 담겨 기술블로그 화면과 같은 기록을 쓴다
 const TONES = ['var(--tone-web)', 'var(--tone-exam)', 'var(--tone-interview)', 'var(--tone-ai)', 'var(--tone-aptitude)', 'var(--tone-cert)', 'var(--tone-news)'];
 const toneOf = name => TONES[[...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES.length];
 const isDevPost = item => item?.url && item?.title && !/뉴스룸|newsroom/i.test(item.source || '');
 const shortDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-const dotDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
 
 let shared = null; // 띠와 읽을거리가 한 번만 불러오게 같은 요청을 나눠 쓴다
 function loadPosts() {
@@ -35,38 +34,33 @@ function usePosts() {
   return posts;
 }
 
-/** 히어로 아래 흐르는 소식 띠: 새 기술블로그 글과 최근 패치노트. 마우스를 올리면 멈춘다 */
+const TICKER_COUNT = 8;
+
+/** 히어로 아래 흐르는 소식 띠: 최근 패치노트(버전과 제목). 누르면 패치노트로 간다. 마우스를 올리면 멈춘다 */
 export function HomeTicker() {
-  const posts = usePosts();
-  if (!posts) return <div className="rd-ticker rd-ticker--empty" aria-hidden="true" />;
-  const latest = CHANGELOG[0]?.months?.[0];
-  const entries = [
-    ...(latest ? [{ key: 'patch', label: '소식', text: `${latest.version} ${latest.title}`, to: '/changelog' }] : []),
-    ...posts.slice(0, 7).map(p => ({ key: p.url, label: dotDate(p.publishedAt), text: `${p.company}, ${p.title}`, href: p.url, post: p })),
-  ];
+  const entries = CHANGELOG.flatMap(y => y.months).filter(m => m.title).slice(0, TICKER_COUNT)
+    .map(m => ({ key: `${m.version || ''}${m.month}${m.title}`, label: m.version ? `v${m.version}` : `${m.month}월`, text: m.title }));
   if (entries.length < 2) return null;
-  const row = (copy) => entries.map(e => e.to
-    ? <Link key={`${copy}${e.key}`} to={e.to} className="rd-tick" tabIndex={copy ? -1 : undefined}><em>{e.label}</em>{e.text}</Link>
-    : <a key={`${copy}${e.key}`} href={e.href} target="_blank" rel="noopener noreferrer" className="rd-tick" tabIndex={copy ? -1 : undefined} onClick={() => addToShelf('read', e.post)}><em>{e.label}</em>{e.text}</a>);
+  const row = copy => entries.map(e => <Link key={`${copy}${e.key}`} to="/changelog" className="rd-tick" tabIndex={copy ? -1 : undefined}><em>{e.label}</em>{e.text}</Link>);
   return <div className="rd-ticker" role="region" aria-label="새 소식">
     <div className="rd-track">{row('')}<span className="rd-copy" aria-hidden="true">{row('c')}</span></div>
   </div>;
 }
 
-// 글의 대표 이미지가 있으면 그 사진, 없거나 못 불러오면 회사 이름과 색으로 만든 타일
+// 회사 이름과 색으로 만든 타일을 먼저 깔고, 대표 이미지가 다 불러와지면 그 위에 서서히 띄운다.
+// 이미지 서버가 응답하지 않거나 늦어도 빈 회색 칸 대신 타일이 보인다. 불러오기에 실패하면 이미지를 뺀다
 function Thumb({ post, big }) {
-  const [broken, setBroken] = useState(false);
+  const [state, setState] = useState('wait'); // wait, ready, broken
   const tone = { '--tone': toneOf(post.company) };
-  if (post.imageUrl && !broken) {
-    return <span className={`rd-thumb rd-thumb--img${big ? ' big' : ''}`} style={tone} aria-hidden="true">
-      <img src={post.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
-      {big && <span className="rd-thumb-badge">{post.company}</span>}
-    </span>;
-  }
-  return <span className={`rd-thumb${big ? ' big' : ''}`} style={tone} aria-hidden="true">
+  const photo = post.imageUrl && state !== 'broken';
+  const ready = photo && state === 'ready';
+  return <span className={`rd-thumb${big ? ' big' : ''}${ready ? ' has-img' : ''}`} style={tone} aria-hidden="true">
     <span className="rd-thumb-deco" />
     <b>{post.company}</b>
     <small>{post.source}</small>
+    {photo && <img src={post.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+      onLoad={e => setState(e.currentTarget.naturalWidth > 1 ? 'ready' : 'broken')} onError={() => setState('broken')} />}
+    {big && ready && <span className="rd-thumb-badge">{post.company}</span>}
   </span>;
 }
 

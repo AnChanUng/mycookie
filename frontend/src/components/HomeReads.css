@@ -1,7 +1,6 @@
 /* 첫 화면 흐르는 소식 띠 */
 .rd-ticker { position: relative; margin: 18px 0 0; padding: 16px 0; border-top: 1px solid var(--ds-line); border-bottom: 1px solid var(--ds-line); overflow: hidden; white-space: nowrap;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
-.rd-ticker--empty { height: 58px; }
 .rd-track { display: inline-flex; animation: rd-flow 60s linear infinite; }
 .rd-ticker:hover .rd-track, .rd-ticker:focus-within .rd-track { animation-play-state: paused; }
 .rd-copy { display: inline-flex; }
@@ -17,10 +16,10 @@
 .rd-thumb b { position: relative; font-size: 15px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
 .rd-thumb small { position: relative; overflow: hidden; font-size: 10px; color: color-mix(in srgb, var(--tone) 70%, var(--ds-text-2)); white-space: nowrap; text-overflow: ellipsis; }
 .rd-thumb-deco { position: absolute; right: -16px; top: -16px; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--tone) 22%, var(--ds-surface)); }
-/* 대표 이미지가 있는 글: 사진을 꽉 채우고, 큰 칸에는 회사 이름 배지를 얹는다 */
-.rd-thumb--img { padding: 0; background: var(--ds-surface-3); }
-.rd-thumb--img.big { height: auto; aspect-ratio: 1200 / 630; }
-.rd-thumb--img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* 대표 이미지: 타일 위에 겹쳐 두고, 다 불러온 뒤에만 서서히 보인다. 큰 칸에는 회사 이름 배지를 얹는다 */
+.rd-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s var(--ds-ease); }
+.rd-thumb.has-img img { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .rd-thumb img { transition: none; } }
 .rd-thumb-badge { position: absolute; left: 14px; bottom: 14px; padding: 5px 11px; border-radius: var(--ds-r-full); background: rgb(255 255 255 / .92); color: var(--tone); font-size: 13px; font-weight: 800; letter-spacing: -0.02em; box-shadow: 0 2px 8px rgb(0 0 0 / .12); }
 .rd-thumb.big { width: 100%; height: 210px; padding: 22px; border-radius: 22px; }
 .rd-thumb.big b { font-size: 34px; }
@@ -30,6 +29,11 @@
 /* 이번 주 읽을거리 */
 .rd-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 44px; }
 .rd-feature { display: grid; gap: 8px; align-content: start; color: var(--ds-text); text-decoration: none; }
+/* 두 단일 때는 큰 카드 그림이 오른쪽 목록 높이까지 늘어나 양쪽 바닥이 맞는다 */
+@media (min-width: 861px) {
+  .rd-feature { grid-template-rows: minmax(210px, 1fr) auto auto auto; align-content: stretch; }
+  .rd-feature .rd-thumb.big { height: auto; }
+}
 .rd-feature .rd-thumb { margin-bottom: 8px; transition: transform .25s var(--ds-ease); }
 .rd-feature:hover .rd-thumb { transform: scale(1.015); }
 .rd-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ds-text-3); }

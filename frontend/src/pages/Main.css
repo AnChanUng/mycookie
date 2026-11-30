@@ -116,3 +116,10 @@
 .mn-hero .hsc { animation: mn-rise .6s var(--ds-ease) .18s both; }
 @keyframes mn-rise { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { .mn-hero .mn-intro, .mn-hero .hsc { animation: none; } }
+
+/* 섹션 머리: 제목과 전체 보기는 한 줄로 두고, 좁은 화면에서는 작은 설명을 아래 줄로 내린다 */
+.mn-section-head h2, .mn-section-more { white-space: nowrap; }
+@media (max-width: 640px) {
+  .mn-section-head { flex-wrap: wrap; row-gap: 4px; }
+  .mn-section-head .mn-note { order: 3; flex-basis: 100%; }
+}
