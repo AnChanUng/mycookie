@@ -34,9 +34,17 @@ public class ChatbotController {
         String actor=user.map(u->"user:"+u.getId()).orElse("guest:"+ChatbotIndex.hash(address.resolve(req)));
         quota.initialize();
         int remaining=quota.reserve(actor,user.isPresent());
+        var suggestedGuide = index.suggestedGuide(q);
+        if (suggestedGuide.isPresent()) {
+            var guide = suggestedGuide.get();
+            var source = Map.of("n", 1, "title", guide.title(), "url", guide.url(), "excerpt", guide.text());
+            return Map.of("status", "ANSWERED", "answer", guide.text() + " [1]", "grounded", true,
+                "sources", List.of(source), "remainingToday", remaining);
+        }
         List<HybridIndex.Chunk> hits;
         try { hits=index.search(q,index.complete()); }
         catch(Exception unavailable){ hits=index.search(q,false); }
+        hits=index.withPublicGuides(hits);
         GeminiClient.Reply reply;
         try { reply=gemini.answer(q,hits); stats.record(true); }
         catch(Exception unavailable){
@@ -49,6 +57,16 @@ public class ChatbotController {
                 "grounded",false,"sources",List.of(),"remainingToday",remaining);
         }
         String answer=reply.answer();
+        if (reply.intent() == GeminiClient.Intent.SITE && answer.matches("GUIDE [1-9][0-9]?")) {
+            int n = Integer.parseInt(answer.substring(6));
+            if (n > hits.size()) return missingEvidence(remaining);
+            var guide = hits.get(n-1);
+            if (!guide.source().startsWith("guide/")) return missingEvidence(remaining);
+            String guideText = guide.text().substring(guide.text().indexOf('\n')+1).strip();
+            var source = Map.of("n", n, "title", guide.title(), "url", guide.url(), "excerpt", guideText);
+            return Map.of("status","ANSWERED","answer",guideText+" ["+n+"]","grounded",true,
+                "sources",List.of(source),"remainingToday",remaining);
+        }
         if(reply.intent()==GeminiClient.Intent.CS && !CITATION.matcher(answer).find()){
             return Map.of("status","ANSWERED","answer",answer,"grounded",false,
                 "sources",List.of(),"remainingToday",remaining);
