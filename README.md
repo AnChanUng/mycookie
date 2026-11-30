@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>개발자 취업 준비, 이제 쿠키 하나로.</b><br/>
-  CS · 기술면접부터 코딩테스트, 실전 대결까지 무료로 공부하는 사이트
+  전공필기, 웹 개발, AI, 인적성, 면접을 공부하고 기업 기술블로그를 볼 수 있는 서비스
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://mycookie.dev">
-    <img src="docs/images/site-demo.gif" width="100%" alt="나의쿠키 사이트 둘러보기" />
+    <img src="docs/images/site-demo.gif" width="100%" alt="나의쿠키 홈, 전공필기, 웹 개발, AI, 기술블로그 화면" />
   </a>
 </p>
 
