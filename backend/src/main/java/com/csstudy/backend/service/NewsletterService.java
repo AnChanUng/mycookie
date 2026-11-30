@@ -153,6 +153,52 @@ public class NewsletterService {
         s.setConfirmedAt(now);
     }
 
+    // 구독 해지 1단계: 구독 중인 주소로 6자리 번호를 보낸다. 번호를 맞게 넣어야(cancel) 해지되므로 남의 구독을 끊을 수 없다.
+    // 번호 칸은 구독 확인에 쓰던 칸을 같이 쓰되, 해지용은 다른 값을 섞어 해시해 구독 인증과 섞이지 않게 한다
+    @Transactional
+    public void requestCancel(String rawEmail) {
+        if (!enabled()) throw new CookieException(CookieErrorCode.NEWSLETTER_UNAVAILABLE);
+        String email = EmailAccountService.normalize(rawEmail);
+        NewsletterSubscriber s = subscribers.findByEmailForUpdate(email).orElse(null);
+        if (s == null || s.getStatus() != Status.ACTIVE) throw new CookieException(CookieErrorCode.NEWSLETTER_NOT_SUBSCRIBED);
+        LocalDateTime now = LocalDateTime.now(SEOUL);
+        if (s.getConfirmHash() != null && s.getConfirmSentAt() != null && s.getConfirmSentAt().isAfter(now.minus(RESEND_WAIT))) return;
+        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+        s.setConfirmHash(cancelHash(email, code));
+        s.setConfirmAttempts(0);
+        s.setConfirmSentAt(now);
+        subscribers.saveAndFlush(s);
+        mail.send(email, "[나의쿠키] 학습 메일 구독 해지 인증 번호 " + code,
+                "나의쿠키 학습 메일 구독 해지 인증 번호\n\n인증 번호: " + code
+                        + "\n\n구독 해지 창에 이 6자리 번호를 입력하면 바로 해지되고, 이메일 주소도 지워져요. 10분 동안 유효합니다."
+                        + "\n\n직접 요청하지 않았다면 이 메일을 무시하세요. 번호를 입력하지 않으면 구독은 그대로 이어집니다.");
+    }
+
+    // 구독 해지 2단계: 번호가 맞으면 이메일을 포함한 구독 기록을 바로 지운다
+    @Transactional(noRollbackFor = CookieException.class)
+    public void cancel(String rawEmail, String rawCode) {
+        String email = EmailAccountService.normalize(rawEmail);
+        String code = rawCode == null ? "" : rawCode.trim();
+        NewsletterSubscriber s = subscribers.findByEmailForUpdate(email).orElse(null);
+        LocalDateTime now = LocalDateTime.now(SEOUL);
+        if (s == null || s.getStatus() != Status.ACTIVE || s.getConfirmHash() == null || s.getConfirmSentAt() == null
+                || s.getConfirmSentAt().isBefore(now.minus(CONFIRM_TTL))) {
+            throw new CookieException(CookieErrorCode.NEWSLETTER_CODE_EXPIRED);
+        }
+        int attempts = s.getConfirmAttempts() == null ? 0 : s.getConfirmAttempts();
+        if (attempts >= MAX_CODE_ATTEMPTS) throw new CookieException(CookieErrorCode.NEWSLETTER_CODE_LOCKED);
+        if (!code.matches("\\d{6}") || !MessageDigest.isEqual(cancelHash(email, code).getBytes(StandardCharsets.UTF_8), s.getConfirmHash().getBytes(StandardCharsets.UTF_8))) {
+            s.setConfirmAttempts(attempts + 1);
+            subscribers.saveAndFlush(s);
+            throw new CookieException(CookieErrorCode.NEWSLETTER_CODE_WRONG);
+        }
+        subscribers.delete(s);
+    }
+
+    private static String cancelHash(String email, String code) {
+        return EmailAccountService.hash("cancel:" + email + ":" + code);
+    }
+
     @Transactional
     public void unsubscribe(String key) {
         if (key == null || key.isBlank()) throw bad("수신 거부 링크가 올바르지 않습니다.");

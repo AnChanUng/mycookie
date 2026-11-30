@@ -153,10 +153,6 @@ body .tb-tabs button { min-height: 40px; border-radius: 14px; }
 body .tb-search { min-height: 48px; border-radius: 16px; }
 body .tb-group-title { margin-top: 36px; font-size: 22px; }
 body .tb-feature { padding: 24px; border-radius: 24px; background: color-mix(in srgb, var(--tb-brand, var(--ds-accent)) 7%, var(--ds-surface)); }
-body .cn-list { gap: 16px; }
-body .cn-item { padding: 24px; border-radius: 24px; }
-body .cn-title { margin-top: 12px; font-size: 18px; }
-body .cn-summary { margin-top: 10px; }
 
 /* ---------- 연습 · 학습 코치: 문제는 중립적인 면에, 상태색은 유지 ---------- */
 body .daily-page { max-width: 760px; padding-inline: 0; }
@@ -289,11 +285,10 @@ body .hub-head-art .fa { display: block; width: 208px; height: auto; }
   body .rk-summary > div, body .ps-rules > div { padding: 14px 12px; border-radius: 16px; }
   body .rk-summary b { font-size: 22px; }
   body .ps-hero, body .dl-panel, body .dl-card,
-  body .tb-feature, body .cn-item, body .daily-card,
+  body .tb-feature, body .daily-card,
   body .coach-form, body .coach-task { padding: 20px; border-radius: 20px; }
   body .dl-mode { padding: 18px; }
   body .tb-search { max-width: none; }
-  body .cn-title { font-size: 16px; }
   body .daily-explain { padding: 16px; }
   body .account-auth { padding: 22px; border-radius: 24px; }
   body .account-auth:has(> .auth-card) { padding: 12px 0 24px; }

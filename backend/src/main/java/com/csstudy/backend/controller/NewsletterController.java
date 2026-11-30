@@ -37,6 +37,20 @@ public class NewsletterController {
         return Map.of("ok", true);
     }
 
+    // 구독 창에서 해지: 구독한 이메일로 번호를 받고(request), 번호를 넣으면(verify) 해지된다
+    @PostMapping("/unsubscribe/request")
+    public Map<String, Object> requestCancel(@RequestBody Map<String, String> body) {
+        newsletter.requestCancel(body.get("email"));
+        return Map.of("ok", true);
+    }
+
+    @PostMapping("/unsubscribe/verify")
+    public Map<String, Object> cancel(@RequestBody Map<String, String> body) {
+        newsletter.cancel(body.get("email"), body.get("code"));
+        return Map.of("ok", true);
+    }
+
+    // 메일 맨 아래 수신 거부 링크
     @PostMapping("/unsubscribe")
     public Map<String, Object> unsubscribe(@RequestBody Map<String, String> body) {
         newsletter.unsubscribe(body.get("key"));

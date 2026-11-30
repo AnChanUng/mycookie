@@ -9,6 +9,31 @@ import './CompanyNews.css';
 const PAGE_SIZE = 20;
 const params = (page, company) => ({ page, size: PAGE_SIZE, ...(company ? { company } : {}) });
 
+function NewsCard({ item, featured }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const date = formatNewsDate(item.publishedAt);
+
+  return <li className={featured ? 'cn-item cn-featured' : 'cn-item'}>
+    <article>
+      <div className="cn-cover" aria-hidden="true">
+        {item.imageUrl?.startsWith('https://') && !imageFailed
+          ? <img src={item.imageUrl} alt="" loading={featured ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+          : <span>{item.company}</span>}
+      </div>
+      <div className="cn-copy">
+        {featured && <span className="cn-feature-label">가장 최근 소식</span>}
+        <div className="cn-meta">
+          <span className="cn-company">{item.company}</span>
+          {date && <time dateTime={item.publishedAt}>{date}</time>}
+        </div>
+        <h3><a href={item.url} target="_blank" rel="noopener noreferrer" className="cn-title">{item.title}<span className="sr-only"> (새 탭에서 열림)</span></a></h3>
+        {item.summary && <p className="cn-summary">{item.summary}</p>}
+        <div className="cn-source"><span>{item.source}</span><span aria-hidden="true">↗</span></div>
+      </div>
+    </article>
+  </li>;
+}
+
 export default function CompanyNewsPage() {
   // 주소의 ?company=네이버처럼 회사를 지정해 그 회사 소식만 바로 열 수 있다
   const [search, setSearch] = useSearchParams();
@@ -57,26 +82,26 @@ export default function CompanyNewsPage() {
 
   return (
     <div className="cn fade-in">
-      <div className="page-header">
+      <header className="cn-header">
         <Link to="/" className="back-link">← 홈으로</Link>
         <h1>기업 소식</h1>
-        <p>대기업 기술 블로그와 뉴스룸의 새 글을 하루에 한 번 모아 최신순으로 보여 드려요. 제목을 누르면 원문으로 이동합니다.</p>
-      </div>
+        <p>국내 기업의 기술 블로그와 뉴스룸에서 새 글을 모아요.</p>
+      </header>
 
       {companies.length > 0 && <div className="cn-filter" role="group" aria-label="회사별로 보기">
         <button type="button" className={!company ? 'on' : ''} aria-pressed={!company} onClick={() => setCompany('')}>전체</button>
         {companies.map(c => <button key={c} type="button" className={company === c ? 'on' : ''} aria-pressed={company === c} title={`${c} 소식만 보기`} onClick={() => setCompany(c)}>{c}</button>)}
       </div>}
 
-      {items.length > 0 && <p className="cn-count" role="status">{company ? `${company} 소식만 보는 중` : '전체'}, 모인 글 {total.toLocaleString()}개 중 {items.length.toLocaleString()}개를 보고 있어요</p>}
-
-      <ul className="cn-list">
-        {items.map(item => <li key={item.id} className="cn-item">
-          <div className="cn-meta"><span className="cn-company">{item.company}</span><span>{item.source}</span><time dateTime={item.publishedAt}>{formatNewsDate(item.publishedAt)}</time></div>
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="cn-title">{item.title}<span className="sr-only"> (새 탭에서 열림)</span></a>
-          {item.summary && <p className="cn-summary">{item.summary}</p>}
-        </li>)}
-      </ul>
+      {items.length > 0 && <section aria-labelledby="cn-feed-title">
+        <div className="cn-feed-header">
+          <h2 id="cn-feed-title">최신 글</h2>
+          <p className="cn-count" role="status">{company ? `${company} 소식만 보는 중 · ` : ''}전체 {total.toLocaleString()}개</p>
+        </div>
+        <ul className="cn-list">
+          {items.map((item, index) => <NewsCard key={item.id} item={item} featured={index === 0} />)}
+        </ul>
+      </section>}
 
       {loading && <p className="cn-state" role="status">소식을 불러오는 중…</p>}
       {!loading && error && <p className="cn-state" role="alert">소식을 불러오지 못했어요. <button type="button" className="cn-retry" onClick={retry}>다시 시도</button></p>}

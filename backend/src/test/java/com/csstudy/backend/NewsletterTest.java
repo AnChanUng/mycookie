@@ -392,4 +392,36 @@ class NewsletterTest {
         when(mail.configured()).thenReturn(false);
         postJson("subscribe", Map.of("email", "early@example.com")).andExpect(status().isServiceUnavailable());
     }
+
+    @Test
+    void cancellingFromTheSubscribePanelNeedsTheMailedCodeAndDeletesTheAddress() throws Exception {
+        subscribed("leave@example.com");
+        postJson("unsubscribe/request", Map.of("email", "leave@example.com")).andExpect(status().isOk());
+        String code = codeFor("leave@example.com");
+        verify(mail).send(eq("leave@example.com"), contains("구독 해지 인증 번호"), anyString());
+        String wrong = code.equals("000000") ? "111111" : "000000";
+        postJson("unsubscribe/verify", Map.of("email", "leave@example.com", "code", wrong)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NEWSLETTER_CODE_WRONG"));
+        // 틀린 번호로는 해지되지 않고 계속 받는다
+        assertThat(subscribers.findAll()).anyMatch(s -> s.getEmail().equals("leave@example.com") && s.getStatus() == NewsletterSubscriber.Status.ACTIVE);
+        postJson("unsubscribe/verify", Map.of("email", "leave@example.com", "code", code)).andExpect(status().isOk());
+        assertThat(subscribers.findAll()).noneMatch(s -> s.getEmail().equals("leave@example.com"));
+        // 해지한 뒤에는 다시 구독할 수 있다
+        postJson("subscribe", Map.of("email", "leave@example.com")).andExpect(status().isOk());
+    }
+
+    @Test
+    void cancellingAnAddressThatIsNotSubscribedIsRefusedAndACancelCodeCannotStartASubscription() throws Exception {
+        postJson("unsubscribe/request", Map.of("email", "stranger@example.com")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NEWSLETTER_NOT_SUBSCRIBED"));
+        postJson("unsubscribe/verify", Map.of("email", "stranger@example.com", "code", "123456")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NEWSLETTER_CODE_EXPIRED"));
+        // 신청만 하고 확인하지 않은 주소도 해지 대상이 아니다
+        postJson("subscribe", Map.of("email", "half@example.com")).andExpect(status().isOk());
+        postJson("unsubscribe/request", Map.of("email", "half@example.com")).andExpect(status().isNotFound());
+        // 해지 번호로 구독 확인은 되지 않는다(이미 구독 중인 주소)
+        subscribed("both@example.com");
+        postJson("unsubscribe/request", Map.of("email", "both@example.com")).andExpect(status().isOk());
+        postJson("verify", Map.of("email", "both@example.com", "code", codeFor("both@example.com"))).andExpect(status().isBadRequest());
+    }
 }
