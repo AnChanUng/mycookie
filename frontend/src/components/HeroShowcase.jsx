@@ -26,12 +26,6 @@ export default function HeroShowcase({ notes }) {
   const focusIn = e => { if (e.target.matches?.(':focus-visible')) stop(); };
 
   return <div className={`hsc${hold ? ' hold' : ''}`} onMouseEnter={stop} onMouseLeave={go} onFocus={focusIn} onBlur={go}>
-    <div className="hsc-stage">
-      <div className={`hsc-pane${view === 'rank' ? ' on' : ''}`} inert={view !== 'rank'}><HomeRank /></div>
-      <div className={`hsc-pane hsc-pane--phone${view === 'phone' ? ' on' : ''}`} inert={view !== 'phone'}>
-        {view === 'phone' ? <Phone notes={notes} /> : <Phone notes={[]} />}
-      </div>
-    </div>
     <div className="hsc-tabs" role="group" aria-label="오른쪽 화면 고르기">
       {[['rank', '실시간 순위'], ['phone', '나의쿠키 알림']].map(([key, label]) => (
         <button key={key} type="button" className={view === key ? 'on' : ''} aria-pressed={view === key}
@@ -40,6 +34,12 @@ export default function HeroShowcase({ notes }) {
           {view === key && !calm && <i key={`${view}${hold}`} className="hsc-bar" aria-hidden="true" />}
         </button>
       ))}
+    </div>
+    <div className="hsc-stage">
+      <div className={`hsc-pane${view === 'rank' ? ' on' : ''}`} inert={view !== 'rank'}><HomeRank /></div>
+      <div className={`hsc-pane hsc-pane--phone${view === 'phone' ? ' on' : ''}`} inert={view !== 'phone'}>
+        {view === 'phone' ? <Phone notes={notes} /> : <Phone notes={[]} />}
+      </div>
     </div>
   </div>;
 }

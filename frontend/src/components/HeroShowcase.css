@@ -99,3 +99,32 @@
 .hsc .hr-podium { position: relative; }
 .hsc .hr-podium::after { content: ''; position: absolute; z-index: 0; left: 8%; right: 8%; bottom: 6px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--ds-shadow-tint) / .10), transparent); pointer-events: none; }
 .hsc .hr-step { z-index: 1; }
+
+/* 자연스러운 첫 화면: 고르기 버튼은 카드 위 한 묶음 전환 버튼으로, 시상대는 칸(상자 안 상자) 없이 메달 색 받침대로.
+   1위 받침대가 가장 높고, 반짝임은 1위 아이콘 테두리에만 남긴다. 내 자리는 이름을 강조색으로 */
+.hsc { gap: 14px; }
+.hsc-tabs { justify-self: center; gap: 2px; padding: 4px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); }
+.hsc-tabs button { height: 30px; background: none; }
+.hsc-tabs button.on { background: var(--ds-surface); box-shadow: 0 2px 8px rgb(var(--ds-shadow-tint) / .1); }
+.hsc .hr { min-height: 0; }
+.hsc .hr-podium { padding: 30px 26px 22px; gap: 18px; }
+.hsc .hr-podium::after { display: none; }
+.hsc .hr-step, .hsc .hr-step.p1, .hsc .hr-step.me { padding: 22px 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.hsc .hr-step:hover { transform: translateY(-3px); box-shadow: none; }
+.hsc .hr-step::after { content: ''; display: block; align-self: stretch; height: 16px; margin-top: 12px; border-radius: 14px 14px 6px 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hr-tone) 42%, var(--ds-surface)), color-mix(in srgb, var(--hr-tone) 14%, var(--ds-surface))); }
+.hsc .hr-step.p1::after { height: 34px; }
+.hsc .hr-step.p3::after { height: 8px; }
+.hsc .hr-face > * { transform: scale(1.2); }
+.hsc .hr-step.me .hr-pname b { color: var(--ds-accent); }
+@media (max-width: 640px) {
+  .hsc .hr-podium { padding: 26px 12px 16px; gap: 8px; }
+  .hsc .hr-step, .hsc .hr-step.p1, .hsc .hr-step.me { padding: 20px 2px 0; }
+  .hsc .hr-face > * { transform: scale(1.05); }
+}
+/* 전환 버튼을 카드 윗변에 걸쳐 카드의 손잡이처럼 붙인다 */
+.hsc { gap: 0; }
+.hsc-tabs { position: relative; z-index: 2; margin-bottom: -20px; box-shadow: 0 6px 18px rgb(var(--ds-shadow-tint) / .1); background: color-mix(in srgb, var(--ds-text) 4%, var(--ds-surface)); }
+.hsc .hr-head { padding-top: 34px; }
+.hsc-pane--phone { padding-top: 26px; }
+.hsc-stage { align-items: start; }
