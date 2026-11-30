@@ -128,3 +128,18 @@
 .hsc .hr-head { padding-top: 34px; }
 .hsc-pane--phone { padding-top: 26px; }
 .hsc-stage { align-items: start; }
+
+/* 받침대가 공중에서 잘린 듯 보이지 않게: 바닥(카드 아래 또는 안내 줄 위 선)에 붙이고, 아래로 갈수록 흐려지지 않는 단색에 가까운 색으로.
+   높이는 1위, 2위, 3위 차례로 낮아져 시상대처럼 읽힌다 */
+.hsc .hr-podium { padding-bottom: 0; border-bottom: 1px solid var(--ds-line); }
+.hsc .hr-podium:last-child { border-bottom: 0; }
+.hsc .hr-step::after { margin-top: 14px; border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hr-tone) 55%, var(--ds-surface)), color-mix(in srgb, var(--hr-tone) 32%, var(--ds-surface))); }
+.hsc .hr-step.p1::after { height: 58px; }
+.hsc .hr-step.p2::after { height: 38px; }
+.hsc .hr-step.p3::after { height: 24px; }
+@media (max-width: 640px) {
+  .hsc .hr-step.p1::after { height: 44px; }
+  .hsc .hr-step.p2::after { height: 28px; }
+  .hsc .hr-step.p3::after { height: 18px; }
+}
