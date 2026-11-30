@@ -92,8 +92,7 @@ function CompanyList({ category }) {
 
   return (
     <div className="fade-in">
-      <HubHeader back={{ to: '/exam', label: '기업별 기출문제' }} eyebrow="전공필기" title={category.name} desc={category.desc}
-        stats={[{ value: list.length, label: '기업' }, ...groups.map(g => ({ value: g.items.length, label: g.group }))]} />
+      <HubHeader back={{ to: '/exam', label: '기업별 기출문제' }} eyebrow="전공필기" title={category.name} desc={category.desc} />
 
       {groups.map(g => (
         <section key={g.kind} className="exam-group">

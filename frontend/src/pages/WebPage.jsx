@@ -32,13 +32,10 @@ const GROUPS = [
     ],
   },
 ];
-// "40문제"처럼 적힌 숫자만 더해 문제 수를 보여 준다
-const count = groups => groups.flatMap(g => g.items).reduce((n, i) => n + (/(\d+)문제/.exec(i.m || '')?.[1] * 1 || 0), 0);
 
 export default function WebPage() {
   return <div className="fade-in">
-    <HubHeader art="web" tone="var(--tone-web)" eyebrow="웹 개발" title="웹 개발" desc="신입 백엔드 공부를 개념 읽기, 개념 문제, 실무형 문제 순서로 해 보세요."
-      stats={[{ value: count(GROUPS), label: '문제' }, { value: PRACTICAL_QUESTIONS.length, label: '실무형 문제' }, { value: WEB_ESSENTIALS.items.length, label: '웹노트 문답' }]} />
+    <HubHeader art="web" tone="var(--tone-web)" eyebrow="웹 개발" title="웹 개발" desc="신입 백엔드 공부를 개념 읽기, 개념 문제, 실무형 문제 순서로 해 보세요." />
     {GROUPS.map(g => <HubSection key={g.title} title={g.title} note={g.note}>
       {g.items.map(i => <HubCard key={i.to} to={i.to} icon={i.icon} badge={i.m} title={i.t} topics={i.d} desc={i.desc} go={i.go} />)}
     </HubSection>)}
