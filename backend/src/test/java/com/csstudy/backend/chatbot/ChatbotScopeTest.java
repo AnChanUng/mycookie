@@ -25,6 +25,7 @@ class ChatbotScopeTest {
     private java.util.Map<String,Object> ask(String payload) throws Exception {
         when(index.enabled()).thenReturn(true);
         when(index.search("질문", false)).thenReturn(hits);
+        when(index.withPublicGuides(hits)).thenReturn(hits);
         when(address.resolve(any())).thenReturn("127.0.0.1");
         when(quota.reserve(anyString(), eq(false))).thenReturn(9);
         when(model.answer("질문", hits)).thenAnswer(call -> parser.parseReply(payload));
@@ -69,6 +70,37 @@ class ChatbotScopeTest {
         assertEquals("ANSWERED",response.get("status"));
         assertEquals(false,response.get("grounded"));
         assertEquals(List.of(),response.get("sources"));
+    }
+
+    @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "티어 올리는 법 좀 알려줘,/promotion-exam",
+        "실버 쿠키 되려면 몇 문제 풀어야 해?,/promotion-exam",
+        "이미 공부한 전공 질문은 숨길 수 있어?,/notes",
+        "친구랑 같은 문제로 겨루고 싶어,/duel",
+        "버그를 발견했는데 어디에 알려?,/feedback",
+        "내가 얼마나 공부했는지 어디서 봐?,/stats"
+    })
+    void paraphrasesCanUsePublicGuidesEvenWhenSearchMisses(String question, String url) throws Exception {
+        var publicIndex = new ChatbotIndex(null, model, new ObjectMapper(), true);
+        var references = publicIndex.withPublicGuides(List.of());
+        var guide = references.stream().filter(c -> c.url().equals(url)).findFirst().orElseThrow();
+        int n = references.indexOf(guide) + 1;
+        assertTrue(publicIndex.suggestedGuide(question).isEmpty());
+        when(index.enabled()).thenReturn(true);
+        when(index.withPublicGuides(List.of())).thenReturn(references);
+        when(address.resolve(any())).thenReturn("127.0.0.1");
+        when(model.answer(question, references)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.SITE, "GUIDE "+n));
+        var response = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
+        assertEquals(guide.text().substring(guide.text().indexOf('\n')+1)+" ["+n+"]", response.get("answer"));
+        assertEquals(true, response.get("grounded"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"GUIDE 99","GUIDE 1","근거 부족"})
+    void missingOrInvalidGuideCannotProduceSiteAnswer(String selection) throws Exception {
+        var response = ask(new ObjectMapper().writeValueAsString(java.util.Map.of("intent","SITE","answer",selection)));
+        assertEquals("INSUFFICIENT_EVIDENCE", response.get("status"));
     }
 
     @Test void gradeSuggestionReturnsPublicGuideWithoutGeneration() throws Exception {
