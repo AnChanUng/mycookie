@@ -23,7 +23,8 @@ class ChatbotPgvectorTest {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
             DockerImageName.parse("pgvector/pgvector:pg18").asCompatibleSubstituteFor("postgres"));
 
-    static final String TARGET = "pgvector-target";
+    // 문장부호만 있어 BM25 단어가 하나도 없다. 그래서 순위는 벡터 검색으로만 정해진다
+    static final String TARGET = "?!?";
 
     static float[] vector(String text) {
         var random = new Random(text.hashCode());
