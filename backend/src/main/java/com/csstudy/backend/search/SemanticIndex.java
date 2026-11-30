@@ -38,7 +38,7 @@ public class SemanticIndex implements ApplicationRunner {
 
     record Match(String kind, String ref, double distance) {}
 
-    private static final int BATCH = 50;
+    private static final int BATCH = 10;
     private static final int TEXT_LIMIT = 2000;
     private static final int QUERY_CACHE = 500;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
