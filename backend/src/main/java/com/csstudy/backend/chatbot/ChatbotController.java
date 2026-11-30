@@ -4,6 +4,7 @@ import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
+import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +21,8 @@ public class ChatbotController {
     private final ClientAddress address;
     private final ChatbotStats stats;
     record Question(String message){}
+    private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
+    private static final Pattern CITATION = Pattern.compile("\\[\\s*[0-9]+\\s*\\]");
     @GetMapping("/status")
     public Map<String,Boolean> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete()); }
     @PostMapping("/ask")
@@ -46,13 +49,27 @@ public class ChatbotController {
                 "grounded",false,"sources",List.of(),"remainingToday",remaining);
         }
         String answer=reply.answer();
-        var sources=new ArrayList<Map<String,Object>>();
-        boolean grounded=false;
-        for(var hit:hits){
-            int n=sources.size()+1;
-            grounded |= answer.contains("["+n+"]");
-            sources.add(Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
+        if(reply.intent()==GeminiClient.Intent.CS && !CITATION.matcher(answer).find()){
+            return Map.of("status","ANSWERED","answer",answer,"grounded",false,
+                "sources",List.of(),"remainingToday",remaining);
         }
-        return Map.of("status","ANSWERED","answer",answer,"grounded",grounded,"sources",sources,"remainingToday",remaining);
+        var sources=new LinkedHashMap<Integer,Map<String,Object>>();
+        for(String line:answer.lines().map(String::strip).filter(s->!s.isEmpty()).toList()){
+            var citation=CITED_LINE.matcher(line);
+            if(!citation.matches()) return missingEvidence(remaining);
+            int n=Integer.parseInt(citation.group(2));
+            if(n>hits.size()) return missingEvidence(remaining);
+            var hit=hits.get(n-1);
+            // Require the entire source line so dropping a condition or negation cannot pass.
+            String quote=citation.group(1);
+            if(hit.text().lines().map(String::strip).noneMatch(quote::equals)) return missingEvidence(remaining);
+            sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
+        }
+        return Map.of("status","ANSWERED","answer",answer,"grounded",true,"sources",List.copyOf(sources.values()),"remainingToday",remaining);
+    }
+
+    private Map<String,Object> missingEvidence(int remaining){
+        return Map.of("status","INSUFFICIENT_EVIDENCE","answer","공개 자료에서 답을 확인할 수 없어요. 사이트 기능이나 정책은 제보 메뉴로 문의해 주세요.",
+            "grounded",false,"sources",List.of(),"remainingToday",remaining);
     }
 }

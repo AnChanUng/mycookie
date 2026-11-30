@@ -19,7 +19,8 @@ class ChatbotScopeTest {
     private final ClientAddress address = mock(ClientAddress.class);
     private final ChatbotController controller = new ChatbotController(index, quota, model,
         mock(AuthService.class), address, mock(ChatbotStats.class));
-    private final List<HybridIndex.Chunk> hits = List.of(new HybridIndex.Chunk("cs", "DB", "/db", "인덱스"));
+    private final List<HybridIndex.Chunk> hits = List.of(new HybridIndex.Chunk("cs", "DB", "/db", "인덱스"),
+        new HybridIndex.Chunk("guide", "전공노트", "/notes", "전공노트\n질문을 고르고 답 보기를 누르세요."));
 
     private java.util.Map<String,Object> ask(String payload) throws Exception {
         when(index.enabled()).thenReturn(true);
@@ -44,11 +45,30 @@ class ChatbotScopeTest {
     @ParameterizedTest
     @ValueSource(strings = {"CS", "SITE"})
     void acceptedAnswerKeepsCitations(String intent) throws Exception {
-        var response = ask("{\"intent\":\"" + intent + "\",\"answer\":\"문서 참고 [1]\"}");
+        var response = ask("{\"intent\":\"" + intent + "\",\"answer\":\"질문을 고르고 답 보기를 누르세요. [2]\"}");
         assertEquals("ANSWERED", response.get("status"));
-        assertEquals("문서 참고 [1]", response.get("answer"));
+        assertEquals("질문을 고르고 답 보기를 누르세요. [2]", response.get("answer"));
         assertEquals(true, response.get("grounded"));
         assertEquals(1, ((List<?>)response.get("sources")).size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"전공노트는 매월 9만 원입니다 [1]", "현금을 지급합니다 [1][99]",
+        "질문을 고르고 답 보기를 누르세요. [99]", "현금 환전 메뉴를 누르세요.",
+        "질문을 고르고 답 보기를 누르세요. [2]\n현금도 지급됩니다."})
+    void siteClaimsNeedEvidenceForEveryLine(String answer) throws Exception {
+        var response=ask(new ObjectMapper().writeValueAsString(java.util.Map.of("intent","SITE","answer",answer)));
+        assertEquals("INSUFFICIENT_EVIDENCE",response.get("status"));
+        assertNotEquals(answer,response.get("answer"));
+        assertEquals(false,response.get("grounded"));
+        assertEquals(List.of(),response.get("sources"));
+    }
+
+    @Test void generalCsWithoutCitationsRemainsUnverified() throws Exception {
+        var response=ask("{\"intent\":\"CS\",\"answer\":\"일반 CS 설명입니다.\"}");
+        assertEquals("ANSWERED",response.get("status"));
+        assertEquals(false,response.get("grounded"));
+        assertEquals(List.of(),response.get("sources"));
     }
 
     @Test
