@@ -71,8 +71,8 @@ function PrivateChanung() {
   }, [data, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech]);
 
   if (trouble) return <TroubleLog />;
-  if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접"
-    intro="이력서와 포트폴리오에 적은 경험마다 기본 질문에서 4단계 꼬리질문까지 이어서 연습해요. 모범답안은 첫 줄 결론, 상황·행동·결과, 마무리 순서예요." /></Suspense>;
+  if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly
+    intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
   if (webnoteInterview) return <Suspense fallback={<p role="status">웹노트 질문지를 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} doc="webnote-interview" title="웹노트 질문지"
     depthNames={{ 1: 'Lv.1 · 기초', 2: 'Lv.2 · 실무', 3: 'Lv.3 · 심화' }}

@@ -19,6 +19,22 @@ const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 
 const validTopics = data => Array.isArray(data) && data.every(t => t && typeof t.id === 'string' && typeof t.title === 'string' && Array.isArray(t.levels));
 
+// GitHub 포트폴리오에 기재된 경력과 나의쿠키 프로젝트에 직접 연결된 주제.
+const RESUME_TOPICS = new Set([
+  'DB 접속정보 자동 암호화와 배치 성능 개선',
+  '고객사 DB 환경 재현 시스템',
+  'ETL 엔진의 AWS S3 적재 기능',
+  '제품 기술 이슈 300건 대응',
+  'RAG 근거 검색 정확도 개선(2단계 검색과 재정렬)',
+  'HikariCP 커넥션 풀 고갈과 조회 지연 개선',
+  'SSE 실시간 채팅 최적화',
+  '클라우드에서 온프레미스 홈서버로 이전',
+  '3-2-1 백업과 복구 체계',
+  'PR 위험도 기반 CI/CD',
+  'AI 기반 장애 감지와 알림',
+  '나의쿠키 기술 선택과 설계 판단',
+]);
+
 // 주제 → 단계 순서로 펼친 질문 목록. id는 주제·단계·순번으로 만든다
 const flatten = topics => topics.flatMap(t => [...t.levels].sort((a, b) => a.depth - b.depth).flatMap(l => (l.questions || []).map((q, i) => ({
   id: `${t.id}-${l.depth}-${i}`, topicId: t.id, topic: t.title, source: t.source, depth: l.depth, ...q,
@@ -30,7 +46,7 @@ const safeRefs = refs => (Array.isArray(refs) ? refs : []).filter(r => r && type
 const readJson = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 
 // doc: 서버에 저장된 질문 모음 키(소유자 전용). title, intro: 화면 제목과 한 줄 소개. recording: 녹음 연습을 보일지. draftOpen: 직접 적어보기 칸을 접지 않고 바로 보일지
-export default function TechInterviewPage({ back, embedded = false, doc = 'tech-interview', recording = true, draftOpen = false, depthNames = DEPTH_NAME, title = '기술면접', intro = '이력서의 경험마다 기본 질문에서 시작해 꼬리질문을 4단계까지 이어서 연습해요.' }) {
+export default function TechInterviewPage({ back, embedded = false, doc = 'tech-interview', recording = true, draftOpen = false, resumeOnly = false, depthNames = DEPTH_NAME, title = '기술면접', intro = '이력서의 경험마다 기본 질문에서 시작해 꼬리질문을 4단계까지 이어서 연습해요.' }) {
   const DOC = `/private/docs/${doc}`;
   const [state, setState] = useState({ status: 'loading', topics: [] });
   const [draft, setDraft] = useState('');
@@ -62,7 +78,10 @@ export default function TechInterviewPage({ back, embedded = false, doc = 'tech-
     } finally { setSaving(false); }
   };
 
-  const questions = useMemo(() => flatten(state.topics), [state.topics]);
+  const topics = useMemo(() => resumeOnly
+    ? state.topics.filter(topic => RESUME_TOPICS.has(topic.title.trim()))
+    : state.topics, [resumeOnly, state.topics]);
+  const questions = useMemo(() => flatten(topics), [topics]);
 
   return (
     <div className={embedded ? "ti-page official-interview-content" : "cs-notes chanung-page ti-page fade-in"}>
@@ -75,7 +94,7 @@ export default function TechInterviewPage({ back, embedded = false, doc = 'tech-
       {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 로그인 상태와 권한을 확인한 뒤 새로고침해 주세요.</p>}
       {state.status === 'ready' && !questions.length && <p className="ti-empty">아직 등록된 질문이 없어요. 아래 "질문 등록·수정"에 자료를 붙여 넣어 저장하면 돼요.</p>}
 
-      {questions.length > 0 && <Practice key={doc} doc={doc} recordingEnabled={recording} draftOpen={draftOpen} depthNames={depthNames} topics={state.topics} questions={questions} />}
+      {questions.length > 0 && <Practice key={doc} doc={doc} recordingEnabled={recording} draftOpen={draftOpen} depthNames={depthNames} topics={topics} questions={questions} />}
 
       <details className="ti-edit">
         <summary>질문 등록·수정</summary>
