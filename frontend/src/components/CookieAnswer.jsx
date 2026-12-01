@@ -1,0 +1,68 @@
+import { createContext, useContext, useId, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+
+// Only a verified, line-final citation is presentation markup. Code and links are literal.
+function citationMarkers(sources) {
+  const numbers = new Set(sources.map(source => source.n));
+  function visit(parent) {
+    if (!parent.children || ['pre', 'code', 'a'].includes(parent.tagName)) return;
+    parent.children = parent.children.flatMap((child, index, siblings) => {
+      if (child.type !== 'text') {
+        visit(child);
+        return [child];
+      }
+      const parts = [];
+      let start = 0;
+      for (const match of child.value.matchAll(/[ \t]+\[([1-9]\d?)\](\.?)(?=\n|$)/g)) {
+        const end = match.index + match[0].length;
+        if (!numbers.has(Number(match[1]))) continue;
+        if (end === child.value.length && siblings[index+1] && siblings[index+1].tagName !== 'br') continue;
+        parts.push({type:'text', value:child.value.slice(start,match.index) + match[2]});
+        if (sources.length > 1) {
+          parts.push({type:'element', tagName:'cookie-citation', properties:{number:match[1]}, children:[]});
+        }
+        start = end;
+      }
+      parts.push({type:'text', value:child.value.slice(start)});
+      return parts;
+    });
+  }
+  return visit;
+}
+
+const Citations = createContext(null);
+const markdownComponents = {
+  a: ({children}) => <span>{children}</span>,
+  img: () => null,
+  'cookie-citation': function Citation({number}) {
+    const { sources, expanded, setExpanded, id } = useContext(Citations);
+    const source = sources.find(item => item.n === Number(number));
+    const label = sources.indexOf(source)+1;
+    return <button type="button" className="cookie-citation" aria-label={`출처 ${label}, ${source.title} 인용문`}
+      aria-expanded={expanded === source.n} aria-controls={id}
+      onClick={() => setExpanded(expanded === source.n ? null : source.n)}>{label}</button>;
+  },
+};
+
+export default function CookieAnswer({ turn }) {
+  const [expanded, setExpanded] = useState(null);
+  const id = useId();
+  const sources = turn.grounded ? turn.sources ?? [] : [];
+  const selected = sources.find(source => source.n === expanded);
+  return <div className="cookie-answer">
+    <Citations.Provider value={{sources,expanded,setExpanded,id}}>
+      <ReactMarkdown skipHtml rehypePlugins={sources.length ? [[citationMarkers,sources]] : []} components={markdownComponents}>{turn.answer}</ReactMarkdown>
+    </Citations.Provider>
+    {sources.length > 0 && <div className="cookie-sources">
+      <small>출처</small>
+      <ul>{sources.map((source,index) => <li key={source.n}>
+        <a href={source.url}>{sources.length > 1 && `${index+1}. `}{source.title}</a>
+      </li>)}</ul>
+      {sources.length > 1 && <div id={id} hidden={!selected}>
+        {selected && <blockquote>{selected.excerpt}</blockquote>}
+      </div>}
+    </div>}
+    {!sources.length && !turn.grounded && turn.status === 'ANSWERED' &&
+      <small>공개 자료로 검증되지 않은 답변이에요.</small>}
+  </div>;
+}
