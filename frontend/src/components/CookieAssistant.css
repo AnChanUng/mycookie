@@ -71,9 +71,14 @@
 .cookie-answer :is(h1,h2,h3,h4,h5,h6) { font-family: inherit; font-size: 1.08em; line-height: 1.4; margin: .65em 0 .3em; }
 .cookie-answer pre { max-width: 100%; overflow-x: auto; font-size: .9em; }
 .cookie-answer blockquote { padding-inline-start: .65em; border-inline-start: 2px solid var(--ds-line); }
-.cookie-answer details { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ds-line); font-size: 13px; }
-.cookie-answer summary { cursor: pointer; }
-.cookie-answer details p { white-space: pre-wrap; }
+.cookie-sources { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 10px; border-top: 1px solid var(--ds-line); padding-top: 8px; font-size: 14px; }
+.cookie-sources ul { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 0; list-style: none; }
+.cookie-sources a { color: color-mix(in srgb, var(--ds-text) 65%, #467bea); text-decoration: underline; text-underline-offset: .2em; }
+.cookie-sources a:hover { text-decoration-thickness: 2px; }
+.cookie-sources > div { flex-basis: 100%; }
+.cookie-sources blockquote { margin: 4px 0; white-space: pre-wrap; }
+.cookie-help section .cookie-citation { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-start: 3px; padding: 0 4px; border-radius: 20px; background: var(--chat-tint); font-size: 12px; vertical-align: baseline; }
+.cookie-help section .cookie-citation[aria-expanded="true"] { border-color: currentColor; }
 .cookie-wait { margin: 0; font-size: 14px; }
 .cookie-question, .cookie-answer, .cookie-wait { animation: cookie-arrive 220ms ease-out both; }
 .cookie-help form textarea { box-sizing: border-box; flex: 1; min-width: 0; padding: 8px 10px; resize: none; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); }
