@@ -1,8 +1,10 @@
 package com.csstudy.backend.chatbot;
 
+import com.csstudy.backend.entity.AccountRole.Role;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.service.RoleService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,9 +21,10 @@ class ChatbotScopeTest {
     private final ChatbotQuota quota = mock(ChatbotQuota.class);
     private final ClientAddress address = mock(ClientAddress.class);
     private final AuthService auth = mock(AuthService.class);
+    private final RoleService roles = mock(RoleService.class);
     private final UpdateActivityRepository activity = mock(UpdateActivityRepository.class);
     private final ChatbotController controller = new ChatbotController(index, quota, model,
-        auth, address, mock(ChatbotStats.class), activity);
+        auth, address, mock(ChatbotStats.class), activity, roles);
     private final List<HybridIndex.Chunk> hits = List.of(new HybridIndex.Chunk("cs", "DB", "/db", "인덱스"),
         new HybridIndex.Chunk("guide", "전공노트", "/notes", "전공노트\n질문을 고르고 답 보기를 누르세요."));
 
@@ -49,7 +52,9 @@ class ChatbotScopeTest {
         var user = User.builder().id(42L).build();
         when(auth.currentUser(request)).thenReturn(java.util.Optional.of(user));
         controller.ask(new ChatbotController.Question(question, false), request);
+        controller.ask(new ChatbotController.Question(question, true), request);
         verifyNoInteractions(activity);
+        when(roles.has(java.util.Optional.of(user), Role.OWNER)).thenReturn(true);
 
         var result = controller.ask(new ChatbotController.Question(question, true), request);
         assertEquals(true, result.get("updateActivitySaved"));

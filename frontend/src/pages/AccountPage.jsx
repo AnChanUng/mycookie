@@ -153,21 +153,23 @@ function AccountDashboard({ user, openForgot }) {
           <p className="auth-note">이메일을 등록하지 않았다면 연결해 둔 소셜 계정으로 로그인한 뒤 내 계정에서 비밀번호를 바꿀 수 있어요.</p>
           <div className="auth-links"><button type="button" onClick={() => { setForgot({ open: false, email: '' }); setMessage(''); }}>← 로그인으로 돌아가기</button></div>
         </> : <>
-          <h2 className="auth-title">로그인</h2>
-          <SocialLogin user={null} />
+          <h1 className="auth-title">로그인</h1>
           <form className="auth-form" onSubmit={e => { e.preventDefault(); authenticate(); }}>
             <label className="auth-field"><span>닉네임 또는 이메일</span>
               <input aria-label="로그인 닉네임 또는 이메일" autoComplete="username" maxLength={254} value={form.identifier} onChange={e => setForm({ ...form, identifier: e.target.value })} />
             </label>
-            <label className="auth-field"><span>비밀번호</span>
-              <input aria-label="로그인 비밀번호" type="password" autoComplete="current-password" maxLength={72} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
-            </label>
+            <div className="auth-field">
+              <div className="auth-field-heading">
+                <label htmlFor="login-password">비밀번호</label>
+                <button type="button" className="auth-text-button"
+                  onClick={() => { setForgot({ open: true, email: '' }); setMessage(''); }}>비밀번호 찾기</button>
+              </div>
+              <input id="login-password" aria-label="로그인 비밀번호" type="password" autoComplete="current-password" maxLength={72} value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
+            </div>
             <button className="auth-submit" disabled={authBusy || !form.identifier.trim() || !form.password}>{authBusy ? '잠시만요…' : '로그인'}</button>
           </form>
           <p className="auth-note">이메일은 내 계정에서 인증을 마친 주소만 쓸 수 있어요.</p>
-          <div className="auth-links">
-            <button type="button" onClick={() => { setForgot({ open: true, email: '' }); setMessage(''); }}>비밀번호 찾기</button>
-          </div>
+          <SocialLogin user={null} />
         </>}
         {message && <p className="auth-message" role="alert">{message}</p>}
       </div>}

@@ -1,8 +1,10 @@
 package com.csstudy.backend.chatbot;
 
+import com.csstudy.backend.entity.AccountRole.Role;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.repository.UserRepository;
 import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.service.RoleService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -28,6 +30,7 @@ class FriendUpdateTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired AuthService auth;
+    @Autowired RoleService roles;
     @Autowired UserRepository users;
     @Autowired UpdateActivityRepository activity;
 
@@ -35,6 +38,9 @@ class FriendUpdateTest {
     void generatesOnlyFromBearerOwnersTopicsInPeriodAndClearsOnlyTheirHistory() throws Exception {
         String owner = register("friend-update-owner");
         String other = register("friend-update-other");
+        String member = register("friend-update-member");
+        roles.grant("friend-update-owner", Role.OWNER);
+        roles.grant("friend-update-other", Role.OWNER);
         var now = Instant.now();
         activity.save(new UpdateActivity(user(owner), now.minus(2, ChronoUnit.DAYS), UpdateTopic.DATABASES));
         activity.save(new UpdateActivity(user(owner), now.minus(15, ChronoUnit.DAYS), UpdateTopic.NETWORKS));
@@ -43,6 +49,9 @@ class FriendUpdateTest {
 
         mvc.perform(post(PATH).contentType("application/json").content("{}")).andExpect(status().isUnauthorized());
         mvc.perform(delete(PATH)).andExpect(status().isUnauthorized());
+        generate(member, "{\"conversation\":\"공유할 이야기\",\"consent\":true}").andExpect(status().isForbidden());
+        generate(member, "{}").andExpect(status().isForbidden());
+        mvc.perform(delete(PATH).header("Authorization", member)).andExpect(status().isForbidden());
         generate(owner, "{\"days\":0}").andExpect(status().isBadRequest());
         generate(owner, "{\"depth\":\"UNKNOWN\"}").andExpect(status().isBadRequest());
 

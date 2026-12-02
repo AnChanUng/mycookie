@@ -175,15 +175,8 @@ body .tb-search:focus-within { box-shadow: 0 0 0 3px var(--ds-brand-soft); }
 /* ---------- 계정 · 인증: 메인과 같은 면, 입력 영역은 중립색 ---------- */
 body .account-page { max-width: 960px; }
 body .account-auth { padding: 32px; border-radius: 28px; box-shadow: none; }
-body .account-auth:has(> .auth-card) { padding: 24px 0 40px; background: none; }
-body .account-auth > .auth-card { max-width: 520px; padding: 40px; border: 0; border-radius: 32px; background: var(--v2-hero); box-shadow: none; }
-body .auth-card .auth-title { font-size: clamp(28px, 3vw, 36px); letter-spacing: -0.035em; }
 body .auth-card .auth-sub { line-height: 1.7; }
-body .account-auth .auth-card .auth-field input,
 body .account-auth input { border-radius: 16px; background: var(--ds-surface); }
-body .auth-card .auth-submit,
-body .auth-card .social-primary { border-radius: var(--ds-r-full); }
-body .auth-card .social-icons { flex-wrap: wrap; }
 body .auth-links { flex-wrap: wrap; line-height: 1.6; }
 body .auth-message { border-radius: 16px; overflow-wrap: anywhere; }
 body .auth-tabs { padding: 6px; border-radius: 18px; }
@@ -291,8 +284,6 @@ body .hub-head-art .fa { display: block; width: 208px; height: auto; }
   body .tb-search { max-width: none; }
   body .daily-explain { padding: 16px; }
   body .account-auth { padding: 22px; border-radius: 24px; }
-  body .account-auth:has(> .auth-card) { padding: 12px 0 24px; }
-  body .account-auth > .auth-card { padding: 28px 22px; border-radius: 24px; }
   body .account-links a { padding: 20px; border-radius: 20px; }
   body .account-auth > .acc-label { margin-top: 24px; padding-top: 20px; }
   body .hub-grid--2 { grid-template-columns: minmax(0, 1fr); }

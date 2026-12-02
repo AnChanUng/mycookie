@@ -1,7 +1,8 @@
 package com.csstudy.backend.chatbot;
 
 import com.csstudy.backend.entity.User;
-import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.entity.AccountRole.Role;
+import com.csstudy.backend.service.RoleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.server.ResponseStatusException;
@@ -10,16 +11,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class FriendConversationSummaryTest {
-    private final AuthService auth = mock(AuthService.class);
+    private final RoleService roles = mock(RoleService.class);
     private final UpdateActivityRepository activity = mock(UpdateActivityRepository.class);
     private final ChatbotQuota quota = mock(ChatbotQuota.class);
     private final GeminiClient gemini = mock(GeminiClient.class);
-    private final FriendUpdateController controller = new FriendUpdateController(auth, activity, quota, gemini);
+    private final FriendUpdateController controller = new FriendUpdateController(roles, activity, quota, gemini);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
 
     @Test
     void summarizesActualUserProvidedConversationWithoutPersistingIt() throws Exception {
-        when(auth.requireUser(request)).thenReturn(User.builder().id(7L).build());
+        when(roles.require(request, Role.OWNER)).thenReturn(User.builder().id(7L).build());
         when(gemini.configured()).thenReturn(true);
         var source = """
                 나: 요즘 지원 결과가 아쉬워서 다음 면접 준비 방법을 다시 생각하고 있어.
@@ -46,7 +47,7 @@ class FriendConversationSummaryTest {
 
     @Test
     void rejectsMissingConsentAndSkipsTheModelWhenAllLinesAreExcluded() {
-        when(auth.requireUser(request)).thenReturn(User.builder().id(7L).build());
+        when(roles.require(request, Role.OWNER)).thenReturn(User.builder().id(7L).build());
         assertThrows(ResponseStatusException.class, () -> controller.generate(
                 new FriendUpdateController.Options(null, DEEP, "내 얘기", false), request));
         assertThrows(ResponseStatusException.class, () -> controller.generate(

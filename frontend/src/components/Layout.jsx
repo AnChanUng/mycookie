@@ -77,6 +77,8 @@ export default function Layout() {
   // 로그인하지 않았을 때만 머리말에 로그인 버튼을 보여 준다
   const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const signedIn = Boolean(token);
+  const assistant = useRef(null);
+  const getAssistantTurns = () => assistant.current?.getTurns() ?? [];
   const location = useLocation();
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
@@ -167,7 +169,7 @@ export default function Layout() {
 
       <main className="container">
         <Suspense fallback={<div className="loading"><div className="loading-spinner" />불러오는 중...</div>}>
-          <Outlet />
+          <Outlet context={getAssistantTurns} />
           <SplashReady />
         </Suspense>
       </main>
@@ -176,7 +178,7 @@ export default function Layout() {
       {!loginOnly && <PromotionAnnouncements />}
       {!loginOnly && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/private') && <RankWelcome />}
       {!loginOnly && <StudyAmbience />}
-      <CookieAssistant key={token} token={token} />
+      <CookieAssistant key={token} token={token} ref={assistant} />
     </>
   );
 }

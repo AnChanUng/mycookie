@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.service.RoleService;
 import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
@@ -35,7 +36,7 @@ class PublicGuideLiveTest {
         var address = mock(ClientAddress.class);
         when(address.resolve(any())).thenReturn("127.0.0.1");
         var controller = new ChatbotController(index,mock(ChatbotQuota.class),model,
-            mock(AuthService.class),address,mock(ChatbotStats.class), mock(UpdateActivityRepository.class));
+            mock(AuthService.class),address,mock(ChatbotStats.class), mock(UpdateActivityRepository.class), mock(RoleService.class));
         var response = controller.ask(new ChatbotController.Question(question, false),new MockHttpServletRequest());
         if (expected.startsWith("/")) {
             assertEquals("ANSWERED",response.get("status"));

@@ -1,7 +1,9 @@
 package com.csstudy.backend.chatbot;
 
+import com.csstudy.backend.entity.AccountRole.Role;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.service.RoleService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -21,6 +23,7 @@ public class ChatbotController {
     private final ClientAddress address;
     private final ChatbotStats stats;
     private final UpdateActivityRepository updateActivity;
+    private final RoleService roles;
     record Question(String message, boolean rememberForUpdate){}
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("\\[\\s*[0-9]+\\s*\\]");
@@ -36,7 +39,7 @@ public class ChatbotController {
         quota.initialize();
         int remaining=quota.reserve(actor,user.isPresent());
         Map<String,Object> result = answer(q, remaining);
-        if (body.rememberForUpdate() && user.isPresent()) {
+        if (body.rememberForUpdate() && roles.has(user, Role.OWNER)) {
             boolean saved = false;
             if ("ANSWERED".equals(result.get("status"))) {
                 var topic = UpdateTopic.fromQuestion(q);

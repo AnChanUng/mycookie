@@ -1,6 +1,7 @@
 package com.csstudy.backend.chatbot;
 
-import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.entity.AccountRole.Role;
+import com.csstudy.backend.service.RoleService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -18,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/chatbot/friend-update")
 @RequiredArgsConstructor
 public class FriendUpdateController {
-    private final AuthService auth;
+    private final RoleService roles;
     private final UpdateActivityRepository activity;
     private final ChatbotQuota quota;
     private final GeminiClient gemini;
@@ -29,7 +30,7 @@ public class FriendUpdateController {
 
     @PostMapping
     public ResponseEntity<Draft> generate(@RequestBody Options options, HttpServletRequest request) {
-        long userId = auth.requireUser(request).getId();
+        long userId = roles.require(request, Role.OWNER).getId();
         if (options.conversation() != null) {
             return summarize(userId, options);
         }
@@ -85,7 +86,7 @@ public class FriendUpdateController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     public void clear(HttpServletRequest request) {
-        activity.deleteByUser_Id(auth.requireUser(request).getId());
+        activity.deleteByUser_Id(roles.require(request, Role.OWNER).getId());
     }
 
     @Scheduled(cron = "0 25 4 * * *", zone = "Asia/Seoul")
