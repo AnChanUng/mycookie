@@ -1,4 +1,4 @@
-.cookie-help { position:fixed; right:16px; bottom:76px; z-index:65; color:var(--ds-text); }
+.cookie-help { position:fixed; right:16px; bottom:calc(52px + env(safe-area-inset-bottom, 0px)); z-index:65; color:var(--ds-text); }
 .cookie-help button { cursor:pointer; color:inherit; background:var(--ds-surface); border:1px solid var(--ds-line); border-radius:12px; padding:8px 12px; }
 .cookie-help .cookie-help-launcher {
   display: grid;
