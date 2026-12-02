@@ -4,6 +4,7 @@ import { COMPANIES, CPP_GROUPS, EXAM_CATEGORIES, SOURCE_KINDS } from '../data/ex
 import { track } from '../track';
 import ReportButton from '../components/ReportButton';
 import QuestionExplanation from '../components/QuestionExplanation';
+import AskCookieAboutQuestion from '../components/AskCookieAboutQuestion';
 import Code from '../components/Code';
 import Simulator from '../components/Simulator';
 import { simFor, tagBank } from '../questionSim';
@@ -230,6 +231,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
       <Quiz
         key={view.ids.join(',')}
         byId={byId}
+        studyBank={company.key}
         stats={data.stats}
         mode={view.mode}
         title={label(view.mode, view.sec)}
@@ -264,7 +266,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
           {wrongs.length > 0 && <button className="exam-btn primary" onClick={() => start('wrong', shuffle(wrongs.map(x => x.q.id)))}>틀린 {wrongs.length}문제 바로 다시 풀기</button>}
           <button className="exam-btn" onClick={() => setView({ name: 'home' })}>{company.abbr} 메인으로</button>
         </div>
-        <ReviewList items={r.items} sections={SECTIONS} defaultFilter={wrongs.length ? 'wrong' : 'all'} marks={data.marks} onMark={onMark} />
+        <ReviewList studyBank={company.key} items={r.items} sections={SECTIONS} defaultFilter={wrongs.length ? 'wrong' : 'all'} marks={data.marks} onMark={onMark} />
       </div>
     );
   }
@@ -278,7 +280,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
           {wrongIds.length > 0 && <button className="exam-btn primary" onClick={() => start('wrong', shuffle(wrongIds))}>미해결 {wrongIds.length}문제 다시 풀기</button>}
           <button className="exam-btn" onClick={() => setView({ name: 'home' })}>{company.abbr} 메인으로</button>
         </div>
-        <WrongBook Q={ALL} ids={everWrongIds} stats={data.stats} sections={SECTIONS} marks={data.marks} onMark={onMark} />
+        <WrongBook studyBank={company.key} Q={ALL} ids={everWrongIds} stats={data.stats} sections={SECTIONS} marks={data.marks} onMark={onMark} />
       </div>
     );
   }
@@ -292,7 +294,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
           {markedIds.length > 0 && <button className="exam-btn primary" onClick={() => start('marked', shuffle(markedIds))}>북마크 {markedIds.length}문제 다시 풀기</button>}
           <button className="exam-btn" onClick={() => setView({ name: 'home' })}>{company.abbr} 메인으로</button>
         </div>
-        <MarkBook Q={ALL} ids={markedIds} stats={data.stats} sections={SECTIONS} marks={data.marks} onMark={onMark} />
+        <MarkBook studyBank={company.key} Q={ALL} ids={markedIds} stats={data.stats} sections={SECTIONS} marks={data.marks} onMark={onMark} />
       </div>
     );
   }
@@ -536,7 +538,7 @@ function StatTile({ k, v, of, unit }) {
   );
 }
 
-function Quiz({ byId, stats, mode, sec, title, ids, sections, onPractice, onFinish: finishQuiz, resume, onSave, header, marks, onMark }) {
+function Quiz({ studyBank, byId, stats, mode, sec, title, ids, sections, onPractice, onFinish: finishQuiz, resume, onSave, header, marks, onMark }) {
   const isExam = mode === 'exam' || mode === 'set'; // 제출 시 통계를 한꺼번에 기록한다
   // 저장해 둔 문제와 답변에서 이어 간다.
   const [idx, setIdx] = useState(resume?.idx || 0);
@@ -676,6 +678,7 @@ function Quiz({ byId, stats, mode, sec, title, ids, sections, onPractice, onFini
             {q.link &&<Link className="exam-note-link" to={q.link}>노트 다시 읽기 →</Link>}
             <QuestionSim key={`g${q.id}`} q={q} />
             <QuestionExplanation key={q.id} q={q} />
+            <AskCookieAboutQuestion bank={studyBank} question={q} />
             {!q.kind && !isRight(q, sel) && <SimilarQuestion key={`s${q.id}`} q={q} />}
           </div>
         )}
@@ -777,7 +780,7 @@ function MarkButton({ on, onClick }) {
   );
 }
 
-export function ReviewCard({ q, a, extra, sections, marked, onMark }) {
+export function ReviewCard({ studyBank, q, a, extra, sections, marked, onMark }) {
   const ok = isRight(q, a);
   return (
     <div className="exam-rv">
@@ -807,12 +810,13 @@ export function ReviewCard({ q, a, extra, sections, marked, onMark }) {
       <div className="ex">{q.e}</div>
       <QuestionSim q={q} />
       <QuestionExplanation q={q} />
+      <AskCookieAboutQuestion bank={studyBank} question={q} />
       <ReportButton q={q} />
     </div>
   );
 }
 
-function ReviewList({ items, sections, defaultFilter, marks, onMark }) {
+function ReviewList({ studyBank, items, sections, defaultFilter, marks, onMark }) {
   const [filter, setFilter] = useState(defaultFilter);
   const wrongs = items.filter(x => !x.ok);
   const list = filter === 'wrong' ? wrongs : items;
@@ -824,12 +828,12 @@ function ReviewList({ items, sections, defaultFilter, marks, onMark }) {
       </div>
       {list.length === 0
         ? <div className="empty"><div className="empty-icon">🎉</div>틀린 문제가 없습니다. 전부 정답입니다.</div>
-        : <div className="exam-review">{list.map(it => <ReviewCard key={it.q.id} q={it.q} a={it.a} sections={sections} marked={marks?.[it.q.id]?.on} onMark={onMark} />)}</div>}
+        : <div className="exam-review">{list.map(it => <ReviewCard studyBank={studyBank} key={it.q.id} q={it.q} a={it.a} sections={sections} marked={marks?.[it.q.id]?.on} onMark={onMark} />)}</div>}
     </>
   );
 }
 
-function WrongBook({ Q, ids, stats, sections, marks, onMark }) {
+function WrongBook({ studyBank, Q, ids, stats, sections, marks, onMark }) {
   const [filter, setFilter] = useState('all');
   if (!ids.length) return <div className="empty"><div className="empty-icon">📋</div>아직 틀린 문제가 없습니다. 모의고사나 영역별 연습을 먼저 풀어보세요.</div>;
   const has = new Set(Q.filter(q => ids.includes(q.id)).map(q => q.sec)); // 문제가 있는 영역만 탭으로 낸다
@@ -847,6 +851,7 @@ function WrongBook({ Q, ids, stats, sections, marks, onMark }) {
       <div className="exam-review">
         {qs.map(q => (
           <ReviewCard
+            studyBank={studyBank}
             key={q.id}
             q={q}
             sections={sections}
@@ -860,7 +865,7 @@ function WrongBook({ Q, ids, stats, sections, marks, onMark }) {
   );
 }
 
-function MarkBook({ Q, ids, stats, sections, marks, onMark }) {
+function MarkBook({ studyBank, Q, ids, stats, sections, marks, onMark }) {
   const [filter, setFilter] = useState('all');
   if (!ids.length) return <div className="empty"><div className="empty-icon">☆</div>아직 북마크한 문제가 없습니다. 문제를 풀다가 ☆ 버튼을 눌러 표시해 두세요.</div>;
   const has = new Set(Q.filter(q => ids.includes(q.id)).map(q => q.sec)); // 문제가 있는 영역만 탭으로 낸다
@@ -881,6 +886,7 @@ function MarkBook({ Q, ids, stats, sections, marks, onMark }) {
           const s = stats[q.id];
           return (
             <ReviewCard
+              studyBank={studyBank}
               key={q.id}
               q={q}
               sections={sections}

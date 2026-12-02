@@ -44,4 +44,10 @@ public class SearchDocument {
 
     @Column(name = "search_text", nullable = false, columnDefinition = "TEXT")
     private String searchText;
+
+    @Column(name = "study_context", columnDefinition = "TEXT")
+    private String studyContext;
+
+    @Column(name = "study_answer", columnDefinition = "TEXT")
+    private String studyAnswer;
 }
