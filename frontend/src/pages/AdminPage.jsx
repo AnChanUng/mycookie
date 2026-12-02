@@ -211,6 +211,10 @@ function AdminControls({ back, viaLogin }) {
           <span className="admin-eyebrow">ADMIN CONSOLE</span>
           <h1>관리자 모니터링</h1>
           <p>익명 방문자 ID 기준 · 한국 시간 · 관리자 화면 열람은 집계에서 제외</p>
+          {typeof data?.all?.views === 'number' && <p className="admin-total-views">
+            전체 조회수 <strong>{data.all.views.toLocaleString('ko-KR')}회</strong>
+            <span>전체 기간 · 반복 조회 포함</span>
+          </p>}
         </div>
         <div className="exam-toplinks admin-toolbar" role="group" aria-label="조회 기간과 갱신">
           {RANGES.map(r => <button key={r} type="button" aria-pressed={days === r} className={days === r ? 'on' : ''} onClick={() => { if (r !== days) { begin(); setDays(r); } }}>최근 {r}일</button>)}
