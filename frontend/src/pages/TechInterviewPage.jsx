@@ -37,7 +37,7 @@ const RESUME_TOPICS = new Set([
 
 // 주제 → 단계 순서로 펼친 질문 목록. id는 주제·단계·순번으로 만든다
 const flatten = topics => topics.flatMap(t => [...t.levels].sort((a, b) => a.depth - b.depth).flatMap(l => (l.questions || []).map((q, i) => ({
-  id: `${t.id}-${l.depth}-${i}`, topicId: t.id, topic: t.title, source: t.source, depth: l.depth, ...q,
+  id: `${t.id}-${l.depth}-${i}`, topicId: t.id, topic: t.title, source: t.source, depth: l.depth, ...q, qIndex: i,
 }))));
 
 // 저장된 자료는 손으로 붙여 넣은 JSON이라 https 링크만 남긴다(javascript: 같은 주소를 막는다)
@@ -78,6 +78,25 @@ export default function TechInterviewPage({ back, embedded = false, doc = 'tech-
     } finally { setSaving(false); }
   };
 
+  // 모범답안 하나만 바꾼다. 빈 글이면 답안을 지운다. 서버는 문서 단위로 저장하니 전체를 다시 보낸다
+  const saveAnswer = async (q, answer) => {
+    const text = answer.trim();
+    const next = state.topics.map(t => t.id !== q.topicId ? t : {
+      ...t,
+      levels: t.levels.map(l => l.depth !== q.depth ? l : {
+        ...l,
+        questions: (l.questions || []).map((x, i) => {
+          if (i !== q.qIndex) return x;
+          const rest = { ...x };
+          delete rest.answer;
+          return text ? { ...rest, answer: text } : rest;
+        }),
+      }),
+    });
+    await api.put(DOC, { data: next }, { headers: headers(), timeout: 20000 });
+    setState({ status: 'ready', topics: next });
+  };
+
   const topics = useMemo(() => resumeOnly
     ? state.topics.filter(topic => RESUME_TOPICS.has(topic.title.trim()))
     : state.topics, [resumeOnly, state.topics]);
@@ -94,7 +113,7 @@ export default function TechInterviewPage({ back, embedded = false, doc = 'tech-
       {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 로그인 상태와 권한을 확인한 뒤 새로고침해 주세요.</p>}
       {state.status === 'ready' && !questions.length && <p className="ti-empty">아직 등록된 질문이 없어요. 아래 "질문 등록·수정"에 자료를 붙여 넣어 저장하면 돼요.</p>}
 
-      {questions.length > 0 && <Practice key={doc} doc={doc} recordingEnabled={recording} draftOpen={draftOpen} depthNames={depthNames} topics={topics} questions={questions} />}
+      {questions.length > 0 && <Practice key={doc} doc={doc} saveAnswer={saveAnswer} recordingEnabled={recording} draftOpen={draftOpen} depthNames={depthNames} topics={topics} questions={questions} />}
 
       <details className="ti-edit">
         <summary>질문 등록·수정</summary>
@@ -107,7 +126,7 @@ export default function TechInterviewPage({ back, embedded = false, doc = 'tech-
   );
 }
 
-function Practice({ doc, recordingEnabled, draftOpen, depthNames, topics, questions }) {
+function Practice({ doc, saveAnswer, recordingEnabled, draftOpen, depthNames, topics, questions }) {
   const user = account();
   const owner = user ? `user:${user.id || user.nickname}` : 'guest';
   // 기존 기술면접 기록 키는 그대로 두고, 다른 질문 모음은 문서 키로 나눠 저장한다
@@ -164,7 +183,7 @@ function Practice({ doc, recordingEnabled, draftOpen, depthNames, topics, questi
           return list.length ? <section key={t.id} className="interview-stage">
             <h2>{t.title}</h2>
             {t.source && <p className="ti-source">이력서: {t.source}</p>}
-            {list.map(q => <TechQuestion key={q.id} q={q} recordingEnabled={recordingEnabled} draftOpen={draftOpen} depthNames={depthNames} draft={drafts[q.id] || ''} write={write} recording={recordings[q.id]} saveRecording={saveRecording} active={selected?.id === q.id} activate={() => select(q.id)} done={!!done[q.id]} toggleDone={() => toggleDone(q.id)} />)}
+            {list.map(q => <TechQuestion key={q.id} q={q} saveAnswer={saveAnswer} recordingEnabled={recordingEnabled} draftOpen={draftOpen} depthNames={depthNames} draft={drafts[q.id] || ''} write={write} recording={recordings[q.id]} saveRecording={saveRecording} active={selected?.id === q.id} activate={() => select(q.id)} done={!!done[q.id]} toggleDone={() => toggleDone(q.id)} />)}
           </section> : null;
         })}
         {!visible.length && <p className="notes-empty">표시할 질문이 없습니다. 완료한 질문 표시를 켜거나 검색 조건을 바꿔 주세요.</p>}
@@ -173,7 +192,7 @@ function Practice({ doc, recordingEnabled, draftOpen, depthNames, topics, questi
   </>;
 }
 
-function TechQuestion({ q, recordingEnabled, draftOpen, depthNames, draft, write, recording, saveRecording, active, activate, done, toggleDone }) {
+function TechQuestion({ q, saveAnswer, recordingEnabled, draftOpen, depthNames, draft, write, recording, saveRecording, active, activate, done, toggleDone }) {
   const [open, setOpen] = useState(false);
   return <article className={`notes-detail-card ${done ? 'is-done' : ''}`} id={q.id}>
     <div className="notes-detail-top"><span>{depthNames[q.depth] || `${q.depth}단계`}</span><label><input type="checkbox" aria-label={`${q.q} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
@@ -191,8 +210,47 @@ function TechQuestion({ q, recordingEnabled, draftOpen, depthNames, draft, write
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="모범답안과 답변 포인트">
       {q.intent && <p className="chanung-note"><strong>면접관 의도</strong> {q.intent}</p>}
       {typeof q.answer === 'string' && q.answer.trim() && <div className="ti-model-answer"><strong>모범답안</strong>{q.answer.trim().split('\n').filter(line => line.trim()).map((line, j) => <p key={j}>{line}</p>)}</div>}
+      <AnswerEditor q={q} saveAnswer={saveAnswer} />
       {Array.isArray(q.points) && q.points.length > 0 && <><p className="ti-points-title">답변 포인트</p><ul>{q.points.map((p, j) => <li key={j}>{p}</li>)}</ul></>}
       {safeRefs(q.refs).length > 0 && <><p className="ti-points-title">근거 문서</p><ul className="ti-refs">{safeRefs(q.refs).map((r, j) => <li key={j}><a href={r.url} target="_blank" rel="noopener noreferrer">{r.label || r.url} ↗</a></li>)}</ul></>}
     </section>}</div>
   </article>;
+}
+
+// 모범답안 고치기, 지우기. 저장하면 서버 문서에 바로 반영된다(소유자 권한은 서버가 확인한다)
+function AnswerEditor({ q, saveAnswer }) {
+  const current = typeof q.answer === 'string' ? q.answer.trim() : '';
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const run = async value => {
+    setBusy(true);
+    setMessage('');
+    try {
+      await saveAnswer(q, value);
+      setEditing(false);
+      setMessage(value.trim() ? '모범답안을 저장했어요.' : '모범답안을 지웠어요.');
+    } catch (e) {
+      setMessage(e?.response?.data?.error || '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally { setBusy(false); }
+  };
+  const remove = () => { if (window.confirm('이 질문의 모범답안을 지울까요? 되돌릴 수 없어요.')) run(''); };
+
+  if (!editing) return <div className="ti-answer-tools">
+    <button type="button" className="exam-btn sm" onClick={() => { setText(current); setEditing(true); setMessage(''); }}>{current ? '모범답안 고치기' : '모범답안 쓰기'}</button>
+    {current && <button type="button" className="exam-btn sm ti-danger" disabled={busy} onClick={remove}>모범답안 지우기</button>}
+    {message && <span role="status" className="ti-message">{message}</span>}
+  </div>;
+
+  return <div className="ti-answer-editor">
+    <label className="chanung-label" htmlFor={`answer-edit-${q.id}`}>모범답안 (줄마다 한 문단, 첫 줄은 결론)</label>
+    <textarea id={`answer-edit-${q.id}`} rows={8} value={text} onChange={e => setText(e.target.value)} />
+    <div className="ti-answer-tools">
+      <button type="button" className="exam-btn sm" disabled={busy || text.trim() === current} onClick={() => run(text)}>{busy ? '저장하는 중…' : '저장'}</button>
+      <button type="button" className="exam-btn sm ti-ghost" disabled={busy} onClick={() => { setEditing(false); setMessage(''); }}>취소</button>
+      {message && <span role="alert" className="ti-message">{message}</span>}
+    </div>
+  </div>;
 }
