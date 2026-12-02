@@ -41,7 +41,7 @@
 - `master`에는 `dev` → `master` PR만 올리고, 운영 머지는 관리자만 한다. 이 PR은 `release-pr.yml`이 dev 푸시마다 열거나 목록을 갱신하니 손으로 만들지 않는다.
 - 커밋과 PR 제목은 `타입: 한글 요약`(feat, fix, docs, refactor, test, perf, style, ci, build, chore, release, revert). PR 본문은 결과 요약·관련 이슈·검증 결과를 적고, 화면 자료나 배포 주의는 해당할 때 추가한다.
 - 리뷰어(찬웅 `AnChanUng`, 보민 `hiu001045`)는 `auto-assign.yml`이 자동으로 요청한다(작성자 본인은 GitHub이 막아 빠진다).
-- PR 위험도는 `.github/workflows/pr-risk.yml`이 바뀐 파일로 정한다(낮음: 문서, 문제 데이터, 테스트, 화면 모양(`frontend/src`의 CSS 파일)만 바뀐 PR은 자동 머지, 중간: 저장소 주인 승인, 높음: 작성자 아닌 1명 승인 필수. 단 저장소 주인이 올린 PR은 중간, 높음 모두 CI 통과 시 dev까지 자동 머지하고 높음은 "사후 리뷰" 라벨). 유료 API(Claude API 등)를 쓰는 자동화는 넣지 않는다. 새 민감 영역(보안, 결제, 스키마, 배포)을 만들면 그 파일의 높음 목록에 경로를 추가한다.
+- PR 위험도는 `.github/workflows/pr-risk.yml`이 바뀐 파일로 정한다(낮음: 문서, 문제 데이터, 테스트, 화면 모양(`frontend/src`의 CSS 파일)만 바뀐 PR은 자동 머지, 중간: 저장소 주인 승인, 높음: 작성자 아닌 1명 승인 필수. 단 저장소 주인이 올린 PR은 중간, 높음 모두 CI 통과 시 dev까지 자동 머지하고 높음은 "사후 리뷰" 라벨). 유료 API(Claude API 등)를 쓰는 자동화는 넣지 않는다. AI 코드 리뷰는 공개 저장소 무료인 CodeRabbit이 댓글로만 남기고(`.coderabbit.yaml`), 머지를 막거나 승인하지 않는다. 새 민감 영역(보안, 결제, 스키마, 배포)을 만들면 그 파일의 높음 목록에 경로를 추가한다.
 - 브랜치 규칙 원본은 `.github/rulesets/`에 둔다. 새 PR과 이슈의 담당자는 저장소 주인으로 자동 지정된다(`.github/workflows/auto-assign.yml`).
 - 이슈 제목은 `#순번 [유형] 요약`이다(예: `#41 [기능] 오늘의 운세`). 순번은 이슈만 만든 순서대로 센 값이고 `.github/workflows/issue-number.yml`(사이트 제보는 백엔드)이 자동으로 붙이니, 이슈를 만들 때는 `[유형] 요약`만 쓴다. 제목의 `#순번`은 GitHub 이슈·PR 번호(본문의 `#번호` 링크)와 다르니, PR 본문에서 이슈를 걸 때는 GitHub 번호를 쓴다.
 

@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# AI 코드 리뷰(CodeRabbit). 공개 저장소라 무료로 쓴다. 저장소에 CodeRabbit GitHub 앱을 설치해야 동작한다.
+# 리뷰는 댓글로만 남기고 머지를 막거나 승인하지 않는다. 머지 판단은 PR 위험도(.github/workflows/pr-risk.yml)와 사람이 한다.
+language: ko-KR
+tone_instructions: "한국어 존댓말로 짧게 쓴다. 실제 문제(버그, 보안, 데이터 손실, 운영 장애)를 먼저 쓰고 취향 문제는 줄인다."
+
+reviews:
+  profile: chill
+  # PR 본문은 우리 형식(결과 요약, 관련 이슈, 검증 결과)을 지키도록 건드리지 않고, 요약은 리뷰 댓글에만 둔다
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # 작업 브랜치 → dev PR을 리뷰한다(기본 브랜치 master로 가는 release PR은 기본으로 리뷰된다)
+    base_branches:
+      - "^dev$"
+  # 문제 데이터, 생성된 파일, 잠금 파일은 리뷰하지 않는다
+  path_filters:
+    - "!frontend/src/data/**"
+    - "!backend/src/main/resources/content/**"
+    - "!backend/src/main/resources/*-bank.json"
+    - "!**/*.lock"
+    - "!frontend/package-lock.json"
+    - "!**/public.json"
+  path_instructions:
+    - path: "backend/**/*.java"
+      instructions: |
+        Spring Boot 3.5, Java 17 대상이다. Java 17에 없는 API(가상 스레드 등)를 쓰면 지적한다.
+        오류는 CookieErrorCode에 추가하고 CookieException으로 던져야 한다. 새 ResponseStatusException이나 컨트롤러별 @ExceptionHandler는 지적한다.
+        오류 문구와 로그에 SQL, 클래스 이름, 개인정보가 들어가면 지적한다.
+        비공개 API는 RoleService.require로 권한을 확인해야 한다.
+        사라지면 안 되는 상태는 PostgreSQL, 짧게 사는 상태는 Redis, 느린 후속 작업은 Kafka에 두고, REDIS_ENABLED, KAFKA_ENABLED가 꺼져도 동작해야 한다.
+        유료 API를 부르는 자동화는 넣지 않는다.
+    - path: "frontend/src/**"
+      instructions: |
+        React 19 화면이다. 비공개 화면은 RoleGate로 막아야 하고, 소유자 전용 민감 자료를 화면 코드에 넣으면 지적한다.
+        화면 문구에 가운뎃점(·)을 쓰지 않는다.
+    - path: "deploy/**"
+      instructions: |
+        홈서버 한 대(메모리 8GB)에서 Docker Compose로 돈다. 새 컨테이너는 mem_limit이 있어야 하고, 새 환경값은 .env.example과 docker-compose.yml에 같이 적어야 한다.
+        특정 클라우드 전용 서비스에 묶이면 지적한다.
+    - path: ".github/**"
+      instructions: |
+        유료 API(Claude API 등)를 쓰는 자동화는 넣지 않는다. 비밀값이 로그나 PR 글에 나가지 않는지 본다.
+
+chat:
+  auto_reply: true
