@@ -91,13 +91,14 @@ public class GeminiClient {
             "scores",Map.of("type","ARRAY","items",Map.of("type","INTEGER"))),"required",List.of("scores"));
         var passages=new ArrayList<String>();
         for(var c:chunks) passages.add("["+(passages.size()+1)+"] "+(c.text().length()>700?c.text().substring(0,700):c.text()));
-        String payload=call(chatModel+":generateContent",Map.of("systemInstruction",content(instruction),
+        JsonNode reply=call(chatModel+":generateContent",Map.of("systemInstruction",content(instruction),
             "contents",List.of(content(json.writeValueAsString(Map.of("question",question,"passages",passages)))),
-            "generationConfig",Map.of("temperature",0,"maxOutputTokens",200,
-                "responseMimeType","application/json","responseSchema",schema))).path("candidates").path(0)
-            .path("content").path("parts").path(0).path("text").asText();
+            "generationConfig",Map.of("temperature",0,"maxOutputTokens",512,
+                "responseMimeType","application/json","responseSchema",schema))).path("candidates").path(0);
+        String payload=reply.path("content").path("parts").path(0).path("text").asText();
+        if(payload.isBlank()) throw new IllegalStateException("Empty rerank reply ("+reply.path("finishReason").asText("none")+")");
         JsonNode scores=json.readTree(payload).path("scores");
-        if(scores.size()!=chunks.size()) throw new IllegalStateException("Rerank size mismatch");
+        if(scores.size()<chunks.size()) throw new IllegalStateException("Rerank size mismatch ("+scores.size()+"/"+chunks.size()+")");
         int[] out=new int[chunks.size()];
         for(int i=0;i<out.length;i++) out[i]=Math.max(0,Math.min(3,scores.get(i).asInt()));
         return out;

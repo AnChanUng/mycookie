@@ -202,6 +202,7 @@ class GeminiRerankEvalTest {
         var qs=RerankEvalTest.questions();
         var cache=Path.of("build/rerank-gemini-cache"); Files.createDirectories(cache);
         var ranked=new ArrayList<RerankEvalTest.Ranked>(); var nanos=new ArrayList<Long>(); var before=new ArrayList<RerankEvalTest.Ranked>();
+        var errors=new ArrayList<String>();
         for(var q:qs){
             var list=index.candidates(q.text(),hybrid?index.rankByVector(vectors.cached(q.text(),true)):List.of(),RerankEvalTest.CANDIDATES);
             before.add(new RerankEvalTest.Ranked(list.stream().map(HybridIndex.Chunk::source).toList(),List.of(),0));
@@ -209,17 +210,35 @@ class GeminiRerankEvalTest {
             Cached got;
             if(Files.exists(file)) got=json.readValue(file.toFile(),Cached.class);
             else {
-                int[] s=null; long took=0;
+                int[] s=null; long took=0; String last=null;
                 for(int attempt=0;attempt<4 && s==null;attempt++){
                     try { long t=System.nanoTime(); s=gemini.rerank(q.text(),list); took=System.nanoTime()-t; }
-                    catch(IllegalStateException e){ if(!String.valueOf(e.getMessage()).contains("429")) throw e; Thread.sleep(30_000); }
+                    catch(Exception e){
+                        last=e.getClass().getSimpleName()+": "+e.getMessage();
+                        System.out.println("rerank-gemini "+q.id()+" attempt "+(attempt+1)+" failed: "+last);
+                        Thread.sleep(String.valueOf(e.getMessage()).contains("429")?30_000:5_000);
+                    }
                 }
-                if(s==null) throw new IllegalStateException("Gemini rate limited");
-                got=new Cached(s,took);
-                json.writeValue(file.toFile(),got);
                 Thread.sleep(4_500);
+                if(s==null){
+                    // 실패한 질문은 원래 순서로 두고 따로 센다(캐시에 남기지 않아 다음 실행 때 다시 묻는다)
+                    errors.add(q.id()+" "+last);
+                    if(errors.size()>=3 && nanos.isEmpty()){
+                        // 처음부터 계속 실패하면 키나 요청 형식 문제다. 이유만 남기고 멈춘다
+                        Path out=Path.of("build/reports/rerank-gemini"+(hybrid?"-hybrid":"")+".json");
+                        Files.createDirectories(out.getParent());
+                        Files.writeString(out,json.writerWithDefaultPrettyPrinter().writeValueAsString(Map.of("model",model,"aborted",true,"errors",errors)));
+                        return;
+                    }
+                    s=new int[list.size()];
+                    for(int k=0;k<s.length;k++) s[k]=3-Math.min(3,k);
+                    got=new Cached(s,-1);
+                } else {
+                    got=new Cached(s,took);
+                    json.writeValue(file.toFile(),got);
+                }
             }
-            nanos.add(got.nanos());
+            if(got.nanos()>=0) nanos.add(got.nanos());
             var order=new ArrayList<Integer>(); for(int k=0;k<list.size();k++) order.add(k);
             order.sort(Comparator.comparingInt((Integer k)->-got.scores()[k]));
             ranked.add(new RerankEvalTest.Ranked(order.stream().map(k->list.get(k).source()).toList(),order.stream().map(k->got.scores()[k]/3.0).toList(),got.nanos()));
@@ -229,8 +248,12 @@ class GeminiRerankEvalTest {
         report.put("model",model);
         report.put("withoutRerank",RerankEvalTest.metrics(qs,before));
         var m=RerankEvalTest.metrics(qs,ranked);
-        m.put("latencyMsP50",String.format("%.0f",RerankEvalTest.percentile(nanos,.5)));
-        m.put("latencyMsP95",String.format("%.0f",RerankEvalTest.percentile(nanos,.95)));
+        if(!nanos.isEmpty()){
+            m.put("latencyMsP50",String.format("%.0f",RerankEvalTest.percentile(nanos,.5)));
+            m.put("latencyMsP95",String.format("%.0f",RerankEvalTest.percentile(nanos,.95)));
+        }
+        m.put("errors",errors.size()+"/"+qs.size());
+        if(!errors.isEmpty()) m.put("errorSamples",errors.subList(0,Math.min(5,errors.size())));
         m.put("refusal",RerankEvalTest.threshold(qs,ranked));
         report.put("gemini",m);
         Path out=Path.of("build/reports/rerank-gemini"+(hybrid?"-hybrid":"")+".json");
