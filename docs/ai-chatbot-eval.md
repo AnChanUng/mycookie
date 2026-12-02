@@ -23,6 +23,28 @@ $env:CHATBOT_PGVECTOR_USER = "..."; $env:CHATBOT_PGVECTOR_PASSWORD = "..."
 .\gradlew.bat test --tests com.csstudy.backend.chatbot.ChatbotPgvectorEvalTest --rerun-tasks
 ~~~
 
+## 재정렬: 넣지 않음 (2026-12-02)
+
+검색 후보를 한 번 더 점수 매겨 순서를 바꾸는 재정렬을 같은 113문항으로 쟀다. 결론은 하이브리드 검색 위에서 재정렬이 정확도를 올리지 못해 운영 코드에 넣지 않는다는 것이다.
+
+cross-encoder 모델은 BM25 상위 10개 후보(정답 포함 87/88)를 다시 매겼다. 응답 시간은 개발 PC에서 잰 값이다.
+
+| 재정렬 | Hit@1 | 질문당 p50 |
+|---|---:|---:|
+| 없음 (BM25) | 83.0% | 없음 |
+| mmarco-mMiniLMv2 (q8) | 79.5% | 0.9초 |
+| bge-reranker-base (int8) | 72.7% | 2.2초 |
+| bge-reranker-v2-m3 (int8) | 83.0% | 6.8초 |
+
+Gemini(gemini-flash-lite-latest)가 후보마다 0~3점을 매기는 재정렬은 BM25 후보에서는 Hit@1을 83.0%에서 85.2%로 올렸다. 그러나 운영과 같은 하이브리드 후보(스테이징 pgvector, 상위 20개 일치 2260)에서는 오히려 떨어졌다.
+
+| 하이브리드 후보 | Hit@1 | Hit@5 | MRR@5 | 질문당 p50 |
+|---|---:|---:|---:|---:|
+| 재정렬 없음 | 90.9% | 100% | 0.949 | 없음 |
+| Gemini 재정렬 | 87.5% | 100% | 0.936 | 823ms |
+
+재정렬 점수로 답변 거부를 정하면 답할 수 있는 88문항 중 9개를 거부했고, 자료 밖 25문항 중 3개에는 답했다. 질문마다 API 호출이 하나 더 늘고 약 0.8초가 더 걸리므로 넣을 이유가 없다. 측정 코드는 `RerankEvalTest`(cross-encoder는 `RERANK_MODELS`, Gemini는 `GEMINI_RERANK=1`일 때만 돈다)에 남겨 자료가 크게 늘면 다시 잰다.
+
 ## 로컬 평가
 
 JDK 17~21로 backend 폴더에서 실행한다. 키워드 평가는 키와 DB가 필요 없다.

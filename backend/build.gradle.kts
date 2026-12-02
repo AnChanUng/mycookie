@@ -68,11 +68,15 @@ dependencies {
     testImplementation("org.testcontainers:junit-jupiter")
     testImplementation("org.testcontainers:postgresql")
     testImplementation("org.testcontainers:kafka")
+    // 쿠키 도우미 재정렬(cross-encoder) 모델 비교 실험. RERANK_MODELS가 있을 때만 돈다(docs/ai-chatbot-eval.md "재정렬")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
+    testImplementation("ai.djl.huggingface:tokenizers:0.40.0")
 }
 
 tasks.withType<Test> {
     useJUnitPlatform()
     // 전체 통합 테스트의 Spring 컨텍스트와 검색 인덱스를 담을 테스트 JVM 메모리.
     // 운영 앱이나 Gradle 데몬의 메모리 설정에는 영향을 주지 않는다.
-    maxHeapSize = "1g"
+    // 홈서버에서 평가만 돌릴 때는 -PtestHeap=512m처럼 줄인다
+    maxHeapSize = providers.gradleProperty("testHeap").getOrElse("1g")
 }
