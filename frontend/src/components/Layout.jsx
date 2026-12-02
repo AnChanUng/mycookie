@@ -6,7 +6,6 @@ import api, { warmUpBackend } from '../api';
 import { track } from '../track';
 import { installUsageClicks } from '../usageInsights';
 import CookieAssistant from './CookieAssistant';
-import StudyAmbience from './StudyAmbience';
 import StudyCount from './StudyCount';
 import HeaderSearch from './HeaderSearch';
 import RankWelcome from './RankWelcome';
@@ -187,7 +186,6 @@ export default function Layout() {
 
       {!loginOnly && <PromotionAnnouncements />}
       {!loginOnly && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/private') && <RankWelcome />}
-      {!loginOnly && <StudyAmbience />}
       {chatbot?.enabled && <CookieAssistant key={token} ref={assistant} token={token} />}
     </>
   );
