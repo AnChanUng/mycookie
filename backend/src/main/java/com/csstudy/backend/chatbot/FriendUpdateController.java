@@ -20,14 +20,19 @@ import org.springframework.web.server.ResponseStatusException;
 public class FriendUpdateController {
     private final AuthService auth;
     private final UpdateActivityRepository activity;
+    private final ChatbotQuota quota;
+    private final GeminiClient gemini;
 
     enum Depth { LIGHT, CANDID, DEEP }
-    record Options(Integer days, Depth depth) {}
+    record Options(Integer days, Depth depth, String conversation, boolean consent) {}
     record Draft(String text, List<String> topics, List<String> exclusions) {}
 
     @PostMapping
     public ResponseEntity<Draft> generate(@RequestBody Options options, HttpServletRequest request) {
         long userId = auth.requireUser(request).getId();
+        if (options.conversation() != null) {
+            return summarize(userId, options);
+        }
         int days = options.days() == null ? 30 : options.days();
         if (days != 7 && days != 30 && days != 90) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -39,8 +44,41 @@ public class FriendUpdateController {
                 .map(UpdateActivity::getTopic).distinct().limit(3).map(topic -> topic.label).toList();
         Depth depth = options.depth() == null ? Depth.LIGHT : options.depth();
         String text = topics.isEmpty() ? "" : writeDraft(depth, String.join(", ", topics));
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Draft(text, topics,
-                List.of("대화 원문과 AI 답변", "이름·연락처 등 식별정보", "건강·재정 등 민감한 사생활")));
+        return privateDraft(text, topics,
+                List.of("대화 원문과 AI 답변", "이름·연락처 등 식별정보", "건강·재정 등 민감한 사생활"));
+    }
+
+    private ResponseEntity<Draft> summarize(long userId, Options options) {
+        String conversation = options.conversation();
+        if (!options.consent() || conversation.length() > 12000 || conversation.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+        String source = UpdatePrivacy.prepare(conversation);
+        var exclusions = List.of("이름·연락처·계정 등 식별정보", "건강·재정 등 민감한 사생활",
+                "AI가 제안한 내용과 확인되지 않은 추측");
+        if (source.isBlank()) return privateDraft("", List.of(), exclusions);
+        if (!gemini.configured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        quota.initialize();
+        quota.reserve("friend-update:" + userId, true);
+
+        String text;
+        try {
+            var depth = options.depth() == null ? Depth.LIGHT : options.depth();
+            text = gemini.summarizeUpdate(source, depth);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        } catch (Exception unavailable) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+        if (UpdatePrivacy.containsPrivatePattern(text)) text = "";
+        return privateDraft(text, List.of(), exclusions);
+    }
+
+    private ResponseEntity<Draft> privateDraft(String text, List<String> topics, List<String> exclusions) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Draft(text, topics, exclusions));
     }
 
     @DeleteMapping

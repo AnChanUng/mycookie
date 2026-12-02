@@ -43,16 +43,23 @@ export default function CookieAssistant({ token }) {
       finish({answer:limited?'오늘 질문 한도를 다 썼어요.':'답변을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.'});
     } finally { setBusy(false); }
   }
-  if(!enabled) return null;
+  if(!enabled && !token) return null;
+  const launcherLabel = enabled ? '쿠키 도우미 챗봇' : '친구에게 근황 전하기';
   return <aside className="cookie-help" onKeyDown={e=>{if(e.key==='Escape') close();}}>
     <button
       ref={toggle}
       type="button"
       className="cookie-help-launcher"
-      aria-label="쿠키 도우미 챗봇"
-      title="쿠키 도우미 챗봇"
+      aria-label={launcherLabel}
+      title={launcherLabel}
       aria-expanded={open}
-      onClick={() => open ? close() : setOpen(true)}
+      onClick={() => {
+        if (open) close();
+        else {
+          setShowUpdate(!enabled);
+          setOpen(true);
+        }
+      }}
     >
       <svg className="cookie-help-robot" width="38" height="38" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
         <path d="M20 12V7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -66,8 +73,8 @@ export default function CookieAssistant({ token }) {
         <path d="M17.5 25.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     </button>
-    {open && <section aria-label="쿠키 도우미">
-      {showUpdate ? <FriendUpdate token={token} onBack={() => setShowUpdate(false)} onClose={close} /> : <>
+    {open && <section aria-label={showUpdate ? '친구에게 근황 전하기' : '쿠키 도우미'}>
+      {showUpdate ? <FriendUpdate token={token} turns={turns} onBack={enabled ? () => setShowUpdate(false) : undefined} onClose={close} /> : <>
       <header><strong>쿠키 도우미</strong>{token && <button type="button" disabled={busy} onClick={() => setShowUpdate(true)}>근황 공유</button>}<button disabled={busy} onClick={()=>setTurns([])}>새 대화</button><button onClick={close}>닫기</button></header>
       <small>개인정보는 입력하지 마세요.</small>
       <div className="cookie-turns" aria-live="polite">
