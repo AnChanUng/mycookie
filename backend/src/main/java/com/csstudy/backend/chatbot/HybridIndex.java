@@ -64,6 +64,10 @@ public final class HybridIndex {
     }
     /** semanticRanked: 뜻이 가까운 순서의 조각 번호(pgvector 또는 rankByVector). 비어 있으면 BM25만 쓴다. */
     public List<Chunk> search(String question,List<Integer> semanticRanked) {
+        return candidates(question,semanticRanked,5);
+    }
+    /** RRF 순위대로 출처가 서로 다른 조각을 limit개까지(재정렬 후보로도 쓴다). */
+    public List<Chunk> candidates(String question,List<Integer> semanticRanked,int limit) {
         int n = chunks.size();
         double[] bm = new double[n], fused = new double[n];
         for (String term : tokens(question).keySet()) {
@@ -81,7 +85,7 @@ public final class HybridIndex {
         for(int i:ranked) {
             Chunk chunk = chunks.get(i);
             sources.putIfAbsent(chunk.source(),chunk);
-            if(sources.size()==5) break;
+            if(sources.size()==limit) break;
         }
         return List.copyOf(sources.values());
     }
