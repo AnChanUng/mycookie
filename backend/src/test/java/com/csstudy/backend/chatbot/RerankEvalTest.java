@@ -191,20 +191,48 @@ class GeminiRerankEvalTest {
         var gemini=new GeminiClient(json,key,model,System.getenv().getOrDefault("CHATBOT_EMBED_MODEL","gemini-embedding-001"));
         List<HybridIndex.Chunk> chunks;
         try(var in=new ClassPathResource("chatbot/public.json").getInputStream()){ chunks=List.of(json.readValue(in,HybridIndex.Chunk[].class)); }
-        boolean hybrid="1".equals(System.getenv("RERANK_HYBRID"));
+        // RERANK_PG_URL이 있으면 스테이징처럼 청크 벡터를 pgvector(chatbot_chunks)에서 찾는다. 질문만 새로 임베딩한다
+        String pgUrl=System.getenv("RERANK_PG_URL");
+        boolean pg=pgUrl!=null && !pgUrl.isBlank();
+        boolean hybrid=pg || "1".equals(System.getenv("RERANK_HYBRID"));
         var vectors=hybrid?new ChatbotHybridEvalTest():null;
         HybridIndex index;
-        if(hybrid){
+        org.springframework.jdbc.core.JdbcTemplate db=null;
+        var positions=new HashMap<String,Integer>();
+        if(pg){
+            db=new org.springframework.jdbc.core.JdbcTemplate(new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                    pgUrl,System.getenv().getOrDefault("RERANK_PG_USER",""),System.getenv().getOrDefault("RERANK_PG_PASSWORD","")));
+            for(int i=0;i<chunks.size();i++){ var c=chunks.get(i); positions.putIfAbsent(ChatbotIndex.hash(gemini.embedModel+"|"+ChatbotIndex.DIMENSIONS+"|"+c.source()+"|"+c.text()),i); }
+            index=new HybridIndex(chunks,null);
+        } else if(hybrid){
             var embedded=new float[chunks.size()][];
             for(int i=0;i<chunks.size();i++) embedded[i]=vectors.cached(chunks.get(i).text(),false);
             index=new HybridIndex(chunks,embedded);
         } else index=new HybridIndex(chunks,null);
         var qs=RerankEvalTest.questions();
+        int pgFound=0;
         var cache=Path.of("build/rerank-gemini-cache"); Files.createDirectories(cache);
         var ranked=new ArrayList<RerankEvalTest.Ranked>(); var nanos=new ArrayList<Long>(); var before=new ArrayList<RerankEvalTest.Ranked>();
         var errors=new ArrayList<String>();
         for(var q:qs){
-            var list=index.candidates(q.text(),hybrid?index.rankByVector(vectors.cached(q.text(),true)):List.of(),RerankEvalTest.CANDIDATES);
+            List<Integer> semantic=List.of();
+            if(hybrid){
+                float[] v=null;
+                for(int attempt=0;attempt<5 && v==null;attempt++){
+                    try { v=vectors.cached(q.text(),true); }
+                    catch(IllegalStateException e){ if(!String.valueOf(e.getMessage()).contains("429")) throw e; Thread.sleep(30_000); }
+                }
+                if(v==null) throw new IllegalStateException("Embedding rate limited");
+                if(pg){
+                    String literal=ChatbotIndex.literal(v,'[',']');
+                    var near=new ArrayList<Integer>();
+                    for(String h:db.queryForList("select hash from chatbot_chunks where embedding <=> cast(? as vector) < 1 order by embedding <=> cast(? as vector) limit "+HybridIndex.CANDIDATES,String.class,literal,literal)){
+                        Integer i=positions.get(h); if(i!=null){ near.add(i); pgFound++; }
+                    }
+                    semantic=near;
+                } else semantic=index.rankByVector(v);
+            }
+            var list=index.candidates(q.text(),semantic,RerankEvalTest.CANDIDATES);
             before.add(new RerankEvalTest.Ranked(list.stream().map(HybridIndex.Chunk::source).toList(),List.of(),0));
             var file=cache.resolve(ChatbotIndex.hash(model+"|"+q.text()+"|"+list.stream().map(HybridIndex.Chunk::source).toList())+".json");
             Cached got;
@@ -225,7 +253,7 @@ class GeminiRerankEvalTest {
                     errors.add(q.id()+" "+last);
                     if(errors.size()>=3 && nanos.isEmpty()){
                         // 처음부터 계속 실패하면 키나 요청 형식 문제다. 이유만 남기고 멈춘다
-                        Path out=Path.of("build/reports/rerank-gemini"+(hybrid?"-hybrid":"")+".json");
+                        Path out=Path.of("build/reports/rerank-gemini"+(pg?"-pgvector":hybrid?"-hybrid":"")+"-"+model+".json");
                         Files.createDirectories(out.getParent());
                         Files.writeString(out,json.writerWithDefaultPrettyPrinter().writeValueAsString(Map.of("model",model,"aborted",true,"errors",errors)));
                         return;
@@ -244,7 +272,8 @@ class GeminiRerankEvalTest {
             ranked.add(new RerankEvalTest.Ranked(order.stream().map(k->list.get(k).source()).toList(),order.stream().map(k->got.scores()[k]/3.0).toList(),got.nanos()));
         }
         var report=new LinkedHashMap<String,Object>();
-        report.put("candidates",(hybrid?"BM25 + vector RRF":"BM25")+" top "+RerankEvalTest.CANDIDATES);
+        report.put("candidates",(pg?"BM25 + pgvector RRF":hybrid?"BM25 + vector RRF":"BM25")+" top "+RerankEvalTest.CANDIDATES);
+        if(pg) report.put("pgvectorMatches",pgFound+" (질문 113개 x 최대 20개)");
         report.put("model",model);
         report.put("withoutRerank",RerankEvalTest.metrics(qs,before));
         var m=RerankEvalTest.metrics(qs,ranked);
@@ -256,7 +285,7 @@ class GeminiRerankEvalTest {
         if(!errors.isEmpty()) m.put("errorSamples",errors.subList(0,Math.min(5,errors.size())));
         m.put("refusal",RerankEvalTest.threshold(qs,ranked));
         report.put("gemini",m);
-        Path out=Path.of("build/reports/rerank-gemini"+(hybrid?"-hybrid":"")+".json");
+        Path out=Path.of("build/reports/rerank-gemini"+(pg?"-pgvector":hybrid?"-hybrid":"")+"-"+model+".json");
         Files.createDirectories(out.getParent());
         Files.writeString(out,json.writerWithDefaultPrettyPrinter().writeValueAsString(report));
         System.out.println("rerank-gemini "+report);
