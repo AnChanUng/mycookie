@@ -8,6 +8,8 @@ main.container:has(.admin-monitor) { max-width:1600px; }
 .admin-eyebrow { display:block; color:var(--accent-blue); font-size:.68rem; font-weight:800; letter-spacing:.14em; }
 .admin-monitor .admin-hero h1 { font-size:clamp(1.5rem,2.4vw,2rem); margin:8px 0; }
 .admin-monitor .admin-hero p { max-width:750px; color:var(--text-secondary); font-size:.78rem; line-height:1.8; }
+.admin-monitor .admin-hero .admin-total-views { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; margin:10px 0 0; }
+.admin-total-views strong { color:var(--text-primary); font-size:1.35rem; font-variant-numeric:tabular-nums; }
 .admin-monitor .admin-toolbar { position:static; float:none; display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0; padding:6px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-secondary); width:fit-content; max-width:470px; }
 .admin-monitor .admin-toolbar button { min-height:36px; padding:7px 12px; border:1px solid transparent; border-radius:7px; color:var(--text-secondary); background:transparent; font:inherit; font-size:.76rem; cursor:pointer; }
 .admin-monitor .admin-toolbar button.on { color:var(--accent-blue); background:var(--bg-primary); border-color:var(--border-color); font-weight:700; }
