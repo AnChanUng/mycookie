@@ -46,6 +46,43 @@ try {
   assert.ok(requests.length >= 2 && requests.every(r => r.method === 'get' && r.url === '/private/docs/portfolio-tech'));
   assert.equal(JSON.parse(values.get(draftKey)).retained, '수정한 답변');
   console.log('PASS: integrated portfolio uses existing documents, drafts and completion; removed questions stay removed; no migration writes.');
+  await act(() => view.unmount());
+  globalThis.document = { getElementById: () => null };
+  window.confirm = () => true;
+  let rows = [];
+  api.defaults.adapter = async config => {
+    let data = {};
+    if (config.url === '/auth/me') data = { roles: ['OWNER'] };
+    if (config.url === '/private/docs/official-interview-edits') {
+      assert.equal(config.headers.Authorization, 'Bearer test-token');
+      if (config.method === 'put') rows = JSON.parse(config.data).data;
+      else data = { data: rows };
+    }
+    return { data, status: 200, statusText: 'OK', headers: {}, config };
+  };
+  await act(async () => { view = Renderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); });
+  const buttons = label => view.root.findAllByType('button').filter(button => text(button) === label);
+  await act(() => buttons('질문 추가')[0].props.onClick());
+  const edit = (field, value) => act(() => view.root.findByProps({ className: 'notes-detail-card official-question-editor' })
+    .findByType(field).props.onChange({ target: { value } }));
+  const submit = () => act(async () => view.root.findByType('form').props.onSubmit({ preventDefault() {} }));
+  await edit('input', '새 공식 질문');
+  await edit('textarea', '새 공식 답변');
+  await submit();
+  assert.equal(rows[0].answer, '새 공식 답변');
+  assert.ok(text(view.toJSON()).includes('새 공식 질문'));
+  const cards = view.root.findAllByType('article').filter(card => card.props.id && !card.props.id.endsWith('-concept'));
+  const addedIndex = cards.findIndex(card => card.props.id === rows[0].id);
+  const group = buttons('질문·답변 수정')[addedIndex];
+  await act(() => group.props.onClick());
+  await act(() => buttons('답변 비우기')[0].props.onClick());
+  await submit();
+  assert.equal(rows[0].answer, '');
+  const removeButton = buttons('질문 삭제')[addedIndex];
+  await act(async () => removeButton.props.onClick());
+  assert.equal(rows[0].deleted, true);
+  assert.ok(!text(view.toJSON()).includes('새 공식 질문'));
+  console.log('PASS: OWNER can add a question and answer, clear the answer, and remove the card.');
 } finally {
   if (view) await act(() => view.unmount());
   await server.close();

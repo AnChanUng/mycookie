@@ -4,3 +4,14 @@
 .official-interview-sections a:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
 .official-interview-content > div > h2 { font-size: 26px; font-weight: 800; }
 .official-interview-content > div > p { color: var(--ds-text-2); line-height: 1.7; }
+
+.official-question-editor label { display: grid; gap: 6px; margin: 12px 0; }
+.official-question-editor input, .official-question-editor textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+}

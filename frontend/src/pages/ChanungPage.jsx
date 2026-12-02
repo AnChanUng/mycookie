@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { account, onAccountChange } from '../sync';
@@ -8,6 +8,7 @@ import snapshot from '../data/interview-versions/20261103_ver1.json';
 import { coreParts, coreMarkdown } from '../data/answerCores';
 import AnswerVersions from '../components/AnswerVersions';
 import useChanungCompletion from '../hooks/useChanungCompletion';
+import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
 import './CsNotesPage.css';
 import './ChanungPage.css';
 import './CompanyPrep.css';
@@ -39,13 +40,17 @@ export default function ChanungPage() {
     </Suspense> : params.get('view') === 'versions' ? <AnswerVersions snapshot={snapshot} /> : versionMissing
       ? <p role="alert">찾을 수 없는 답변 버전입니다. <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">저장된 버전 보기</Link></p>
       : <><p><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">답변 버전 관리</Link> · 현재 답변: <strong>{archived ? snapshot.id : '최신 답변'}</strong> {archived && <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9">최신 답변으로 돌아가기</Link>}</p>
-      <Practice key={token + ':' + (archived ? snapshot.id : 'latest')} snapshot={archived ? snapshot : null} /></>}
+      <Practice key={token + ':' + (archived ? snapshot.id : 'latest')} snapshot={archived ? snapshot : null} token={token} /></>}
   </div>;
 }
 
-function Practice({ snapshot }) {
-  const CHANUNG_QUESTIONS = snapshot?.questions || currentQuestions;
-  const CHANUNG_CATEGORIES = snapshot?.categories || currentCategories;
+function Practice({ snapshot, token }) {
+  const edits = useOfficialInterviewEdits(snapshot ? '' : token);
+  const [editor, setEditor] = useState(null);
+  const savedRows = new Map(edits.rows.map(row => [row.id, row]));
+  const added = edits.rows.filter(row => row.added && !row.deleted);
+  const CHANUNG_QUESTIONS = [...(snapshot?.questions || currentQuestions), ...added];
+  const CHANUNG_CATEGORIES = added.length ? [...currentCategories, '직접 추가'] : snapshot?.categories || currentCategories;
   const INTERVIEW_STAGES = snapshot?.stages || currentStages;
   const PORTFOLIO_GROUPS = snapshot?.portfolioGroups || currentPortfolio;
 const concepts = CHANUNG_QUESTIONS.filter(isConcept);
@@ -57,7 +62,14 @@ const questionById = new Map([
   ...mainQuestions.map(q => [q.id, q]),
   ...portfolioQuestions.map(q => [q.id, { ...q, category: '자소서꼬리질문', portfolio: true }]),
 ]);
-const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => questionById.get(id)));
+const questionsAtStage = INTERVIEW_STAGES.map((stage, index) =>
+  [...stage.ids.map(id => questionById.get(id)), ...added.filter(row => row.stage === index)]
+    .filter(q => q && !savedRows.get(q.id)?.deleted)
+    .map(q => {
+      const saved = savedRows.get(q.id);
+      return saved ? { ...q, question: saved.question, answer: saved.answer } : q;
+    }));
+const flowQuestions = questionsAtStage.flat();
 
 
   const { hash } = useLocation();
@@ -67,7 +79,7 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
   const [drafts, setDrafts] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      return Object.fromEntries(allQuestions.filter(q => typeof saved?.[q.id] === 'string').map(q => [q.id, saved[q.id]]));
+      return Object.fromEntries(Object.entries(saved || {}).filter(([, value]) => typeof value === 'string'));
     } catch { return {}; }
   });
   const { completed, status: completionStatus, toggle: toggleCompleted, retry: retryCompletion } = useChanungCompletion(user, allQuestions.map(q => q.id), snapshot?.id);
@@ -97,7 +109,43 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
     // eslint-disable-next-line react-hooks/purity
     if (pool.length) select(pool[Math.floor(Math.random() * pool.length)].id);
   };
+  useEffect(() => {
+    if (editor?.id) document.getElementById('official-edit-question')?.focus();
+  }, [editor?.id]);
+
+  const startEdit = (q, stage) => setEditor({
+    id: q?.id || `official-${crypto.randomUUID()}`,
+    question: q?.question || '',
+    answer: q?.answer || '',
+    ...(q && !q.added ? {} : { added: true, stage }),
+    ...(!q ? { category: '직접 추가' } : q.added ? { category: q.category } : {}),
+  });
+
+  const submitEdit = async event => {
+    event.preventDefault();
+    const question = editor.question.trim();
+    if (!question) return;
+    if (await edits.save({ ...editor, question, answer: editor.answer.trim() })) setEditor(null);
+  };
+
+  const remove = async q => {
+    if (window.confirm('이 질문과 답변을 목록에서 삭제할까요?')) {
+      if (await edits.save({ id: q.id, deleted: true }) && editor?.id === q.id) setEditor(null);
+    }
+  };
+
   return <>
+    {edits.owner && edits.error && <p role="alert">{edits.error}</p>}
+    {edits.ready && editor && <form className="notes-detail-card official-question-editor" onSubmit={submitEdit}>
+      <h2>{editor.added ? '질문 만들기 · 편집' : '질문 및 답변 수정'}</h2>
+      <label>질문<input id="official-edit-question" required maxLength={500} value={editor.question} onChange={event => setEditor({ ...editor, question: event.target.value })} /></label>
+      <label>답변<textarea rows={6} maxLength={20000} value={editor.answer} onChange={event => setEditor({ ...editor, answer: event.target.value })} /></label>
+      <div className="chanung-actions">
+        <button className="exam-btn sm" type="submit" disabled={edits.saving || !editor.question.trim()}>저장</button>
+        <button className="exam-btn sm" type="button" disabled={edits.saving} onClick={() => setEditor({ ...editor, answer: '' })}>답변 비우기</button>
+        <button className="exam-btn sm" type="button" disabled={edits.saving} onClick={() => setEditor(null)}>취소</button>
+      </div>
+    </form>}
     <p className="notes-list-intro">자기소개부터 마지막 한마디까지 면접 순서로 연습하세요. 프로젝트 설명 뒤에 관련 꼬리질문이 이어집니다. 실제 질문 순서는 면접에 따라 달라질 수 있습니다.</p>
     <p><a href="#ai-review">필수 AI 개념 복습으로 이동 ↓</a></p>
     <p className="notes-save-status" role="status">{saveError ? '저장에 실패했습니다. 입력한 답변을 따로 복사해 주세요.' : '직접 적은 연습 답변은 현재 브라우저에 저장됩니다.'}</p>
@@ -112,19 +160,25 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
       <aside className="notes-index">
         <div className="notes-filters"><input type="search" aria-label="면접 질문 검색" placeholder="질문 검색" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="면접 질문 분류" value={category} onChange={e => setCategory(e.target.value)}><option value="">전체 질문</option>{CHANUNG_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select><label><input type="checkbox" checked={showCompleted} onChange={e => setShowCompleted(e.target.checked)} /> 완료한 답변도 표시 ({completed.length})</label></div>
         <div className="chanung-list-meta"><span>{visible.length}문항 · 작성 {flowQuestions.filter(q => drafts[q.id]?.trim()).length}/{flowQuestions.length}</span><button type="button" disabled={visible.length < 2} onClick={random}>랜덤 질문</button></div>
-        <nav className="notes-questions" aria-label="면접 질문 목차">{INTERVIEW_STAGES.map(stage => {
-          const list = visible.filter(q => stage.ids.includes(q.id));
+        <nav className="notes-questions" aria-label="면접 질문 목차">{INTERVIEW_STAGES.map((stage, index) => {
+          const list = visible.filter(q => questionsAtStage[index].includes(q));
           return list.length ? <section key={stage.title}><h2>{stage.title}<small>{list.length}</small></h2><ul>{list.map(q => <li key={q.id} className={selected?.id === q.id ? 'is-selected' : ''}><button type="button" aria-current={selected?.id === q.id ? 'true' : undefined} onClick={() => select(q.id)}>{q.question}{drafts[q.id]?.trim() && <small> · 작성함</small>}</button></li>)}</ul></section> : null;
         })}</nav>
       </aside>
       <div className="notes-content">
         {INTERVIEW_STAGES.map((stage, index) => {
-          const list = visible.filter(q => stage.ids.includes(q.id));
-          return list.length ? <section key={stage.title} className="interview-stage" id={`interview-stage-${index}`}>
+          const list = visible.filter(q => questionsAtStage[index].includes(q));
+          return list.length || edits.ready ? <section key={stage.title} className="interview-stage" id={`interview-stage-${index}`}>
             <h2>{stage.title}</h2>
-            {list.map(q => q.portfolio
+            {edits.ready && <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => startEdit(null, index)}>질문 추가</button>}
+            {list.map(q => <Fragment key={q.id}>
+              {edits.ready && <div className="chanung-actions">
+                <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => startEdit(q, index)}>질문·답변 수정</button>
+                <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => remove(q)}>질문 삭제</button>
+              </div>}
+              {q.portfolio
               ? <PortfolioQuestion key={q.id} q={q} draft={drafts[q.id] || ''} write={write} done={completed.includes(q.id)} toggleDone={() => toggleCompleted(q.id)} />
-              : <PracticeQuestion key={q.id} q={q} draft={drafts[q.id] || ''} write={write} done={completed.includes(q.id)} toggleDone={() => toggleCompleted(q.id)} />)}
+              : <PracticeQuestion key={q.id} q={q} draft={drafts[q.id] || ''} write={write} done={completed.includes(q.id)} toggleDone={() => toggleCompleted(q.id)} />}</Fragment>)}
           </section> : null;
         })}
         {!visible.length && <p className="notes-empty">표시할 답변이 없습니다. 완료한 답변 표시를 켜거나 검색 조건을 바꿔 주세요.</p>}
@@ -156,7 +210,7 @@ function PracticeQuestion({ q, draft, write, done, toggleDone }) {
     <div className="chanung-actions"><button type="button" className="exam-btn sm" disabled={!draft.trim()} onClick={() => setOpen(true)} aria-controls={`answer-${q.id}`}>답변 제출하고 비교</button><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '답변 숨기기' : '기억 안 나요 · 답변 보기'}</button></div>
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="참고 답변">
       <h3>{q.original ? '내가 작성한 답변 · 원문 그대로' : '모범답변 · 말하기 예시'}</h3>
-      {q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(q.answer, q.id)}</ReactMarkdown></div>}
+      {!q.answer ? <p>저장된 답변이 없습니다.</p> : q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(q.answer, q.id)}</ReactMarkdown></div>}
       {q.note && <p className="chanung-note"><strong>준비 메모</strong> {q.note}</p>}
     </section>}</div>
   </article>;
