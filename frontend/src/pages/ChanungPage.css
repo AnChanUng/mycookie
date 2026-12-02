@@ -56,29 +56,5 @@
 .portfolio-question { margin-top: 12px; }
 .portfolio-question h4 { font-size: 1rem; line-height: 1.6; margin: 12px 0; }
 
-/* Keep the camera beside the answer without covering the reading area. */
-.chanung-page .notes-layout { grid-template-columns: 230px minmax(0, 1fr) var(--camera-width, 320px); }
-.chanung-page .notes-index { grid-column: 1; grid-row: 1; }
-.chanung-page .notes-content { grid-column: 2; grid-row: 1; }
-.chanung-camera-dock { grid-column: 3; grid-row: 1; position: sticky; top: 80px; align-self: start; padding: 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); max-height: calc(100dvh - 100px); overflow-y: auto; }
-.chanung-camera-dock .camera-preview { width: 100%; max-width: none; margin: 12px 0; }
-.camera-size-control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--text-secondary); font-size: .8rem; }
-.camera-size-control input { flex: 1; min-width: 90px; accent-color: var(--accent-blue); }
-@media (max-width: 1199px) {
-  .chanung-page .notes-layout { grid-template-columns: 230px minmax(0, 1fr); }
-  .chanung-page .notes-index { grid-row: 1 / 3; }
-  .chanung-camera-dock { grid-column: 2; grid-row: 1; position: static; max-height: none; margin-bottom: 12px; }
-  .chanung-page .notes-content { grid-column: 2; grid-row: 2; }
-  .chanung-camera-dock .interview-camera { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--camera-width), 45%); gap: 8px 12px; }
-  .chanung-camera-dock .camera-preview { grid-column: 2; grid-row: 1 / 3; margin: 0; }
-  .chanung-camera-dock .audio-hint { grid-column: 1; font-size: .7rem; }
-}
-@media (max-width: 800px) {
-  .chanung-page .notes-layout { grid-template-columns: minmax(0, 1fr); }
-  .chanung-page .notes-index { grid-column: 1; grid-row: 1; }
-  .chanung-camera-dock { grid-column: 1; grid-row: 2; }
-  .chanung-page .notes-content { grid-column: 1; grid-row: 3; }
-}
-
 /* Speaking anchors share the theme's blue across light and dark screens. */
 .chanung-page .answer-core { color: var(--accent-blue, #2563eb); font-weight: inherit; }

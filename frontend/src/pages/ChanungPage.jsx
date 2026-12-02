@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import InterviewAudio from '../components/InterviewAudio';
-import InterviewCamera from '../components/InterviewCamera';
 import { account, onAccountChange } from '../sync';
 import { CHANUNG_QUESTIONS as currentQuestions, CHANUNG_CATEGORIES as currentCategories, INTERVIEW_STAGES as currentStages } from '../data/chanung';
 import { PORTFOLIO_GROUPS as currentPortfolio } from '../data/portfolioFollowups';
@@ -62,9 +60,6 @@ const questionById = new Map([
 const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => questionById.get(id)));
 
 
-  const [cameraWidth, setCameraWidth] = useState(320);
-  const [recordings, setRecordings] = useState({});
-  const saveRecording = (id, recording) => setRecordings(prev => ({ ...prev, [id]: recording }));
   const { hash } = useLocation();
   const navigate = useNavigate();
   const user = account();
@@ -113,7 +108,7 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
       error: '계정 저장에 실패했습니다. 체크는 이 기기에 보관되며 다시 연결하면 재시도합니다.',
       expired: '로그인이 만료되었습니다. 다시 로그인하면 계정 기록을 불러옵니다.',
     })[completionStatus]} {completionStatus === 'error' && <button type="button" onClick={retryCompletion}>다시 저장</button>} {!user && <Link to="/account">로그인</Link>}</p>
-    <div className="notes-layout" style={{ '--camera-width': `${cameraWidth}px` }}>
+    <div className="notes-layout">
       <aside className="notes-index">
         <div className="notes-filters"><input type="search" aria-label="면접 질문 검색" placeholder="질문 검색" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="면접 질문 분류" value={category} onChange={e => setCategory(e.target.value)}><option value="">전체 질문</option>{CHANUNG_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select><label><input type="checkbox" checked={showCompleted} onChange={e => setShowCompleted(e.target.checked)} /> 완료한 답변도 표시 ({completed.length})</label></div>
         <div className="chanung-list-meta"><span>{visible.length}문항 · 작성 {flowQuestions.filter(q => drafts[q.id]?.trim()).length}/{flowQuestions.length}</span><button type="button" disabled={visible.length < 2} onClick={random}>랜덤 질문</button></div>
@@ -122,10 +117,6 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
           return list.length ? <section key={stage.title}><h2>{stage.title}<small>{list.length}</small></h2><ul>{list.map(q => <li key={q.id} className={selected?.id === q.id ? 'is-selected' : ''}><button type="button" aria-current={selected?.id === q.id ? 'true' : undefined} onClick={() => select(q.id)}>{q.question}{drafts[q.id]?.trim() && <small> · 작성함</small>}</button></li>)}</ul></section> : null;
         })}</nav>
       </aside>
-      <div className="chanung-camera-dock">
-        <label className="camera-size-control" htmlFor="camera-size">카메라 크기 <input id="camera-size" type="range" min="240" max="400" step="20" value={cameraWidth} onChange={e => setCameraWidth(Number(e.target.value))} /></label>
-        <InterviewCamera />
-      </div>
       <div className="notes-content">
         {INTERVIEW_STAGES.map((stage, index) => {
           const list = visible.filter(q => stage.ids.includes(q.id));
@@ -133,7 +124,7 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
             <h2>{stage.title}</h2>
             {list.map(q => q.portfolio
               ? <PortfolioQuestion key={q.id} q={q} draft={drafts[q.id] || ''} write={write} done={completed.includes(q.id)} toggleDone={() => toggleCompleted(q.id)} />
-              : <PracticeQuestion key={q.id} archived={Boolean(snapshot)} q={q} draft={drafts[q.id] || ''} write={write} recording={recordings[q.id]} saveRecording={saveRecording} active={selected?.id === q.id} activate={() => select(q.id)} done={completed.includes(q.id)} toggleDone={() => toggleCompleted(q.id)} />)}
+              : <PracticeQuestion key={q.id} q={q} draft={drafts[q.id] || ''} write={write} done={completed.includes(q.id)} toggleDone={() => toggleCompleted(q.id)} />)}
           </section> : null;
         })}
         {!visible.length && <p className="notes-empty">표시할 답변이 없습니다. 완료한 답변 표시를 켜거나 검색 조건을 바꿔 주세요.</p>}
@@ -152,12 +143,11 @@ const flowQuestions = INTERVIEW_STAGES.flatMap(stage => stage.ids.map(id => ques
   </>;
 }
 
-function PracticeQuestion({ archived, q, draft, write, recording, saveRecording, active, activate, done, toggleDone }) {
+function PracticeQuestion({ q, draft, write, done, toggleDone }) {
   const [open, setOpen] = useState(false);
   return <article className={`notes-detail-card ${done ? 'is-done' : ''}`} id={q.id}>
     <div className="notes-detail-top"><span>{q.category}</span><span>{q.original ? '내가 작성한 원문' : '모범답변 예시'}</span><label><input type="checkbox" aria-label={`${q.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
     <h2 className="notes-question">{q.question}</h2>
-    {active ? <InterviewAudio gradingDisabled={archived} questionId={q.id} recording={recording} saveRecording={saveRecording} /> : <button type="button" className="exam-btn sm" onClick={activate}>이 질문 녹음 연습</button>}
     <details className="chanung-draft-panel">
       <summary>직접 적어보기{draft.trim() ? ' · 작성한 답변 있음' : ' (선택)'}</summary>
       <label className="chanung-label" htmlFor={`draft-${q.id}`}>내 연습 답변</label>

@@ -37,7 +37,9 @@ try{
  assert.deepEqual(bank,qs.map(({id,category,question,answer})=>({id,category,question,answer})),'backend answers stay in sync');
  assert.equal(view.root.findAllByType('article').length,12);
  for(const q of qs)assert.equal(view.root.findByProps({id:`answer-${q.id}`}).props.hidden,true);
- assert.equal(view.root.findAllByProps({'aria-label':'음성 답변 연습'}).length,1);
+ assert.equal(view.root.findAllByProps({'aria-label':'음성 답변 연습'}).length,0);
+ assert.equal(view.root.findAllByType('audio').length,0);
+ assert.equal(view.root.findAllByType('video').length,0);
  assert.ok(!view.root.findByProps({className:'chanung-concept-review'}).props.open);
  assert.ok(!view.root.findByProps({'aria-label':'면접 질문 목차'}).findAllByType('button').some(n=>text(n).includes('LLM이 뭐')));
  const concept = view.root.findByProps({id:'cu-vectordb-concept'});
