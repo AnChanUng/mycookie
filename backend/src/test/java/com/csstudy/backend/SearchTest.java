@@ -1,5 +1,6 @@
 package com.csstudy.backend;
 
+import com.csstudy.backend.search.SearchService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -8,6 +9,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SearchTest {
 
     @Autowired MockMvc mvc;
+    @Autowired SearchService search;
 
     @Test
     void findsDocumentsContainingEveryWordAndPutsTitleMatchesFirst() throws Exception {
@@ -67,5 +70,21 @@ class SearchTest {
         mvc.perform(get("/api/v1/search").param("q", "가".repeat(101)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("SEARCH_QUERY_INVALID"));
+    }
+
+    @Test
+    void chatbotCanReadApprovedQuestionByTheSameReferenceAsSearchResults() throws Exception {
+        mvc.perform(get("/api/v1/search").param("q", "낙관적 잠금"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].bank").value("practical"))
+                .andExpect(jsonPath("$.items[0].id").value("prq-example"))
+                .andExpect(jsonPath("$.items[0].studyContext").doesNotExist());
+
+        var question = search.studyQuestion("practical", "prq-example").orElseThrow();
+        assertTrue(question.text().contains("2. 충돌"));
+        assertTrue(question.explanation().startsWith("정답은 2번"));
+        assertTrue(search.studyQuestion("practical", "없는-문제").isEmpty());
+        assertTrue(search.studyQuestion("notes", "idem-note").isEmpty());
+        assertTrue(search.studyQuestion("private", "prq-example").isEmpty());
     }
 }

@@ -8,6 +8,8 @@ import { CS_NOTES } from '../src/data/csNotes.js';
 import { WEB_ESSENTIALS } from '../src/data/webEssentials.js';
 
 const banks = [...COMPANIES.filter(c => c.ready), NCS];
+// 도우미에 전달할 수 있는 자체 제작 공개 연습 문제집만 선정한다.
+const chatbotBanks = new Set(["practical", "java", "spring", "spring-practice", "webnote"]);
 const clean = s => String(s).replace(/\s+/g, ' ').trim();
 
 const rows = banks.flatMap(bank => allQuestions(bank).map(q => {
@@ -15,7 +17,14 @@ const rows = banks.flatMap(bank => allQuestions(bank).map(q => {
   const body = [q.topic, q.ctx, q.code, q.q, ...(q.o || []), q.ans, ...(q.pts || []), q.e]
     .filter(Boolean).map(clean).join('\n');
   if (!q.id || !title) throw new Error(`색인할 수 없는 문제: ${bank.key}:${q.id}`);
-  return { kind: 'question', bank: bank.key, id: String(q.id), title, body };
+  const row = { kind: 'question', bank: bank.key, id: String(q.id), title, body };
+  if (!chatbotBanks.has(bank.key)) return row;
+  const studyContext = [q.ctx, q.code, q.q, ...(q.o || []).map((option, i) => (i + 1) + '. ' + option)]
+    .filter(Boolean).join('\n');
+  const studyAnswer = [Number.isInteger(q.a) ? '정답은 ' + (q.a + 1) + '번입니다.' : q.ans, q.e]
+    .filter(Boolean).join('\n\n');
+  if (!studyContext || !studyAnswer) throw new Error(`도우미에서 설명할 수 없는 문제: ${bank.key}:${q.id}`);
+  return { ...row, studyContext, studyAnswer };
 }));
 
 // 노트는 질문과 모범답안을 넣고, 화면의 그 문답으로 바로 가는 링크(#번호)를 단다. 본문은 너무 길지 않게 자른다

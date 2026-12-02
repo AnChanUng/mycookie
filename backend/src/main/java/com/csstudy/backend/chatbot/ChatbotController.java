@@ -1,5 +1,6 @@
 package com.csstudy.backend.chatbot;
 
+import com.csstudy.backend.search.SearchService;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,33 +21,48 @@ public class ChatbotController {
     private final AuthService auth;
     private final ClientAddress address;
     private final ChatbotStats stats;
-    record Question(String message){}
+    private final SearchService search;
+    record StudyReference(String bank, String id) {}
+    record Question(String message, StudyReference studyReference) {
+        Question(String message) { this(message, null); }
+    }
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("\\[\\s*[0-9]+\\s*\\]");
     @GetMapping("/status")
-    public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore()); }
+    public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
     @PostMapping("/ask")
     public Map<String,Object> ask(@RequestBody Question body,HttpServletRequest req) throws Exception {
         if(!index.enabled()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
         String q=body.message()==null?"":body.message().strip();
         if(q.isEmpty() || q.length()>500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var reference = body.studyReference();
+        var study = reference == null ? null : search.studyQuestion(reference.bank(), reference.id())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "연결된 연습 문제를 찾을 수 없어요."));
+        var savedGuide = index.suggestedGuide(q);
+        boolean savedExplanation = study != null && asksForExplanation(q);
         var user=auth.currentUser(req);
         String actor=user.map(u->"user:"+u.getId()).orElse("guest:"+ChatbotIndex.hash(address.resolve(req)));
         quota.initialize();
-        int remaining=quota.reserve(actor,user.isPresent());
-        var suggestedGuide = index.suggestedGuide(q);
-        if (suggestedGuide.isPresent()) {
-            var guide = suggestedGuide.get();
-            var source = Map.of("n", 1, "title", guide.title(), "url", guide.url(), "excerpt", guide.text());
-            return Map.of("status", "ANSWERED", "answer", guide.text() + " [1]", "grounded", true,
+        int remaining = quota.reserve(actor, user.isPresent(), !savedExplanation && savedGuide.isEmpty());
+        if (savedExplanation) {
+            var source = Map.of("n", 1, "title", "연습 문제 해설", "url",
+                "/exam/" + reference.bank() + "?q=" + reference.id(), "excerpt", study.explanation());
+            return Map.of("status", "ANSWERED", "answer", study.explanation(), "grounded", true,
                 "sources", List.of(source), "remainingToday", remaining);
         }
+        if (savedGuide.isPresent()) {
+            var saved = savedGuide.get();
+            var source = Map.of("n", 1, "title", saved.title(), "url", saved.url(), "excerpt", saved.text());
+            return Map.of("status", "ANSWERED", "answer", saved.text() + " [1]", "grounded", true,
+                "sources", List.of(source), "remainingToday", remaining);
+        }
+        String query = study == null ? q : study.title() + " " + q;
         List<HybridIndex.Chunk> hits;
-        try { hits=index.search(q,index.complete()); }
-        catch(Exception unavailable){ hits=index.search(q,false); }
+        try { hits=index.search(query,index.complete()); }
+        catch(Exception unavailable){ hits=index.search(query,false); }
         hits=index.withPublicGuides(hits);
         GeminiClient.Reply reply;
-        try { reply=gemini.answer(q,hits); stats.record(true); }
+        try { reply=study == null ? gemini.answer(q,hits) : gemini.answer(q,hits,study); stats.record(true); }
         catch(Exception unavailable){
             stats.record(false);
             return Map.of("status","UNAVAILABLE","answer","지금은 답변을 생성하기 어려워요. 잠시 뒤 다시 시도해 주세요.",
@@ -84,6 +100,13 @@ public class ChatbotController {
             sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
         }
         return Map.of("status","ANSWERED","answer",answer,"grounded",true,"sources",List.copyOf(sources.values()),"remainingToday",remaining);
+    }
+
+    private static boolean asksForExplanation(String question) {
+        return switch (question.replaceAll("[\\s.!?]+", "")) {
+            case "이문제해설보여줘", "이문제해설보여주세요", "해설보여줘", "해설보여주세요" -> true;
+            default -> false;
+        };
     }
 
     private Map<String,Object> missingEvidence(int remaining){

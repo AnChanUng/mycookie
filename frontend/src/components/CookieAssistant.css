@@ -92,3 +92,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cookie-help section, .cookie-question, .cookie-answer, .cookie-wait { animation: none; }
 }
+
+.cookie-study-context { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cookie-study-context small { min-width: 0; overflow-wrap: anywhere; }
+.cookie-study-context button { flex-shrink: 0; }
