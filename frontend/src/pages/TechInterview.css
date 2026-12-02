@@ -47,3 +47,11 @@
 .ti-page .ti-model-answer p:first-of-type { font-weight: 700; }
 .ti-page .ti-points-title { margin: 12px 0 4px; font-weight: 700; font-size: .85rem; }
 .ti-page .ti-refs a { overflow-wrap: anywhere; }
+
+/* 모범답안 고치기, 지우기 */
+.ti-page .ti-answer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.ti-page .ti-answer-tools .ti-message { margin: 0; color: var(--text-secondary); }
+.ti-page .ti-answer-editor { margin: 12px 0 4px; }
+.ti-page .ti-answer-editor textarea { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; font: inherit; font-size: .9rem; line-height: 1.7; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-primary); color: var(--text-primary); resize: vertical; }
+.ti-page .exam-btn.ti-danger { color: var(--accent-red, #d93025); }
+.ti-page .exam-btn.ti-ghost { background: transparent; }
