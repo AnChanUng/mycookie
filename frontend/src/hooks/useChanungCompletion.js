@@ -13,6 +13,7 @@ export function mergeCompletion(a = {}, b = {}) {
 export default function useChanungCompletion(user, ids, version = '') {
   const bank = version ? `chanung-completion-${version}` : 'chanung-completion-v1';
   const allowed = new Set(ids);
+  const allows = id => allowed.has(id) || (!version && /^official-[0-9a-f-]{36}$/.test(id));
   const owner = user ? `user:${user.id || user.nickname}` : 'guest';
   const legacyKey = `chanung:practice:v1:${owner}${version ? `:version:${version}` : ''}:completed`;
   const key = `${legacyKey}:v2`;
@@ -21,10 +22,10 @@ export default function useChanungCompletion(user, ids, version = '') {
       const raw = JSON.parse(localStorage.getItem(key));
       if (raw && typeof raw === 'object' && !Array.isArray(raw)) return clean(raw);
       const legacy = JSON.parse(localStorage.getItem(legacyKey));
-      return Object.fromEntries((Array.isArray(legacy) ? legacy : []).filter(id => allowed.has(id)).map(id => [id, { done: true, at: 1 }]));
+      return Object.fromEntries((Array.isArray(legacy) ? legacy : []).filter(allows).map(id => [id, { done: true, at: 1 }]));
     } catch { return {}; }
   };
-  function clean(data) { return Object.fromEntries(Object.entries(mergeCompletion({}, data)).filter(([id]) => allowed.has(id))); }
+  function clean(data) { return Object.fromEntries(Object.entries(mergeCompletion({}, data)).filter(([id]) => allows(id))); }
   const [data, setData] = useState(read);
   const [status, setStatus] = useState(user ? 'loading' : 'guest');
   const current = useRef(data);
@@ -61,7 +62,7 @@ export default function useChanungCompletion(user, ids, version = '') {
     } finally { busy.current = false; }
   }
   function toggle(id) {
-    if (!allowed.has(id)) return;
+    if (!allows(id)) return;
     const previous = mergeCompletion(read(), current.current);
     const at = Math.max(Date.now(), ...Object.values(previous).map(v => v.at + 1), 1);
     const next = { ...previous, [id]: { done: !previous[id]?.done, at } };
