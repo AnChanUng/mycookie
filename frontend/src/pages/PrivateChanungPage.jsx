@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, Navigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
 import { CompanyExam } from './ExamCompanyPage';
 import RoleGate from '../components/RoleGate';
 import FriendUpdateDialog from '../components/FriendUpdateDialog';
-import { account } from '../sync';
 import './CsNotesPage.css';
 import './PrivateChanungPage.css';
 
@@ -200,8 +199,7 @@ function TroubleLog() {
 }
 
 function PrivateList({ data }) {
-  const getAssistantTurns = useOutletContext();
-  const [sharedTurns, setSharedTurns] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const bankCount = data.PRIVATE_GROUPS.reduce((n, g) => n + g.banks.length, 0);
   return (
     <div className="fade-in private-layout">
@@ -213,8 +211,8 @@ function PrivateList({ data }) {
           <p>면접 준비와 취업 관련 자료를 정리하는 개인 공간입니다.</p>
         </div>
         <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm" aria-haspopup="dialog"
-          onClick={() => setSharedTurns(getAssistantTurns?.() ?? [])}>근황 공유</button>
-        {sharedTurns && <FriendUpdateDialog token={account()?.token} turns={sharedTurns} onClose={() => setSharedTurns(null)} />}
+          onClick={() => setShareOpen(true)}>근황 공유</button>
+        {shareOpen && <FriendUpdateDialog onClose={() => setShareOpen(false)} />}
       </div>
       <section style={{ marginTop: 24 }} aria-label="취업 준비">
         <div className="section-title">취업 준비</div>

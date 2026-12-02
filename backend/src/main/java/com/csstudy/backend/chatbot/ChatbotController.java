@@ -1,9 +1,7 @@
 package com.csstudy.backend.chatbot;
 
-import com.csstudy.backend.entity.AccountRole.Role;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
-import com.csstudy.backend.service.RoleService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -22,9 +20,7 @@ public class ChatbotController {
     private final AuthService auth;
     private final ClientAddress address;
     private final ChatbotStats stats;
-    private final UpdateActivityRepository updateActivity;
-    private final RoleService roles;
-    record Question(String message, boolean rememberForUpdate){}
+    record Question(String message){}
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("\\[\\s*[0-9]+\\s*\\]");
     @GetMapping("/status")
@@ -38,25 +34,6 @@ public class ChatbotController {
         String actor=user.map(u->"user:"+u.getId()).orElse("guest:"+ChatbotIndex.hash(address.resolve(req)));
         quota.initialize();
         int remaining=quota.reserve(actor,user.isPresent());
-        Map<String,Object> result = answer(q, remaining);
-        if (body.rememberForUpdate() && roles.has(user, Role.OWNER)) {
-            boolean saved = false;
-            if ("ANSWERED".equals(result.get("status"))) {
-                var topic = UpdateTopic.fromQuestion(q);
-                try {
-                    updateActivity.save(new UpdateActivity(user.get(), java.time.Instant.now(), topic));
-                    saved = true;
-                } catch (org.springframework.dao.DataAccessException unavailable) {
-                    // Preserve the chat reply if the optional history write fails.
-                }
-            }
-            result = new HashMap<>(result);
-            result.put("updateActivitySaved", saved);
-        }
-        return result;
-    }
-
-    private Map<String,Object> answer(String q, int remaining) throws Exception {
         var suggestedGuide = index.suggestedGuide(q);
         if (suggestedGuide.isPresent()) {
             var guide = suggestedGuide.get();

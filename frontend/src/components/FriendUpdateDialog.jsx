@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import FriendUpdate from './FriendUpdate';
 import './FriendUpdateDialog.css';
 
-export default function FriendUpdateDialog({ token, turns, onClose }) {
+export default function FriendUpdateDialog({ onClose }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -19,7 +19,7 @@ export default function FriendUpdateDialog({ token, turns, onClose }) {
         <h2 id={titleId}>친구에게 근황 전하기</h2>
         <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={onClose}>닫기</button>
       </header>
-      <FriendUpdate token={token} turns={turns} />
+      <FriendUpdate />
     </dialog>
   );
 }

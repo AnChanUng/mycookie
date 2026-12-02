@@ -27,7 +27,12 @@
   background: var(--ds-surface);
 }
 .friend-update-header h2 { margin: 0; font-size: var(--ds-fs-lead); }
-.friend-update-content { display: grid; gap: 16px; padding: 24px; }
+.friend-update-content { display: grid; gap: 20px; padding: 24px; }
+.friend-update-step { display: grid; gap: 12px; }
+.friend-update-step + .friend-update-step { padding-top: 20px; border-top: 1px solid var(--ds-line); }
+.friend-update-step h3 { margin: 0; font-size: var(--ds-fs-body); }
+.friend-update-step p { color: var(--ds-text-2); font-size: var(--ds-fs-small); }
+.friend-update-step textarea[readonly] { background: var(--ds-surface-2); }
 .friend-update-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .friend-update-field { display: grid; gap: 6px; color: var(--ds-text); font-size: var(--ds-fs-small); font-weight: 650; }
 .friend-update-content :is(textarea, select) {
@@ -47,13 +52,7 @@
 .friend-update-content :is(p, ul) { margin-block: 0; }
 .friend-update-content small, .friend-update-status { color: var(--ds-text-2); font-size: var(--ds-fs-small); }
 .friend-update-status:empty { display: none; }
-.friend-update-consent { display: flex; align-items: flex-start; gap: 8px; font-size: var(--ds-fs-small); }
-.friend-update-consent input { margin-top: 4px; accent-color: var(--ds-brand); }
 .friend-update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.friend-update-result { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--ds-line); }
-.friend-update-result summary { cursor: pointer; font-size: var(--ds-fs-small); }
-.friend-update-result ul { margin-top: 4px; padding-inline-start: 20px; color: var(--ds-text-2); font-size: var(--ds-fs-small); }
-.friend-update-result textarea { scroll-margin-top: 78px; }
 @media (max-width: 480px) {
   .friend-update-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 24px); }
   .friend-update-header, .friend-update-content { padding: 16px; }

@@ -1,13 +1,12 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CookieAnswer from './CookieAnswer';
 import api from '../api';
-import useRoles from '../useRoles';
+import { account } from '../sync';
 import '@fontsource/gowun-dodum/400.css';
 import './CookieAssistant.css';
 
-export default function CookieAssistant({ token, ref }) {
+export default function CookieAssistant() {
   const [enabled,setEnabled] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [open,setOpen] = useState(false);
   const [message,setMessage] = useState('');
   const [turns,setTurns] = useState([]);
@@ -16,7 +15,6 @@ export default function CookieAssistant({ token, ref }) {
   const input = useRef(null);
   const toggle = useRef(null);
   const latestTurn = useRef(null);
-  useImperativeHandle(ref, () => ({ getTurns: () => turns }), [turns]);
   useEffect(() => {
     const request = new AbortController();
     api.get('/chatbot/status',{signal:request.signal}).then(r=>setEnabled(r.data.enabled)).catch(()=>{});
@@ -31,11 +29,12 @@ export default function CookieAssistant({ token, ref }) {
   async function send(text){
     const question=text.trim();
     if(!question || busy) return;
-    setBusy(true); setMessage(''); setRemember(false);
+    setBusy(true); setMessage('');
     setTurns(old=>[...old,{question}]);
     const finish = reply => setTurns(old=>[...old.slice(0,-1),{question,...reply}]);
     try {
-      const {data}=await api.post('/chatbot/ask',{message:question, rememberForUpdate: Boolean(token && remember)},{timeout:32000,headers:token?{Authorization:'Bearer '+token}:{}});
+      const token=account()?.token;
+      const {data}=await api.post('/chatbot/ask',{message:question},{timeout:32000,headers:token?{Authorization:'Bearer '+token}:{}});
       finish(data);
       setRemaining(data.remainingToday);
     } catch(error) {
@@ -72,22 +71,11 @@ export default function CookieAssistant({ token, ref }) {
       <div className="cookie-turns" aria-live="polite">
       {!turns.length && <div className="cookie-suggestions">{['트랜잭션 격리 수준이 뭐예요?','등급은 어떻게 올라가요?','대결은 어떻게 해요?','전공노트 사용법을 알려주세요.'].map(q=><button type="button" key={q} onClick={()=>send(q)}>{q}</button>)}</div>}
       {turns.map((t,i)=><article key={i} ref={i===turns.length-1?latestTurn:null}><p className="cookie-question">{t.question}</p>
-        {!t.answer ? <p className="cookie-wait">자료를 찾아 답변을 작성하고 있어요…</p> : <CookieAnswer turn={t}/>}
-        {t.updateActivitySaved !== undefined && <small>{t.updateActivitySaved ? "근황용 학습 주제를 저장했어요." : "이번 질문의 근황용 주제를 저장하지 못했어요."}</small>}</article>)}</div>
+        {!t.answer ? <p className="cookie-wait">자료를 찾아 답변을 작성하고 있어요…</p> : <CookieAnswer turn={t}/>}</article>)}</div>
       <form onSubmit={event=>{event.preventDefault();send(message);}}><textarea ref={input} aria-label="질문" placeholder="궁금한 점을 물어보세요" rows={2} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}
         onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
         <button disabled={busy || !message.trim()}>질문 보내기</button></form>
-      {token && <RememberUpdate value={remember} busy={busy} onChange={setRemember} />}
       {remaining!==null && <small>오늘 남은 개인 질문 {remaining}회</small>}
     </section>}
   </aside>;
-}
-
-function RememberUpdate({ value, busy, onChange }) {
-  const { roles } = useRoles();
-  if (!roles.includes('OWNER')) return null;
-  return <label className="cookie-update-opt-in">
-    <input type="checkbox" checked={value} disabled={busy} onChange={event => onChange(event.target.checked)} />
-    이번 질문의 학습 주제만 근황 공유용으로 저장
-  </label>;
 }

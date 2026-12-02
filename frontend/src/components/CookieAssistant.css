@@ -92,6 +92,3 @@
 @media (prefers-reduced-motion: reduce) {
   .cookie-help section, .cookie-question, .cookie-answer, .cookie-wait { animation: none; }
 }
-
-.cookie-update-opt-in { font-size: 13px; }
-.cookie-update-opt-in input { accent-color: var(--ds-brand); }
