@@ -92,3 +92,11 @@
 @media (prefers-reduced-motion: reduce) {
   .cookie-help section, .cookie-question, .cookie-answer, .cookie-wait { animation: none; }
 }
+
+.cookie-friend-update { overflow: auto; min-height: 0; display: grid; gap: 10px; }
+.cookie-friend-update p, .cookie-friend-update ul { margin-block: 0; }
+.cookie-update-options { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; }
+.cookie-friend-update :is(textarea, select) { width: 100%; box-sizing: border-box; background: var(--ds-surface); color: inherit; border: 1px solid var(--ds-line); border-radius: 8px; padding: 8px; font: inherit; }
+.cookie-update-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cookie-update-opt-in { font-size: 13px; }
+.cookie-update-opt-in input { accent-color: var(--ds-brand); }
