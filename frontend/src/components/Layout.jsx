@@ -75,8 +75,7 @@ const tokenSnapshot = () => account()?.token || '';
 export default function Layout() {
   useEffect(() => installUsageClicks(document, window.location, track), []);
   // 로그인하지 않았을 때만 머리말에 로그인 버튼을 보여 준다
-  const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
-  const signedIn = Boolean(token);
+  const signedIn = !!useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const location = useLocation();
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
@@ -176,7 +175,7 @@ export default function Layout() {
       {!loginOnly && <PromotionAnnouncements />}
       {!loginOnly && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/private') && <RankWelcome />}
       {!loginOnly && <StudyAmbience />}
-      <CookieAssistant key={token} token={token} />
+      <CookieAssistant />
     </>
   );
 }

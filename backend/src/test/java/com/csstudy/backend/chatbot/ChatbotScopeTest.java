@@ -1,6 +1,5 @@
 package com.csstudy.backend.chatbot;
 
-import com.csstudy.backend.entity.User;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,10 +17,8 @@ class ChatbotScopeTest {
     private final ChatbotIndex index = mock(ChatbotIndex.class);
     private final ChatbotQuota quota = mock(ChatbotQuota.class);
     private final ClientAddress address = mock(ClientAddress.class);
-    private final AuthService auth = mock(AuthService.class);
-    private final UpdateActivityRepository activity = mock(UpdateActivityRepository.class);
     private final ChatbotController controller = new ChatbotController(index, quota, model,
-        auth, address, mock(ChatbotStats.class), activity);
+        mock(AuthService.class), address, mock(ChatbotStats.class));
     private final List<HybridIndex.Chunk> hits = List.of(new HybridIndex.Chunk("cs", "DB", "/db", "인덱스"),
         new HybridIndex.Chunk("guide", "전공노트", "/notes", "전공노트\n질문을 고르고 답 보기를 누르세요."));
 
@@ -32,33 +29,7 @@ class ChatbotScopeTest {
         when(address.resolve(any())).thenReturn("127.0.0.1");
         when(quota.reserve(anyString(), eq(false))).thenReturn(9);
         when(model.answer("질문", hits)).thenAnswer(call -> parser.parseReply(payload));
-        return controller.ask(new ChatbotController.Question("질문", false), new MockHttpServletRequest());
-    }
-
-    @Test
-    void recordsOnlyAnAllowlistedTopicForAnOptedInOwnerWithAnAnswer() throws Exception {
-        String question = "트랜잭션이 궁금해. 연락처는 010-1234-5678";
-        when(index.enabled()).thenReturn(true);
-        when(index.search(question, false)).thenReturn(hits);
-        when(index.withPublicGuides(hits)).thenReturn(hits);
-        when(address.resolve(any())).thenReturn("127.0.0.1");
-        when(model.answer(question, hits)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.CS, "설명"));
-        var request = new MockHttpServletRequest();
-
-        controller.ask(new ChatbotController.Question(question, true), request);
-        var user = User.builder().id(42L).build();
-        when(auth.currentUser(request)).thenReturn(java.util.Optional.of(user));
-        controller.ask(new ChatbotController.Question(question, false), request);
-        verifyNoInteractions(activity);
-
-        var result = controller.ask(new ChatbotController.Question(question, true), request);
-        assertEquals(true, result.get("updateActivitySaved"));
-        verify(activity).save(argThat(item -> item.getUser() == user && item.getTopic() == UpdateTopic.DATABASES));
-
-        when(model.answer(question, hits)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.CLARIFY, ""));
-        assertEquals(false, controller.ask(new ChatbotController.Question(question, true), request)
-                .get("updateActivitySaved"));
-        verifyNoMoreInteractions(activity);
+        return controller.ask(new ChatbotController.Question("질문"), new MockHttpServletRequest());
     }
 
     @ParameterizedTest
@@ -120,7 +91,7 @@ class ChatbotScopeTest {
         when(index.withPublicGuides(List.of())).thenReturn(references);
         when(address.resolve(any())).thenReturn("127.0.0.1");
         when(model.answer(question, references)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.SITE, "GUIDE "+n));
-        var response = controller.ask(new ChatbotController.Question(question, false), new MockHttpServletRequest());
+        var response = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
         assertEquals(guide.text().substring(guide.text().indexOf('\n')+1)+" ["+n+"]", response.get("answer"));
         assertEquals(true, response.get("grounded"));
     }
@@ -141,7 +112,7 @@ class ChatbotScopeTest {
         when(index.enabled()).thenReturn(true);
         when(index.suggestedGuide(question)).thenReturn(guide);
         when(address.resolve(any())).thenReturn("127.0.0.1");
-        var response = controller.ask(new ChatbotController.Question(question, false), new MockHttpServletRequest());
+        var response = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
         assertEquals(guide.get().text() + " [1]", response.get("answer"));
         assertEquals(true, response.get("grounded"));
         verify(quota).reserve(anyString(), eq(false));

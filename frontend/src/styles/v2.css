@@ -176,7 +176,7 @@ body .tb-search:focus-within { box-shadow: 0 0 0 3px var(--ds-brand-soft); }
 body .account-page { max-width: 960px; }
 body .account-auth { padding: 32px; border-radius: 28px; box-shadow: none; }
 body .account-auth:has(> .auth-card) { padding: 24px 0 40px; background: none; }
-body .account-auth > .auth-card { max-width: 520px; padding: 40px; border: 0; border-radius: 32px; background: var(--v2-hero); box-shadow: none; }
+body .account-auth > .auth-card { max-width: 520px; padding: 40px; border: 0; border-radius: 32px; background: var(--ds-surface); box-shadow: none; }
 body .auth-card .auth-title { font-size: clamp(28px, 3vw, 36px); letter-spacing: -0.035em; }
 body .auth-card .auth-sub { line-height: 1.7; }
 body .account-auth .auth-card .auth-field input,
@@ -184,6 +184,8 @@ body .account-auth input { border-radius: 16px; background: var(--ds-surface); }
 body .auth-card .auth-submit,
 body .auth-card .social-primary { border-radius: var(--ds-r-full); }
 body .auth-card .social-icons { flex-wrap: wrap; }
+body .auth-card .auth-note { color: var(--ds-text-2); }
+body .auth-card .auth-submit:disabled { background: var(--ds-surface-2); color: var(--ds-text-2); opacity: 1; }
 body .auth-links { flex-wrap: wrap; line-height: 1.6; }
 body .auth-message { border-radius: 16px; overflow-wrap: anywhere; }
 body .auth-tabs { padding: 6px; border-radius: 18px; }

@@ -35,8 +35,8 @@ class PublicGuideLiveTest {
         var address = mock(ClientAddress.class);
         when(address.resolve(any())).thenReturn("127.0.0.1");
         var controller = new ChatbotController(index,mock(ChatbotQuota.class),model,
-            mock(AuthService.class),address,mock(ChatbotStats.class), mock(UpdateActivityRepository.class));
-        var response = controller.ask(new ChatbotController.Question(question, false),new MockHttpServletRequest());
+            mock(AuthService.class),address,mock(ChatbotStats.class));
+        var response = controller.ask(new ChatbotController.Question(question),new MockHttpServletRequest());
         if (expected.startsWith("/")) {
             assertEquals("ANSWERED",response.get("status"));
             assertEquals(true,response.get("grounded"));

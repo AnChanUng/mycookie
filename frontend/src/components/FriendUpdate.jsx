@@ -1,32 +1,35 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import api from '../api';
+import { useEffect, useRef, useState } from 'react';
 import { loadKakaoShare } from './kakaoUpdateShare';
 
 const kakaoKey = import.meta.env.VITE_KAKAO_JS_KEY;
+const providers = [
+  { name: 'Claude', url: 'https://claude.ai/' },
+  { name: 'ChatGPT', url: 'https://chatgpt.com/' },
+  { name: 'Gemini', url: 'https://gemini.google.com/' },
+];
+const tones = {
+  light: '가볍게, 근황과 요즘 한 일 위주로',
+  candid: '조금 솔직하게, 요즘 한 일과 내 고민을 함께',
+  deep: '깊고 진솔하게, 내가 직접 표현한 감정과 고민을 담아',
+};
 
-export default function FriendUpdate({ token, turns, onBack, onClose }) {
-  const id = useId();
-  const [source, setSource] = useState('conversation');
-  const [conversation, setConversation] = useState('');
-  const [consent, setConsent] = useState(false);
+export default function FriendUpdate() {
   const [days, setDays] = useState(30);
-  const [depth, setDepth] = useState('LIGHT');
-  const [draft, setDraft] = useState(null);
-  const [text, setText] = useState('');
+  const [tone, setTone] = useState('light');
+  const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
   const [kakao, setKakao] = useState(null);
-  const request = useRef(null);
-  const sourceSelect = useRef(null);
-  const editor = useRef(null);
-  const message = text.trim();
-  const availableTurns = turns.filter(turn => turn.status && turn.status !== 'UNAVAILABLE');
-
-  useEffect(() => {
-    sourceSelect.current?.focus();
-    return () => request.current?.abort();
-  }, []);
+  const promptField = useRef(null);
+  const draftField = useRef(null);
+  const message = draft.trim();
+  const canShare = typeof navigator.share === 'function';
+  const prompt = [
+    `우리가 나눈 대화 중 네가 확인할 수 있는 최근 ${days}일의 내용을 바탕으로 친구 한 명에게 보낼 카톡 근황을 써 줘.`,
+    `${tones[tone]} 자연스러운 1인칭 반말로 써 줘.`,
+    '내가 실제로 말한 일과 생각만 써 줘. 확인할 수 없는 대화나 사실은 지어내지 말고, 기록이 부족하면 어떤 내용을 더 알려주면 되는지 물어봐 줘.',
+    '이름, 연락처, 상세 주소, 회사 내부 정보, 민감한 사생활, 타인을 알아볼 수 있는 내용은 빼 줘.',
+    '제목, 분석, 설명 없이 바로 복사할 수 있는 메시지 본문만 200자 이내로 써 줘.',
+  ].join('\n');
 
   useEffect(() => {
     if (!kakaoKey) return;
@@ -37,62 +40,14 @@ export default function FriendUpdate({ token, turns, onBack, onClose }) {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (draft) editor.current?.focus();
-  }, [draft]);
-
-  function resetDraft() {
-    setDraft(null);
-    setText('');
-    setNotice('');
-  }
-
-  async function run(method) {
-    if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setNotice('');
+  async function copy(value, field, feedback) {
     try {
-      const { data } = await api.request({
-        method, url: '/chatbot/friend-update', signal: controller.signal, timeout: 25000,
-        headers: { Authorization: 'Bearer ' + token },
-        data: method === 'post' ? (source === 'conversation'
-          ? { conversation, consent, depth }
-          : { days, depth }) : undefined,
-      });
-      if (controller.signal.aborted) return;
-      if (method === 'delete') {
-        resetDraft();
-        setConfirmClear(false);
-        setNotice('저장된 근황용 주제를 모두 삭제했어요.');
-        sourceSelect.current?.focus();
-      } else {
-        setDraft(data);
-        setText(data.text);
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setNotice(error.response?.status === 401
-          ? '다시 로그인한 뒤 시도해 주세요.'
-          : error.response?.status === 429
-            ? '오늘 요약 한도를 다 썼어요.'
-            : '요청을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-      }
-    } finally {
-      request.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(message);
-      setNotice('복사했어요. 카카오톡 대화창에 붙여넣을 수 있어요.');
+      await navigator.clipboard.writeText(value);
+      setNotice(feedback);
     } catch {
-      editor.current?.focus();
-      editor.current?.select();
-      setNotice('선택한 문장을 직접 복사해 주세요.');
+      field.current?.focus();
+      field.current?.select();
+      setNotice('선택된 문구를 직접 복사해 주세요.');
     }
   }
 
@@ -109,79 +64,60 @@ export default function FriendUpdate({ token, turns, onBack, onClose }) {
     setNotice('');
     try {
       const home = new URL('/', window.location.origin).href;
-      kakao.Share.sendDefault({ objectType: 'text', text: message, link: { webUrl: home, mobileWebUrl: home } });
+      kakao.Share.sendDefault({
+        objectType: 'text', text: message, link: { webUrl: home, mobileWebUrl: home },
+      });
     } catch {
       setNotice('카카오톡 공유를 열지 못했어요. 복사를 이용해 주세요.');
     }
   }
 
-  return <div className="cookie-friend-update">
-    <header><strong>친구에게 근황 전하기</strong>{onBack && <button type="button" onClick={onBack}>대화로</button>}<button type="button" onClick={onClose}>닫기</button></header>
-    <div className="cookie-update-options">
-      <label htmlFor={id + '-source'}>요약할 자료</label>
-      <select id={id + '-source'} ref={sourceSelect} value={source} disabled={busy} onChange={e => { setSource(e.target.value); setConsent(false); setConfirmClear(false); resetDraft(); }}>
-        <option value="conversation">LLM 대화 내용</option>
-        <option value="history">저장한 학습 주제</option>
-      </select>
-      {source === 'history' && <>
-        <label htmlFor={id + '-period'}>기간</label>
-        <select id={id + '-period'} value={days} disabled={busy} onChange={e => { setDays(Number(e.target.value)); resetDraft(); }}>
-          {[7, 30, 90].map(value => <option key={value} value={value}>최근 {value}일</option>)}
-        </select>
-      </>}
-      <label htmlFor={id + '-depth'}>깊이</label>
-      <select id={id + '-depth'} value={depth} disabled={busy} onChange={e => { setDepth(e.target.value); resetDraft(); }}>
-        <option value="LIGHT">가벼운 근황</option>
-        <option value="CANDID">조금 솔직한 근황</option>
-        <option value="DEEP">깊고 진솔한 근황</option>
-      </select>
-    </div>
-    {source === 'conversation' && <>
-      <label htmlFor={id + '-conversation'}>LLM 대화 불러오기</label>
-      {availableTurns.length > 0 && <button type="button" disabled={busy} onClick={() => {
-        const currentChat = availableTurns
-          .map(turn => '나: ' + turn.question + '\nAI: ' + turn.answer.slice(0, 500)).join('\n\n');
-        setConversation(currentChat.slice(-12000));
-        setConsent(false);
-        resetDraft();
-      }}>현재 쿠키 도우미 대화 가져오기</button>}
-      <textarea id={id + '-conversation'} rows={5} maxLength={12000} value={conversation} disabled={busy}
-        placeholder="ChatGPT·Claude 등에서 친구에게 전할 기간의 대화를 복사해 붙여넣으세요."
-        onChange={e => { setConversation(e.target.value); setConsent(false); resetDraft(); }} />
-      <label className="cookie-update-opt-in"><input type="checkbox" checked={consent} disabled={busy}
-        onChange={e => setConsent(e.target.checked)} /> 입력한 내용을 요약하기 위해 Gemini로 보내는 데 동의해요.</label>
-    </>}
-    <button type="button" disabled={busy || confirmClear || (source === 'conversation' && (!consent || !conversation.trim()))}
-      onClick={() => { resetDraft(); run('post'); }}>{source === 'conversation' ? '대화 요약하기' : '초안 생성'}</button>
-    {busy && <p role="status">처리 중이에요…</p>}
-    {draft && <>
-      {!draft.text && <p>{source === 'conversation'
-        ? '공유할 만한 내용을 찾지 못했어요. 다른 대화 부분을 넣거나 아래에 직접 적어 주세요.'
-        : '이 기간에 저장된 주제가 없어요. 대화에서 근황용 주제를 저장하거나 아래에 직접 적어 주세요.'}</p>}
-      {draft.topics.length > 0 && <p>사용한 주제 · {draft.topics.join(', ')}</p>}
-      <details open>
-        <summary>기본 제외 항목</summary>
-        <ul>{draft.exclusions.map(item => <li key={item}>{item}</li>)}</ul>
-      </details>
-      <label htmlFor={id + '-draft'}>보낼 메시지</label>
-      <textarea id={id + '-draft'} ref={editor} rows={5} maxLength={2000} value={text} disabled={busy || confirmClear}
-        onChange={e => { setText(e.target.value); setNotice(''); }} />
-      <small>보내기 전에 남기고 싶은 내용만 있는지 확인해 주세요.</small>
-      <div className="cookie-update-actions">
-        <button type="button" disabled={!message || busy || confirmClear} onClick={copy}>복사</button>
-        {typeof navigator.share === 'function' && <button type="button" disabled={!message || busy || confirmClear} onClick={share}>기기 공유</button>}
-        {kakao && <button type="button" disabled={!message || message.length > 200 || busy || confirmClear} onClick={shareToKakao}>카카오톡 공유</button>}
+  return <div className="friend-update-content">
+    <section className="friend-update-step" aria-label="AI에 근황 요청하기">
+      <h3>1. AI에 근황 요청하기</h3>
+      <p>프롬프트를 복사해서 평소 쓰던 AI 대화에 붙여넣으세요.</p>
+      <div className="friend-update-options">
+        <label className="friend-update-field">기간
+          <select value={days} onChange={e => { setDays(Number(e.target.value)); setNotice(''); }}>
+            {[7, 30, 90].map(value => <option key={value} value={value}>최근 {value}일</option>)}
+          </select>
+        </label>
+        <label className="friend-update-field">말투
+          <select value={tone} onChange={e => { setTone(e.target.value); setNotice(''); }}>
+            <option value="light">가벼운 근황</option>
+            <option value="candid">조금 솔직한 근황</option>
+            <option value="deep">깊고 진솔한 근황</option>
+          </select>
+        </label>
       </div>
-      <small>기기 공유 목록에 카카오톡이 있으면 선택할 수 있어요. 복사해서 카카오톡에 붙여넣어도 돼요.</small>
-      {kakao && message.length > 200 && <small>카카오톡 공유 버튼은 200자까지 지원해요.</small>}
-    </>}
-    {source === 'history' && (confirmClear
-      ? <div className="cookie-update-actions">
-        <span>저장된 주제를 모두 삭제할까요?</span>
-        <button type="button" disabled={busy} onClick={() => run('delete')}>모두 삭제</button>
-        <button type="button" disabled={busy} onClick={() => setConfirmClear(false)}>취소</button>
+      <textarea ref={promptField} aria-label="근황 요청 프롬프트" value={prompt} readOnly rows={4} />
+      <div className="friend-update-actions">
+        <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm"
+          onClick={() => copy(prompt, promptField, '프롬프트를 복사했어요. AI 대화에 붙여넣으세요.')}>프롬프트 복사</button>
+        {providers.map(provider => <a className="ds-btn ds-btn--ghost ds-btn--sm" key={provider.name}
+          href={provider.url} target="_blank" rel="noopener noreferrer">{provider.name}</a>)}
       </div>
-      : <button type="button" disabled={busy} onClick={() => setConfirmClear(true)}>저장된 주제 삭제</button>)}
-    <div role="status">{notice}</div>
+    </section>
+
+    <section className="friend-update-step" aria-label="AI 답변 붙여넣고 보내기">
+      <h3>2. AI 답변 붙여넣고 보내기</h3>
+      <label className="friend-update-field">보낼 메시지
+        <textarea ref={draftField} rows={4} maxLength={2000} value={draft}
+          placeholder="AI가 써 준 근황 메시지를 붙여넣으세요."
+          onChange={e => { setDraft(e.target.value); setNotice(''); }} />
+      </label>
+      <small>친구에게 보낼 문장만 남겼는지 확인해 주세요.</small>
+      <div className="friend-update-actions">
+        {kakao && <button type="button" className="ds-btn ds-btn--primary ds-btn--sm"
+          disabled={!message || message.length > 200} onClick={shareToKakao}>카카오톡 공유</button>}
+        {canShare && <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm"
+          disabled={!message} onClick={share}>기기 공유</button>}
+        <button type="button" className={`ds-btn ds-btn--sm ${kakao || canShare ? 'ds-btn--ghost' : 'ds-btn--primary'}`}
+          disabled={!message} onClick={() => copy(message, draftField, '메시지를 복사했어요. 카카오톡 대화창에 붙여넣으세요.')}>메시지 복사</button>
+      </div>
+      {kakao && message.length > 200 && <small>카카오톡 공유 버튼은 200자까지 지원해요. 긴 메시지는 복사해 붙여넣으세요.</small>}
+      {!kakao && <small>카카오톡에 붙여넣거나, 기기 공유 목록에 카카오톡이 있으면 선택하세요.</small>}
+    </section>
+    <div className="friend-update-status" role="status">{notice}</div>
   </div>;
 }
