@@ -1,0 +1,162 @@
+// 면접 준비 화면(소유자 전용) 자료 정리. 흩어진 질문(화면 코드의 공식 질문, 서버에 저장한 질문 모음)을
+// 기술 카테고리, 이력서/포트폴리오, 인성으로 다시 묶는다. 화면 없이 돌아가는 순수 함수만 둔다.
+
+// 기술 카테고리. 위에서부터 차례로 맞춰 보고, 처음 맞은 곳에 넣는다(Spring 질문에 '트랜잭션'이 있어도 Spring으로)
+export const TECH_CATEGORIES = [
+  { id: 'java', name: 'Java' },
+  { id: 'spring', name: 'Spring/JPA' },
+  { id: 'db', name: 'DB' },
+  { id: 'network', name: '네트워크' },
+  { id: 'os', name: 'OS' },
+  { id: 'infra', name: '인프라/DevOps' },
+  { id: 'ai', name: 'AI/LLM' },
+  { id: 'backend', name: '기타 백엔드' },
+];
+export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오' };
+export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
+export const ALL_CATEGORIES = [...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY];
+export const categoryName = id => ALL_CATEGORIES.find(c => c.id === id)?.name || id;
+
+const RULES = [
+  ['ai', /\bllm|\brag\b|임베딩|embedding|프롬프트|prompt|벡터|vector|환각|트랜스포머|transformer|어텐션|토크나이|파인튜닝|fine-?tun|\bai\b|인공지능|에이전트|agent/i],
+  ['spring', /spring|스프링|\bjpa\b|hibernate|하이버네이트|@transactional|영속성|\bbean\b|빈 생명주기|\baop\b|\bioc\b|의존성 주입|\bmvc\b|querydsl|n\+1|dispatcher|인터셉터|interceptor/i],
+  ['java', /java|자바|\bjvm\b|가비지|\bgc\b|hashmap|컬렉션|제네릭|generic|람다|lambda|stream api|equals|hashcode|불변 객체|immutable|가상 스레드|virtual thread|completablefuture|synchronized|volatile|직렬화/i],
+  ['db', /\bdb\b|database|데이터베이스|\bsql|인덱스|\bindex|트랜잭션|transaction|격리 수준|isolation|정규화|postgres|mysql|oracle|tibero|티베로|redis|레디스|쿼리|query|커넥션 풀|connection pool|hikari|샤딩|sharding|레플리카|replica|nosql|mvcc|b-?tree|조인|\bjoin\b|실행 계획/i],
+  ['network', /http|\btcp|\budp|\bdns\b|네트워크|network|\brest|cors|쿠키|cookie|세션|session|\bjwt\b|oauth|\btls\b|\bssl\b|\bsse\b|websocket|웹소켓|\bosi\b|로드\s?밸런|load balanc|프록시|proxy|패킷|핸드셰이크|handshake/i],
+  ['os', /운영체제|\bos\b|프로세스|process|스레드|thread|가상 메모리|메모리|memory|페이징|paging|데드락|deadlock|교착|스케줄링|scheduling|컨텍스트 스위칭|context switch|뮤텍스|mutex|세마포어|semaphore|인터럽트|interrupt|시스템 콜|system call|커널|kernel/i],
+  ['infra', /docker|도커|컨테이너|container|ci\/cd|\bci\b|\bcd\b|배포|deploy|홈서버|온프레미스|nginx|kafka|카프카|모니터링|monitoring|grafana|prometheus|loki|백업|backup|\baws\b|클라우드|cloud|\bs3\b|k8s|쿠버네티스|kubernetes|linux|리눅스|github actions|장애 알림|로그 수집/i],
+];
+
+/** 제목을 먼저 보고, 못 정하면 질문 글로 다시 본다. 둘 다 아니면 fallback(기본: 기타 백엔드) */
+export function classify(title = '', text = '', fallback = 'backend') {
+  for (const source of [title, text]) {
+    const hit = RULES.find(([, re]) => re.test(source));
+    if (hit) return hit[0];
+  }
+  return fallback;
+}
+
+// 이력서 면접(tech-interview) 중 이력서와 포트폴리오에 직접 적은 경험 주제. 나머지 주제는 기술 카테고리로 나눈다
+export const RESUME_TOPICS = new Set([
+  'DB 접속정보 자동 암호화와 배치 성능 개선',
+  '고객사 DB 환경 재현 시스템',
+  'ETL 엔진의 AWS S3 적재 기능',
+  '제품 기술 이슈 300건 대응',
+  'RAG 근거 검색 정확도 개선(2단계 검색과 재정렬)',
+  'HikariCP 커넥션 풀 고갈과 조회 지연 개선',
+  'SSE 실시간 채팅 최적화',
+  '클라우드에서 온프레미스 홈서버로 이전',
+  '3-2-1 백업과 복구 체계',
+  'PR 위험도 기반 CI/CD',
+  'AI 기반 장애 감지와 알림',
+  '나의쿠키 기술 선택과 설계 판단',
+]);
+
+const isConcept = q => q.id === 'cu-rag' || q.id.endsWith('-concept');
+const text = value => (typeof value === 'string' ? value.trim() : '');
+const list = value => (Array.isArray(value) ? value.filter(v => typeof v === 'string' && v.trim()) : []);
+
+/**
+ * 카드 하나 = 대표 질문 하나 + 꼬리질문 여러 개.
+ * { id, category, topic, question, answer, format, note, intent, points, depth, followups: [{ id, depth, question, answer, format, note, intent, points }] }
+ * format: 'markdown'(공식 질문의 모범답변), 'original'(내가 쓴 원문), 'lines'(줄마다 한 문단)
+ */
+function fromChanungQuestion(q) {
+  return {
+    id: q.id,
+    question: q.question,
+    answer: text(q.answer),
+    format: q.original ? 'original' : 'markdown',
+    note: text(q.note),
+  };
+}
+
+/** 화면 코드에 있는 공식 질문. 편집 문서(edits)의 수정, 삭제, 직접 추가를 반영한다 */
+export function chanungCards(questions, portfolioGroups = [], edits = []) {
+  const saved = new Map(edits.filter(r => r && typeof r.id === 'string').map(r => [r.id, r]));
+  const apply = q => {
+    const row = saved.get(q.id);
+    if (row?.deleted) return null;
+    return row ? { ...q, question: row.question, answer: row.answer } : q;
+  };
+  const cards = [];
+  for (const raw of questions) {
+    const q = apply(raw);
+    if (!q) continue;
+    if (isConcept(q)) cards.push({ ...fromChanungQuestion(q), category: 'ai', topic: q.topic || 'AI 개념', followups: [] });
+    else if (q.category === '자소서꼬리질문') cards.push({ ...fromChanungQuestion(q), category: 'resume', topic: '경력', followups: [] });
+    else cards.push({ ...fromChanungQuestion(q), category: 'personal', topic: '인성', followups: [] });
+  }
+  // 포트폴리오 꼬리질문은 주제마다 한 카드로 묶는다(2단계부터 시작하는 묶음이라 첫 질문을 대표로 둔다)
+  for (const group of portfolioGroups) {
+    const qs = (group.questions || []).map(apply).filter(Boolean).sort((a, b) => (a.depth || 0) - (b.depth || 0));
+    if (!qs.length) continue;
+    const [first, ...rest] = qs.map(q => ({
+      id: q.id, depth: q.depth, question: q.question,
+      answer: text(q.answer), format: 'original',
+      note: [text(q.answerNote), text(q.hint)].filter(Boolean).join(' '),
+    }));
+    cards.push({ ...first, category: 'resume', topic: group.title, followups: rest });
+  }
+  for (const row of edits) {
+    if (!row?.added || row.deleted) continue;
+    cards.push({ id: row.id, category: classify('', `${row.question} ${row.answer}`, 'personal'), topic: '직접 추가',
+      question: row.question, answer: text(row.answer), format: 'original', note: '', followups: [] });
+  }
+  return cards;
+}
+
+/**
+ * 서버에 저장한 질문 모음(주제 → 단계 → 질문). 주제마다 한 카드를 만들고, 가장 낮은 단계의 첫 질문을 대표로 둔다.
+ * place(topic): 카테고리 id를 돌려준다. id는 문서 키를 앞에 붙여 다른 모음과 겹치지 않게 한다
+ */
+export function topicCards(doc, topics, place) {
+  if (!Array.isArray(topics)) return [];
+  return topics.filter(t => t && typeof t.id === 'string' && typeof t.title === 'string' && Array.isArray(t.levels)).flatMap(t => {
+    const qs = [...t.levels].filter(l => l && Number.isFinite(l.depth)).sort((a, b) => a.depth - b.depth)
+      .flatMap(l => (Array.isArray(l.questions) ? l.questions : []).map((q, i) => ({
+        id: `${doc}:${t.id}-${l.depth}-${i}`, depth: l.depth, question: text(q?.q),
+        answer: text(q?.answer), format: 'lines', intent: text(q?.intent), points: list(q?.points), note: '',
+      })))
+      .filter(q => q.question);
+    if (!qs.length) return [];
+    const [first, ...followups] = qs;
+    return [{ ...first, category: place(t, qs), topic: t.title.trim(), followups }];
+  });
+}
+
+/** 세 서버 문서와 화면 코드 자료를 합친 전체 카드 */
+export function buildCards({ questions = [], portfolioGroups = [], edits = [], docs = {} }) {
+  const byTitleOrText = (t, qs) => classify(t.title, qs.map(q => q.question).join(' '));
+  return [
+    ...chanungCards(questions, portfolioGroups, edits),
+    ...topicCards('tech-interview', docs['tech-interview'], (t, qs) => RESUME_TOPICS.has(t.title.trim()) ? 'resume' : byTitleOrText(t, qs)),
+    ...topicCards('portfolio-tech', docs['portfolio-tech'], byTitleOrText),
+    ...topicCards('webnote-interview', docs['webnote-interview'], byTitleOrText),
+  ];
+}
+
+/** 카테고리별 카드 수 */
+export function countByCategory(cards) {
+  const counts = Object.fromEntries(ALL_CATEGORIES.map(c => [c.id, 0]));
+  for (const card of cards) counts[card.category] = (counts[card.category] || 0) + 1;
+  return counts;
+}
+
+/** 탭(all = 기술 전체)과 검색어, 완료 숨기기로 보이는 카드를 고른다 */
+export function filterCards(cards, { tab = 'all', query = '', hideDone = false, completed = [] } = {}) {
+  const techIds = new Set(TECH_CATEGORIES.map(c => c.id));
+  const done = new Set(completed);
+  const q = query.trim().toLowerCase();
+  return cards.filter(card => (tab === 'all' ? techIds.has(card.category) : card.category === tab)
+    && (!hideDone || !done.has(card.id))
+    && (!q || [card.question, card.topic, ...card.followups.map(f => f.question)].some(v => v?.toLowerCase().includes(q))));
+}
+
+/** 하나씩 보기: 대표 질문 다음에 꼬리질문을 차례로 펼친 한 장씩의 목록 */
+export function focusDeck(cards) {
+  return cards.flatMap(card => [
+    { ...card, cardId: card.id, followupIndex: 0 },
+    ...card.followups.map((f, i) => ({ ...f, category: card.category, topic: card.topic, cardId: card.id, followupIndex: i + 1, parent: card.question })),
+  ]);
+}

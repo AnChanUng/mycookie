@@ -30,3 +30,10 @@
 .private-blog-group { display: grid; gap: 2px; }
 .private-blog-group + .private-blog-group { margin-top: 6px; }
 .private-blog-cat { font-size: 11px; font-weight: 700; color: var(--ds-brand); padding: 0 10px; }
+
+/* 면접 준비 첫 화면 위 다른 자료 바로가기 */
+.private-extras { margin-top: 14px; display: grid; gap: 8px; font-size: 14px; }
+.private-extras-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.private-extras-blog summary { cursor: pointer; color: var(--text-secondary); }
+.private-extras-blog-list { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.private-extras-blog-list div { display: grid; gap: 2px; }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
 import InterviewAudio from '../components/InterviewAudio';
+import { RESUME_TOPICS } from '../data/interviewHub';
 import './CsNotesPage.css';
 import './ChanungPage.css';
 import './TechInterview.css';
@@ -19,21 +20,7 @@ const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 
 const validTopics = data => Array.isArray(data) && data.every(t => t && typeof t.id === 'string' && typeof t.title === 'string' && Array.isArray(t.levels));
 
-// GitHub 포트폴리오에 기재된 경력과 나의쿠키 프로젝트에 직접 연결된 주제.
-const RESUME_TOPICS = new Set([
-  'DB 접속정보 자동 암호화와 배치 성능 개선',
-  '고객사 DB 환경 재현 시스템',
-  'ETL 엔진의 AWS S3 적재 기능',
-  '제품 기술 이슈 300건 대응',
-  'RAG 근거 검색 정확도 개선(2단계 검색과 재정렬)',
-  'HikariCP 커넥션 풀 고갈과 조회 지연 개선',
-  'SSE 실시간 채팅 최적화',
-  '클라우드에서 온프레미스 홈서버로 이전',
-  '3-2-1 백업과 복구 체계',
-  'PR 위험도 기반 CI/CD',
-  'AI 기반 장애 감지와 알림',
-  '나의쿠키 기술 선택과 설계 판단',
-]);
+// 이력서에 직접 연결된 주제 목록은 면접 준비 화면과 함께 쓴다(data/interviewHub.js)
 
 // 주제 → 단계 순서로 펼친 질문 목록. id는 주제·단계·순번으로 만든다
 const flatten = topics => topics.flatMap(t => [...t.levels].sort((a, b) => a.depth - b.depth).flatMap(l => (l.questions || []).map((q, i) => ({
