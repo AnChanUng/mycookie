@@ -99,7 +99,8 @@ try {
   await unmount();
   checkingAccount = true;
   await mount(AccountPage);
-  assert.ok(!text(view.toJSON()).includes('본인 설정'), '로그아웃 상태에서는 본인 설정을 숨긴다');
+  assert.ok(!text(view.toJSON()).includes('로그인 설정'), '로그아웃 상태에서는 로그인 설정을 숨긴다');
+  assert.ok(!text(view.toJSON()).includes('근황 공유'), '로그아웃 상태에서는 근황 공유를 숨긴다');
   assert.ok(view.root.findByProps({ 'aria-label': '로그인 닉네임 또는 이메일' }));
   for (const label of ['내 등급', '개인정보 · 교육생 배지', '풀었던 문제', '학습 완료한 전공노트', '현재 브라우저의 비로그인 풀이 기록']) {
     assert.ok(!text(view.toJSON()).includes(label), label);
@@ -121,7 +122,8 @@ try {
     localStorage.setItem('sync:account', JSON.stringify({ id: 1, token: 'test-account', nickname: '회원닉네임' }));
     window.dispatchEvent(new Event('sync:change'));
   });
-  assert.ok(text(view.toJSON()).includes('본인 설정'));
+  assert.ok(view.root.findAllByType('h2').some(heading => text(heading) === '로그인 설정'));
+  assert.ok(text(view.root.findByProps({ 'aria-label': '내 프로필' })).includes('근황 공유'));
   assert.ok(/누적 문제\s*125/.test(text(view.toJSON())), '내 계정에 누적 문제 수가 보인다');
   assert.ok(text(view.root.findByProps({ 'aria-label': '내 교육생 배지' })).includes('16기 대전 4반'));
   // 풀이 기록과 전공노트 진도는 '내 학습'으로 옮겼고, 내 계정에는 바로가기만 둔다

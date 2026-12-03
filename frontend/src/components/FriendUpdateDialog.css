@@ -1,6 +1,6 @@
 .friend-update-dialog {
   box-sizing: border-box;
-  width: min(600px, calc(100% - 32px));
+  width: min(620px, calc(100% - 32px));
   max-width: none;
   max-height: calc(100dvh - 48px);
   margin: auto;
@@ -27,9 +27,9 @@
   background: var(--ds-surface);
 }
 .friend-update-header h2 { margin: 0; font-size: var(--ds-fs-lead); }
-.friend-update-content { display: grid; gap: 20px; padding: 24px; }
+.friend-update-content { display: grid; gap: var(--ds-s4); padding: var(--ds-s4) var(--ds-s5) var(--ds-s5); }
 .friend-update-step { display: grid; gap: 12px; }
-.friend-update-step + .friend-update-step { padding-top: 20px; border-top: 1px solid var(--ds-line); }
+.friend-update-step:first-child { padding: var(--ds-s4); border-radius: var(--ds-r-lg); background: var(--ds-surface-2); }
 .friend-update-step h3 { margin: 0; font-size: var(--ds-fs-body); }
 .friend-update-step p { color: var(--ds-text-2); font-size: var(--ds-fs-small); }
 .friend-update-step textarea[readonly] { background: var(--ds-surface-2); }
@@ -48,14 +48,21 @@
   font-weight: 400;
 }
 .friend-update-content textarea { resize: vertical; min-height: 96px; }
-.friend-update-content textarea:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+.friend-update-content :is(textarea, select, summary):focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+.friend-update-preview summary { width: fit-content; padding-block: 4px; color: var(--ds-text-2); font-size: var(--ds-fs-small); cursor: pointer; }
+.friend-update-preview textarea { margin-top: var(--ds-s2); }
 .friend-update-content :is(p, ul) { margin-block: 0; }
 .friend-update-content small, .friend-update-status { color: var(--ds-text-2); font-size: var(--ds-fs-small); }
+.friend-update-content :is(p, small) { word-break: keep-all; }
 .friend-update-status:empty { display: none; }
 .friend-update-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.friend-update-providers { display: flex; flex-wrap: wrap; gap: 4px; }
+.friend-update-content .friend-update-actions a { color: var(--ds-text-2); }
 @media (max-width: 480px) {
   .friend-update-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 24px); }
   .friend-update-header, .friend-update-content { padding: 16px; }
   .friend-update-content :is(textarea, select) { font-size: 16px; }
+  .friend-update-providers { flex-basis: 100%; }
+  .friend-update-providers a { padding-inline: var(--ds-s2); }
 }
 .friend-update-content .ds-btn:disabled { opacity: .55; cursor: default; filter: none; transform: none; }

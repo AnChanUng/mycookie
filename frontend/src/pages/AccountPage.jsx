@@ -6,6 +6,8 @@ import SocialLogin from '../components/SocialLogin';
 import { buildAccountRetry } from '../accountRetry';
 import './AccountPage.css';
 import ProfileCard from '../components/ProfileCard';
+import FriendUpdateDialog from '../components/FriendUpdateDialog';
+import LineIcon from '../components/LineIcon';
 import { membershipHeaders, useMembership } from '../membership';
 import { savedNickname } from '../nickname';
 import api from '../api';
@@ -40,6 +42,7 @@ function AccountDashboard({ user, openForgot }) {
   const [result, setResult] = useState({ records: {}, failed: [] });
   const [loading, setLoading] = useState(true);
   const [badges, setBadges] = useState({ loading: true, values: [], error: false });
+  const [shareOpen, setShareOpen] = useState(false);
   useEffect(() => {
     if (!user) return;
     const controller = new AbortController();
@@ -91,18 +94,21 @@ function AccountDashboard({ user, openForgot }) {
   }
   const retryCount = result.failed.length ? 0 : buildAccountRetry(result.records).company.questions.length;
   return <div className="account-page fade-in">
-    {user && <header className="page-header"><h1>내 계정</h1><p>프로필과 로그인 설정</p></header>}
-    {user && <ProfileCard user={user} tier={tierStatus} />}
-    {user && <section className="account-links" aria-label="학습 바로가기">
-      <Link to="/stats"><b>내 학습</b><span>푼 문제, 정답률, 전공노트 진도</span></Link>
-      <Link to="/shop"><b>포인트 상점</b><span>출석, 풀이, 승급 포인트로 프로필 꾸미기</span></Link>
+    {user && <header className="page-header account-header">
+      <div><h1>내 계정</h1><p>프로필과 로그인 설정</p></div>
+      <Link className="ds-btn ds-btn--ghost ds-btn--sm" to="#settings">로그인 설정 <LineIcon name="chevron" size={16} /></Link>
+    </header>}
+    {user && <ProfileCard user={user} tier={tierStatus} onShare={() => setShareOpen(true)} />}
+    {user && shareOpen && <FriendUpdateDialog onClose={() => setShareOpen(false)} />}
+    {user && <nav className="account-links" aria-label="학습 바로가기">
+      <AccountShortcut to="/stats" icon="chart" label="내 학습">풀이 기록과 전공노트 진도</AccountShortcut>
+      <AccountShortcut to="/shop" icon="medal" label="포인트 상점">모은 포인트로 프로필 꾸미기</AccountShortcut>
       {retryCount > 0
-        ? <Link to="/account/retry"><b>오답 다시 풀기</b><span>계정에 남은 오답 {retryCount}문제</span></Link>
-        : <Link to="/weak"><b>오답노트</b><span>{loading ? '기록을 불러오는 중…' : '틀린 문제를 모아 봐요'}</span></Link>}
-    </section>}
+        ? <AccountShortcut to="/account/retry" icon="retry" label="오답 다시 풀기">계정에 남은 오답 {retryCount}문제</AccountShortcut>
+        : <AccountShortcut to="/weak" icon="retry" label="오답노트">{loading ? '기록을 불러오는 중…' : '틀린 문제 모아 보기'}</AccountShortcut>}
+    </nav>}
     <section className="account-auth" id="settings" tabIndex={-1}>
-      {user && <h2>본인 설정</h2>}
-      {user ? <><div className="account-actions"><span className="acc-avatar" aria-hidden="true">{user.nickname.slice(0, 1)}</span><strong>{user.nickname}</strong><button className="exam-btn sm" disabled={authBusy} onClick={async () => { setAuthBusy(true); await signOut(); }}>로그아웃</button></div>
+      {user ? <><div className="account-actions"><h2>로그인 설정</h2><button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" disabled={authBusy} onClick={async () => { setAuthBusy(true); await signOut(); }}>로그아웃</button></div>
         <h3 className="acc-label">닉네임</h3>
         <form onSubmit={async e => {
           e.preventDefault(); setAuthBusy(true); setMessage('');
@@ -179,4 +185,12 @@ function AccountDashboard({ user, openForgot }) {
       {user && message && <p role="alert">{message}</p>}
     </section>
   </div>;
+}
+
+function AccountShortcut({ to, icon, label, children }) {
+  return <Link to={to}>
+    <span className="account-shortcut-icon"><LineIcon name={icon} size={20} /></span>
+    <span className="account-shortcut-text"><b>{label}</b><span>{children}</span></span>
+    <LineIcon name="chevron" size={16} className="account-shortcut-arrow" />
+  </Link>;
 }
