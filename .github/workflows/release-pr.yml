@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
   pull-requests: write
 
 concurrency:
@@ -120,3 +121,26 @@ jobs:
             gh pr edit "$pr" --repo "$REPO" --body "$new"
             echo "운영 배포 PR #$pr 목록 갱신"
           fi
+
+      # 봇이 연 PR은 다른 워크플로(담당자, 리뷰어 자동 지정)를 깨우지 않아서 여기서 직접 채운다.
+      # 이미 요청했거나 리뷰를 남긴 사람은 다시 요청하지 않는다(매일 아침 실행이 승인을 되돌리거나 알림을 다시 보내지 않게)
+      - name: 운영 배포 PR 담당자, 리뷰어 지정
+        env:
+          OWNER: ${{ github.repository_owner }}
+          # 리뷰어 목록은 auto-assign.yml과 같이 맞춘다
+          REVIEWERS: AnChanUng hiu001045
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --repo "$REPO" --base master --head dev --state open --json number --jq '.[0].number // empty')
+          [ -n "$pr" ] || { echo "열린 운영 배포 PR이 없어요"; exit 0; }
+          info=$(gh pr view "$pr" --repo "$REPO" --json assignees,reviewRequests,latestReviews             --jq '[([.assignees[].login] | join(" ")), ([.reviewRequests[].login, .latestReviews[].author.login] | join(" "))] | @tsv')
+          assigned=$(printf '%s' "$info" | cut -f1); seen=" $(printf '%s' "$info" | cut -f2) "
+          if [[ " $assigned " != *" $OWNER "* ]]; then
+            gh api -X POST "repos/$REPO/issues/$pr/assignees" -f "assignees[]=$OWNER" --silent               || echo "::warning::운영 배포 PR #$pr 담당자를 지정하지 못했어요"
+          fi
+          args=()
+          for r in $REVIEWERS; do
+            [[ "${seen,,}" == *" ${r,,} "* ]] || args+=(-f "reviewers[]=$r")
+          done
+          [ ${#args[@]} -gt 0 ] || { echo "운영 배포 PR #$pr 리뷰어 그대로"; exit 0; }
+          gh api -X POST "repos/$REPO/pulls/$pr/requested_reviewers" "${args[@]}" --silent             || echo "::warning::운영 배포 PR #$pr 리뷰어를 요청하지 못했어요"
