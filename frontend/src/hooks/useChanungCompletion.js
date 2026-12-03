@@ -10,13 +10,15 @@ export function mergeCompletion(a = {}, b = {}) {
   }
   return merged;
 }
-export default function useChanungCompletion(user, ids, version = '') {
-  const bank = version ? `chanung-completion-${version}` : 'chanung-completion-v1';
+// options.bank: 질문 묶음이 다른 화면이 따로 쓰는 저장 이름. options.importBank: 함께 읽어 합칠 예전 저장 이름(읽기만 한다)
+export default function useChanungCompletion(user, ids, version = '', options = {}) {
+  const bank = options.bank || (version ? `chanung-completion-${version}` : 'chanung-completion-v1');
+  const importBank = options.importBank || '';
   const allowed = new Set(ids);
   const allows = id => allowed.has(id) || (!version && /^official-[0-9a-f-]{36}$/.test(id));
   const owner = user ? `user:${user.id || user.nickname}` : 'guest';
-  const legacyKey = `chanung:practice:v1:${owner}${version ? `:version:${version}` : ''}:completed`;
-  const key = `${legacyKey}:v2`;
+  const legacyKey = options.bank ? `${options.bank}:${owner}:legacy` : `chanung:practice:v1:${owner}${version ? `:version:${version}` : ''}:completed`;
+  const key = options.bank ? `${options.bank}:${owner}` : `${legacyKey}:v2`;
   const read = () => {
     try {
       const raw = JSON.parse(localStorage.getItem(key));
@@ -49,8 +51,10 @@ export default function useChanungCompletion(user, ids, version = '') {
         again.current = false;
         if (alive.current) setStatus('saving');
         const remote = await fetchRemote(bank, user);
+        const imported = importBank ? await fetchRemote(importBank, user) : null;
         if (!alive.current || !currentUser()) return;
-        const merged = clean(mergeCompletion(mergeCompletion(read(), current.current), remote?.completed || {}));
+        // 같은 질문이면 더 나중에 바꾼 쪽이 남으니, 새 화면에서 바꾼 기록이 예전 기록보다 앞선다
+        const merged = clean(mergeCompletion(mergeCompletion(mergeCompletion(read(), imported?.completed || {}), current.current), remote?.completed || {}));
         cache(merged);
         // The existing durable queue retries failed writes without losing them.
         const saved = await pushRemoteNow(bank, { completed: merged });
