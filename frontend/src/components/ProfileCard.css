@@ -6,15 +6,15 @@
   --profile-soft: color-mix(in srgb, var(--profile-accent) 13%, transparent);
   --tier-color: #b8743f;
   position: relative; overflow: hidden;
-  margin-bottom: var(--ds-s6);
-  border: 1px solid var(--ds-line-strong); border-radius: 20px;
+  margin-bottom: var(--ds-s4);
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl);
   background: var(--ds-surface);
   box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--profile-accent) 60%, transparent);
 }
 
 /* 배너: 테마 색 그라데이션 + 잔잔한 점무늬 */
 .profile-banner {
-  position: relative; height: 128px;
+  position: relative; height: 104px;
   background:
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .22) 1px, transparent 1.5px) 0 0 / 14px 14px,
     radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--profile-accent) 55%, #fff) 0%, transparent 60%),
@@ -24,36 +24,30 @@
   content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(0, 0, 0, .12));
 }
 .profile-emblem {
-  position: absolute; right: 28px; bottom: -26px; z-index: 2;
-  display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
+  position: absolute; right: 24px; top: 20px; z-index: 2;
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
   background: var(--ds-surface); box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .3), 0 0 0 4px color-mix(in srgb, var(--tier-color) 35%, transparent);
 }
-.profile-emblem .tier-badge { width: 56px; height: 56px; margin: 0; }
-.profile-edit {
-  position: absolute; top: 14px; right: 16px; z-index: 2;
-  padding: 7px 14px; border: 1px solid rgba(255, 255, 255, .45); border-radius: var(--ds-r-full);
-  background: rgba(255, 255, 255, .18); backdrop-filter: blur(8px);
-  color: #fff; font: inherit; font-size: var(--ds-fs-small); font-weight: 700; cursor: pointer;
-  transition: background var(--ds-fast);
-}
-.profile-edit:hover { background: rgba(255, 255, 255, .3); }
+.profile-emblem .tier-badge { width: 44px; height: 44px; margin: 0; }
 
-.profile-body { display: grid; gap: var(--ds-s5); padding: 0 var(--ds-s8) var(--ds-s6); }
+.profile-body { display: grid; gap: var(--ds-s4); padding: 0 var(--ds-s6) var(--ds-s5); }
 
 /* 머리: 배너에 걸친 큰 아이콘 + 이름 */
-.profile-head { display: flex; align-items: flex-start; gap: var(--ds-s5); margin-top: -52px; position: relative; z-index: 1; }
+.profile-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--ds-s4); margin-top: -36px; position: relative; z-index: 1; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: var(--ds-s2); padding-top: 50px; }
+.profile-actions .ds-btn { min-height: 40px; }
 .profile-avatar {
   flex: none; display: grid; place-items: center;
-  width: 108px; height: 108px; border-radius: 50%;
+  width: 88px; height: 88px; border-radius: 50%;
   border: 5px solid var(--ds-surface);
   background: var(--profile-soft); color: var(--profile-accent);
   font-size: 44px; font-weight: 800; line-height: 1;
   box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .35);
 }
-.profile-avatar.emoji { font-size: 54px; background: var(--ds-surface-2); }
+.profile-avatar.emoji { font-size: 44px; background: var(--ds-surface-2); }
 .profile-avatar.frame-silver, .profile-avatar.frame-gold, .profile-avatar.frame-diamond, .profile-avatar.frame-ruby, .profile-avatar.frame-flame, .profile-avatar.frame-rainbow, .profile-avatar.frame-pastel, .profile-avatar.frame-ribbon, .profile-avatar.frame-heart, .profile-avatar.frame-aurora, .profile-avatar.frame-galaxy { --pf-ring: 4px; --pf-w: 5px; }
 /* 이름은 배너 아래(흰 면)에서 시작한다 */
-.profile-who { flex: 1; min-width: 0; display: grid; gap: 6px; padding-top: 62px; padding-right: 96px; }
+.profile-who { min-width: 0; display: grid; gap: 5px; padding-top: 46px; }
 .profile-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); }
 .profile-name strong { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .profile-tier-name {
@@ -69,8 +63,8 @@
 /* 숫자 칸 */
 .profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-s3); }
 .profile-stats > div { display: grid; gap: 2px; padding: var(--ds-s3) var(--ds-s4); border-radius: 14px; background: var(--ds-surface-2); }
-.profile-stats span { font-size: var(--ds-fs-caption); font-weight: 600; color: var(--ds-text-3); }
-.profile-stats b { font-size: var(--ds-fs-title); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ds-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-stats span { font-size: var(--ds-fs-caption); font-weight: 600; color: var(--ds-text-2); }
+.profile-stats b { font-size: var(--ds-fs-lead); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ds-text); overflow-wrap: anywhere; }
 
 /* 경험치 막대 */
 .profile-xp { display: grid; gap: var(--ds-s2); }
@@ -93,8 +87,13 @@
 @media (prefers-reduced-motion: reduce) { .profile-bar i::after { animation: none; } }
 
 /* 등급 보상 모음 */
-.profile-collection { display: grid; gap: var(--ds-s3); padding: var(--ds-s4); border: 1px dashed var(--ds-line-strong); border-radius: 16px; }
-.profile-collection-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ds-s2); }
+.profile-collection { border-top: 1px solid var(--ds-line); }
+.profile-collection-head { display: flex; align-items: center; gap: var(--ds-s2); min-height: 42px; padding-top: var(--ds-s2); list-style: none; cursor: pointer; }
+.profile-collection-head::-webkit-details-marker { display: none; }
+.profile-collection-head:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+.profile-collection-head svg { flex: none; margin-left: auto; transform: rotate(90deg); }
+.profile-collection[open] .profile-collection-head svg { transform: rotate(-90deg); }
+.profile-collection[open] > :not(summary) { margin-top: var(--ds-s3); }
 .profile-collection-head strong { font-size: var(--ds-fs-small); font-weight: 800; }
 .profile-collection-head span { font-size: var(--ds-fs-caption); font-weight: 700; color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
 .profile-slots { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -159,17 +158,20 @@
 .profile-editor-actions { display: flex; gap: var(--ds-s2); }
 .profile-message { margin: 0; font-size: var(--ds-fs-small); color: var(--ds-text-2); }
 
-@media (max-width: 640px) {
-  .profile-banner { height: 104px; }
-  .profile-body { padding: 0 var(--ds-s5) var(--ds-s5); }
-  .profile-head { flex-direction: column; align-items: flex-start; margin-top: -46px; }
-  .profile-avatar { width: 92px; height: 92px; font-size: 38px; }
-  .profile-avatar.emoji { font-size: 46px; }
-  .profile-who { padding-right: 0; padding-top: 0; }
-  .profile-emblem { right: 16px; width: 60px; height: 60px; bottom: -22px; }
-  .profile-emblem .tier-badge { width: 44px; height: 44px; }
-  .profile-edit { top: 10px; right: 10px; }
-  .profile-stats { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .profile-banner { height: 82px; }
+  .profile-body { padding: 0 var(--ds-s4) var(--ds-s4); }
+  .profile-head { grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-s3); margin-top: -26px; }
+  .profile-who { padding-top: 33px; }
+  .profile-avatar { width: 64px; height: 64px; font-size: 30px; }
+  .profile-avatar.emoji { font-size: 34px; }
+  .profile-name strong { font-size: 21px; }
+  .profile-emblem { right: 16px; top: 14px; width: 47px; height: 47px; }
+  .profile-emblem .tier-badge { width: 34px; height: 34px; }
+  .profile-actions { grid-column: 1 / -1; padding-top: 0; }
+  .profile-stats { gap: var(--ds-s2); }
+  .profile-stats > div { padding: var(--ds-s2); }
+  .profile-stats b { font-size: var(--ds-fs-body); }
 }
 
 /* 레어 · 전설 카드 테마: 배너가 여러 색으로 천천히 흐르고, 전설은 별이 반짝인다 */

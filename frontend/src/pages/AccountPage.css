@@ -103,9 +103,8 @@
 .social-btn.linked { background: var(--ds-surface-2); color: var(--ds-text-2); border-color: var(--ds-line); cursor: default; }
 
 /* 로그인 상태: 본인 설정 */
-.account-actions { padding-bottom: var(--ds-s4); border-bottom: 1px solid var(--ds-line); }
-.account-actions strong { font-size: var(--ds-fs-lead); margin-right: auto; }
-.acc-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ds-brand-soft); color: var(--ds-brand); font-weight: 800; }
+.account-actions { justify-content: space-between; }
+.account-actions h2 { margin: 0; font-size: var(--ds-fs-title); }
 .acc-label { margin: var(--ds-s6) 0 var(--ds-s2); font-size: var(--ds-fs-small); font-weight: 700; color: var(--ds-text); }
 .account-auth input { height: 40px; padding: 0 var(--ds-s3); border-color: var(--ds-line-strong); border-radius: var(--ds-r-md); font-size: var(--ds-fs-small); }
 .account-auth input:focus { outline: none; border-color: var(--ds-brand); box-shadow: 0 0 0 3px var(--ds-brand-soft); }
@@ -125,7 +124,14 @@
 .membership-panel h2 { display: flex; align-items: center; gap: var(--ds-s2); }
 /* 계정 설정은 읽기 쉬운 카드와 넓은 입력 영역으로 구성한다. */
 .account-page { max-width: 1120px; margin: 0 auto; }
-.account-page .page-header { margin-bottom: 28px; }
+.account-page .account-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: var(--ds-s3); margin-bottom: var(--ds-s4); padding: var(--ds-s5) var(--ds-s6);
+}
+.account-header h1 { margin-bottom: var(--ds-s1); }
+.account-header p { margin: 0; font-size: var(--ds-fs-small); }
+.account-header .ds-btn { color: var(--ds-text-2); background: var(--ds-surface); white-space: nowrap; }
+.account-auth#settings { scroll-margin-top: 90px; }
 .account-auth { box-shadow: 0 12px 36px rgb(0 0 0 / 4%); }
 .account-auth > .acc-label { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--ds-line-strong); font-size: 15px; }
 .account-auth input { min-height: 46px; border-radius: 10px; padding: 12px 14px; border-color: var(--ds-line-strong); background: var(--ds-surface); color: var(--ds-text); }
@@ -213,10 +219,14 @@
 @media (max-width: 480px) { .account-auth > .auth-card { padding: 36px 22px 30px; } }
 
 /* 학습 바로가기: 기록 · 통계는 "내 학습"에서 보고, 여기는 길만 안내한다 */
-.account-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-s3); margin-bottom: var(--ds-s5); }
-.account-links a { display: grid; gap: 2px; padding: var(--ds-s4) var(--ds-s5); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl); background: var(--ds-surface); color: var(--ds-text); text-decoration: none; transition: border-color var(--ds-fast) var(--ds-ease); }
+.account-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-s3); margin-bottom: var(--ds-s4); }
+.account-links a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-s3); padding: var(--ds-s3) var(--ds-s4); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl); background: var(--ds-surface); color: var(--ds-text); text-decoration: none; transition: border-color var(--ds-fast) var(--ds-ease); }
 .account-links a:hover { border-color: var(--ds-brand); }
-.account-links b { font-size: var(--ds-fs-body); }
-.account-links b::after { content: ' →'; color: var(--ds-brand); }
-.account-links span { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
-@media (max-width: 640px) { .account-links { grid-template-columns: 1fr; } }
+.account-shortcut-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--ds-r-md); background: var(--ds-brand-soft); color: var(--ds-brand); }
+.account-shortcut-text { display: grid; gap: 2px; word-break: keep-all; }
+.account-shortcut-text b { font-size: var(--ds-fs-body); }
+.account-shortcut-text > span, .account-shortcut-arrow { color: var(--ds-text-2); font-size: var(--ds-fs-caption); }
+@media (max-width: 700px) {
+  .account-links { grid-template-columns: 1fr; gap: var(--ds-s2); }
+  .account-page .account-header { padding: var(--ds-s4); }
+}

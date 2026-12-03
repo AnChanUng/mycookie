@@ -68,7 +68,7 @@ export default function TierGuide() {
         <ul className="tier-guide-notes">
           <li>각 등급은 Ⅴ→Ⅳ→Ⅲ→Ⅱ→Ⅰ 순서로 올라가요. 숫자는 누적 개수라 등급을 부여받거나 승급해도 초기화되지 않습니다.</li>
           <li>등급은 푼 문제 수로만 정해요. 50문제부터 은 쿠키, 150문제부터 금 쿠키, 300문제부터 다이아 쿠키, 1,000문제부터 루비 쿠키입니다.</li>
-          <li>교육생 배지는 내 계정의 본인 설정에서만 확인할 수 있어요.</li>
+          <li>교육생 배지는 내 계정의 로그인 설정에서만 확인할 수 있어요.</li>
         </ul>
         <div className="tier-guide-foot"><button type="button" className="exam-btn sm" onClick={() => setOpen(false)}>닫기</button></div>
       </section>
