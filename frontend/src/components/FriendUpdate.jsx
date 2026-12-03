@@ -45,8 +45,11 @@ export default function FriendUpdate() {
       await navigator.clipboard.writeText(value);
       setNotice(feedback);
     } catch {
-      field.current?.focus();
-      field.current?.select();
+      const input = field.current;
+      const preview = input?.closest('details');
+      if (preview) preview.open = true;
+      input?.focus();
+      input?.select();
       setNotice('선택된 문구를 직접 복사해 주세요.');
     }
   }
@@ -74,8 +77,8 @@ export default function FriendUpdate() {
 
   return <div className="friend-update-content">
     <section className="friend-update-step" aria-label="AI에 근황 요청하기">
-      <h3>1. AI에 근황 요청하기</h3>
-      <p>프롬프트를 복사해서 평소 쓰던 AI 대화에 붙여넣으세요.</p>
+      <h3>1. 평소 쓰던 AI에 물어보기</h3>
+      <p>기간과 말투를 고른 뒤, 프롬프트를 기존 AI 대화에 붙여넣으세요.</p>
       <div className="friend-update-options">
         <label className="friend-update-field">기간
           <select value={days} onChange={e => { setDays(Number(e.target.value)); setNotice(''); }}>
@@ -90,23 +93,28 @@ export default function FriendUpdate() {
           </select>
         </label>
       </div>
-      <textarea ref={promptField} aria-label="근황 요청 프롬프트" value={prompt} readOnly rows={4} />
       <div className="friend-update-actions">
-        <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm"
+        <button type="button" className="ds-btn ds-btn--primary ds-btn--sm"
           onClick={() => copy(prompt, promptField, '프롬프트를 복사했어요. AI 대화에 붙여넣으세요.')}>프롬프트 복사</button>
-        {providers.map(provider => <a className="ds-btn ds-btn--ghost ds-btn--sm" key={provider.name}
-          href={provider.url} target="_blank" rel="noopener noreferrer">{provider.name}</a>)}
+        <div className="friend-update-providers">
+          {providers.map(provider => <a className="ds-btn ds-btn--ghost ds-btn--sm" key={provider.name}
+            href={provider.url} target="_blank" rel="noopener noreferrer">{provider.name}</a>)}
+        </div>
       </div>
+      <details className="friend-update-preview">
+        <summary>프롬프트 미리 보기</summary>
+        <textarea ref={promptField} aria-label="근황 요청 프롬프트" value={prompt} readOnly rows={4} />
+      </details>
     </section>
 
     <section className="friend-update-step" aria-label="AI 답변 붙여넣고 보내기">
-      <h3>2. AI 답변 붙여넣고 보내기</h3>
+      <h3>2. 답변을 다듬고 공유하기</h3>
       <label className="friend-update-field">보낼 메시지
         <textarea ref={draftField} rows={4} maxLength={2000} value={draft}
-          placeholder="AI가 써 준 근황 메시지를 붙여넣으세요."
+          placeholder="AI가 써 준 근황을 붙여넣고, 친구에게 보낼 문장을 다듬으세요."
           onChange={e => { setDraft(e.target.value); setNotice(''); }} />
       </label>
-      <small>친구에게 보낼 문장만 남겼는지 확인해 주세요.</small>
+      <small>공유 전에 민감한 내용이나 다른 사람의 이름이 들어갔는지 확인해 주세요.</small>
       <div className="friend-update-actions">
         {kakao && <button type="button" className="ds-btn ds-btn--primary ds-btn--sm"
           disabled={!message || message.length > 200} onClick={shareToKakao}>카카오톡 공유</button>}
@@ -116,7 +124,7 @@ export default function FriendUpdate() {
           disabled={!message} onClick={() => copy(message, draftField, '메시지를 복사했어요. 카카오톡 대화창에 붙여넣으세요.')}>메시지 복사</button>
       </div>
       {kakao && message.length > 200 && <small>카카오톡 공유 버튼은 200자까지 지원해요. 긴 메시지는 복사해 붙여넣으세요.</small>}
-      {!kakao && <small>카카오톡에 붙여넣거나, 기기 공유 목록에 카카오톡이 있으면 선택하세요.</small>}
+      {!kakao && <small>메시지를 복사해 카카오톡 대화창에 붙여넣을 수 있어요.</small>}
     </section>
     <div className="friend-update-status" role="status">{notice}</div>
   </div>;

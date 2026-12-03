@@ -4,6 +4,7 @@ import api from '../api';
 import { membershipHeaders, TIER_NAMES } from '../membership';
 import { PROFILE_AVATARS, PROFILE_FRAMES, PROFILE_INTERESTS, PROFILE_MAX_INTERESTS, PROFILE_MAX_TEXT, PROFILE_THEMES, SHOP_AVATARS, SHOP_AVATAR_RARITY, TIER_ORDER, canUse, isUnlocked, itemKey, rarityClass } from '../data/profileOptions';
 import TierBadge from './TierBadge';
+import LineIcon from './LineIcon';
 import './ProfileCard.css';
 import '../styles/profile-frames.css';
 import { setMyProfile } from '../profileStore';
@@ -35,7 +36,7 @@ function nextRewards(tier) {
 
 // 마이페이지 맨 위 프로필 카드. 게임 프로필처럼 테마 색 배너 위에 큰 아이콘을 걸치고,
 // 등급 문장 · 숫자 칸 · 경험치 막대 · 등급 보상 모음을 보여 준다. "프로필 꾸미기"로 고르는 동안 바로 미리 본다
-export default function ProfileCard({ user, tier }) {
+export default function ProfileCard({ user, tier, onShare }) {
   const [profile, setProfile] = useState(EMPTY);
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -88,7 +89,6 @@ export default function ProfileCard({ user, tier }) {
     <section className={`profile-card${theme.rarity ? ` theme-${rarityClass(theme.rarity)}` : ''}`} aria-label="내 프로필" style={{ '--profile-accent': theme.color, '--tier-color': TIER_COLORS[m?.tier] || TIER_COLORS.BRONZE, ...(theme.gradient && { '--profile-gradient': theme.gradient }) }}>
       <div className="profile-banner">
         {m && <div className="profile-emblem" aria-hidden="true"><TierBadge tier={m.tier} division={m.division} /></div>}
-        {!draft && <button type="button" className="profile-edit" onClick={startEdit}>✏️ 프로필 꾸미기</button>}
       </div>
 
       <div className="profile-body">
@@ -106,6 +106,14 @@ export default function ProfileCard({ user, tier }) {
               </ul>
             )}
           </div>
+          {!draft && <div className="profile-actions">
+            <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={startEdit}>
+              <LineIcon name="pencil" size={16} /> 프로필 꾸미기
+            </button>
+            <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm" aria-haspopup="dialog" onClick={onShare}>
+              <LineIcon name="send" size={16} /> 근황 공유
+            </button>
+          </div>}
         </div>
 
         <div className="profile-stats">
@@ -127,11 +135,12 @@ export default function ProfileCard({ user, tier }) {
           </span>}
         </div>
 
-        <div className="profile-collection">
-          <div className="profile-collection-head">
+        <details className="profile-collection">
+          <summary className="profile-collection-head">
             <strong>등급 보상</strong>
             <span>테마 {unlockedThemes}/{TIER_THEMES.length}, 테두리 {unlockedFrames}/{TIER_FRAMES.length}</span>
-          </div>
+            <LineIcon name="chevron" size={16} />
+          </summary>
           <ul className="profile-slots" aria-label="등급 보상 모음">
             {TIER_THEMES.map(t => {
               const open = isUnlocked(t.minTier, m?.tier);
@@ -151,7 +160,7 @@ export default function ProfileCard({ user, tier }) {
             })}
           </ul>
           {rewards && <p className="profile-rewards"><span aria-hidden="true">🎁</span> <b style={{ color: TIER_COLORS[rewards.tier] }}>{TIER_NAMES[rewards.tier]}</b>가 되면 열려요: {rewards.items.join(', ')}</p>}
-        </div>
+        </details>
 
         {draft && (
           <div className="profile-editor">
