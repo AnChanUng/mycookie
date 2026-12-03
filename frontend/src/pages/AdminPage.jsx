@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { COMPANIES, EXAM_CATEGORIES, companyPath } from '../data/examQuestions';
 import { account } from '../sync';
 import UsageInsights from '../components/UsageInsights';
 import './AdminPage.css';
 
+// 개발하면서 겪은 기술 문제 기록. 탭을 열 때만 불러온다
+const TroubleLog = lazy(() => import('../components/TroubleLog'));
+
 const KEY = 'admin-key';
 const RANGES = [7, 30, 90];
 const AUTO_SECONDS = 60;
-const TABS = [['insights', '이용 분석'], ['overview', '개요'], ['solves', '풀이'], ['visitors', '방문자'], ['security', '보안 · 크롤링'], ['reports', '제보'], ['chat', '채팅'], ['accounts', '계정 · 채점'], ['audit', '작업 기록'], ['mail', '메일'], ['system', '시스템']];
+const TABS = [['insights', '이용 분석'], ['overview', '개요'], ['solves', '풀이'], ['visitors', '방문자'], ['security', '보안 · 크롤링'], ['reports', '제보'], ['chat', '채팅'], ['accounts', '계정 · 채점'], ['audit', '작업 기록'], ['mail', '메일'], ['system', '시스템'], ['trouble', '트러블슈팅']];
 const REPORT_KINDS = { answer: '정답 오류', typo: '오타', explain: '해설 문제', etc: '기타' };
 const MODES = { exam: '모의고사', set: '회차별 모의고사', unit: '단원별 문제집', practice: '영역별 연습', wrong: '오답 다시 풀기', marked: '북마크 다시 풀기', cpp: 'C++ 문제집', recall: '응시 후기 복원 문제' };
 
@@ -95,7 +98,9 @@ function AdminControls({ back, viaLogin }) {
   const [key, setKey] = useState(() => (viaLogin ? LOGIN : savedKey()));
   const [input, setInput] = useState('');
   const [days, setDays] = useState(30);
-  const [tab, setTab] = useState('insights');
+  // ?tab=trouble 처럼 주소로 바로 열 탭을 고를 수 있다
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(() => (TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'insights'));
   const [auto, setAuto] = useState(false);
   const [tick, setTick] = useState(0);
   const [data, setData] = useState(null);
@@ -261,6 +266,7 @@ function AdminControls({ back, viaLogin }) {
           {tab === 'audit' && (audit ? <AuditLog rows={audit} /> : <p className="exam-note">작업 기록을 불러오지 못했습니다. 백엔드 배포가 끝난 뒤 새로고침해 주세요.</p>)}
           {tab === 'mail' && dailyStats && <DailyPracticeStats data={dailyStats} />}
           {tab === 'mail' && (mailFailures ? <MailFailures data={mailFailures} /> : <p className="exam-note">메일 발송 현황을 불러오지 못했습니다. 백엔드 배포가 끝난 뒤 새로고침해 주세요.</p>)}
+          {tab === 'trouble' && <Suspense fallback={<p role="status">기록을 불러오는 중…</p>}><TroubleLog /></Suspense>}
           {tab === 'system' && (sys ? <System sys={sys} events={data.server.events} /> : <SysMissing />)}
           </div></div></div>
         </>
