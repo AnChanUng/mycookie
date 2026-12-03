@@ -63,6 +63,6 @@ export default function CookieAnswer({ turn }) {
       </div>}
     </div>}
     {!sources.length && !turn.grounded && turn.status === 'ANSWERED' &&
-      <small>공개 자료로 검증되지 않은 답변이에요.</small>}
+      <small>일반 지식 기반 답변</small>}
   </div>;
 }
