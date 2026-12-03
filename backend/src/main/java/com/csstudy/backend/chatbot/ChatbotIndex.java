@@ -88,7 +88,22 @@ public class ChatbotIndex {
                 continue;
             }
             var c=chunks.get(i);
-            float[] vector=gemini.embed(c.text(),false);
+            float[] vector;
+            try {
+                vector=gemini.embed(c.text(),false);
+            } catch (GeminiClient.HttpFailure failure) {
+                log.warn("Chatbot indexing stopped during document embedding (Gemini HTTP {}), using keyword search", failure.status());
+                return;
+            } catch (GeminiClient.EmbeddingFailure failure) {
+                log.warn("Chatbot indexing stopped during document embedding ({}), using keyword search", failure.reason);
+                return;
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Exception failure) {
+                log.warn("Chatbot indexing stopped during document embedding ({}), using keyword search", failure.getClass().getSimpleName());
+                return;
+            }
             if(vectorDb) db.update("insert into chatbot_chunks values (?,?,?,?,cast(? as vector)) on conflict do nothing",hash,c.source(),c.title(),c.text(),literal(vector,'[',']'));
             else db.update("insert into chatbot_chunks values (?,?,?,?,?::real[]) on conflict do nothing",hash,c.source(),c.title(),c.text(),literal(vector,'{','}'));
             stored.add(hash);
