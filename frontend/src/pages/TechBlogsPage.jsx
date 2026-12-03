@@ -224,17 +224,17 @@ export default function TechBlogsPage() {
     <div className="tb fade-in">
       <HubHeader art="news" tone="var(--tone-news)" back={{ to: '/web', label: '웹 개발' }} eyebrow={kindInfo.eyebrow} title={kindInfo.title} desc={kindInfo.desc} />
 
-      <div className="tb-kinds" role="tablist" aria-label="글 종류">
+      <div className="tb-kinds" role="group" aria-label="글 종류">
         {KINDS.map(k => (
-          <button key={k.key} type="button" role="tab" aria-selected={kind === k.key} className={kind === k.key ? 'on' : ''}
+          <button key={k.key} type="button" aria-pressed={kind === k.key} className={kind === k.key ? 'on' : ''}
             onClick={() => { update({ kind: k.key === 'tech' ? '' : k.key, company: '', q: '', tab: '' }); setDraft(''); }}>{k.label}</button>
         ))}
       </div>
 
       <div className="tb-toolbar">
-        <div className="tb-tabs" role="tablist" aria-label="보기">
+        <div className="tb-tabs" role="group" aria-label="보기">
           {TABS.map(t => (
-            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'on' : ''}
+            <button key={t.key} type="button" aria-pressed={tab === t.key} className={tab === t.key ? 'on' : ''}
               onClick={() => update({ tab: t.key === 'new' ? '' : t.key })}>
               {t.label}{counts[t.key] ? <span className="tb-tab-count">{counts[t.key]}</span> : null}
             </button>

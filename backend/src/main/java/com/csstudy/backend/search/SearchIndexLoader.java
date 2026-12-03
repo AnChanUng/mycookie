@@ -29,7 +29,8 @@ import java.util.Locale;
 @Component
 public class SearchIndexLoader implements ApplicationRunner {
 
-    record Row(String kind, String bank, String id, String title, String body, String url) {}
+    record Row(String kind, String bank, String id, String title, String body, String url,
+               String studyContext, String studyAnswer) {}
 
     /** 기술블로그 검색 식. 인덱스와 쿼리가 같은 식을 써야 GIN 인덱스를 탄다. */
     static final String NEWS_TEXT = "LOWER(title || ' ' || COALESCE(summary, ''))";
@@ -93,7 +94,7 @@ public class SearchIndexLoader implements ApplicationRunner {
         long started = System.currentTimeMillis();
         tx.executeWithoutResult(status -> {
             jdbc.update("DELETE FROM search_documents");
-            jdbc.batchUpdate("INSERT INTO search_documents (kind, bank, ref_id, title, body, url, search_text) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            jdbc.batchUpdate("INSERT INTO search_documents (kind, bank, ref_id, title, body, url, search_text, study_context, study_answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     rows, 500, (ps, r) -> {
                         ps.setString(1, kindOf(r));
                         ps.setString(2, r.bank());
@@ -102,6 +103,8 @@ public class SearchIndexLoader implements ApplicationRunner {
                         ps.setString(5, r.body());
                         ps.setString(6, r.url());
                         ps.setString(7, searchText(r));
+                        ps.setString(8, r.studyContext());
+                        ps.setString(9, r.studyAnswer());
                     });
             jdbc.update("DELETE FROM search_index_state");
             jdbc.update("INSERT INTO search_index_state (id, hash) VALUES (1, ?)", hash);

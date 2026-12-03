@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 // PostgreSQL 검색. 자세한 설계와 실행 계획은 docs/search.md에 있다.
@@ -37,11 +38,29 @@ public class SearchService {
     static final int LIMIT = 50;
     private static final int SNIPPET = 60;
     static final Set<String> KINDS = Set.of("all", "question", "note", "web", "tech");
+    private static final Set<String> STUDY_BANKS = Set.of("practical", "java", "spring", "spring-practice", "webnote");
     private static final List<String> DOC_KINDS = List.of("question", "note", "web");
 
     private final JdbcTemplate jdbc;
     private final SearchIndexLoader index;
     private final SemanticIndex semantic;
+
+    public record StudyQuestion(String title, String text, String explanation) {}
+
+    public Set<String> studyBanks() {
+        return index.ready() ? STUDY_BANKS : Set.of();
+    }
+
+    /** Exact lookup on the same (bank, ref_id) used by the search result links. */
+    public Optional<StudyQuestion> studyQuestion(String bank, String id) {
+        if (bank == null || id == null || id.length() > 80 || !studyBanks().contains(bank)) return Optional.empty();
+        return jdbc.query("""
+                SELECT title, study_context, study_answer FROM search_documents
+                WHERE bank = ? AND ref_id = ? AND kind = 'question'
+                    AND study_context IS NOT NULL AND study_answer IS NOT NULL
+                """, (rs, row) -> new StudyQuestion(rs.getString(1), rs.getString(2), rs.getString(3)), bank, id)
+                .stream().findFirst();
+    }
 
     public SearchResponse search(String raw) {
         return search(raw, null);

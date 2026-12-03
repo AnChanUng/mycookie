@@ -30,3 +30,7 @@
 .private-blog-group { display: grid; gap: 2px; }
 .private-blog-group + .private-blog-group { margin-top: 6px; }
 .private-blog-cat { font-size: 11px; font-weight: 700; color: var(--ds-brand); padding: 0 10px; }
+
+.private-overview-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.private-overview-header > div { min-width: 0; }
+.private-overview-header > button { flex-shrink: 0; margin-top: 4px; }

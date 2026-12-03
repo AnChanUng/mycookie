@@ -3,4 +3,5 @@
 {"bank":"cu","id":"net-1","title":"TCP 흐름제어에 쓰는 것은?","body":"네트워크\nTCP 흐름제어에 쓰는 것은?\n슬라이딩 윈도우\n받는 쪽 버퍼 크기에 맞춰 보내는 양을 조절한다."},
 {"bank":"cu","id":"esc-1","title":"100% 확률 문제","body":"기타\n100% 확률과 a_b 이름"},
 {"kind":"note","bank":"notes","id":"idem-note","title":"멱등키란 무엇인가요?","body":"멱등키란 무엇인가요?\nPUT과 DELETE는 멱등키 없이도 멱등하다.","url":"/notes#idem-note"},
-{"kind":"web","bank":"web-essentials","id":"web-idem","title":"API 재시도와 중복 요청","body":"재시도할 때 멱등키로 중복 결제를 막는다.","url":"/web-essentials#web-idem"}]
+{"kind":"web","bank":"web-essentials","id":"web-idem","title":"API 재시도와 중복 요청","body":"재시도할 때 멱등키로 중복 결제를 막는다.","url":"/web-essentials#web-idem"},
+{"kind":"question","bank":"practical","id":"prq-example","title":"낙관적 잠금 확인","body":"낙관적 잠금에서 버전을 비교한다.","studyContext":"동시에 갱신하면 어떻게 되나요?\n1. 성공\n2. 충돌","studyAnswer":"정답은 2번입니다. 버전이 바뀌었기 때문입니다."}]

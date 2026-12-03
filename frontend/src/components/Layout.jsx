@@ -2,11 +2,10 @@ import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'rea
 import { applySeo } from '../seo';
 import SiteFooter from './SiteFooter';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { warmUpBackend } from '../api';
+import api, { warmUpBackend } from '../api';
 import { track } from '../track';
 import { installUsageClicks } from '../usageInsights';
 import CookieAssistant from './CookieAssistant';
-import StudyAmbience from './StudyAmbience';
 import StudyCount from './StudyCount';
 import HeaderSearch from './HeaderSearch';
 import RankWelcome from './RankWelcome';
@@ -77,6 +76,18 @@ export default function Layout() {
   // 로그인하지 않았을 때만 머리말에 로그인 버튼을 보여 준다
   const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const signedIn = Boolean(token);
+  const assistant = useRef(null);
+  const [chatbot, setChatbot] = useState(null);
+  useEffect(() => {
+    const request = new AbortController();
+    api.get('/chatbot/status', { signal: request.signal })
+      .then(({ data }) => setChatbot(data)).catch(() => {});
+    return () => request.abort();
+  }, []);
+  const cookieAssistant = chatbot?.enabled ? {
+    banks: chatbot.studyBanks,
+    openQuestion: (question, opener) => assistant.current?.openQuestion(question, opener),
+  } : null;
   const location = useLocation();
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
@@ -167,7 +178,7 @@ export default function Layout() {
 
       <main className="container">
         <Suspense fallback={<div className="loading"><div className="loading-spinner" />불러오는 중...</div>}>
-          <Outlet />
+          <Outlet context={{ cookieAssistant }} />
           <SplashReady />
         </Suspense>
       </main>
@@ -175,8 +186,7 @@ export default function Layout() {
 
       {!loginOnly && <PromotionAnnouncements />}
       {!loginOnly && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/private') && <RankWelcome />}
-      {!loginOnly && <StudyAmbience />}
-      <CookieAssistant key={token} token={token} />
+      {chatbot?.enabled && <CookieAssistant key={token} ref={assistant} token={token} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-.cookie-help { position:fixed; right:16px; bottom:76px; z-index:65; color:var(--ds-text); }
+.cookie-help { position:fixed; right:16px; bottom:calc(52px + env(safe-area-inset-bottom, 0px)); z-index:65; color:var(--ds-text); }
 .cookie-help button { cursor:pointer; color:inherit; background:var(--ds-surface); border:1px solid var(--ds-line); border-radius:12px; padding:8px 12px; }
 .cookie-help .cookie-help-launcher {
   display: grid;
@@ -63,6 +63,7 @@
 .cookie-turns article { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 2px; overflow-wrap: anywhere; }
 .cookie-question, .cookie-answer { box-sizing: border-box; margin: 0; padding: 10px 13px; min-width: 0; border-radius: 16px; }
 .cookie-question { align-self: flex-end; max-width: 90%; background: var(--chat-tint); border-bottom-right-radius: 5px; white-space: pre-wrap; }
+.cookie-turn-study { display: block; margin-bottom: 2px; opacity: .75; font-size: .8em; }
 .cookie-answer { max-width: 100%; border: 1px solid var(--ds-line); border-top-left-radius: 5px; line-height: 1.65; }
 .cookie-answer > :first-child { margin-top: 0; }
 .cookie-answer > :last-child { margin-bottom: 0; }
@@ -77,6 +78,7 @@
 .cookie-sources a:hover { text-decoration-thickness: 2px; }
 .cookie-sources > div { flex-basis: 100%; }
 .cookie-sources blockquote { margin: 4px 0; white-space: pre-wrap; }
+.cookie-turn-study { display: block; margin-bottom: 2px; opacity: .75; font-size: .8em; }
 .cookie-help section .cookie-citation { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-start: 3px; padding: 0 4px; border-radius: 20px; background: var(--chat-tint); font-size: 12px; vertical-align: baseline; }
 .cookie-help section .cookie-citation[aria-expanded="true"] { border-color: currentColor; }
 .cookie-wait { margin: 0; font-size: 14px; }
@@ -93,10 +95,6 @@
   .cookie-help section, .cookie-question, .cookie-answer, .cookie-wait { animation: none; }
 }
 
-.cookie-friend-update { overflow: auto; min-height: 0; display: grid; gap: 10px; }
-.cookie-friend-update p, .cookie-friend-update ul { margin-block: 0; }
-.cookie-update-options { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; }
-.cookie-friend-update :is(textarea, select) { width: 100%; box-sizing: border-box; background: var(--ds-surface); color: inherit; border: 1px solid var(--ds-line); border-radius: 8px; padding: 8px; font: inherit; }
-.cookie-update-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.cookie-update-opt-in { font-size: 13px; }
-.cookie-update-opt-in input { accent-color: var(--ds-brand); }
+.cookie-study-context { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cookie-study-context small { min-width: 0; overflow-wrap: anywhere; }
+.cookie-study-context button { flex-shrink: 0; }

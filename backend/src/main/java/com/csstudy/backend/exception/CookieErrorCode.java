@@ -34,6 +34,12 @@ public enum CookieErrorCode {
     // 검색
     SEARCH_QUERY_INVALID(HttpStatus.BAD_REQUEST, "검색어를 1자 이상 100자 이하로 입력해 주세요."),
 
+    // 쿠키 도우미
+    CHATBOT_QUESTION_INVALID(HttpStatus.BAD_REQUEST, "질문을 1자 이상 500자 이하로 입력해 주세요."),
+    CHATBOT_STUDY_NOT_FOUND(HttpStatus.NOT_FOUND, "연결된 연습 문제를 찾을 수 없어요."),
+    CHATBOT_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 질문 한도를 다 썼어요."),
+    CHATBOT_TOTAL_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 AI 답변 한도를 다 썼어요. 저장된 해설은 확인할 수 있어요."),
+
     // 학습 메일
     NEWSLETTER_CODE_WRONG(HttpStatus.BAD_REQUEST, "인증 번호가 맞지 않아요. 메일의 6자리 번호를 다시 확인해 주세요."),
     NEWSLETTER_CODE_EXPIRED(HttpStatus.BAD_REQUEST, "인증 번호가 만료되었거나 받은 적이 없어요. 새 번호를 받아 주세요."),
