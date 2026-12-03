@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           # CI가 끝난 직후에는 자동 병합이 아직 안 끝났을 수 있어 잠깐(최대 2분) 기다린다
-          if [ "${{ github.event_name }}" = workflow_run ]; then
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
             pr_num="$RUN_PR"
             if [ -z "$pr_num" ]; then
               # 이미 병합돼 알림에 PR이 빠진 경우: 같은 커밋으로 dev에 병합된 PR을 찾는다
