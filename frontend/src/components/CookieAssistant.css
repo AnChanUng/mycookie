@@ -1,100 +1,102 @@
-.cookie-help { position:fixed; right:16px; bottom:calc(52px + env(safe-area-inset-bottom, 0px)); z-index:65; color:var(--ds-text); }
-.cookie-help button { cursor:pointer; color:inherit; background:var(--ds-surface); border:1px solid var(--ds-line); border-radius:12px; padding:8px 12px; }
+/* 쿠키 도우미: 구독 창(HeaderSubscribe)과 같은 사이트 스타일을 따른다(글꼴, 보라 강조, 둥근 창, 연보라 그림자) */
+.cookie-help { position: fixed; right: 16px; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); z-index: 65; color: var(--ds-text); font-family: var(--ds-font); }
+.cookie-help button { font: inherit; color: inherit; cursor: pointer; }
+.cookie-help button:disabled { opacity: .45; cursor: default; }
+.cookie-help :is(button, textarea, a):focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+
+/* 여는 단추 */
 .cookie-help .cookie-help-launcher {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border-color: color-mix(in srgb, var(--ds-brand) 45%, var(--ds-line));
+  display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ds-brand) 30%, var(--ds-line));
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ds-brand) 13%, var(--ds-surface));
-  color: var(--ds-text);
+  background: color-mix(in srgb, var(--ds-brand) 10%, var(--ds-surface));
+  box-shadow: 0 12px 28px -10px rgb(var(--ds-shadow-tint) / .35);
+  transition: transform var(--ds-fast) var(--ds-ease), background var(--ds-fast) var(--ds-ease);
 }
 .cookie-help .cookie-help-launcher:hover,
-.cookie-help .cookie-help-launcher[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--ds-brand) 25%, var(--ds-surface));
-  border-color: var(--ds-brand);
-}
-.cookie-help .cookie-help-launcher:focus-visible {
-  outline: 2px solid var(--ds-brand);
-  outline-offset: 3px;
-}
-.cookie-help-robot-face {
-  fill: var(--ds-surface);
-  stroke: currentColor;
-  stroke-width: 1.7;
-}
-.cookie-help-robot-accent {
-  fill: var(--ds-brand);
-}
-.cookie-help-robot-cheek {
-  fill: color-mix(in srgb, var(--ds-brand) 35%, #f6a4bd);
-}
+.cookie-help .cookie-help-launcher[aria-expanded="true"] { background: color-mix(in srgb, var(--ds-brand) 20%, var(--ds-surface)); border-color: var(--ds-brand); }
+.cookie-help .cookie-help-launcher:active { transform: scale(.96); }
+.cookie-help .cookie-help-launcher:focus-visible { outline-offset: 3px; }
+.cookie-help-robot-face { fill: var(--ds-surface); stroke: currentColor; stroke-width: 1.7; }
+.cookie-help-robot-accent { fill: var(--ds-brand); }
+.cookie-help-robot-cheek { fill: color-mix(in srgb, var(--ds-brand) 35%, #f6a4bd); }
+
+/* 창 */
 .cookie-help section {
-  --chat-tint: color-mix(in srgb, var(--ds-brand) 10%, var(--ds-surface));
-  box-sizing: border-box;
-  position: absolute;
-  right: 0;
-  bottom: 68px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(396px, calc(100vw - 32px));
-  height: min(570px, calc(100dvh - 160px));
-  padding: 16px;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: 22px;
-  box-shadow: 0 8px 32px rgb(20 24 32 / 14%);
-  font: 400 15px/1.55 'Gowun Dodum', sans-serif;
-  animation: cookie-arrive 180ms ease-out both;
+  box-sizing: border-box; position: absolute; right: 0; bottom: 68px;
+  display: flex; flex-direction: column; gap: 12px;
+  width: min(400px, calc(100vw - 32px)); height: min(580px, calc(100dvh - 160px));
+  padding: 18px 18px 16px;
+  border-radius: 28px; background: var(--ds-surface);
+  box-shadow: 0 30px 80px rgb(var(--ds-shadow-tint) / .28), 0 0 0 1px var(--ds-line);
+  font-size: var(--ds-fs-body); line-height: 1.6;
+  animation: cookie-in .2s var(--ds-ease) both;
 }
-.cookie-help section :is(button, textarea) { font: inherit; color: inherit; }
-.cookie-help section button { padding: 6px 10px; }
-.cookie-help section button:disabled { opacity: .55; cursor: default; }
-.cookie-help section :is(button, textarea, summary, a):focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
-.cookie-help header, .cookie-help form { display: flex; align-items: center; gap: 6px; }
-.cookie-help header strong { flex: 1; font-size: 19px; }
-.cookie-help header button, .cookie-help section small { font-size: 13px; }
-.cookie-turns { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; border-block: 1px solid var(--ds-line); }
-.cookie-suggestions { display: grid; justify-items: start; gap: 8px; padding-block: 14px; }
-.cookie-help .cookie-suggestions button { border-radius: 16px; text-align: start; background: var(--chat-tint); }
-.cookie-turns article { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 2px; overflow-wrap: anywhere; }
-.cookie-question, .cookie-answer { box-sizing: border-box; margin: 0; padding: 10px 13px; min-width: 0; border-radius: 16px; }
-.cookie-question { align-self: flex-end; max-width: 90%; background: var(--chat-tint); border-bottom-right-radius: 5px; white-space: pre-wrap; }
-.cookie-turn-study { display: block; margin-bottom: 2px; opacity: .75; font-size: .8em; }
-.cookie-answer { max-width: 100%; border: 1px solid var(--ds-line); border-top-left-radius: 5px; line-height: 1.65; }
+
+/* 머리: 아이콘, 이름과 안내, 새 대화, 닫기 */
+.cookie-head { display: flex; align-items: center; gap: 10px; }
+.cookie-badge { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: color-mix(in srgb, var(--ds-brand) 12%, var(--ds-surface)); color: var(--ds-text); }
+.cookie-head-text { display: grid; flex: 1; min-width: 0; }
+.cookie-head-text strong { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.cookie-head-text small { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
+.cookie-help .cookie-new { height: 30px; padding: 0 12px; border: 0; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); color: var(--ds-text-2); font-size: 13px; font-weight: 600; }
+.cookie-help .cookie-new:hover:not(:disabled) { background: var(--ds-brand-soft); color: var(--ds-brand); }
+.cookie-help .cookie-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ds-text-3); }
+.cookie-help .cookie-close:hover { background: var(--ds-surface-3); color: var(--ds-text); }
+
+/* 연결된 문제 */
+.cookie-study-context { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--ds-brand-soft); }
+.cookie-study-context small { min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; color: var(--ds-brand); }
+.cookie-help .cookie-study-context button { flex-shrink: 0; height: 28px; padding: 0 10px; border: 0; border-radius: var(--ds-r-full); background: var(--ds-surface); color: var(--ds-text-2); font-size: 12px; font-weight: 600; }
+
+/* 대화 */
+.cookie-turns { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; margin-inline: -4px; padding-inline: 4px; }
+.cookie-suggestions { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 6px 12px; }
+.cookie-help .cookie-suggestions button { padding: 8px 14px; border: 0; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface)); color: var(--ds-text); font-size: 14px; text-align: start; transition: background var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease); }
+.cookie-help .cookie-suggestions button:hover:not(:disabled) { background: var(--ds-brand-soft); color: var(--ds-brand); }
+.cookie-turns article { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0; overflow-wrap: anywhere; }
+.cookie-question, .cookie-answer { box-sizing: border-box; margin: 0; padding: 10px 14px; min-width: 0; border-radius: 18px; }
+.cookie-question { align-self: flex-end; max-width: 88%; background: var(--ds-brand); color: #fff; border-bottom-right-radius: 6px; white-space: pre-wrap; }
+.cookie-turn-study { display: block; margin-bottom: 2px; font-size: 12px; opacity: .8; }
+.cookie-answer { max-width: 100%; background: var(--ds-surface-2); border-top-left-radius: 6px; line-height: 1.7; }
 .cookie-answer > :first-child { margin-top: 0; }
 .cookie-answer > :last-child { margin-bottom: 0; }
 .cookie-answer :is(p, ul, ol, pre, blockquote) { margin: .45em 0; }
 .cookie-answer :is(ul, ol) { padding-inline-start: 1.4em; }
-.cookie-answer :is(h1,h2,h3,h4,h5,h6) { font-family: inherit; font-size: 1.08em; line-height: 1.4; margin: .65em 0 .3em; }
-.cookie-answer pre { max-width: 100%; overflow-x: auto; font-size: .9em; }
-.cookie-answer blockquote { padding-inline-start: .65em; border-inline-start: 2px solid var(--ds-line); }
-.cookie-sources { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 10px; border-top: 1px solid var(--ds-line); padding-top: 8px; font-size: 14px; }
+.cookie-answer :is(h1,h2,h3,h4,h5,h6) { font-family: inherit; font-size: 1.05em; font-weight: 800; line-height: 1.4; margin: .65em 0 .3em; }
+.cookie-answer code { padding: 1px 5px; border-radius: 6px; background: var(--ds-surface); font-size: .9em; }
+.cookie-answer pre { max-width: 100%; overflow-x: auto; padding: 10px 12px; border-radius: 12px; background: var(--ds-surface); font-size: .88em; }
+.cookie-answer pre code { padding: 0; background: none; }
+.cookie-answer blockquote { padding-inline-start: .7em; border-inline-start: 3px solid color-mix(in srgb, var(--ds-brand) 35%, var(--ds-line)); color: var(--ds-text-2); }
+.cookie-answer > small { display: block; margin-top: 8px; font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
+.cookie-sources { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ds-line); font-size: 13px; }
+.cookie-sources > small { font-weight: 700; color: var(--ds-text-3); }
 .cookie-sources ul { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 0; list-style: none; }
-.cookie-sources a { color: color-mix(in srgb, var(--ds-text) 65%, #467bea); text-decoration: underline; text-underline-offset: .2em; }
-.cookie-sources a:hover { text-decoration-thickness: 2px; }
+.cookie-sources a { color: var(--ds-brand); font-weight: 600; text-decoration: none; }
+.cookie-sources a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .cookie-sources > div { flex-basis: 100%; }
 .cookie-sources blockquote { margin: 4px 0; white-space: pre-wrap; }
-.cookie-turn-study { display: block; margin-bottom: 2px; opacity: .75; font-size: .8em; }
-.cookie-help section .cookie-citation { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-start: 3px; padding: 0 4px; border-radius: 20px; background: var(--chat-tint); font-size: 12px; vertical-align: baseline; }
-.cookie-help section .cookie-citation[aria-expanded="true"] { border-color: currentColor; }
-.cookie-wait { margin: 0; font-size: 14px; }
-.cookie-question, .cookie-answer, .cookie-wait { animation: cookie-arrive 220ms ease-out both; }
-.cookie-help form textarea { box-sizing: border-box; flex: 1; min-width: 0; padding: 8px 10px; resize: none; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); }
-.cookie-help form button { background: var(--chat-tint); white-space: nowrap; }
+.cookie-help .cookie-citation { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-inline-start: 3px; padding: 0 5px; border: 1px solid transparent; border-radius: var(--ds-r-full); background: var(--ds-brand-soft); color: var(--ds-brand); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.cookie-help .cookie-citation[aria-expanded="true"] { border-color: var(--ds-brand); }
+.cookie-wait { margin: 0; padding: 10px 14px; border-radius: 18px; border-top-left-radius: 6px; background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 14px; }
+.cookie-question, .cookie-answer, .cookie-wait { animation: cookie-arrive 220ms var(--ds-ease) both; }
+
+/* 입력 */
+.cookie-help form { display: flex; align-items: flex-end; gap: 8px; }
+.cookie-help form textarea { box-sizing: border-box; flex: 1; min-width: 0; padding: 11px 14px; resize: none; border: 0; border-radius: 16px; background: var(--ds-surface); box-shadow: inset 0 0 0 1.5px var(--ds-line-strong); color: var(--ds-text); font: inherit; line-height: 1.5; transition: box-shadow var(--ds-fast) var(--ds-ease); }
+.cookie-help form textarea:focus { outline: none; box-shadow: inset 0 0 0 2px var(--ds-brand), 0 0 0 4px color-mix(in srgb, var(--ds-brand) 14%, transparent); }
+.cookie-help .cookie-send { flex: none; height: 48px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--ds-brand); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--ds-brand) 80%, transparent); transition: filter var(--ds-fast) var(--ds-ease); }
+.cookie-help .cookie-send:hover:not(:disabled) { filter: brightness(1.08); }
+.cookie-help .cookie-send:disabled { opacity: .4; box-shadow: none; }
+.cookie-remaining { margin-top: -4px; font-size: var(--ds-fs-caption); color: var(--ds-text-3); text-align: right; }
+
+@keyframes cookie-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes cookie-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 639px) {
   .cookie-help:has(.cookie-help-launcher[aria-expanded="true"]) { z-index: 101; }
-  .cookie-help section { position: fixed; inset: 0; width: 100%; height: 100dvh; border-radius: 0; padding: max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom)); }
+  .cookie-help section { position: fixed; inset: 0; width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
   .cookie-help form textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cookie-help section, .cookie-question, .cookie-answer, .cookie-wait { animation: none; }
 }
-
-.cookie-study-context { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cookie-study-context small { min-width: 0; overflow-wrap: anywhere; }
-.cookie-study-context button { flex-shrink: 0; }
