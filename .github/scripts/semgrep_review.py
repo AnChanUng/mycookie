@@ -29,7 +29,7 @@ def report(data, status, blocking, emit=print):
         spans = error.get('spans') or [{}]
         line = (spans[0].get('start') or {}).get('line', '')
         path = spans[0].get('file') or error.get('path', '')
-        emit(f"::warning title=Semgrep 검사 오류::{escape(kind)} {escape(error.get('level', ''))} {escape(path)} {escape(line)}")
+        emit(f"::warning title=Semgrep 검사 오류::{escape(kind)} {escape(error.get('level', ''))} {escape(path)} {escape(line)} {escape(error.get('rule_id', ''))}")
     if failed:
         emit('::error title=Semgrep::검사를 완료하지 못했습니다. 검사 오류나 규칙 다운로드 상태를 확인해 주세요.')
     elif errors:
