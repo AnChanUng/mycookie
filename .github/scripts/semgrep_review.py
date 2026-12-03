@@ -22,6 +22,14 @@ def report(data, status, blocking, emit=print):
         line = max(1, int(finding['start']['line']))
         rule = escape(finding['check_id'])
         emit(f'::{level} file={path},line={line},title=Semgrep::{rule} 규칙에 해당합니다. 코드와 규칙을 확인해 주세요.')
+    # 검사 오류는 종류, 파일, 줄만 알린다(오류 문구에 코드가 섞일 수 있어 문구는 내보내지 않는다)
+    for error in errors[:10]:
+        kind = error.get('type', 'unknown')
+        kind = kind[0] if isinstance(kind, list) and kind else kind
+        spans = error.get('spans') or [{}]
+        line = (spans[0].get('start') or {}).get('line', '')
+        path = spans[0].get('file') or error.get('path', '')
+        emit(f"::warning title=Semgrep 검사 오류::{escape(kind)} {escape(error.get('level', ''))} {escape(path)} {escape(line)} {escape(error.get('rule_id', ''))}")
     if failed:
         emit('::error title=Semgrep::검사를 완료하지 못했습니다. 검사 오류나 규칙 다운로드 상태를 확인해 주세요.')
     elif errors:
