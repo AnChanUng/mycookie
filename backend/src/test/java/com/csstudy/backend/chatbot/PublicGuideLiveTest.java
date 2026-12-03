@@ -37,7 +37,19 @@ class PublicGuideLiveTest {
         when(address.resolve(any())).thenReturn("127.0.0.1");
         var controller = new ChatbotController(index,mock(ChatbotQuota.class),model,
             mock(AuthService.class),address,mock(ChatbotStats.class), mock(SearchService.class));
-        var response = controller.ask(new ChatbotController.Question(question),new MockHttpServletRequest());
+        var body = new ChatbotController.Question(question);
+        long start = System.nanoTime();
+        var response = controller.ask(body,new MockHttpServletRequest());
+        long firstEnd = System.nanoTime();
+        if ("1".equals(System.getenv("CHATBOT_REPEAT_TIMING")) &&
+                (expected.equals("/notes") || expected.equals("/feedback") || question.startsWith("실버"))) {
+            var repeated = controller.ask(body,new MockHttpServletRequest());
+            long repeatEnd = System.nanoTime();
+            System.out.printf("Guide %s: first=%.2fms repeat=%.2fms%n", expected,
+                (firstEnd-start)/1e6, (repeatEnd-firstEnd)/1e6);
+            assertEquals(response.get("answer"), repeated.get("answer"));
+            assertEquals(response.get("sources"), repeated.get("sources"));
+        }
         if (expected.startsWith("/")) {
             assertEquals("ANSWERED",response.get("status"));
             assertEquals(true,response.get("grounded"));
