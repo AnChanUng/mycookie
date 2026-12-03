@@ -62,7 +62,5 @@ export default function CookieAnswer({ turn }) {
         {selected && <blockquote>{selected.excerpt}</blockquote>}
       </div>}
     </div>}
-    {!sources.length && !turn.grounded && turn.status === 'ANSWERED' &&
-      <small>일반 지식 기반 답변</small>}
   </div>;
 }
