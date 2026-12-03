@@ -123,7 +123,9 @@ try {
     window.dispatchEvent(new Event('sync:change'));
   });
   assert.ok(view.root.findAllByType('h2').some(heading => text(heading) === '로그인 설정'));
-  assert.ok(text(view.root.findByProps({ 'aria-label': '내 프로필' })).includes('근황 공유'));
+  const profile = view.root.findByProps({ 'aria-label': '내 프로필' });
+  assert.ok(text(profile).includes('프로필 꾸미기'));
+  assert.ok(!text(profile).includes('근황 공유'), '설정을 켜기 전에는 로그인 상태에서도 근황 공유를 숨긴다');
   assert.ok(/누적 문제\s*125/.test(text(view.toJSON())), '내 계정에 누적 문제 수가 보인다');
   assert.ok(text(view.root.findByProps({ 'aria-label': '내 교육생 배지' })).includes('16기 대전 4반'));
   // 풀이 기록과 전공노트 진도는 '내 학습'으로 옮겼고, 내 계정에는 바로가기만 둔다
