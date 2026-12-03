@@ -13,6 +13,7 @@ import { savedNickname } from '../nickname';
 import api from '../api';
 
 const snapshot = () => account() ? `${account().token}:${account().nickname}` : '';
+const friendUpdateEnabled = import.meta.env.VITE_FRIEND_UPDATE_ENABLED === 'true';
 export default function AccountPage() {
   const token = useSyncExternalStore(onAccountChange, snapshot, () => '');
   const location = useLocation();
@@ -98,8 +99,9 @@ function AccountDashboard({ user, openForgot }) {
       <div><h1>내 계정</h1><p>프로필과 로그인 설정</p></div>
       <Link className="ds-btn ds-btn--ghost ds-btn--sm" to="#settings">로그인 설정 <LineIcon name="chevron" size={16} /></Link>
     </header>}
-    {user && <ProfileCard user={user} tier={tierStatus} onShare={() => setShareOpen(true)} />}
-    {user && shareOpen && <FriendUpdateDialog onClose={() => setShareOpen(false)} />}
+    {user && <ProfileCard user={user} tier={tierStatus}
+      onShare={friendUpdateEnabled ? () => setShareOpen(true) : undefined} />}
+    {user && friendUpdateEnabled && shareOpen && <FriendUpdateDialog onClose={() => setShareOpen(false)} />}
     {user && <nav className="account-links" aria-label="학습 바로가기">
       <AccountShortcut to="/stats" icon="chart" label="내 학습">풀이 기록과 전공노트 진도</AccountShortcut>
       <AccountShortcut to="/shop" icon="medal" label="포인트 상점">모은 포인트로 프로필 꾸미기</AccountShortcut>

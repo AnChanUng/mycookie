@@ -110,9 +110,9 @@ export default function ProfileCard({ user, tier, onShare }) {
             <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={startEdit}>
               <LineIcon name="pencil" size={16} /> 프로필 꾸미기
             </button>
-            <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm" aria-haspopup="dialog" onClick={onShare}>
+            {onShare && <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm" aria-haspopup="dialog" onClick={onShare}>
               <LineIcon name="send" size={16} /> 근황 공유
-            </button>
+            </button>}
           </div>}
         </div>
 
