@@ -135,12 +135,17 @@ jobs:
           [ -n "$pr" ] || { echo "열린 운영 배포 PR이 없어요"; exit 0; }
           info=$(gh pr view "$pr" --repo "$REPO" --json assignees,reviewRequests,latestReviews             --jq '[([.assignees[].login] | join(" ")), ([.reviewRequests[].login, .latestReviews[].author.login] | join(" "))] | @tsv')
           assigned=$(printf '%s' "$info" | cut -f1); seen=" $(printf '%s' "$info" | cut -f2) "
-          if [[ " $assigned " != *" $OWNER "* ]]; then
-            gh api -X POST "repos/$REPO/issues/$pr/assignees" -f "assignees[]=$OWNER" --silent               || echo "::warning::운영 배포 PR #$pr 담당자를 지정하지 못했어요"
-          fi
+          case " $assigned " in
+            *" $OWNER "*) ;;
+            *) gh api -X POST "repos/$REPO/issues/$pr/assignees" -f "assignees[]=$OWNER" --silent                  || echo "::warning::운영 배포 PR #$pr 담당자를 지정하지 못했어요" ;;
+          esac
+          # GitHub 아이디는 대소문자가 정해진 그대로 오므로 REVIEWERS도 같은 표기로 적는다
           args=()
           for r in $REVIEWERS; do
-            [[ "${seen,,}" == *" ${r,,} "* ]] || args+=(-f "reviewers[]=$r")
+            case "$seen" in
+              *" $r "*) ;;
+              *) args+=(-f "reviewers[]=$r") ;;
+            esac
           done
           [ ${#args[@]} -gt 0 ] || { echo "운영 배포 PR #$pr 리뷰어 그대로"; exit 0; }
           gh api -X POST "repos/$REPO/pulls/$pr/requested_reviewers" "${args[@]}" --silent             || echo "::warning::운영 배포 PR #$pr 리뷰어를 요청하지 못했어요"
