@@ -11,6 +11,8 @@ const OthersInterviews = lazy(() => import('./TechnicalInterviewPage'));
 // 이력서 면접: 이력서·포트폴리오에서 뽑은 주제별 1~4단계 꼬리질문과 모범답안. 질문은 서버(OWNER 권한)에만 저장한다
 // 예전 포트폴리오 면접은 이 화면으로 합쳤다(옛 주소로 들어오면 이 화면을 연다)
 const TechInterview = lazy(() => import('./TechInterviewPage'));
+// 면접 준비: 흩어진 질문을 기술 카테고리 위주로 한 화면에 모은다
+const InterviewHub = lazy(() => import('./InterviewHubPage'));
 
 // 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
 // 문제 데이터는 권한을 확인한 뒤에만 따로 불러와 공개 화면 번들과 분리한다
@@ -60,17 +62,19 @@ function PrivateChanung() {
   const webnoteInterview = id === 'webnote-interview';
   // 포트폴리오: 기술 항목마다 1~4단계 꼬리질문. 질문은 서버(OWNER 권한)에만 저장한다
   const portfolioTech = id === 'portfolio-tech';
+  const prep = id === 'prep';
 
   useEffect(() => {
-    if (data || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech) return;
+    if (data || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep) return;
     let alive = true;
     import('../data/privateBanks')
       .then(m => { if (alive) setData(m); })
       .catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [data, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech]);
+  }, [data, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep]);
 
   if (trouble) return <TroubleLog />;
+  if (prep) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: BASE, label: '← 찬웅 전용 페이지' }} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
@@ -210,20 +214,10 @@ function PrivateList({ data }) {
       <section style={{ marginTop: 24 }} aria-label="취업 준비">
         <div className="section-title">취업 준비</div>
         <div className="exam-company-grid">
-          <Link to="/chanung/deloitte" className="exam-company-card">
+          <Link to={privatePath('prep')} className="exam-company-card">
             <span className="exam-company-abbr">면접</span>
-            <span className="exam-company-name">면접준비 (Official)</span>
-            <span className="exam-company-meta">공식 질문, 포트폴리오, 내 답변, 녹음 연습</span>
-          </Link>
-          <Link to={privatePath("webnote-interview")} className="exam-company-card">
-            <span className="exam-company-abbr">웹노트</span>
-            <span className="exam-company-name">웹노트 질문지</span>
-            <span className="exam-company-meta">웹노트 문답 + 백엔드 실무 주제 · Lv.1~3</span>
-          </Link>
-          <Link to={privatePath("tech-interview")} className="exam-company-card">
-            <span className="exam-company-abbr">이력서</span>
-            <span className="exam-company-name">이력서 면접</span>
-            <span className="exam-company-meta">이력서 · 포트폴리오 기반 꼬리질문 1~4단계 · 기술 · 인성 · 모범답안</span>
+            <span className="exam-company-name">면접 준비</span>
+            <span className="exam-company-meta">기술 카테고리별 질문과 꼬리질문, 이력서/포트폴리오 템플릿, 하나씩 보기</span>
           </Link>
         </div>
       </section>
