@@ -20,7 +20,8 @@ const DOCS = ['tech-interview', 'portfolio-tech', 'webnote-interview', 'official
 const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_CATEGORIES];
 
-export default function InterviewHubPage({ back }) {
+// extras: 머리말 아래에 둘 다른 자료 바로가기(선택)
+export default function InterviewHubPage({ back, extras = null }) {
   const [state, setState] = useState({ status: 'loading', docs: {} });
   const load = useCallback(() => {
     let alive = true;
@@ -38,6 +39,7 @@ export default function InterviewHubPage({ back }) {
         <h1>면접 준비</h1>
         <p>기술 질문을 카테고리별로 모았어요. 탭을 눌러 바로 옮겨 다니고, 하나씩 보기로 한 장씩 넘겨 보세요.</p>
       </div>
+      {extras}
     </header>
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {/* 일부만 받은 채로 열면 학습 완료 기록에서 그 질문들이 빠질 수 있어, 모두 받은 뒤에만 연다 */}

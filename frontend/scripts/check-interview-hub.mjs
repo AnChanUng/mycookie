@@ -107,12 +107,13 @@ try {
   const mount = async entry => {
     await act(async () => {
       view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [entry] },
-        React.createElement(Page, { back: { to: '/', label: '← 돌아가기' } })));
+        React.createElement(Page, { back: { to: '/', label: '← 돌아가기' }, extras: React.createElement('nav', { 'aria-label': '다른 자료' }, '트러블슈팅 기록') })));
     });
     await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   };
   await mount('/x');
   for (const key of ['tech-interview', 'portfolio-tech', 'webnote-interview', 'official-interview-edits']) assert.ok(requested.some(u => u.endsWith(`/private/docs/${key}`)), key);
+  assert.equal(text(view.root.find(n => n.props['aria-label'] === '다른 자료')), '트러블슈팅 기록', '첫 화면에 다른 자료 바로가기를 함께 둔다');
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
   assert.ok(tabNames[0].startsWith('기술 전체'));

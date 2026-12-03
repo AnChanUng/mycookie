@@ -65,16 +65,18 @@ function PrivateChanung() {
   const prep = id === 'prep';
 
   useEffect(() => {
-    if (data || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep) return;
+    if (data || !id || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep) return;
     let alive = true;
     import('../data/privateBanks')
       .then(m => { if (alive) setData(m); })
       .catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [data, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep]);
+  }, [data, id, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep]);
 
   if (trouble) return <TroubleLog />;
-  if (prep) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: BASE, label: '← 찬웅 전용 페이지' }} /></Suspense>;
+  // 첫 화면이 곧 면접 준비 화면이다. 예전 주소(prep)는 첫 화면으로 보낸다
+  if (prep) return <Navigate to={BASE} replace />;
+  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
@@ -94,7 +96,7 @@ function PrivateChanung() {
     if (!found) return <div className="fade-in"><p role="alert">찾을 수 없는 문제집입니다. <Link to={privatePath('banks')}>비공개 문제집 목록</Link></p></div>;
     return <CompanyExam company={found.bank} back={{ to: privatePath('banks'), label: '← 비공개 문제집' }} />;
   }
-  return <PrivateList data={data} />;
+  return <Navigate to={BASE} replace />;
 }
 
 const STATUS = { solved: '해결', open: '진행 중', note: '관찰' };
@@ -201,60 +203,27 @@ function TroubleLog() {
   );
 }
 
-function PrivateList({ data }) {
-  const bankCount = data.PRIVATE_GROUPS.reduce((n, g) => n + g.banks.length, 0);
+// 면접 준비 첫 화면 위에 두는 다른 자료 바로가기(개발 기록, 문제집, 블로그)
+function PrivateExtras() {
+  const [shareOpen, setShareOpen] = useState(false);
   return (
-    <div className="fade-in private-layout">
-      <div className="private-main">
-      <div className="page-header">
-          <Link to="/" className="back-link">← 홈으로</Link>
-          <h1>[취업] 안찬웅</h1>
-          <p>면접 준비와 취업 관련 자료를 정리하는 개인 공간입니다.</p>
-      </div>
-      <section style={{ marginTop: 24 }} aria-label="취업 준비">
-        <div className="section-title">취업 준비</div>
-        <div className="exam-company-grid">
-          <Link to={privatePath('prep')} className="exam-company-card">
-            <span className="exam-company-abbr">면접</span>
-            <span className="exam-company-name">면접 준비</span>
-            <span className="exam-company-meta">기술 카테고리별 질문과 꼬리질문, 이력서/포트폴리오 템플릿, 하나씩 보기</span>
-          </Link>
-        </div>
-      </section>
-      <section style={{ marginTop: 24 }}>
-        <div className="section-title">개발 기록</div>
-        <div className="exam-company-grid">
-          <Link to={privatePath("trouble")} className="exam-company-card">
-            <span className="exam-company-abbr">LOG</span>
-            <span className="exam-company-name">트러블슈팅 기록</span>
-            <span className="exam-company-meta">개발하면서 겪은 기술 문제 · 원인 · 해결 · 측정 결과</span>
-          </Link>
-          <Link to={privatePath('banks')} className="exam-company-card">
-            <span className="exam-company-abbr">문제집</span>
-            <span className="exam-company-name">비공개 문제집</span>
-            <span className="exam-company-meta">복기 문제집 · 컴퓨터일반 {bankCount}개</span>
-          </Link>
-          <Link to={privatePath("interviews")} className="exam-company-card">
-            <span className="exam-company-abbr">면접</span>
-            <span className="exam-company-name">다른 사람 면접</span>
-            <span className="exam-company-meta">AWS · 현대오토에버 면접 복기 질문과 예시 답변 · 꼬리질문</span>
-          </Link>
-        </div>
-      </section>
-      </div>
-      <nav className="private-blog" aria-label="내 블로그 바로가기">
-        <span className="private-blog-title">블로그 바로가기</span>
-        {BLOG_GROUPS.map(([group, links]) => <div key={group} className="private-blog-group">
-          <span className="private-blog-cat">{group}</span>
-          {links.map(([name, url]) => (
-            <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}<span aria-hidden="true">↗</span></a>
-          ))}
-        </div>)}
-        <span className="private-blog-title private-blog-sub">이력서 블로그</span>
-        {RESUME_BLOG_LINKS.map(([name, url]) => (
-          <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}<span aria-hidden="true">↗</span></a>
-        ))}
+    <div className="private-extras">
+      <nav className="private-extras-links" aria-label="다른 자료">
+        <Link to={privatePath('trouble')}>트러블슈팅 기록</Link>
+        <Link to={privatePath('banks')}>비공개 문제집</Link>
+        <Link to={privatePath('interviews')}>다른 사람 면접</Link>
+        <button type="button" className="ds-btn ds-btn--secondary ds-btn--sm" aria-haspopup="dialog" onClick={() => setShareOpen(true)}>근황 공유</button>
       </nav>
+      {shareOpen && <FriendUpdateDialog onClose={() => setShareOpen(false)} />}
+      <details className="private-extras-blog">
+        <summary>블로그 바로가기</summary>
+        <div className="private-extras-blog-list">
+          {[...BLOG_GROUPS, ['이력서 블로그', RESUME_BLOG_LINKS]].map(([group, links]) => <div key={group}>
+            <span className="private-blog-cat">{group}</span>
+            {links.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}
+          </div>)}
+        </div>
+      </details>
     </div>
   );
 }
