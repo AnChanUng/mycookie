@@ -21,22 +21,42 @@ public class GeminiClient {
         this.json=json; this.key=key; this.chatModel=chatModel; this.embedModel=embedModel;
     }
     boolean configured() { return !key.isBlank(); }
+    static final class HttpFailure extends IllegalStateException {
+        private final int status;
+        HttpFailure(int status) {
+            super("Gemini HTTP " + status);
+            this.status = status;
+        }
+        int status() { return status; }
+    }
+
+    enum EmbeddingFailureReason { UNEXPECTED_SIZE, EMPTY_OR_INVALID_VECTOR }
+
+    static final class EmbeddingFailure extends IllegalStateException {
+        final EmbeddingFailureReason reason;
+        EmbeddingFailure(EmbeddingFailureReason reason) {
+            super(reason.name());
+            this.reason = reason;
+        }
+    }
     private JsonNode call(String action,Object body) throws Exception {
         var req = HttpRequest.newBuilder(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"+action))
             .timeout(Duration.ofSeconds(15)).header("Content-Type","application/json").header("x-goog-api-key",key)
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
         var res = http.send(req,HttpResponse.BodyHandlers.ofString());
-        if(res.statusCode()!=200) throw new IllegalStateException("Gemini HTTP "+res.statusCode());
+        if(res.statusCode()!=200) throw new HttpFailure(res.statusCode());
         return json.readTree(res.body());
     }
     private Object content(String text) { return Map.of("parts",List.of(Map.of("text",text))); }
     float[] embed(String text,boolean query) throws Exception {
         JsonNode values=call(embedModel+":embedContent",Map.of("model","models/"+embedModel,"content",content(text),
             "taskType",query?"RETRIEVAL_QUERY":"RETRIEVAL_DOCUMENT","outputDimensionality",768)).path("embedding").path("values");
-        if(values.size()!=768) throw new IllegalStateException("Unexpected embedding size");
+        if(values.size()!=768) throw new EmbeddingFailure(EmbeddingFailureReason.UNEXPECTED_SIZE);
         float[] result=new float[768]; double norm=0;
         for(int i=0;i<768;i++) { result[i]=(float)values.get(i).asDouble(); norm+=result[i]*result[i]; }
-        if(!(norm>0)) throw new IllegalStateException("Empty embedding");
+        if(!(norm>0) || !Double.isFinite(norm)) {
+            throw new EmbeddingFailure(EmbeddingFailureReason.EMPTY_OR_INVALID_VECTOR);
+        }
         for(int i=0;i<768;i++) result[i]/=(float)Math.sqrt(norm);
         return result;
     }
