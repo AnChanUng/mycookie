@@ -76,8 +76,10 @@ function Hub({ docs }) {
     ? TECH_CATEGORIES.map(c => [c.name, visible.filter(card => card.category === c.id)])
     : [...new Set(visible.map(c => c.topic))].map(topic => [topic, visible.filter(card => card.topic === topic)]);
 
-  return <>
+  // 왼쪽에 카테고리 탭, 오른쪽에 질문 목록(좁은 화면에서는 탭이 위로 올라간다)
+  return <div className="ih-layout">
     <nav className="ih-tabs" aria-label="면접 질문 카테고리">
+      <span className="ih-side-label">기술</span>
       <div className="ih-tab-row">
         {TABS.filter(t => t.id === 'all' || counts[t.id]).map(t => (
           <button key={t.id} type="button" className="ih-tab" aria-pressed={tab === t.id} onClick={() => choose(t.id)}>
@@ -85,6 +87,7 @@ function Hub({ docs }) {
           </button>
         ))}
       </div>
+      <span className="ih-side-label">이력서, 인성</span>
       <div className="ih-tab-row ih-tab-row--sub">
         <button type="button" className="ih-tab ih-tab--template" aria-pressed={tab === RESUME_CATEGORY.id} onClick={() => choose(RESUME_CATEGORY.id)}>
           {RESUME_CATEGORY.name} 템플릿<small>{counts.resume}</small>
@@ -95,6 +98,7 @@ function Hub({ docs }) {
       </div>
     </nav>
 
+    <div className="ih-main">
     <div className="ih-toolbar">
       <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
       <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
@@ -128,8 +132,9 @@ function Hub({ docs }) {
       </ul>
     </details>
 
+    </div>
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
-  </>;
+  </div>;
 }
 
 function Card({ card, index, done, toggleDone, startFocus }) {

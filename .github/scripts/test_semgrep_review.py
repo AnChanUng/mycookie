@@ -53,6 +53,14 @@ class ReviewTest(unittest.TestCase):
         self.assertTrue(any(line.startswith('::warning') for line in self.lines))
         self.assertEqual(self.run_report([], 0, True, warning), 2)
 
+    def test_scan_errors_show_kind_and_place_without_message(self):
+        error = {'level': 'warn', 'type': ['PartialParsing', []], 'message': 'PRIVATE SOURCE',
+                 'spans': [{'file': 'a.yml', 'start': {'line': 7}}]}
+        self.assertEqual(self.run_report([], 0, True, [error]), 2)
+        joined = ''.join(self.lines)
+        self.assertIn('PartialParsing warn a.yml 7', joined)
+        self.assertNotIn('PRIVATE', joined)
+
     def test_invalid_baseline_rejected(self):
         with patch.dict(os.environ, {'REVIEW_BASE_SHA': '--option'}):
             with self.assertRaises(ValueError):
