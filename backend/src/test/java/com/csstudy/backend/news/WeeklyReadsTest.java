@@ -63,7 +63,7 @@ class WeeklyReadsTest {
                 new ReadsCurator.Pick(id(3), "결제 장애를 줄인 설계를 배울 수 있어요·실무", List.of("결제", "장애 대응", "결제", "멱등성", "넷째")),
                 new ReadsCurator.Pick(999L, "목록에 없는 글", List.of()),
                 new ReadsCurator.Pick(id(3), "같은 글 두 번", List.of()),
-                new ReadsCurator.Pick(id(0), "카카오 첫 글", List.of("캐시")),
+                new ReadsCurator.Pick(id(0), "카카오 첫 글", List.of("CI, CD", "캐시", "장애 대응")),
                 new ReadsCurator.Pick(id(1), "카카오 둘째 글", List.of()),
                 new ReadsCurator.Pick(id(2), "카카오 셋째 글은 빠져요", List.of()),
                 new ReadsCurator.Pick(id(4), " ", List.of()),
@@ -74,6 +74,7 @@ class WeeklyReadsTest {
         assertThat(rows).extracting(WeeklyPick::getArticleId).containsExactly(id(3), id(0), id(1), id(5));
         assertThat(rows.get(0).getReason()).doesNotContain("·");
         assertThat(rows.get(0).getTopics()).isEqualTo("결제, 장애 대응, 멱등성");
+        assertThat(rows.get(1).getTopics()).isEqualTo("CI, CD, 캐시");
 
         mvc.perform(get("/api/v1/news/picks")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(4))

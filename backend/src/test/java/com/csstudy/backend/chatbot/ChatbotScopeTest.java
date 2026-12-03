@@ -76,9 +76,9 @@ class ChatbotScopeTest {
         verify(quota).reserve(anyString(), eq(false), eq(true));
 
         var forged = new ChatbotController.StudyReference("private", "prq01");
-        var error = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+        var error = assertThrows(com.csstudy.backend.exception.CookieException.class,
             () -> controller.ask(new ChatbotController.Question("문제 설명해 줘", forged), new MockHttpServletRequest()));
-        assertEquals(404, error.getStatusCode().value());
+        assertEquals(404, error.getErrorCode().status().value());
         verify(model).answer("③번은 왜 틀려요?", hits, question);
         verifyNoMoreInteractions(model);
     }
@@ -121,6 +121,32 @@ class ChatbotScopeTest {
         assertEquals("ANSWERED",response.get("status"));
         assertEquals(false,response.get("grounded"));
         assertEquals(List.of(),response.get("sources"));
+    }
+
+    @Test void codeIndexIsNotTreatedAsCitation() throws Exception {
+        var response=ask("{\"intent\":\"CS\",\"answer\":\"배열의 첫 값은 arr[0]으로 읽습니다.\"}");
+        assertEquals("ANSWERED",response.get("status"));
+        assertEquals("배열의 첫 값은 arr[0]으로 읽습니다.",response.get("answer"));
+        assertEquals(false,response.get("grounded"));
+    }
+
+    @Test void quotedCodeBlockNeedsNoLineNumbers() throws Exception {
+        var code=List.of(new HybridIndex.Chunk("cs", "정렬", "/sort", "버블 정렬은 이웃한 두 값을 바꿉니다.\nint t = a[j];\na[j] = a[j+1];"));
+        when(index.enabled()).thenReturn(true);
+        when(index.search("질문", false)).thenReturn(code);
+        when(index.withPublicGuides(code)).thenReturn(code);
+        when(address.resolve(any())).thenReturn("127.0.0.1");
+        String answer="버블 정렬은 이웃한 두 값을 바꿉니다. [1]\n```java\nint t = a[j];\na[j] = a[j+1];\n```";
+        when(model.answer("질문", code)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.CS, answer));
+        var response=controller.ask(new ChatbotController.Question("질문"), new MockHttpServletRequest());
+        assertEquals("ANSWERED",response.get("status"));
+        assertEquals(true,response.get("grounded"));
+        assertEquals(1,((List<?>)response.get("sources")).size());
+
+        when(model.answer("질문", code)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.CS,
+            "버블 정렬은 이웃한 두 값을 바꿉니다. [1]\n```\nSystem.exit(0);\n```"));
+        var invented=controller.ask(new ChatbotController.Question("질문"), new MockHttpServletRequest());
+        assertEquals("INSUFFICIENT_EVIDENCE",invented.get("status"));
     }
 
     @ParameterizedTest

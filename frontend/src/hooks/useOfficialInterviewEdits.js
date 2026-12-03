@@ -36,8 +36,12 @@ export default function useOfficialInterviewEdits(token) {
     setError('');
     setSaving(true);
     try {
-      const rows = [...loaded.rows.filter(item => item.id !== row.id), row];
-      await api.put(DOCUMENT, { data: rows }, { headers: { Authorization: `Bearer ${token}` }, timeout: 20000 });
+      // 서버는 받은 문서 전체로 덮어쓰므로, 저장 직전에 최신 문서를 다시 읽어 다른 탭에서 저장한 질문을 지우지 않게 한다
+      const headers = { Authorization: `Bearer ${token}` };
+      const { data } = await api.get(DOCUMENT, { headers, timeout: 15000 });
+      const latest = Array.isArray(data?.data) && data.data.every(validRow) ? data.data : loaded.rows;
+      const rows = [...latest.filter(item => item.id !== row.id), row];
+      await api.put(DOCUMENT, { data: rows }, { headers, timeout: 20000 });
       setLoaded({ token, rows });
       return true;
     } catch {

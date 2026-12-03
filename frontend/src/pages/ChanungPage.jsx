@@ -137,9 +137,9 @@ const flowQuestions = questionsAtStage.flat();
   return <>
     {edits.owner && edits.error && <p role="alert">{edits.error}</p>}
     {edits.ready && editor && <form className="notes-detail-card official-question-editor" onSubmit={submitEdit}>
-      <h2>{editor.added ? '질문 만들기 · 편집' : '질문 및 답변 수정'}</h2>
-      <label>질문<input id="official-edit-question" required maxLength={500} value={editor.question} onChange={event => setEditor({ ...editor, question: event.target.value })} /></label>
-      <label>답변<textarea rows={6} maxLength={20000} value={editor.answer} onChange={event => setEditor({ ...editor, answer: event.target.value })} /></label>
+      <h2>{editor.added ? '질문 만들기, 편집' : '질문 및 답변 수정'}</h2>
+      <label>질문<input id="official-edit-question" required maxLength={500} readOnly={edits.saving} value={editor.question} onChange={event => setEditor({ ...editor, question: event.target.value })} /></label>
+      <label>답변<textarea rows={6} maxLength={20000} readOnly={edits.saving} value={editor.answer} onChange={event => setEditor({ ...editor, answer: event.target.value })} /></label>
       <div className="chanung-actions">
         <button className="exam-btn sm" type="submit" disabled={edits.saving || !editor.question.trim()}>저장</button>
         <button className="exam-btn sm" type="button" disabled={edits.saving} onClick={() => setEditor({ ...editor, answer: '' })}>답변 비우기</button>
@@ -159,7 +159,7 @@ const flowQuestions = questionsAtStage.flat();
     <div className="notes-layout">
       <aside className="notes-index">
         <div className="notes-filters"><input type="search" aria-label="면접 질문 검색" placeholder="질문 검색" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="면접 질문 분류" value={category} onChange={e => setCategory(e.target.value)}><option value="">전체 질문</option>{CHANUNG_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select><label><input type="checkbox" checked={showCompleted} onChange={e => setShowCompleted(e.target.checked)} /> 완료한 답변도 표시 ({completed.length})</label></div>
-        <div className="chanung-list-meta"><span>{visible.length}문항 · 작성 {flowQuestions.filter(q => drafts[q.id]?.trim()).length}/{flowQuestions.length}</span><button type="button" disabled={visible.length < 2} onClick={random}>랜덤 질문</button></div>
+        <div className="chanung-list-meta"><span>{visible.length}문항, 작성 {flowQuestions.filter(q => drafts[q.id]?.trim()).length}/{flowQuestions.length}</span><button type="button" disabled={visible.length < 2} onClick={random}>랜덤 질문</button></div>
         <nav className="notes-questions" aria-label="면접 질문 목차">{INTERVIEW_STAGES.map((stage, index) => {
           const list = visible.filter(q => questionsAtStage[index].includes(q));
           return list.length ? <section key={stage.title}><h2>{stage.title}<small>{list.length}</small></h2><ul>{list.map(q => <li key={q.id} className={selected?.id === q.id ? 'is-selected' : ''}><button type="button" aria-current={selected?.id === q.id ? 'true' : undefined} onClick={() => select(q.id)}>{q.question}{drafts[q.id]?.trim() && <small> · 작성함</small>}</button></li>)}</ul></section> : null;
@@ -173,7 +173,7 @@ const flowQuestions = questionsAtStage.flat();
             {edits.ready && <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => startEdit(null, index)}>질문 추가</button>}
             {list.map(q => <Fragment key={q.id}>
               {edits.ready && <div className="chanung-actions">
-                <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => startEdit(q, index)}>질문·답변 수정</button>
+                <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => startEdit(q, index)}>질문, 답변 수정</button>
                 <button className="exam-btn sm" type="button" disabled={edits.saving || !!editor} onClick={() => remove(q)}>질문 삭제</button>
               </div>}
               {q.portfolio
@@ -207,7 +207,7 @@ function PracticeQuestion({ q, draft, write, done, toggleDone }) {
       <label className="chanung-label" htmlFor={`draft-${q.id}`}>내 연습 답변</label>
       <textarea id={`draft-${q.id}`} rows={2} value={draft} onChange={e => write(q.id, e.target.value)} placeholder="핵심만 짧게 적어 보세요." />
     </details>
-    <div className="chanung-actions"><button type="button" className="exam-btn sm" disabled={!draft.trim()} onClick={() => setOpen(true)} aria-controls={`answer-${q.id}`}>답변 제출하고 비교</button><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '답변 숨기기' : '기억 안 나요 · 답변 보기'}</button></div>
+    <div className="chanung-actions"><button type="button" className="exam-btn sm" disabled={!draft.trim()} onClick={() => setOpen(true)} aria-controls={`answer-${q.id}`}>답변 제출하고 비교</button><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '답변 숨기기' : '기억 안 나요, 답변 보기'}</button></div>
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="참고 답변">
       <h3>{q.original ? '내가 작성한 답변 · 원문 그대로' : '모범답변 · 말하기 예시'}</h3>
       {!q.answer ? <p>저장된 답변이 없습니다.</p> : q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(q.answer, q.id)}</ReactMarkdown></div>}

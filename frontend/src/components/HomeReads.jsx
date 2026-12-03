@@ -37,12 +37,21 @@ function usePosts() {
 }
 
 // 이번 주 추천. 3개보다 적거나 못 불러오면 null(최신 글로 대신한다). 불러오는 중에는 undefined
+// 서버처럼 한국 시간 월요일로 주를 나눠, 주가 바뀌면 화면을 새로고침하지 않아도 새 추천을 다시 받는다
+const weekKey = () => {
+  const kst = new Date(Date.now() + 9 * 3600_000);
+  kst.setUTCDate(kst.getUTCDate() - ((kst.getUTCDay() + 6) % 7));
+  return kst.toISOString().slice(0, 10);
+};
 let sharedPicks = null;
+let sharedWeek = '';
 function usePicks() {
   const [picks, setPicks] = useState(undefined);
   useEffect(() => {
     let alive = true;
-    if (!sharedPicks) {
+    const week = weekKey();
+    if (!sharedPicks || sharedWeek !== week) {
+      sharedWeek = week;
       sharedPicks = api.get('/news/picks', { timeout: 15000 })
         .then(({ data }) => { const items = (data?.items || []).filter(isDevPost); return items.length >= 3 ? items : null; })
         .catch(() => null);
