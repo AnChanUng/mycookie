@@ -95,6 +95,8 @@ public class WeeklyReads {
             if (a == null || reason.isEmpty() || !seen.add(a.getId())) continue;
             if (perCompany.merge(a.getCompany(), 1, Integer::sum) > PER_COMPANY) continue;
             String topics = (p.topics() == null ? List.<String>of() : p.topics()).stream()
+                    // 저장할 때 쉼표로 잇고 읽을 때 쉼표로 나누므로, 주제 안의 쉼표도 먼저 나눠 개수를 맞춘다
+                    .flatMap(t -> Arrays.stream(clean(t, 60).split(",")))
                     .map(t -> clean(t, 20)).filter(t -> !t.isEmpty()).distinct().limit(3).collect(Collectors.joining(", "));
             rows.add(WeeklyPick.builder().weekStart(week).rank(rows.size() + 1).articleId(a.getId()).reason(reason)
                     .topics(topics.length() > 120 ? topics.substring(0, 120) : topics).build());

@@ -34,7 +34,7 @@ try {
  saved.set('chanung:practice:v1:guest',JSON.stringify({'cu-intro':'latest draft'}));
  await mount('/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?version=20261103_ver1');
  const intro=view.root.findByProps({id:'cu-intro'});
- await act(async()=>intro.findAllByType('button').find(b=>text(b)==='기억 안 나요 · 답변 보기').props.onClick());
+ await act(async()=>intro.findAllByType('button').find(b=>text(b)==='기억 안 나요, 답변 보기').props.onClick());
  assert.equal(text(intro.findByProps({className:'chanung-original'})),snapshotIntro,'archive does not follow future edits');
  assert.equal(view.root.findByProps({id:'draft-cu-intro'}).props.value,'','archive has independent drafts');
  await act(async()=>view.root.findByProps({id:'draft-cu-intro'}).props.onChange({target:{value:'archive draft'}}));

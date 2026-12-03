@@ -73,7 +73,7 @@ try {
   assert.ok(text(view.toJSON()).includes('새 공식 질문'));
   const cards = view.root.findAllByType('article').filter(card => card.props.id && !card.props.id.endsWith('-concept'));
   const addedIndex = cards.findIndex(card => card.props.id === rows[0].id);
-  const group = buttons('질문·답변 수정')[addedIndex];
+  const group = buttons('질문, 답변 수정')[addedIndex];
   await act(() => group.props.onClick());
   await act(() => buttons('답변 비우기')[0].props.onClick());
   await submit();

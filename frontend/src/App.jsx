@@ -1,5 +1,6 @@
 import RoleGate from './components/RoleGate';
-import { lazy } from 'react';
+import { lazy, useEffect, useState } from 'react';
+import api from './api';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import PracticeEntry from './components/PracticeEntry';
 import Layout from './components/Layout';
@@ -80,11 +81,23 @@ function WebEssentialsRedirect() {
   return <Navigate to={`/web-essentials${search}${hash}`} replace />;
 }
 
-// 예전 기업 소식(/news)은 기술블로그 화면의 뉴스룸으로 합쳤다. 회사 고르기 같은 주소 값은 그대로 넘긴다
+// 예전 기업 소식(/news)은 기술블로그 화면의 뉴스룸으로 합쳤다. 회사 고르기 같은 주소 값은 그대로 넘긴다.
+// 예전 주소의 회사가 기술블로그에만 있으면(예: 토스) 뉴스룸 대신 기술블로그로 보내 회사 조건을 지킨다
 function NewsRedirect() {
   const { search } = useLocation();
+  const company = new URLSearchParams(search).get('company') || '';
+  const [kind, setKind] = useState(company ? null : 'newsroom');
+  useEffect(() => {
+    if (!company) return;
+    let alive = true;
+    api.get('/news', { params: { kind: 'newsroom', page: 0, size: 1 }, timeout: 15000 })
+      .then(({ data }) => { if (alive) setKind((data.companies || []).includes(company) ? 'newsroom' : 'tech'); })
+      .catch(() => { if (alive) setKind('newsroom'); });
+    return () => { alive = false; };
+  }, [company]);
+  if (!kind) return null;
   const next = new URLSearchParams(search);
-  next.set('kind', 'newsroom');
+  if (kind === 'tech') next.delete('kind'); else next.set('kind', kind);
   return <Navigate to={`/tech-blogs?${next}`} replace />;
 }
 

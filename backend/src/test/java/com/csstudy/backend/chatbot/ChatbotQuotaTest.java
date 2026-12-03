@@ -3,7 +3,8 @@ package com.csstudy.backend.chatbot;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
-import org.springframework.web.server.ResponseStatusException;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import java.time.LocalDate;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,16 +27,16 @@ class ChatbotQuotaTest {
         when(next("user:1", 50)).thenReturn(List.of(2));
         when(next("total", 500)).thenReturn(List.of(500), List.of());
         assertEquals(48, quota.reserve("user:1", true, true));
-        assertTrue(assertThrows(ResponseStatusException.class, () -> quota.reserve("user:1", true, true))
-                .getReason().contains("AI 답변"));
+        assertEquals(CookieErrorCode.CHATBOT_TOTAL_LIMIT,
+                assertThrows(CookieException.class, () -> quota.reserve("user:1", true, true)).getErrorCode());
         assertEquals(48, quota.reserve("user:1", true, false));
     }
 
     @Test
     void personalLimitAlsoBlocksSavedAnswers() {
         when(next("guest:x", 10)).thenReturn(List.of());
-        assertTrue(assertThrows(ResponseStatusException.class, () -> quota.reserve("guest:x", false, false))
-                .getReason().contains("질문 한도"));
+        assertEquals(CookieErrorCode.CHATBOT_DAILY_LIMIT,
+                assertThrows(CookieException.class, () -> quota.reserve("guest:x", false, false)).getErrorCode());
     }
 
     private List<Integer> next(String actor, int limit) {

@@ -7,8 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -27,17 +27,18 @@ public class ChatbotController {
         Question(String message) { this(message, null); }
     }
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
-    private static final Pattern CITATION = Pattern.compile("\\[\\s*[0-9]+\\s*\\]");
+    private static final Pattern CITATION = Pattern.compile("(?m)\\s\\[[1-9][0-9]?\\]\\.?\\s*$");
+    private static final String CODE_FENCE = "```";
     @GetMapping("/status")
     public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
     @PostMapping("/ask")
     public Map<String,Object> ask(@RequestBody Question body,HttpServletRequest req) throws Exception {
-        if(!index.enabled()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        if(!index.enabled()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
         String q=body.message()==null?"":body.message().strip();
-        if(q.isEmpty() || q.length()>500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if(q.isEmpty() || q.length()>500) throw new CookieException(CookieErrorCode.CHATBOT_QUESTION_INVALID);
         var reference = body.studyReference();
         var study = reference == null ? null : search.studyQuestion(reference.bank(), reference.id())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "연결된 연습 문제를 찾을 수 없어요."));
+            .orElseThrow(() -> new CookieException(CookieErrorCode.CHATBOT_STUDY_NOT_FOUND));
         var savedGuide = index.suggestedGuide(q);
         boolean savedExplanation = study != null && asksForExplanation(q);
         var user=auth.currentUser(req);
@@ -88,8 +89,18 @@ public class ChatbotController {
                 "sources",List.of(),"remainingToday",remaining);
         }
         var sources=new LinkedHashMap<Integer,Map<String,Object>>();
+        boolean inCode=false;
         for(String line:answer.lines().map(String::strip).filter(s->!s.isEmpty()).toList()){
+            // 코드 블록 구분선은 인용하지 않고, 블록 안의 줄은 번호 없이 자료 원문과 같은지만 본다.
+            if(line.startsWith(CODE_FENCE)){ inCode=!inCode; continue; }
             var citation=CITED_LINE.matcher(line);
+            if(inCode && !citation.matches()){
+                int n=sourceLine(hits,line);
+                if(n==0) return missingEvidence(remaining);
+                var hit=hits.get(n-1);
+                sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
+                continue;
+            }
             if(!citation.matches()) return missingEvidence(remaining);
             int n=Integer.parseInt(citation.group(2));
             if(n>hits.size()) return missingEvidence(remaining);
@@ -100,6 +111,12 @@ public class ChatbotController {
             sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
         }
         return Map.of("status","ANSWERED","answer",answer,"grounded",true,"sources",List.copyOf(sources.values()),"remainingToday",remaining);
+    }
+
+    private static int sourceLine(List<HybridIndex.Chunk> hits, String line) {
+        for (int i = 0; i < hits.size(); i++)
+            if (hits.get(i).text().lines().map(String::strip).anyMatch(line::equals)) return i + 1;
+        return 0;
     }
 
     private static boolean asksForExplanation(String question) {
