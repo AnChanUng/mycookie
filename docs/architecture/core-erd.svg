@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 783" width="1160" height="783" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif" role="img" aria-labelledby="title desc"><title id="title">나의쿠키 핵심 ERD</title><desc id="desc">회원·학습 JPA 관계와 별도로 관리하는 검색·RAG 색인</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#647a92"/></marker></defs>
+<rect x="1" y="1" width="1158" height="781" rx="14" fill="#fcfdff" stroke="#d8e2ed" stroke-width="1.5" />
+<text x="32" y="55" font-size="34" font-weight="750" fill="#142c47">나의쿠키 핵심 ERD</text>
+<text x="33" y="86" font-size="18" font-weight="500" fill="#263b52">회원·학습 JPA 관계와 별도로 관리하는 검색·RAG 색인</text>
+<rect x="28" y="111" width="1104" height="414" rx="14" fill="#edf5ff" stroke="#a6c3e6" stroke-width="1.5" />
+<text x="44" y="140" font-size="19" font-weight="750" fill="#214e83">회원 · 학습 기록</text>
+<rect x="50" y="223" width="186" height="87" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="62" y="248" font-size="19" font-weight="750" fill="#214e83">users</text>
+<text x="62" y="271" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="62" y="292" font-size="15" font-weight="500" fill="#263b52">UQ  nickname</text>
+<rect x="337" y="154" width="234" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="349" y="179" font-size="19" font-weight="750" fill="#214e83">social_accounts</text>
+<text x="349" y="202" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="349" y="223" font-size="15" font-weight="500" fill="#263b52">FK  user_id</text>
+<text x="349" y="244" font-size="15" font-weight="500" fill="#263b52">provider, provider_user_id</text>
+<rect x="337" y="269" width="234" height="87" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="349" y="294" font-size="19" font-weight="750" fill="#214e83">user_profiles</text>
+<text x="349" y="317" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="349" y="338" font-size="15" font-weight="500" fill="#263b52">UQ  user_id (스칼라)</text>
+<rect x="337" y="367" width="234" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="349" y="392" font-size="19" font-weight="750" fill="#214e83">exam_progress</text>
+<text x="349" y="415" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="349" y="436" font-size="15" font-weight="500" fill="#263b52">FK  user_id</text>
+<text x="349" y="457" font-size="15" font-weight="500" fill="#263b52">UQ  (user_id, company)</text>
+<rect x="625" y="154" width="251" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="637" y="179" font-size="19" font-weight="750" fill="#214e83">user_question_progress</text>
+<text x="637" y="202" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="637" y="223" font-size="15" font-weight="500" fill="#263b52">FK  user_id, question_id</text>
+<text x="637" y="244" font-size="15" font-weight="500" fill="#263b52">UQ  (user_id, question_id)</text>
+<rect x="625" y="367" width="251" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="637" y="392" font-size="19" font-weight="750" fill="#214e83">answers</text>
+<text x="637" y="415" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="637" y="436" font-size="15" font-weight="500" fill="#263b52">FK  user_id (선택)</text>
+<text x="637" y="457" font-size="15" font-weight="500" fill="#263b52">FK  question_id (선택)</text>
+<rect x="942" y="215" width="168" height="87" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="954" y="240" font-size="19" font-weight="750" fill="#214e83">questions</text>
+<text x="954" y="263" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="954" y="284" font-size="15" font-weight="500" fill="#263b52">FK  category_id (선택)</text>
+<rect x="942" y="389" width="168" height="66" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="954" y="414" font-size="19" font-weight="750" fill="#214e83">categories</text>
+<text x="954" y="437" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<path d="M236 239H286V201H337" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<path d="M236 257H286V307H337" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  stroke-dasharray="6 5"/>
+<path d="M236 276H270V417H337" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<path d="M140 223V145H592V170H625" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<path d="M140 310V486H598V418H625" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<path d="M876 199H905V238H942" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<path d="M876 414H910V277H942" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<path d="M1026 302V389" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
+<text x="294" y="195" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="291" y="290" font-size="14" font-weight="500" fill="#263b52">0..1</text>
+<text x="292" y="409" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="588" y="191" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="602" y="444" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="880" y="191" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="880" y="444" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="1034" y="323" font-size="14" font-weight="500" fill="#263b52">0..N</text>
+<text x="1034" y="380" font-size="14" font-weight="500" fill="#263b52">0..1</text>
+<text x="908" y="231" font-size="14" font-weight="500" fill="#263b52">1</text>
+<text x="911" y="271" font-size="14" font-weight="500" fill="#263b52">0..1</text>
+<text x="49" y="501" font-size="16" font-weight="500" fill="#263b52">실선: JPA FK 관계   ·   점선: 논리 관계   ·   회원 쪽은 1, answers.user_id는 0..1</text>
+<rect x="28" y="548" width="1104" height="205" rx="14" fill="#ecf8ef" stroke="#a8cdb2" stroke-width="1.5" />
+<text x="44" y="577" font-size="19" font-weight="750" fill="#26593b">검색 · RAG 색인</text>
+<rect x="50" y="593" width="329" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="62" y="618" font-size="19" font-weight="750" fill="#214e83">search_documents</text>
+<text x="62" y="641" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
+<text x="62" y="662" font-size="15" font-weight="500" fill="#263b52">UQ  (bank, ref_id)</text>
+<text x="62" y="683" font-size="15" font-weight="500" fill="#263b52">search_text</text>
+<rect x="412" y="593" width="329" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="424" y="618" font-size="19" font-weight="750" fill="#214e83">search_vectors</text>
+<text x="424" y="641" font-size="15" font-weight="500" fill="#263b52">PK  (kind, ref)</text>
+<text x="424" y="662" font-size="15" font-weight="500" fill="#263b52">content_hash</text>
+<text x="424" y="683" font-size="15" font-weight="500" fill="#263b52">embedding vector(768)</text>
+<rect x="775" y="593" width="335" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
+<text x="787" y="618" font-size="19" font-weight="750" fill="#214e83">chatbot_chunks</text>
+<text x="787" y="641" font-size="15" font-weight="500" fill="#263b52">PK  hash</text>
+<text x="787" y="662" font-size="15" font-weight="500" fill="#263b52">source, title, body</text>
+<text x="787" y="683" font-size="15" font-weight="500" fill="#263b52">embedding real[] / vector(768)</text>
+<text x="50" y="733" font-size="16" font-weight="500" fill="#263b52">search_vectors는 pgvector 활성화 시 생성 · chatbot_chunks는 챗봇 색인용</text>
+</svg>
