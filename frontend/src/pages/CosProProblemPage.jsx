@@ -6,31 +6,94 @@ import { EditorView, keymap } from '@codemirror/view';
 import { java } from '@codemirror/lang-java';
 import { indentWithTab } from '@codemirror/commands';
 import { javaPracticeFile } from '../data/javaPracticeFile';
+import { parseJavaOutput } from '../data/javaRunOutput';
+import './CosProIde.css';
 
-
+// 시험 화면처럼 문제 설명, 코드 편집기, 실행 결과를 한 화면에 둔다.
+// Java는 브라우저에서 바로 돌릴 수 없어서 지금은 Main.java를 받아 로컬 JDK로 실행하고, 출력을 붙여 넣어 채점한다.
+const EXAM_MINUTES = 90;
 const problemLink = (set, problem) => `?set=${set + 1}&problem=${problem + 1}`;
+const storage = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
+  remove(key) { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } },
+};
+const codeKey = (set, problem) => `cos-pro-java:${set}:${problem}`;
+const resultKey = (set, problem) => `cos-pro-java:result:${set}:${problem}`;
+const timerKey = set => `cos-pro-java:timer:${set}`;
+const literal = value => JSON.stringify(value);
 
-export default function Practice({ problem, setIndex, problemIndex, problemCount }) {
-  const storageKey = `cos-pro-java:${setIndex}:${problemIndex}`;
-  const editor = useRef(null);
-  const [downloaded, setDownloaded] = useState(false);
-  const host = useRef(null);
+function useExamTimer(setIndex) {
+  const [startedAt, setStartedAt] = useState(() => {
+    const saved = Number(storage.get(timerKey(setIndex)));
+    if (saved > 0) return saved;
+    const now = Date.now();
+    storage.set(timerKey(setIndex), String(now));
+    return now;
+  });
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    let source = problem.starter;
-    try { source = localStorage.getItem(storageKey) ?? problem.starter; } catch { /* storage unavailable */ }
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, EXAM_MINUTES * 60 - Math.floor((now - startedAt) / 1000));
+  function restart() {
+    if (!window.confirm(`남은 시간을 ${EXAM_MINUTES}분으로 다시 시작할까요?`)) return;
+    const next = Date.now();
+    storage.set(timerKey(setIndex), String(next));
+    setStartedAt(next);
+    setNow(next);
+  }
+  return { left, restart };
+}
+
+function Timer({ setIndex }) {
+  const { left, restart } = useExamTimer(setIndex);
+  const minutes = String(Math.floor(left / 60)).padStart(2, '0');
+  const seconds = String(left % 60).padStart(2, '0');
+  const state = left === 0 ? ' is-over' : left <= 600 ? ' is-low' : '';
+  return (
+    <div className={`cos-ide-timer${state}`}>
+      <span>{left === 0 ? '시간 종료' : '남은 시간'}</span>
+      <time aria-live={left <= 600 && left % 60 === 0 ? 'polite' : 'off'}>{minutes}:{seconds}</time>
+      <button type="button" onClick={restart} aria-label="남은 시간 다시 시작">↺</button>
+    </div>
+  );
+}
+
+const STATUS_TEXT = {
+  passed: '모든 테스트를 통과했어요.',
+  failed: '통과하지 못한 테스트가 있어요.',
+  compile: '컴파일 오류가 났어요. 오류 줄을 확인하세요.',
+  runtime: '실행 중 예외가 났어요.',
+  partial: '일부 테스트 결과만 읽었어요. 출력 전체를 붙여 넣었는지 확인하세요.',
+  empty: '',
+};
+
+export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, problemCount }) {
+  const storageKey = codeKey(setIndex, problemIndex);
+  const editor = useRef(null);
+  const host = useRef(null);
+  const [tab, setTab] = useState('run');
+  const [output, setOutput] = useState('');
+  const [result, setResult] = useState(() => {
+    try { return JSON.parse(storage.get(resultKey(setIndex, problemIndex))) ?? null; } catch { return null; }
+  });
+  const [downloaded, setDownloaded] = useState(false);
+  const caseCount = problem.samples.length;
+
+  useEffect(() => {
     const view = new EditorView({
       parent: host.current,
       state: EditorState.create({
-        doc: source,
+        doc: storage.get(storageKey) ?? problem.starter,
         extensions: [
           basicSetup,
           java(),
           keymap.of([indentWithTab]),
           EditorView.contentAttributes.of({ 'aria-label': 'Java 소스 코드', spellcheck: 'false' }),
           EditorView.updateListener.of(update => {
-            if (update.docChanged) {
-              try { localStorage.setItem(storageKey, update.state.doc.toString()); } catch { /* storage unavailable */ }
-            }
+            if (update.docChanged) storage.set(storageKey, update.state.doc.toString());
           }),
         ],
       }),
@@ -42,7 +105,7 @@ export default function Practice({ problem, setIndex, problemIndex, problemCount
     };
   }, [problem.starter, storageKey]);
 
-  function download() {
+  function run() {
     const source = editor.current.state.doc.toString();
     const blob = new Blob([javaPracticeFile(problem, source)], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -52,56 +115,152 @@ export default function Practice({ problem, setIndex, problemIndex, problemCount
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setDownloaded(true);
+    setTab('run');
+  }
+
+  function grade() {
+    const next = parseJavaOutput(output, caseCount);
+    setResult(next);
+    storage.set(resultKey(setIndex, problemIndex), JSON.stringify({ status: next.status, cases: next.cases }));
+    setTab('cases');
   }
 
   function reset() {
     const { current: view } = editor;
     const { doc } = view.state;
-    if (doc.toString() === problem.starter || !window.confirm('작성한 코드를 시작 코드로 되돌릴까요?')) return;
+    if (doc.toString() === problem.starter || !window.confirm('작성한 코드를 초기 코드로 되돌릴까요?')) return;
     view.dispatch({ changes: { from: 0, to: doc.length, insert: problem.starter } });
     view.focus();
   }
 
+  const passedCount = result?.cases?.filter(item => item.passed).length ?? 0;
+
   return (
-    <div className="career-prep career-prep--ide fade-in">
-      <div className="career-prep-ide-top">
-        <Link to={{ search: '' }} className="back-link">← COS Pro 문제 목록</Link>
-        <nav aria-label="문제 이동">
-          {problemIndex > 0 && <Link to={problemLink(setIndex, problemIndex - 1)}>← 이전 문제</Link>}
-          {problemIndex + 1 < problemCount && <Link to={problemLink(setIndex, problemIndex + 1)}>다음 문제 →</Link>}
+    <div className="cos-ide fade-in">
+      <header className="cos-ide-top">
+        <Link to={{ search: '' }} className="cos-ide-back">← 문제 목록</Link>
+        <strong className="cos-ide-set">{setTitle}</strong>
+        <nav className="cos-ide-numbers" aria-label="문제 번호">
+          {problems.map((item, index) => {
+            const saved = storage.get(resultKey(setIndex, index));
+            const done = index === problemIndex ? result?.status === 'passed' : saved?.includes('"status":"passed"');
+            return (
+              <Link key={item.title} to={problemLink(setIndex, index)} title={item.title}
+                className={`${index === problemIndex ? 'is-current' : ''}${done ? ' is-passed' : ''}`}
+                aria-current={index === problemIndex ? 'page' : undefined}>
+                {index + 1}<span className="sr-only">{done ? '번, 통과' : '번'}</span>
+              </Link>
+            );
+          })}
         </nav>
-      </div>
-      <h1>{problem.title}</h1>
-      <p className="career-prep-intro">모의 {setIndex + 1}회 · {problemIndex + 1}/{problemCount} · {problem.type}</p>
-      <div className="career-prep-workspace">
-        <section className="career-prep-statement" aria-label="문제 설명">
-          <h2>문제 설명</h2>
-          <p>{problem.prompt}</p>
-          {problem.type === '빈칸 채우기' && <p>코드의 <code>____</code>를 알맞은 표현식으로 채우세요.</p>}
-          <h3>제한 조건</h3>
-          <p>{problem.limits}</p>
-          <h3>입출력 예시</h3>
-          <pre><code>{problem.samples.map(([args, result]) =>
-            `solution(${args.map(arg => JSON.stringify(arg)).join(', ')}) → ${JSON.stringify(result)}`
-          ).join('\n')}</code></pre>
-          <details className="career-prep-answer">
-            <summary>풀이와 정답 코드 보기</summary>
-            <p>{problem.explanation}</p>
-            <pre><code>{problem.solution}</code></pre>
-          </details>
-        </section>
-        <section className="career-prep-editor" aria-label="Java 코드 작성">
-          <div className="career-prep-editor-bar">
-            <h2>Solution.java</h2>
-            <button type="button" onClick={reset}>시작 코드 복원</button>
+        <Timer setIndex={setIndex} />
+      </header>
+
+      <div className="cos-ide-body">
+        <section className="cos-ide-pane cos-ide-problem" aria-labelledby="cos-ide-title">
+          <div className="cos-ide-pane-bar">
+            <h2>문제 {problemIndex + 1}</h2>
+            <span>{problem.type}, {problem.topic}</span>
           </div>
-          <div className="career-prep-editor-host" ref={host} />
-          <div className="career-prep-run">
-            <button type="button" onClick={download}>예시 실행 파일 받기</button>
-            <p>Java 17 이상에서 <code>javac -encoding UTF-8 Main.java</code>, <code>java Main</code>을 차례로 실행하세요.</p>
-            {downloaded && <p role="status">현재 코드와 예시 테스트를 Main.java에 담았어요.</p>}
+          <div className="cos-ide-problem-body">
+            <h1 id="cos-ide-title">{problem.title}</h1>
+            <h3>문제 설명</h3>
+            <p>{problem.prompt}</p>
+            {problem.type === '빈칸 채우기' && <p>코드의 <code>____</code>를 알맞은 표현식으로 채우세요.</p>}
+            <h3>제한 사항</h3>
+            <p>{problem.limits}</p>
+            <h3>입출력 예</h3>
+            <div className="cos-ide-table-wrap">
+              <table className="cos-ide-table">
+                <thead><tr><th scope="col">입력</th><th scope="col">return</th></tr></thead>
+                <tbody>
+                  {problem.samples.map(([args, expected], index) => (
+                    <tr key={index}><td><code>{args.map(literal).join(', ')}</code></td><td><code>{literal(expected)}</code></td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <details className="cos-ide-answer">
+              <summary>풀이와 정답 코드 보기</summary>
+              <p>{problem.explanation}</p>
+              <pre><code>{problem.solution}</code></pre>
+            </details>
           </div>
+          <nav className="cos-ide-step" aria-label="이전 다음 문제">
+            {problemIndex > 0 ? <Link to={problemLink(setIndex, problemIndex - 1)}>← 이전 문제</Link> : <span />}
+            {problemIndex + 1 < problemCount && <Link to={problemLink(setIndex, problemIndex + 1)}>다음 문제 →</Link>}
+          </nav>
         </section>
+
+        <div className="cos-ide-work">
+          <section className="cos-ide-pane cos-ide-editor" aria-label="코드 작성">
+            <div className="cos-ide-pane-bar">
+              <label className="cos-ide-lang">
+                <span className="sr-only">언어</span>
+                <select value="java" onChange={() => {}} title="이 문제집은 Java로 풀어요">
+                  <option value="java">Java 17</option>
+                </select>
+              </label>
+              <span className="cos-ide-file">Solution.java</span>
+              <button type="button" onClick={reset}>초기화</button>
+            </div>
+            <div className="cos-ide-editor-host" ref={host} />
+          </section>
+
+          <section className="cos-ide-pane cos-ide-console" aria-label="실행 결과와 채점">
+            <div className="cos-ide-pane-bar">
+              <div className="cos-ide-tabs" role="tablist" aria-label="결과 패널">
+                <button type="button" role="tab" id="cos-tab-run" aria-controls="cos-panel-run"
+                  aria-selected={tab === 'run'} onClick={() => setTab('run')}>실행 결과</button>
+                <button type="button" role="tab" id="cos-tab-cases" aria-controls="cos-panel-cases"
+                  aria-selected={tab === 'cases'} onClick={() => setTab('cases')}>
+                  테스트 케이스{result && result.status !== 'empty' ? ` ${passedCount}/${caseCount}` : ''}
+                </button>
+              </div>
+              <div className="cos-ide-actions">
+                <button type="button" onClick={run}>실행</button>
+                <button type="button" className="is-primary" onClick={grade} disabled={!output.trim()}>채점</button>
+              </div>
+            </div>
+
+            <div className="cos-ide-console-body" role="tabpanel" id="cos-panel-run" aria-labelledby="cos-tab-run" hidden={tab !== 'run'}>
+              <ol className="cos-ide-steps">
+                <li>실행을 누르면 지금 코드와 테스트가 담긴 <code>Main.java</code>를 받아요.{downloaded && <strong role="status"> 받았어요.</strong>}</li>
+                <li>Java 17 이상에서 <code>javac -encoding UTF-8 Main.java</code> 다음 <code>java Main</code>을 실행해요.</li>
+                <li>나온 출력을 아래에 붙여 넣고 채점을 눌러요.</li>
+              </ol>
+              <label className="sr-only" htmlFor="cos-ide-output">실행 출력</label>
+              <textarea id="cos-ide-output" className="cos-ide-output" value={output} spellCheck="false"
+                onChange={event => setOutput(event.target.value)} placeholder={'Case 1: PASS\nCase 2: FAIL\n  Expected: ...\n  Actual:   ...'} />
+            </div>
+
+            <div className="cos-ide-console-body" role="tabpanel" id="cos-panel-cases" aria-labelledby="cos-tab-cases" hidden={tab !== 'cases'}>
+              {result && STATUS_TEXT[result.status] && (
+                <p className={`cos-ide-verdict is-${result.status}`} role="status">{STATUS_TEXT[result.status]}</p>
+              )}
+              <ul className="cos-ide-cases">
+                {problem.samples.map(([args, expected], index) => {
+                  const item = result?.cases?.[index];
+                  const state = item?.passed == null ? 'wait' : item.passed ? 'pass' : 'fail';
+                  return (
+                    <li key={index} className={`is-${state}`}>
+                      <strong>테스트 {index + 1}</strong>
+                      <span className="cos-ide-badge">{state === 'pass' ? '통과' : state === 'fail' ? '실패' : '대기'}</span>
+                      <dl>
+                        <dt>입력</dt><dd><code>{args.map(literal).join(', ')}</code></dd>
+                        <dt>기댓값</dt><dd><code>{literal(expected)}</code></dd>
+                        {state === 'fail' && item.actual && <><dt>실행값</dt><dd><code>{item.actual}</code></dd></>}
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ul>
+              {(result?.status === 'compile' || result?.status === 'runtime') && result.message && (
+                <pre className="cos-ide-error"><code>{result.message}</code></pre>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );
