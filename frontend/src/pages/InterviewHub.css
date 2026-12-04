@@ -1,19 +1,33 @@
 /* 면접 준비(소유자 전용) 한 화면 정리 */
 .ih-page { max-width: 1140px; margin: 0 auto; padding-bottom: 64px; }
-.ih-head h1 { margin: 8px 0 6px; font-size: 28px; }
-.ih-head p { margin: 0; color: var(--text-secondary); line-height: 1.6; word-break: keep-all; }
+/* 머리말: 왼쪽 제목, 오른쪽 위 기술 블로그 패널 */
+.ih-head { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; padding: 24px 28px; border-radius: var(--radius-xl, 20px);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-blue) 14%, var(--bg-primary)), var(--bg-primary) 70%); border: 1px solid var(--border-color); }
+.ih-head h1 { margin: 10px 0 8px; font-size: 30px; letter-spacing: -0.02em; }
+.ih-head p { margin: 0; color: var(--text-secondary); line-height: 1.65; word-break: keep-all; }
+.ih-head-main { min-width: 0; }
+@media (max-width: 960px) { .ih-head { grid-template-columns: minmax(0, 1fr); padding: 20px; } }
+
+/* 꼬리질문 단계 표시: 1 동작 원리, 2 선택 이유, 3 한계와 검증, 4 대규모 상황 */
+.ih-depth { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-full); font-size: 12px; font-weight: 700; white-space: nowrap;
+  color: var(--ih-d, var(--accent-blue)); background: color-mix(in srgb, var(--ih-d, var(--accent-blue)) 13%, transparent); }
+.ih-depth--1 { --ih-d: #2563EB; }
+.ih-depth--2 { --ih-d: #7C3AED; }
+.ih-depth--3 { --ih-d: #D97706; }
+.ih-depth--4 { --ih-d: #DC2626; }
+.ih-depth-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 
 /* 왼쪽 카테고리 탭 + 오른쪽 질문 목록 */
 .ih-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 20px; }
 .ih-main { min-width: 0; }
-.ih-tabs { position: sticky; top: 80px; display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); }
+.ih-tabs { position: sticky; top: 80px; display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
 .ih-side-label { padding: 4px 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--text-tertiary); }
 .ih-tab-row { display: grid; gap: 2px; }
 .ih-tab-row--sub { padding-top: 6px; border-top: 1px solid var(--border-color); }
 .ih-tab { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .ih-tab small { color: var(--text-tertiary); font-weight: 500; font-size: 12px; font-variant-numeric: tabular-nums; }
 .ih-tab:hover { background: var(--bg-tertiary); }
-.ih-tab[aria-pressed='true'] { background: var(--accent-blue); color: #fff; }
+.ih-tab[aria-pressed='true'] { background: var(--accent-blue); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-blue) 30%, transparent); }
 .ih-tab[aria-pressed='true'] small { color: rgba(255, 255, 255, 0.8); }
 .ih-tab--muted { font-weight: 500; color: var(--text-secondary); }
 
@@ -29,10 +43,13 @@
 .ih-link-btn { padding: 0; border: 0; background: none; color: var(--accent-blue); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
 
 .ih-section { margin-top: 28px; }
-.ih-section h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 18px; }
+.ih-section h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); font-size: 18px; }
 .ih-section h2 small { font-size: 13px; color: var(--text-tertiary); font-weight: 500; }
 
-.ih-card { margin-bottom: 10px; padding: 16px 18px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-primary); }
+.ih-card { position: relative; margin-bottom: 12px; padding: 18px 20px 18px 22px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-primary);
+  transition: border-color 0.15s, box-shadow 0.15s; }
+.ih-card::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent-blue); opacity: 0.55; }
+.ih-card:hover { border-color: color-mix(in srgb, var(--accent-blue) 40%, var(--border-color)); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06); }
 .ih-card.is-done { opacity: 0.6; }
 .ih-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ih-card-top .ih-done { margin-left: auto; }
@@ -55,8 +72,16 @@
 .ih-answer-note:first-child { margin-top: 0; }
 .ih-answer-note strong { margin-right: 4px; color: var(--text-primary); }
 
-.ih-followups { margin: 12px 0 0; padding-left: 22px; display: grid; gap: 12px; }
-.ih-follow-q { margin: 0 0 4px; font-weight: 600; line-height: 1.5; word-break: keep-all; }
+/* 꼬리질문: 단계 색으로 이어지는 세로 줄 */
+.ih-followups { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.ih-follow { position: relative; padding: 10px 14px 10px 18px; border-radius: var(--radius-md); background: var(--bg-secondary); }
+.ih-follow::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--ih-d, var(--border-color)); }
+.ih-follow--1 { --ih-d: #2563EB; }
+.ih-follow--2 { --ih-d: #7C3AED; }
+.ih-follow--3 { --ih-d: #D97706; }
+.ih-follow--4 { --ih-d: #DC2626; }
+.ih-follow-q { margin: 6px 0 4px; font-weight: 600; line-height: 1.5; word-break: keep-all; }
+.ih-follow .ih-answer { background: var(--bg-primary); }
 
 .ih-empty { margin-top: 32px; color: var(--text-secondary); text-align: center; }
 .ih-manage { margin-top: 40px; padding: 12px 14px; border: 1px dashed var(--border-color); border-radius: var(--radius-md); font-size: 14px; color: var(--text-secondary); }
