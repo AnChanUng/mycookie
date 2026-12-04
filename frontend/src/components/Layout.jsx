@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applySeo } from '../seo';
-import { PRIVATE_BASE } from '../privatePath';
+import { PRIVATE_BASE, PRIVATE_ENTRY } from '../privatePath';
 import SiteFooter from './SiteFooter';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import api, { warmUpBackend } from '../api';
@@ -90,7 +90,7 @@ export default function Layout() {
     openQuestion: (question, opener) => assistant.current?.openQuestion(question, opener),
   } : null;
   const location = useLocation();
-  const isCareerPrep = startsWithAny(location.pathname, [PRIVATE_BASE]);
+  const isCareerPrep = startsWithAny(location.pathname, [PRIVATE_BASE, PRIVATE_ENTRY]);
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
   // 펼친 메뉴: null | 'coding'(코테) | 'about'(소개). 한 번에 하나만 연다
