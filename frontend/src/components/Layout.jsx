@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applySeo } from '../seo';
+import { PRIVATE_BASE } from '../privatePath';
 import SiteFooter from './SiteFooter';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import api, { warmUpBackend } from '../api';
@@ -89,6 +90,7 @@ export default function Layout() {
     openQuestion: (question, opener) => assistant.current?.openQuestion(question, opener),
   } : null;
   const location = useLocation();
+  const isCareerPrep = startsWithAny(location.pathname, [PRIVATE_BASE]);
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
   // 펼친 메뉴: null | 'coding'(코테) | 'about'(소개). 한 번에 하나만 연다
@@ -110,7 +112,7 @@ export default function Layout() {
 
   return (
     <>
-      <header className="header header--v2">
+      {!isCareerPrep && <header className="header header--v2">
         <div className="container header-inner">
           <Link to="/" className="logo">
             <img className="logo-cookie" src="/brand-cookie.svg" alt="" width="30" height="30" />
@@ -174,7 +176,7 @@ export default function Layout() {
             </div>
           </div>
         )}
-      </header>
+      </header>}
 
       <main className="container">
         <Suspense fallback={<div className="loading"><div className="loading-spinner" />불러오는 중...</div>}>
