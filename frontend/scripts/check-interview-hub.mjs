@@ -19,7 +19,6 @@ const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join
 try {
   const hub = await server.ssrLoadModule('/src/data/interviewHub.js');
   const { CHANUNG_QUESTIONS } = await server.ssrLoadModule('/src/data/chanung.js');
-  const { PORTFOLIO_GROUPS } = await server.ssrLoadModule('/src/data/portfolioFollowups.js');
 
   // 카테고리: 프런트엔드는 없고, 기술 카테고리 뒤에 이력서/포트폴리오와 인성이 따로 있다
   assert.deepEqual(hub.TECH_CATEGORIES.map(c => c.id), ['java', 'spring', 'db', 'network', 'os', 'infra', 'ai', 'backend']);
@@ -37,22 +36,28 @@ try {
   assert.equal(hub.classify('detail', 'email failed'), 'backend', '영어 단어 속 ai는 AI로 보지 않는다');
   assert.equal(hub.classify('', '', 'personal'), 'personal');
 
-  // 화면 코드의 공식 질문: 인성은 인성으로, 자소서 꼬리질문은 이력서로, AI 개념은 AI/LLM으로
-  const base = hub.chanungCards(CHANUNG_QUESTIONS, PORTFOLIO_GROUPS);
-  const at = id => base.find(c => c.id === id);
-  assert.equal(at('cu-intro').category, 'personal');
-  assert.equal(at('cu-resignation').category, 'personal');
-  assert.equal(at('cu-snd-work').category, 'resume');
-  assert.equal(at('cu-rag').category, 'ai');
-  assert.equal(base.filter(c => c.category === 'ai').length, 29, 'AI 개념 질문 29개 모두 옮김');
-  assert.equal(base.filter(c => c.category === 'personal').length, 9);
-  const groupCards = base.filter(c => c.id.startsWith('pf-'));
-  assert.equal(groupCards.length, PORTFOLIO_GROUPS.length, '포트폴리오 주제마다 한 카드');
-  assert.equal(groupCards.reduce((n, c) => n + 1 + c.followups.length, 0), PORTFOLIO_GROUPS.reduce((n, g) => n + g.questions.length, 0), '포트폴리오 질문이 빠짐없이 옮겨짐');
-  assert.ok(groupCards.every(c => c.category === 'resume'));
+  // 기술 질문(화면 코드): 주제마다 4단계, 질문과 답이 모두 있고 가운뎃점을 쓰지 않는다
+  const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
+  assert.ok(BACKEND_TOPICS.length >= 30);
+  assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
+  for (const t of BACKEND_TOPICS) {
+    assert.ok(hub.TECH_CATEGORIES.some(c => c.id === t.category), t.id);
+    assert.deepEqual(t.levels.map(l => l.depth), [1, 2, 3, 4], t.id);
+    for (const l of t.levels) for (const q of l.questions) {
+      assert.ok(q.q.trim() && q.answer.trim(), t.id);
+      assert.ok(!/·/.test(q.q + q.answer), `가운뎃점 금지: ${t.id}`);
+    }
+  }
+  for (const c of hub.TECH_CATEGORIES) assert.ok(BACKEND_TOPICS.some(t => t.category === c.id), `${c.name} 질문이 있다`);
+  assert.equal(hub.depthName(2), '2단계 선택 이유와 트레이드오프');
+  assert.equal(hub.depthName(9), '');
 
-  // 편집 문서: 수정과 삭제와 직접 추가를 반영한다
-  const edited = hub.chanungCards(CHANUNG_QUESTIONS, [], [
+  // 공식 질문은 인성만 남긴다(AI 개념, 자소서 꼬리질문은 넣지 않는다). 편집 문서의 수정, 삭제, 직접 추가를 반영한다
+  const base = hub.chanungCards(CHANUNG_QUESTIONS);
+  assert.ok(base.every(c => c.category === 'personal'));
+  assert.ok(base.some(c => c.id === 'cu-intro'));
+  assert.ok(!base.some(c => c.id === 'cu-rag' || c.id === 'cu-snd-work'));
+  const edited = hub.chanungCards(CHANUNG_QUESTIONS, [
     { id: 'cu-intro', question: '1분 자기소개', answer: '새 답' },
     { id: 'cu-last', deleted: true },
     { id: 'official-1', added: true, stage: 2, category: '직접 추가', question: 'Kafka 컨슈머 그룹이란?', answer: '' },
@@ -61,38 +66,38 @@ try {
   assert.ok(!edited.some(c => c.id === 'cu-last'));
   assert.equal(edited.find(c => c.id === 'official-1').category, 'infra');
 
-  // 서버 질문 모음: 주제마다 한 카드, 가장 낮은 단계의 첫 질문이 대표, 나머지는 꼬리질문
-  const docs = {
-    'tech-interview': [
-      { id: 'enc', title: 'DB 접속정보 자동 암호화와 배치 성능 개선', levels: [{ depth: 2, questions: [{ q: '왜 비동기로?' }] }, { depth: 1, questions: [{ q: '무엇을 만들었나요?', answer: '결론\n근거' }] }] },
-      { id: 'gc', title: 'GC 튜닝', levels: [{ depth: 1, questions: [{ q: 'GC는 언제 도나요?' }] }] },
-    ],
-    'portfolio-tech': [{ id: 'redis', title: 'Redis', levels: [{ depth: 1, questions: [{ q: 'Redis를 왜 썼나요?', points: ['TTL'] }] }, { depth: 3, questions: [{ q: '장애 나면?' }] }] }],
-    'webnote-interview': [{ id: 'x', title: '아무 주제', levels: [{ depth: 1, questions: [{ q: 'TCP와 UDP 차이는?' }] }] }, { bad: true }],
-  };
-  const cards = hub.buildCards({ questions: CHANUNG_QUESTIONS, portfolioGroups: PORTFOLIO_GROUPS, docs });
-  const enc = cards.find(c => c.id === 'tech-interview:enc-1-0');
-  assert.equal(enc.category, 'resume', '이력서 주제는 이력서/포트폴리오로');
-  assert.equal(enc.question, '무엇을 만들었나요?');
-  assert.deepEqual(enc.followups.map(f => f.question), ['왜 비동기로?']);
-  assert.equal(cards.find(c => c.id === 'tech-interview:gc-1-0').category, 'java', '이력서 주제가 아니면 기술로');
-  assert.equal(cards.find(c => c.id === 'portfolio-tech:redis-1-0').category, 'db');
-  assert.equal(cards.find(c => c.id === 'webnote-interview:x-1-0').category, 'network');
+  // 이력서 탭: 새 꼬리질문 자료(resume-deck)가 있으면 그것만, 없으면 예전 자료의 이력서 주제만
+  const techTopics = [{ id: 'redis', category: 'db', title: 'Redis', levels: [{ depth: 1, questions: [{ q: 'Redis를 왜 썼나요?', answer: '빠르다', points: ['TTL'] }] }, { depth: 3, questions: [{ q: '장애 나면?' }] }] }];
+  const old = [
+    { id: 'enc', title: 'DB 접속정보 자동 암호화와 배치 성능 개선', levels: [{ depth: 2, questions: [{ q: '왜 비동기로?' }] }, { depth: 1, questions: [{ q: '무엇을 만들었나요?', answer: '결론\n근거' }] }] },
+    { id: 'gc', title: 'GC 튜닝', levels: [{ depth: 1, questions: [{ q: 'GC는 언제 도나요?' }] }] },
+  ];
+  const deck = [{ id: 's3', title: 'S3 적재', source: '경력', levels: [{ depth: 1, questions: [{ q: 'S3 적재는 어떻게 동작하나요?' }] }, { depth: 4, questions: [{ q: '파일이 100배로 늘면?' }] }] }, { bad: true }];
+  const before = hub.buildCards({ questions: CHANUNG_QUESTIONS, techTopics, docs: { 'tech-interview': old } });
+  const enc = before.find(c => c.id === 'tech-interview:enc-1-0');
+  assert.equal(enc.category, 'resume');
+  assert.deepEqual(enc.followups.map(f => [f.depth, f.question]), [[2, '왜 비동기로?']]);
+  assert.ok(!before.some(c => c.id.startsWith('tech-interview:gc')), '이력서 주제가 아닌 예전 자료는 넣지 않는다');
+  const docs = { 'tech-interview': old, 'resume-deck': deck };
+  const cards = hub.buildCards({ questions: CHANUNG_QUESTIONS, techTopics, docs });
+  const resume = cards.filter(c => c.category === 'resume');
+  assert.deepEqual(resume.map(c => c.id), ['resume-deck:s3-1-0'], '새 자료가 있으면 그것만');
+  assert.equal(resume[0].source, '경력');
+  assert.equal(resume[0].followups[0].depth, 4);
+  assert.equal(cards.find(c => c.id === 'tech:redis-1-0').category, 'db');
   assert.equal(new Set(cards.map(c => c.id)).size, cards.length, '카드 id는 겹치지 않는다');
 
   // 걸러 보기: 기술 전체에는 이력서와 인성이 빠진다
   const all = hub.filterCards(cards, { tab: 'all' });
   assert.ok(all.every(c => hub.TECH_CATEGORIES.some(t => t.id === c.category)));
-  assert.ok(hub.filterCards(cards, { tab: 'resume' }).every(c => c.category === 'resume'));
-  assert.deepEqual(hub.filterCards(cards, { tab: 'all', query: '장애 나면' }).map(c => c.id), ['portfolio-tech:redis-1-0'], '꼬리질문 글로도 찾는다');
-  assert.ok(!hub.filterCards(cards, { tab: 'db', hideDone: true, completed: ['portfolio-tech:redis-1-0'] }).some(c => c.id === 'portfolio-tech:redis-1-0'));
+  assert.deepEqual(hub.filterCards(cards, { tab: 'all', query: '장애 나면' }).map(c => c.id), ['tech:redis-1-0'], '꼬리질문 글로도 찾는다');
+  assert.ok(!hub.filterCards(cards, { tab: 'db', hideDone: true, completed: ['tech:redis-1-0'] }).length);
 
   // 하나씩 보기: 대표 질문 뒤에 꼬리질문이 이어진다
-  const deck = hub.focusDeck(hub.filterCards(cards, { tab: 'db' }));
-  const i = deck.findIndex(d => d.id === 'portfolio-tech:redis-1-0');
-  assert.equal(deck[i + 1].question, '장애 나면?');
-  assert.equal(deck[i + 1].cardId, 'portfolio-tech:redis-1-0');
-  assert.equal(deck[i + 1].parent, 'Redis를 왜 썼나요?');
+  const focus = hub.focusDeck(hub.filterCards(cards, { tab: 'db' }));
+  assert.equal(focus[1].question, '장애 나면?');
+  assert.equal(focus[1].cardId, 'tech:redis-1-0');
+  assert.equal(focus[1].parent, 'Redis를 왜 썼나요?');
 
   // 화면: 서버 문서를 모두 받은 뒤 탭, 카드, 하나씩 보기가 나온다
   const { default: api } = await server.ssrLoadModule('/src/api.js');
@@ -112,48 +117,49 @@ try {
     await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   };
   await mount('/x');
-  for (const key of ['tech-interview', 'portfolio-tech', 'webnote-interview', 'official-interview-edits']) assert.ok(requested.some(u => u.endsWith(`/private/docs/${key}`)), key);
+  for (const key of ['resume-deck', 'tech-interview', 'official-interview-edits']) assert.ok(requested.some(u => u.endsWith(`/private/docs/${key}`)), key);
   assert.equal(text(view.root.find(n => n.props['aria-label'] === '다른 자료')), '트러블슈팅 기록', '첫 화면에 다른 자료 바로가기를 함께 둔다');
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
   assert.ok(tabNames[0].startsWith('기술 전체'));
-  assert.ok(tabNames.some(t => t.startsWith('이력서/포트폴리오 템플릿')));
+  assert.ok(tabNames.some(t => t.startsWith('이력서/포트폴리오')));
   assert.ok(tabNames.at(-1).startsWith('인성'), '인성은 맨 끝');
-  assert.ok(!tabNames.some(t => t.startsWith('Spring/JPA')), '질문이 없는 카테고리 탭은 숨긴다');
   const questions = () => view.root.findAll(n => n.props.className === 'ih-question').map(text);
-  assert.ok(questions().includes('Redis를 왜 썼나요?'));
+  assert.ok(questions().includes('자바 코드가 실행되기까지 JVM 안에서 무슨 일이 일어나나요?'));
   assert.ok(!questions().includes('자기소개'), '기술 전체에는 인성이 없다');
 
   // 탭을 누르면 그 카테고리만
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
   assert.ok(questions().includes('자기소개'));
-  assert.ok(!questions().includes('Redis를 왜 썼나요?'));
+  assert.ok(!questions().includes('Redis는 왜 빠르고 주로 어디에 쓰나요?'));
   await act(async () => tabs.find(t => text(t).startsWith('DB')).props.onClick());
-  assert.deepEqual(questions(), ['Redis를 왜 썼나요?']);
+  assert.ok(questions().includes('Redis는 왜 빠르고 주로 어디에 쓰나요?'));
+  assert.ok(questions().every(q => !q.includes('JVM')));
 
   // 하나씩 보기: 질문 한 장, 답변 보기, 다음 장은 꼬리질문
   const focusButton = view.root.find(n => n.type === 'button' && text(n) === '하나씩 보기');
   await act(async () => focusButton.props.onClick());
   const dialog = () => view.root.find(n => n.props.role === 'dialog');
   const q = () => text(dialog().find(n => n.props.className === 'ih-focus-q'));
-  assert.equal(q(), 'Redis를 왜 썼나요?');
-  assert.ok(text(dialog()).includes('1 / 2'));
+  assert.equal(q(), '인덱스는 어떻게 조회를 빠르게 하나요?');
+  assert.ok(text(dialog()).includes('1단계 동작 원리'));
   await act(async () => dialog().find(n => n.props.className === 'ih-focus-reveal').props.onClick());
-  assert.ok(text(dialog()).includes('TTL'), '답변 포인트가 크게 보인다');
+  assert.ok(text(dialog()).includes('B+Tree'), '답변이 크게 보인다');
   await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
-  assert.equal(q(), '장애 나면?');
+  assert.equal(q(), '인덱스를 많이 만들면 무엇을 잃나요?');
+  assert.ok(text(dialog()).includes('2단계 선택 이유와 트레이드오프'));
   assert.equal(dialog().findAll(n => n.props.className === 'ih-focus-reveal').length, 1, '넘기면 답변은 다시 가린다');
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props.role === 'dialog').length, 0);
 
-  // 이력서/포트폴리오 템플릿: 대표 질문과 꼬리질문
+  // 이력서/포트폴리오: 새 자료의 질문만, 꼬리질문 단계가 보인다
   await act(async () => tabs.find(t => text(t).startsWith('이력서')).props.onClick());
-  assert.ok(questions().includes('무엇을 만들었나요?'));
-  assert.ok(questions().includes('에스앤디에서 어떤 일을 했나요?'));
+  assert.deepEqual(questions(), ['S3 적재는 어떻게 동작하나요?']);
+  assert.ok(view.root.findAll(n => n.props.className === 'ih-depth ih-depth--4').length > 0, '4단계 표시');
 
   // 서버 문서를 못 받으면 목록을 열지 않는다(학습 완료 기록에서 질문이 빠지지 않게)
   view.unmount();
-  api.get = async url => { if (url.includes('webnote')) throw new Error('down'); return { data: { data: [] } }; };
+  api.get = async url => { if (url.includes('resume-deck')) throw new Error('down'); return { data: { data: [] } }; };
   await mount('/x');
   assert.ok(view.root.findAll(n => n.props.role === 'alert').length === 1);
   assert.equal(view.root.findAll(n => n.props.className === 'ih-question').length, 0);

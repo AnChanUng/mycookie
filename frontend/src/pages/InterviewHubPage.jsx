@@ -5,18 +5,18 @@ import api from '../api';
 import { account } from '../sync';
 import { privatePath } from '../privatePath';
 import { CHANUNG_QUESTIONS } from '../data/chanung';
-import { PORTFOLIO_GROUPS } from '../data/portfolioFollowups';
+import { BACKEND_TOPICS } from '../data/backendQuestions';
 import { coreMarkdown, coreParts } from '../data/answerCores';
 import {
-  TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY, categoryName,
+  TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY, categoryName, depthName,
   buildCards, countByCategory, filterCards, focusDeck,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import './InterviewHub.css';
 
-// 면접 준비(소유자 전용). 흩어져 있던 질문을 한 화면에 모아 기술 카테고리 위주로 보여 준다.
+// 면접 준비(소유자 전용). 기술 질문, 이력서 꼬리질문, 인성 질문을 한 화면에 모은다. 질문마다 1~4단계로 깊어진다.
 // 서버 자료는 소유자 권한으로만 받는다(화면 코드에 넣지 않는다). 권한 확인은 감싸는 RoleGate와 서버가 맡는다
-const DOCS = ['tech-interview', 'portfolio-tech', 'webnote-interview', 'official-interview-edits'];
+const DOCS = ['resume-deck', 'tech-interview', 'official-interview-edits'];
 const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_CATEGORIES];
 
@@ -34,10 +34,10 @@ export default function InterviewHubPage({ back, extras = null }) {
 
   return <div className="ih-page fade-in">
     <header className="ih-head">
-      <div>
+      <div className="ih-head-main">
         <Link to={back.to} className="back-link">{back.label}</Link>
         <h1>면접 준비</h1>
-        <p>기술 질문을 카테고리별로 모았어요. 탭을 눌러 바로 옮겨 다니고, 하나씩 보기로 한 장씩 넘겨 보세요.</p>
+        <p>질문마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 꼬리질문이 이어져요. 하나씩 보기로 한 장씩 넘겨 보세요.</p>
       </div>
       {extras}
     </header>
@@ -50,7 +50,7 @@ export default function InterviewHubPage({ back, extras = null }) {
 
 function Hub({ docs }) {
   const cards = useMemo(() => buildCards({
-    questions: CHANUNG_QUESTIONS, portfolioGroups: PORTFOLIO_GROUPS,
+    questions: CHANUNG_QUESTIONS, techTopics: BACKEND_TOPICS,
     edits: docs['official-interview-edits'], docs,
   }), [docs]);
   const user = account();
@@ -65,6 +65,7 @@ function Hub({ docs }) {
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
   const visible = filterCards(cards, { tab, query, hideDone, completed });
   const doneCount = cards.filter(c => completed.includes(c.id)).length;
+  const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
   const openFocus = (startCardId = null) => {
     const deck = focusDeck(visible);
@@ -90,7 +91,7 @@ function Hub({ docs }) {
       <span className="ih-side-label">이력서, 인성</span>
       <div className="ih-tab-row ih-tab-row--sub">
         <button type="button" className="ih-tab ih-tab--template" aria-pressed={tab === RESUME_CATEGORY.id} onClick={() => choose(RESUME_CATEGORY.id)}>
-          {RESUME_CATEGORY.name} 템플릿<small>{counts.resume}</small>
+          {RESUME_CATEGORY.name}<small>{counts.resume}</small>
         </button>
         <button type="button" className="ih-tab ih-tab--muted" aria-pressed={tab === PERSONAL_CATEGORY.id} onClick={() => choose(PERSONAL_CATEGORY.id)}>
           {PERSONAL_CATEGORY.name}<small>{counts.personal}</small>
@@ -111,7 +112,8 @@ function Hub({ docs }) {
       expired: '로그인이 만료됐어요. 다시 로그인하면 기록을 불러와요.',
     })[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>
 
-    {tab === RESUME_CATEGORY.id && <p className="ih-intro">이력서와 포트폴리오에 적은 경험마다 대표 질문과 꼬리질문을 묶었어요. 대표 질문에 답한 뒤 꼬리질문을 차례로 펼쳐 보세요.</p>}
+    {tab === RESUME_CATEGORY.id && <p className="ih-intro">이력서와 포트폴리오에 적은 경험만 모았어요. 대표 질문에 답한 뒤 꼬리질문을 1단계부터 4단계까지 차례로 펼쳐 보세요.
+      {!hasDeck && <> 새 꼬리질문 자료가 아직 없어 예전 이력서 면접 자료를 보여 주고 있어요. <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에 자료를 올리면 바뀌어요.</>}</p>}
     {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요.</p>}
 
     {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
@@ -126,9 +128,9 @@ function Hub({ docs }) {
       <p>질문과 답변을 고치거나 새로 넣는 화면이에요. 고친 내용은 이 화면에 바로 모여요.</p>
       <ul>
         <li><Link to="/chanung/deloitte">공식 질문 편집, 녹음 연습</Link></li>
-        <li><Link to={privatePath('tech-interview')}>이력서 면접 자료</Link></li>
+        <li><Link to={privatePath('resume-deck')}>이력서 꼬리질문 자료</Link></li>
+        <li><Link to={privatePath('tech-interview')}>예전 이력서 면접 자료</Link></li>
         <li><Link to={privatePath('webnote-interview')}>웹노트 질문지 자료</Link></li>
-        <li><Link to="/chanung/deloitte?section=portfolio">포트폴리오 기술 자료</Link></li>
       </ul>
     </details>
 
@@ -145,7 +147,9 @@ function Card({ card, index, done, toggleDone, startFocus }) {
     <div className="ih-card-top">
       <span className="ih-num">{String(index + 1).padStart(2, '0')}</span>
       <span className="ih-tag">{card.topic}</span>
+      {card.depth > 0 && <span className={`ih-depth ih-depth--${card.depth}`}>{depthName(card.depth)}</span>}
       {n > 0 && <span className="ih-tag ih-tag--soft">꼬리질문 {n}</span>}
+      {card.source && <span className="ih-tag ih-tag--soft">{card.source}</span>}
       <label className="ih-done"><input type="checkbox" aria-label={`${card.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>
     </div>
     <h3 className="ih-question">{card.question}</h3>
@@ -156,12 +160,14 @@ function Card({ card, index, done, toggleDone, startFocus }) {
     </div>
     {answerOpen && <Answer item={card} />}
     {followOpen && <ol className="ih-followups">{card.followups.map(f => <Followup key={f.id} item={f} />)}</ol>}
+    {!followOpen && n > 0 && <ul className="ih-depth-preview" aria-label="꼬리질문 단계">{[...new Set(card.followups.map(f => f.depth))].filter(Boolean).map(d => <li key={d} className={`ih-depth ih-depth--${d}`}>{depthName(d)}</li>)}</ul>}
   </article>;
 }
 
 function Followup({ item }) {
   const [open, setOpen] = useState(false);
-  return <li>
+  return <li className={item.depth ? `ih-follow ih-follow--${item.depth}` : 'ih-follow'}>
+    {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
     <p className="ih-follow-q">{item.question}</p>
     <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
     {open && <Answer item={item} />}
@@ -237,7 +243,7 @@ function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
       <span className="ih-focus-count">{index + 1} / {deck.length}</span>
       <span className="ih-tag">{categoryName(item.category)}</span>
       <span className="ih-tag ih-tag--soft">{item.topic}</span>
-      {item.followupIndex > 0 && <span className="ih-tag ih-tag--soft">꼬리질문 {item.followupIndex}</span>}
+      {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
       <span className="ih-focus-spacer" />
       <label className="ih-done"><input type="checkbox" checked={completed.includes(item.cardId)} onChange={() => toggle(item.cardId)} /> 학습 완료</label>
       <button type="button" className="ih-ghost" onClick={shuffle}>섞기</button>

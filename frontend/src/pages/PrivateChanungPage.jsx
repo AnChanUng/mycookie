@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import api from '../api';
+import { DEPTHS } from '../data/interviewHub';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
 import { CompanyExam } from './ExamCompanyPage';
@@ -19,23 +21,6 @@ const InterviewHub = lazy(() => import('./InterviewHubPage'));
 // 화면 안 링크는 알아보기 어려운 주소로 만든다(privatePath.js)
 const BASE = privatePath();
 
-// 오른쪽 빈 곳에 두는 블로그 글 바로가기. 분야별로 묶는다
-const BLOG_GROUPS = [
-  ['코딩테스트', [
-    ['코딩테스트 오답노트', 'https://cookie.tistory.com/195'],
-    ['코딩테스트 문법', 'https://cookie.tistory.com/166'],
-  ]],
-  ['CS', [
-    ['네트워크', 'https://cookie.tistory.com/238'],
-    ['운영체제', 'https://cookie.tistory.com/234'],
-  ]],
-  ['DB', [
-    ['Redis', 'https://cookie.tistory.com/177'],
-  ]],
-  ['인프라', [
-    ['AWS', 'https://cookie.tistory.com/227'],
-  ]],
-];
 // 이력서에 링크로 건 블로그 글. 이력서가 바뀌면 여기도 같이 맞춘다
 const RESUME_BLOG_LINKS = [
   ['개발 워크플로 자동화와 장애 알림', 'https://cookie.tistory.com/247'],
@@ -63,15 +48,17 @@ function PrivateChanung() {
   // 포트폴리오: 기술 항목마다 1~4단계 꼬리질문. 질문은 서버(OWNER 권한)에만 저장한다
   const portfolioTech = id === 'portfolio-tech';
   const prep = id === 'prep';
+  // 이력서 꼬리질문(이력서와 포트폴리오 기준, 1~4단계). 질문은 서버(OWNER 권한)에만 저장한다
+  const resumeDeck = id === 'resume-deck';
 
   useEffect(() => {
-    if (data || !id || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep) return;
+    if (data || !id || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || resumeDeck) return;
     let alive = true;
     import('../data/privateBanks')
       .then(m => { if (alive) setData(m); })
       .catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [data, id, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep]);
+  }, [data, id, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, resumeDeck]);
 
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
@@ -80,6 +67,9 @@ function PrivateChanung() {
   if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
+  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
+    depthNames={Object.fromEntries(Object.entries(DEPTHS).map(([d, name]) => [d, `${d}단계 ${name}`]))}
+    intro="이력서와 포트폴리오에 적은 경험마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 깊어지는 꼬리질문이에요. 자료는 아래 질문 등록에 붙여 넣어 서버에 저장해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
   if (webnoteInterview) return <Suspense fallback={<p role="status">웹노트 질문지를 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} doc="webnote-interview" title="웹노트 질문지"
     depthNames={{ 1: 'Lv.1 · 기초', 2: 'Lv.2 · 실무', 3: 'Lv.3 · 심화' }}
@@ -100,24 +90,42 @@ function PrivateChanung() {
   return <Navigate to={BASE} replace />;
 }
 
-// 면접 준비 첫 화면 위에 두는 다른 자료 바로가기(문제집, 다른 사람 면접, 블로그)
+// 면접 준비 첫 화면 오른쪽 위: 기술 블로그 새 글과 다른 자료 바로가기
+// 블로그 글은 서버가 티스토리 RSS를 읽어 둔 목록(/api/v1/blog/posts)을 받는다
 function PrivateExtras() {
+  const [blog, setBlog] = useState({ status: 'loading', posts: [] });
+  useEffect(() => {
+    let alive = true;
+    api.get('/blog/posts', { timeout: 15000 })
+      .then(({ data }) => { if (alive) setBlog({ status: 'ready', posts: Array.isArray(data?.posts) ? data.posts.slice(0, 6) : [] }); })
+      .catch(() => { if (alive) setBlog({ status: 'error', posts: [] }); });
+    return () => { alive = false; };
+  }, []);
   return (
-    <div className="private-extras">
-      <nav className="private-extras-links" aria-label="다른 자료">
+    <aside className="private-extras" aria-label="다른 자료">
+      <div className="private-extras-head">
+        <strong>기술 블로그</strong>
+        <a href="https://cookie.tistory.com" target="_blank" rel="noopener noreferrer">전체 보기 ↗</a>
+      </div>
+      {blog.status === 'loading' && <p className="private-extras-note" role="status">새 글을 불러오는 중…</p>}
+      {blog.status !== 'loading' && !blog.posts.length && <p className="private-extras-note">새 글을 불러오지 못했어요.</p>}
+      {blog.posts.length > 0 && <ul className="private-extras-posts">
+        {blog.posts.map(post => <li key={post.url}>
+          <a href={post.url} target="_blank" rel="noopener noreferrer">
+            <span className="private-post-title">{post.title}</span>
+            <span className="private-post-meta">{[post.category, post.publishedAt?.slice(0, 10).replace(/-/g, '.')].filter(Boolean).join(', ')}</span>
+          </a>
+        </li>)}
+      </ul>}
+      <div className="private-extras-pins">
+        <span>이력서에 건 글</span>
+        {RESUME_BLOG_LINKS.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
+      </div>
+      <nav className="private-extras-links" aria-label="다른 자료 바로가기">
         <Link to={privatePath('banks')}>비공개 문제집</Link>
         <Link to={privatePath('interviews')}>다른 사람 면접</Link>
       </nav>
-      <details className="private-extras-blog">
-        <summary>블로그 바로가기</summary>
-        <div className="private-extras-blog-list">
-          {[...BLOG_GROUPS, ['이력서 블로그', RESUME_BLOG_LINKS]].map(([group, links]) => <div key={group}>
-            <span className="private-blog-cat">{group}</span>
-            {links.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}
-          </div>)}
-        </div>
-      </details>
-    </div>
+    </aside>
   );
 }
 
