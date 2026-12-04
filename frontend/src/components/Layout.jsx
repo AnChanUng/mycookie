@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applySeo } from '../seo';
+import { PRIVATE_BASE } from '../privatePath';
 import SiteFooter from './SiteFooter';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import api, { warmUpBackend } from '../api';
@@ -89,6 +90,7 @@ export default function Layout() {
     openQuestion: (question, opener) => assistant.current?.openQuestion(question, opener),
   } : null;
   const location = useLocation();
+  const hideStudyNav = location.pathname.replace(/\/+$/, '') === PRIVATE_BASE;
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
   // 펼친 메뉴: null | 'coding'(코테) | 'about'(소개). 한 번에 하나만 연다
@@ -110,25 +112,27 @@ export default function Layout() {
 
   return (
     <>
-      <header className="header header--v2">
+      <header className={`header header--v2${hideStudyNav ? ' header--no-study-nav' : ''}`}>
         <div className="container header-inner">
           <Link to="/" className="logo">
             <img className="logo-cookie" src="/brand-cookie.svg" alt="" width="30" height="30" />
             <span className="logo-title">나의쿠키</span>
           </Link>
-          <nav className="nav-links hd2-nav" aria-label="주 메뉴">
-            {NAV.map(n => n.menu ? (
-              <button key={n.label} type="button" className={`ct-toggle${openMenu === n.menu || n.match(location.pathname) ? ' active' : ''}`}
-                aria-expanded={openMenu === n.menu} aria-controls="ct-panel" onClick={() => setOpenMenu(o => (o === n.menu ? null : n.menu))}>
-                {n.label} <span aria-hidden="true" className="ct-caret">▾</span>
-              </button>
-            ) : (
-              <Link key={n.label} to={n.to} className={n.match(location.pathname) ? 'active' : ''}
-                aria-current={n.match(location.pathname) ? 'page' : undefined}>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
+          {!hideStudyNav && (
+            <nav className="nav-links hd2-nav" aria-label="주 메뉴">
+              {NAV.map(n => n.menu ? (
+                <button key={n.label} type="button" className={`ct-toggle${openMenu === n.menu || n.match(location.pathname) ? ' active' : ''}`}
+                  aria-expanded={openMenu === n.menu} aria-controls="ct-panel" onClick={() => setOpenMenu(o => (o === n.menu ? null : n.menu))}>
+                  {n.label} <span aria-hidden="true" className="ct-caret">▾</span>
+                </button>
+              ) : (
+                <Link key={n.label} to={n.to} className={n.match(location.pathname) ? 'active' : ''}
+                  aria-current={n.match(location.pathname) ? 'page' : undefined}>
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+          )}
           <div className="header-right">
             {!signedIn && <Link to="/account#settings" className="header-login">로그인</Link>}
             <HeaderSearch />
@@ -138,7 +142,7 @@ export default function Layout() {
             <HeaderSubscribe />
           </div>
         </div>
-        {openMenu === 'career' && (
+        {!hideStudyNav && openMenu === 'career' && (
           <div id="ct-panel" className="ct-panel hd2-panel" ref={menuRef}>
             <div className="container cm">
               <nav className="cm-groups" aria-label="나의쿠키에서 준비하기">
