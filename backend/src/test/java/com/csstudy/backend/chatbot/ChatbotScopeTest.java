@@ -171,6 +171,13 @@ class ChatbotScopeTest {
         var response = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
         assertEquals(guide.text().substring(guide.text().indexOf('\n')+1)+" ["+n+"]", response.get("answer"));
         assertEquals(true, response.get("grounded"));
+        when(quota.reserve(anyString(), eq(false), eq(false))).thenReturn(3);
+        var repeated = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
+        assertEquals(response.get("answer"), repeated.get("answer"));
+        assertEquals(response.get("sources"), repeated.get("sources"));
+        assertEquals(3, repeated.get("remainingToday"));
+        verify(model, times(1)).answer(question, references);
+        verify(index, times(1)).search(question, false);
     }
 
     @ParameterizedTest
