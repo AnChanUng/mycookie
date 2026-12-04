@@ -25,46 +25,8 @@
 .career-prep-arrow { color: var(--accent-blue); }
 .career-prep-number, .career-prep-type { color: var(--text-secondary); font-size: 13px; }
 .career-prep-number { font-variant-numeric: tabular-nums; }
-.career-prep-references, .career-prep-ide-top, .career-prep-ide-top nav {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; font-size: 14px;
-}
-.career-prep-references { margin-top: 24px; }
-.career-prep--ide { max-width: none; }
-.career-prep--ide h1 { font-size: clamp(26px, 4vw, 38px); }
-.career-prep-ide-top { justify-content: space-between; }
-.career-prep-ide-top .back-link { margin: 0; }
-.career-prep-workspace {
-  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; gap: 14px;
-}
-.career-prep-statement, .career-prep-editor {
-  min-width: 0; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-primary);
-}
-.career-prep-statement { padding: 18px; }
-.career-prep-workspace h2 { margin: 0; font-size: 16px; }
-.career-prep-statement h3 { margin: 17px 0 5px; font-size: 14px; }
-.career-prep-statement p { margin: 8px 0; }
-.career-prep-statement pre {
-  margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--border-color);
-  border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); font-size: 13px;
-}
-.career-prep-answer { margin-top: 16px; }
-.career-prep-answer summary { color: var(--accent-blue); font-weight: 700; cursor: pointer; }
-.career-prep-editor { overflow: hidden; }
-.career-prep-editor-bar, .career-prep-run {
-  padding: 12px 16px; background: var(--bg-secondary);
-}
-.career-prep-editor-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border-color); }
-.career-prep-editor-bar button, .career-prep-run button {
-  border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 7px 10px;
-  background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer;
-}
-.career-prep-editor-host .cm-editor { height: clamp(280px, 57vh, 620px); font-size: 13px; background: #f8fafc; color: #172033; }
-.career-prep-editor-host .cm-gutters { background: #eef2f8; color: #53647b; }
-.career-prep-run { border-top: 1px solid var(--border-color); }
-.career-prep-run button { background: var(--accent-blue); color: #fff; border-color: transparent; font-weight: 700; }
-.career-prep-run p { margin: 8px 0 0; color: var(--text-secondary); font-size: 13px; }
-@media (max-width: 760px) {
-  .career-prep-workspace { grid-template-columns: minmax(0, 1fr); }
+.career-prep-references {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 24px; font-size: 14px;
 }
 @media (max-width: 560px) {
   .career-prep-problem-link { grid-template-columns: 2ch minmax(0, 1fr) 1ch; gap: 4px 8px; }
