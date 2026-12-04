@@ -1,80 +1,316 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 783" width="1160" height="783" font-family="Pretendard, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif" role="img" aria-labelledby="title desc"><title id="title">나의쿠키 핵심 ERD</title><desc id="desc">회원·학습 JPA 관계와 별도로 관리하는 검색·RAG 색인</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#647a92"/></marker></defs>
-<rect x="1" y="1" width="1158" height="781" rx="14" fill="#fcfdff" stroke="#d8e2ed" stroke-width="1.5" />
-<text x="32" y="55" font-size="34" font-weight="750" fill="#142c47">나의쿠키 핵심 ERD</text>
-<text x="33" y="86" font-size="18" font-weight="500" fill="#263b52">회원·학습 JPA 관계와 별도로 관리하는 검색·RAG 색인</text>
-<rect x="28" y="111" width="1104" height="414" rx="14" fill="#edf5ff" stroke="#a6c3e6" stroke-width="1.5" />
-<text x="44" y="140" font-size="19" font-weight="750" fill="#214e83">회원 · 학습 기록</text>
-<rect x="50" y="223" width="186" height="87" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="62" y="248" font-size="19" font-weight="750" fill="#214e83">users</text>
-<text x="62" y="271" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="62" y="292" font-size="15" font-weight="500" fill="#263b52">UQ  nickname</text>
-<rect x="337" y="154" width="234" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="349" y="179" font-size="19" font-weight="750" fill="#214e83">social_accounts</text>
-<text x="349" y="202" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="349" y="223" font-size="15" font-weight="500" fill="#263b52">FK  user_id</text>
-<text x="349" y="244" font-size="15" font-weight="500" fill="#263b52">provider, provider_user_id</text>
-<rect x="337" y="269" width="234" height="87" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="349" y="294" font-size="19" font-weight="750" fill="#214e83">user_profiles</text>
-<text x="349" y="317" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="349" y="338" font-size="15" font-weight="500" fill="#263b52">UQ  user_id (스칼라)</text>
-<rect x="337" y="367" width="234" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="349" y="392" font-size="19" font-weight="750" fill="#214e83">exam_progress</text>
-<text x="349" y="415" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="349" y="436" font-size="15" font-weight="500" fill="#263b52">FK  user_id</text>
-<text x="349" y="457" font-size="15" font-weight="500" fill="#263b52">UQ  (user_id, company)</text>
-<rect x="625" y="154" width="251" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="637" y="179" font-size="19" font-weight="750" fill="#214e83">user_question_progress</text>
-<text x="637" y="202" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="637" y="223" font-size="15" font-weight="500" fill="#263b52">FK  user_id, question_id</text>
-<text x="637" y="244" font-size="15" font-weight="500" fill="#263b52">UQ  (user_id, question_id)</text>
-<rect x="625" y="367" width="251" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="637" y="392" font-size="19" font-weight="750" fill="#214e83">answers</text>
-<text x="637" y="415" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="637" y="436" font-size="15" font-weight="500" fill="#263b52">FK  user_id (선택)</text>
-<text x="637" y="457" font-size="15" font-weight="500" fill="#263b52">FK  question_id (선택)</text>
-<rect x="942" y="215" width="168" height="87" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="954" y="240" font-size="19" font-weight="750" fill="#214e83">questions</text>
-<text x="954" y="263" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="954" y="284" font-size="15" font-weight="500" fill="#263b52">FK  category_id (선택)</text>
-<rect x="942" y="389" width="168" height="66" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="954" y="414" font-size="19" font-weight="750" fill="#214e83">categories</text>
-<text x="954" y="437" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<path d="M236 239H286V201H337" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<path d="M236 257H286V307H337" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  stroke-dasharray="6 5"/>
-<path d="M236 276H270V417H337" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<path d="M140 223V145H592V170H625" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<path d="M140 310V486H598V418H625" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<path d="M876 199H905V238H942" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<path d="M876 414H910V277H942" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<path d="M1026 302V389" fill="none" stroke="#647a92" stroke-width="2" stroke-linejoin="round"  />
-<text x="294" y="195" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="291" y="290" font-size="14" font-weight="500" fill="#263b52">0..1</text>
-<text x="292" y="409" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="588" y="191" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="602" y="444" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="880" y="191" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="880" y="444" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="1034" y="323" font-size="14" font-weight="500" fill="#263b52">0..N</text>
-<text x="1034" y="380" font-size="14" font-weight="500" fill="#263b52">0..1</text>
-<text x="908" y="231" font-size="14" font-weight="500" fill="#263b52">1</text>
-<text x="911" y="271" font-size="14" font-weight="500" fill="#263b52">0..1</text>
-<text x="49" y="501" font-size="16" font-weight="500" fill="#263b52">실선: JPA FK 관계   ·   점선: 논리 관계   ·   회원 쪽은 1, answers.user_id는 0..1</text>
-<rect x="28" y="548" width="1104" height="205" rx="14" fill="#ecf8ef" stroke="#a8cdb2" stroke-width="1.5" />
-<text x="44" y="577" font-size="19" font-weight="750" fill="#26593b">검색 · RAG 색인</text>
-<rect x="50" y="593" width="329" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="62" y="618" font-size="19" font-weight="750" fill="#214e83">search_documents</text>
-<text x="62" y="641" font-size="15" font-weight="500" fill="#263b52">PK  id</text>
-<text x="62" y="662" font-size="15" font-weight="500" fill="#263b52">UQ  (bank, ref_id)</text>
-<text x="62" y="683" font-size="15" font-weight="500" fill="#263b52">search_text</text>
-<rect x="412" y="593" width="329" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="424" y="618" font-size="19" font-weight="750" fill="#214e83">search_vectors</text>
-<text x="424" y="641" font-size="15" font-weight="500" fill="#263b52">PK  (kind, ref)</text>
-<text x="424" y="662" font-size="15" font-weight="500" fill="#263b52">content_hash</text>
-<text x="424" y="683" font-size="15" font-weight="500" fill="#263b52">embedding vector(768)</text>
-<rect x="775" y="593" width="335" height="108" rx="14" fill="#fff" stroke="#a6bbd3" stroke-width="1.5" />
-<text x="787" y="618" font-size="19" font-weight="750" fill="#214e83">chatbot_chunks</text>
-<text x="787" y="641" font-size="15" font-weight="500" fill="#263b52">PK  hash</text>
-<text x="787" y="662" font-size="15" font-weight="500" fill="#263b52">source, title, body</text>
-<text x="787" y="683" font-size="15" font-weight="500" fill="#263b52">embedding real[] / vector(768)</text>
-<text x="50" y="733" font-size="16" font-weight="500" fill="#263b52">search_vectors는 pgvector 활성화 시 생성 · chatbot_chunks는 챗봇 색인용</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1360" width="1520" height="1360" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', sans-serif" role="img" aria-labelledby="t">
+<title id="t">나의쿠키 핵심 ERD</title>
+<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity=".08"/></filter></defs>
+<rect width="1520" height="1360" fill="#FFFFFF"/>
+<text x="40" y="58" font-size="32" font-weight="800" fill="#0F172A" text-anchor="start">나의쿠키 핵심 ERD</text>
+<text x="42" y="88" font-size="15" font-weight="500" fill="#475569" text-anchor="start">회원과 학습 기록은 JPA 관계로 묶고, 검색과 RAG 색인은 각자의 키로 따로 관리합니다</text>
+<rect x="1180" y="68" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="1195" y="80" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="1218" y="81" font-size="13" font-weight="600" fill="#475569" text-anchor="start">기본 키</text>
+<rect x="1300" y="68" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="1315" y="80" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="1338" y="81" font-size="13" font-weight="600" fill="#475569" text-anchor="start">외래 키</text>
+<rect x="1420" y="68" width="30" height="16" rx="4" fill="#EDE9FE"/>
+<text x="1435" y="80" font-size="10" font-weight="800" fill="#6D28D9" text-anchor="middle">UQ</text>
+<text x="1458" y="81" font-size="13" font-weight="600" fill="#475569" text-anchor="start">유일</text>
+<rect x="20" y="116" width="1480" height="850" rx="18" fill="#4F46E5" fill-opacity=".045" stroke="#4F46E5" stroke-opacity=".35" stroke-width="1.5"/>
+<text x="44" y="150" font-size="19" font-weight="800" fill="#4F46E5" text-anchor="start">회원과 학습 기록</text>
+<text x="44" y="174" font-size="13" font-weight="500" fill="#64748B" text-anchor="start">JPA 엔티티(@Table, @JoinColumn, 유일 제약) 기준. 컬럼 이름 뒤 ?는 빈 값 허용</text>
+<rect x="50" y="200" width="300" height="240" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M50 242V212a12 12 0 0 1 12-12H338a12 12 0 0 1 12 12V242Z" fill="#4F46E5"/>
+<text x="66" y="227" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">social_accounts</text>
+<rect x="62" y="248" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="77" y="260" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="102" y="261" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="336" y="261" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="51" y="270" width="298" height="28" fill="#F8FAFC"/>
+<rect x="62" y="276" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="77" y="288" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="102" y="289" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_id</text>
+<text x="336" y="289" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<text x="102" y="317" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">provider</text>
+<text x="336" y="317" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(16)</text>
+<rect x="51" y="326" width="298" height="28" fill="#F8FAFC"/>
+<text x="102" y="345" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">provider_user_id</text>
+<text x="336" y="345" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(128)</text>
+<text x="102" y="373" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">email</text>
+<text x="336" y="373" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(255)</text>
+<rect x="51" y="382" width="298" height="28" fill="#F8FAFC"/>
+<text x="102" y="401" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">created_at</text>
+<text x="336" y="401" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">timestamp</text>
+<text x="64" y="429" font-size="12" font-weight="500" fill="#64748B" text-anchor="start">UQ (provider, provider_user_id), (user_id, provider)</text>
+<rect x="50" y="475" width="300" height="240" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M50 517V487a12 12 0 0 1 12-12H338a12 12 0 0 1 12 12V517Z" fill="#7C3AED"/>
+<text x="66" y="502" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">exam_progress</text>
+<rect x="62" y="523" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="77" y="535" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="102" y="536" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="336" y="536" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="51" y="545" width="298" height="28" fill="#F8FAFC"/>
+<rect x="62" y="551" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="77" y="563" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="102" y="564" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_id</text>
+<text x="336" y="564" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<text x="102" y="592" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">company</text>
+<text x="336" y="592" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(32)</text>
+<rect x="51" y="601" width="298" height="28" fill="#F8FAFC"/>
+<text x="102" y="620" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">data</text>
+<text x="336" y="620" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="102" y="648" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">solved_count</text>
+<text x="336" y="648" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">int</text>
+<rect x="51" y="657" width="298" height="28" fill="#F8FAFC"/>
+<text x="102" y="676" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">updated_at</text>
+<text x="336" y="676" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">timestamp</text>
+<text x="64" y="704" font-size="12" font-weight="500" fill="#64748B" text-anchor="start">UQ (user_id, company)</text>
+<rect x="50" y="750" width="300" height="192" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M50 792V762a12 12 0 0 1 12-12H338a12 12 0 0 1 12 12V792Z" fill="#4F46E5"/>
+<text x="66" y="777" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_profiles</text>
+<rect x="62" y="798" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="77" y="810" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="102" y="811" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="336" y="811" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="51" y="820" width="298" height="28" fill="#F8FAFC"/>
+<rect x="62" y="826" width="30" height="16" rx="4" fill="#EDE9FE"/>
+<text x="77" y="838" font-size="10" font-weight="800" fill="#6D28D9" text-anchor="middle">UQ</text>
+<text x="102" y="839" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_id</text>
+<text x="336" y="839" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<text x="102" y="867" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">avatar</text>
+<text x="336" y="867" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(16)</text>
+<rect x="51" y="876" width="298" height="28" fill="#F8FAFC"/>
+<text x="102" y="895" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">bio</text>
+<text x="336" y="895" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(60)</text>
+<text x="102" y="923" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">theme</text>
+<text x="336" y="923" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(16)</text>
+<rect x="440" y="330" width="300" height="220" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M440 372V342a12 12 0 0 1 12-12H728a12 12 0 0 1 12 12V372Z" fill="#4F46E5"/>
+<text x="456" y="357" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">users</text>
+<rect x="452" y="378" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="467" y="390" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="492" y="391" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="726" y="391" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="441" y="400" width="298" height="28" fill="#F8FAFC"/>
+<rect x="452" y="406" width="30" height="16" rx="4" fill="#EDE9FE"/>
+<text x="467" y="418" font-size="10" font-weight="800" fill="#6D28D9" text-anchor="middle">UQ</text>
+<text x="492" y="419" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">nickname</text>
+<text x="726" y="419" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(255)</text>
+<rect x="452" y="434" width="30" height="16" rx="4" fill="#EDE9FE"/>
+<text x="467" y="446" font-size="10" font-weight="800" fill="#6D28D9" text-anchor="middle">UQ</text>
+<text x="492" y="447" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">email?</text>
+<text x="726" y="447" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(254)</text>
+<rect x="441" y="456" width="298" height="28" fill="#F8FAFC"/>
+<text x="492" y="475" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">password</text>
+<text x="726" y="475" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(255)</text>
+<text x="492" y="503" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">base_tier</text>
+<text x="726" y="503" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(16)</text>
+<rect x="441" y="512" width="298" height="28" fill="#F8FAFC"/>
+<text x="492" y="531" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">created_at</text>
+<text x="726" y="531" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">timestamp</text>
+<rect x="830" y="200" width="300" height="240" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M830 242V212a12 12 0 0 1 12-12H1118a12 12 0 0 1 12 12V242Z" fill="#7C3AED"/>
+<text x="846" y="227" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_question_progress</text>
+<rect x="842" y="248" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="857" y="260" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="882" y="261" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="1116" y="261" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="831" y="270" width="298" height="28" fill="#F8FAFC"/>
+<rect x="842" y="276" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="857" y="288" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="882" y="289" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_id</text>
+<text x="1116" y="289" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="842" y="304" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="857" y="316" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="882" y="317" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">question_id</text>
+<text x="1116" y="317" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="831" y="326" width="298" height="28" fill="#F8FAFC"/>
+<text x="882" y="345" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">study_count</text>
+<text x="1116" y="345" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">int</text>
+<text x="882" y="373" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">bookmarked</text>
+<text x="1116" y="373" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">boolean</text>
+<rect x="831" y="382" width="298" height="28" fill="#F8FAFC"/>
+<text x="882" y="401" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">last_studied_at</text>
+<text x="1116" y="401" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">timestamp</text>
+<text x="844" y="429" font-size="12" font-weight="500" fill="#64748B" text-anchor="start">UQ (user_id, question_id)</text>
+<rect x="830" y="560" width="300" height="248" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M830 602V572a12 12 0 0 1 12-12H1118a12 12 0 0 1 12 12V602Z" fill="#7C3AED"/>
+<text x="846" y="587" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">answers</text>
+<rect x="842" y="608" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="857" y="620" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="882" y="621" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="1116" y="621" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="831" y="630" width="298" height="28" fill="#F8FAFC"/>
+<rect x="842" y="636" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="857" y="648" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="882" y="649" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_id?</text>
+<text x="1116" y="649" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="842" y="664" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="857" y="676" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="882" y="677" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">question_id?</text>
+<text x="1116" y="677" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="831" y="686" width="298" height="28" fill="#F8FAFC"/>
+<text x="882" y="705" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">user_answer</text>
+<text x="1116" y="705" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="882" y="733" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">score</text>
+<text x="1116" y="733" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">int</text>
+<rect x="831" y="742" width="298" height="28" fill="#F8FAFC"/>
+<text x="882" y="761" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">feedback</text>
+<text x="1116" y="761" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="882" y="789" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">created_at</text>
+<text x="1116" y="789" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">timestamp</text>
+<rect x="1190" y="330" width="300" height="220" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M1190 372V342a12 12 0 0 1 12-12H1478a12 12 0 0 1 12 12V372Z" fill="#0D9488"/>
+<text x="1206" y="357" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">questions</text>
+<rect x="1202" y="378" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="1217" y="390" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="1242" y="391" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="1476" y="391" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="1191" y="400" width="298" height="28" fill="#F8FAFC"/>
+<rect x="1202" y="406" width="30" height="16" rx="4" fill="#DBEAFE"/>
+<text x="1217" y="418" font-size="10" font-weight="800" fill="#1D4ED8" text-anchor="middle">FK</text>
+<text x="1242" y="419" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">category_id?</text>
+<text x="1476" y="419" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<text x="1242" y="447" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">title</text>
+<text x="1476" y="447" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(255)</text>
+<rect x="1191" y="456" width="298" height="28" fill="#F8FAFC"/>
+<text x="1242" y="475" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">content</text>
+<text x="1476" y="475" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="1242" y="503" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">difficulty</text>
+<text x="1476" y="503" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar</text>
+<rect x="1191" y="512" width="298" height="28" fill="#F8FAFC"/>
+<text x="1242" y="531" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">created_at</text>
+<text x="1476" y="531" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">timestamp</text>
+<rect x="1190" y="690" width="300" height="164" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M1190 732V702a12 12 0 0 1 12-12H1478a12 12 0 0 1 12 12V732Z" fill="#0D9488"/>
+<text x="1206" y="717" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">categories</text>
+<rect x="1202" y="738" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="1217" y="750" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="1242" y="751" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="1476" y="751" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="1191" y="760" width="298" height="28" fill="#F8FAFC"/>
+<text x="1242" y="779" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">name</text>
+<text x="1476" y="779" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(255)</text>
+<rect x="1202" y="794" width="30" height="16" rx="4" fill="#EDE9FE"/>
+<text x="1217" y="806" font-size="10" font-weight="800" fill="#6D28D9" text-anchor="middle">UQ</text>
+<text x="1242" y="807" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">slug</text>
+<text x="1476" y="807" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(255)</text>
+<rect x="1191" y="816" width="298" height="28" fill="#F8FAFC"/>
+<text x="1242" y="835" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">display_order</text>
+<text x="1476" y="835" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">int</text>
+<polyline points="440,386.0 400,386.0 400,284.0 350,284.0" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M431.0 393.0L431.0 379.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M425.0 393.0L425.0 379.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M364.0 284.0L350.0 276.0M364.0 284.0L350.0 292.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="375.0" cy="284.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="440,442.0 385,442.0 385,559.0 350,559.0" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M431.0 449.0L431.0 435.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M425.0 449.0L425.0 435.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M364.0 559.0L350.0 551.0M364.0 559.0L350.0 567.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="375.0" cy="559.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="440,498.0 410,498.0 410,834.0 350,834.0" fill="none" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6 5"/>
+<path d="M431.0 505.0L431.0 491.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M425.0 505.0L425.0 491.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M359.0 827.0L359.0 841.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="371.0" cy="834.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="740,386.0 775,386.0 775,284.0 830,284.0" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M749.0 379.0L749.0 393.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M755.0 379.0L755.0 393.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M816.0 284.0L830.0 292.0M816.0 284.0L830.0 276.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="805.0" cy="284.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="740,498.0 790,498.0 790,644.0 830,644.0" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M749.0 491.0L749.0 505.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="761.0" cy="498.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<path d="M816.0 644.0L830.0 652.0M816.0 644.0L830.0 636.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="805.0" cy="644.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="1190,386.0 1160,386.0 1160,312.0 1130,312.0" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M1181.0 393.0L1181.0 379.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M1175.0 393.0L1175.0 379.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M1144.0 312.0L1130.0 304.0M1144.0 312.0L1130.0 320.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="1155.0" cy="312.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="1190,470.0 1160,470.0 1160,672.0 1130,672.0" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M1181.0 477.0L1181.0 463.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="1169.0" cy="470.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<path d="M1144.0 672.0L1130.0 664.0M1144.0 672.0L1130.0 680.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="1155.0" cy="672.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="1340.0,690 1340.0,550" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M1333.0 681.0L1347.0 681.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="1340.0" cy="669.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<path d="M1340.0 564.0L1348.0 550.0M1340.0 564.0L1332.0 550.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="1340.0" cy="575.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<polyline points="440,925 530,925" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M449.0 918.0L449.0 932.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M455.0 918.0L455.0 932.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M516.0 925.0L530.0 933.0M516.0 925.0L530.0 917.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="505.0" cy="925.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<text x="544" y="930" font-size="13" font-weight="500" fill="#475569" text-anchor="start">1 : 0..N</text>
+<polyline points="672,925 762,925" fill="none" stroke="#64748B" stroke-width="1.8"/>
+<path d="M681.0 918.0L681.0 932.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="693.0" cy="925.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<path d="M748.0 925.0L762.0 933.0M748.0 925.0L762.0 917.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="737.0" cy="925.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<text x="776" y="930" font-size="13" font-weight="500" fill="#475569" text-anchor="start">0..1 : 0..N (빈 값 허용 FK)</text>
+<polyline points="1069,925 1159,925" fill="none" stroke="#64748B" stroke-width="1.8" stroke-dasharray="6 5"/>
+<path d="M1078.0 918.0L1078.0 932.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M1084.0 918.0L1084.0 932.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M1150.0 932.0L1150.0 918.0" stroke="#64748B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<circle cx="1138.0" cy="925.0" r="5" fill="#fff" stroke="#64748B" stroke-width="1.8"/>
+<text x="1173" y="930" font-size="13" font-weight="500" fill="#475569" text-anchor="start">논리 관계(FK 제약 없이 유일 컬럼으로 연결)</text>
+<rect x="20" y="990" width="1480" height="350" rx="18" fill="#059669" fill-opacity=".045" stroke="#059669" stroke-opacity=".35" stroke-width="1.5"/>
+<text x="44" y="1024" font-size="19" font-weight="800" fill="#059669" text-anchor="start">검색과 RAG 색인</text>
+<text x="44" y="1048" font-size="13" font-weight="500" fill="#64748B" text-anchor="start">엔티티 관계 없이 자기 키로 관리하는 색인. search_vectors는 pgvector 확장이 있을 때만 만든다</text>
+<rect x="50" y="1075" width="440" height="240" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M50 1117V1087a12 12 0 0 1 12-12H478a12 12 0 0 1 12 12V1117Z" fill="#059669"/>
+<text x="66" y="1102" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">search_documents</text>
+<rect x="62" y="1123" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="77" y="1135" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="102" y="1136" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">id</text>
+<text x="476" y="1136" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">bigint</text>
+<rect x="51" y="1145" width="438" height="28" fill="#F8FAFC"/>
+<text x="102" y="1164" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">bank</text>
+<text x="476" y="1164" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(40)</text>
+<text x="102" y="1192" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">ref_id</text>
+<text x="476" y="1192" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(80)</text>
+<rect x="51" y="1201" width="438" height="28" fill="#F8FAFC"/>
+<text x="102" y="1220" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">title</text>
+<text x="476" y="1220" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(200)</text>
+<text x="102" y="1248" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">body</text>
+<text x="476" y="1248" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<rect x="51" y="1257" width="438" height="28" fill="#F8FAFC"/>
+<text x="102" y="1276" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">search_text</text>
+<text x="476" y="1276" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="64" y="1304" font-size="12" font-weight="500" fill="#64748B" text-anchor="start">UQ (bank, ref_id), search_text에 pg_trgm GIN</text>
+<rect x="540" y="1075" width="440" height="184" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M540 1117V1087a12 12 0 0 1 12-12H968a12 12 0 0 1 12 12V1117Z" fill="#059669"/>
+<text x="556" y="1102" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">search_vectors</text>
+<rect x="552" y="1123" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="567" y="1135" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="592" y="1136" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">kind</text>
+<text x="966" y="1136" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(16)</text>
+<rect x="541" y="1145" width="438" height="28" fill="#F8FAFC"/>
+<rect x="552" y="1151" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="567" y="1163" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="592" y="1164" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">ref</text>
+<text x="966" y="1164" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(160)</text>
+<text x="592" y="1192" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">content_hash</text>
+<text x="966" y="1192" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(64)</text>
+<rect x="541" y="1201" width="438" height="28" fill="#F8FAFC"/>
+<text x="592" y="1220" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">embedding</text>
+<text x="966" y="1220" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">vector(768)</text>
+<text x="554" y="1248" font-size="12" font-weight="500" fill="#64748B" text-anchor="start">embedding에 HNSW 코사인 인덱스</text>
+<rect x="1030" y="1075" width="440" height="212" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M1030 1117V1087a12 12 0 0 1 12-12H1458a12 12 0 0 1 12 12V1117Z" fill="#059669"/>
+<text x="1046" y="1102" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">chatbot_chunks</text>
+<rect x="1042" y="1123" width="30" height="16" rx="4" fill="#FEF3C7"/>
+<text x="1057" y="1135" font-size="10" font-weight="800" fill="#B45309" text-anchor="middle">PK</text>
+<text x="1082" y="1136" font-size="13" font-weight="700" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">hash</text>
+<text x="1456" y="1136" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">varchar(64)</text>
+<rect x="1031" y="1145" width="438" height="28" fill="#F8FAFC"/>
+<text x="1082" y="1164" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">source</text>
+<text x="1456" y="1164" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="1082" y="1192" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">title</text>
+<text x="1456" y="1192" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<rect x="1031" y="1201" width="438" height="28" fill="#F8FAFC"/>
+<text x="1082" y="1220" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">body</text>
+<text x="1456" y="1220" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">text</text>
+<text x="1082" y="1248" font-size="13" font-weight="500" fill="#1E293B" text-anchor="start" font-family="JetBrains Mono, Consolas, Menlo, monospace">embedding</text>
+<text x="1456" y="1248" font-size="12" font-weight="500" fill="#94A3B8" text-anchor="end" font-family="JetBrains Mono, Consolas, Menlo, monospace">real[] 또는 vector(768)</text>
+<text x="1044" y="1276" font-size="12" font-weight="500" fill="#64748B" text-anchor="start">쿠키 도우미가 찾는 공개 자료 조각</text>
 </svg>
