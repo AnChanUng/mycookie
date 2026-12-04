@@ -23,6 +23,12 @@ const CosProPracticePage = lazy(() => import('./CosProPracticePage'));
 // 화면 안 링크는 알아보기 어려운 주소로 만든다(privatePath.js)
 const BASE = privatePath();
 
+const CAREER_SECTIONS = [
+  { id: 'woorifis', label: '우리FIS', pages: ['woorifis-cos-pro'] },
+  { id: 'prep', label: '면접 준비', pages: ['tech-interview', 'resume-deck', 'webnote-interview', 'interviews'] },
+  { id: 'banks', label: '비공개 문제집', pages: [] },
+];
+
 // 이력서에 링크로 건 블로그 글. 이력서가 바뀌면 여기도 같이 맞춘다
 const RESUME_BLOG_LINKS = [
   ['개발 워크플로 자동화와 장애 알림', 'https://cookie.tistory.com/247'],
@@ -30,14 +36,37 @@ const RESUME_BLOG_LINKS = [
 ];
 
 export default function PrivateChanungPage() {
-  return <RoleGate role="OWNER" title="나의 취업 준비"><PrivateChanung /></RoleGate>;
+  // 화면 안 주소는 privatePath.js에 정의된 형식을 사용한다
+  const { code } = useParams();
+  const id = code ? decodePrivateId(code) : undefined;
+
+  return (
+    <RoleGate role="OWNER" title="나의 취업 준비">
+      <CareerPrepHeader id={id} />
+      <PrivateChanung id={id} />
+    </RoleGate>
+  );
 }
 
-function PrivateChanung() {
-  // 주소에는 메뉴 이름을 base64url로 바꿔 둔다(/x/…/YWRtaW4 → admin)
-  const { code } = useParams();
+function CareerPrepHeader({ id }) {
+  return (
+    <header className="career-prep-header">
+      <Link to={BASE} className="career-prep-brand" aria-current={id ? undefined : 'page'}>
+        <img src="/brand-cookie.svg" alt="" width="24" height="24" />
+        나의 취업 준비
+      </Link>
+      <nav aria-label="나의 취업 준비 바로가기">
+        {CAREER_SECTIONS.map(section => {
+          const current = id === section.id ? 'page' : section.pages.includes(id) ? 'location' : undefined;
+          return <Link key={section.id} to={privatePath(section.id)} aria-current={current}>{section.label}</Link>;
+        })}
+      </nav>
+    </header>
+  );
+}
+
+function PrivateChanung({ id }) {
   const { search } = useLocation();
-  const id = code ? decodePrivateId(code) : undefined;
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
 
