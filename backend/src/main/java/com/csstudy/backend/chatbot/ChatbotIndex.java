@@ -23,6 +23,13 @@ import org.slf4j.LoggerFactory;
 public class ChatbotIndex {
     private static final Logger log = LoggerFactory.getLogger(ChatbotIndex.class);
     static final int DIMENSIONS = 768;
+    // Only query vectors are reused. Retrieval always uses the current index.
+    private final Map<String,float[]> queryVectors = Collections.synchronizedMap(
+        new LinkedHashMap<>(64, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<String,float[]> eldest) {
+                return size() > 256;
+            }
+        });
     private final JdbcTemplate db;
     private final GeminiClient gemini;
     private final List<HybridIndex.Chunk> chunks;
@@ -175,7 +182,13 @@ public class ChatbotIndex {
     public List<HybridIndex.Chunk> search(String q,boolean hybrid) throws Exception {
         if(!hybrid) return active.search(q,List.of());
         if(!complete) throw new IllegalStateException("Hybrid index not ready");
-        float[] query=gemini.embed(q,true);
+        String key=hash(gemini.embedModel+"|"+DIMENSIONS+"|"+q);
+        float[] query=queryVectors.get(key);
+        if(query==null){
+            // Network I/O outside the map lock: unrelated queries need not wait.
+            query=gemini.embed(q,true);
+            queryVectors.put(key,query);
+        }
         return pgvector ? active.search(q,nearest(query)) : active.search(q,query);
     }
 }
