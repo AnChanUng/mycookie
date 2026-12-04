@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import api from '../api';
 import { DEPTHS } from '../data/interviewHub';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
 import { CompanyExam } from './ExamCompanyPage';
 import RoleGate from '../components/RoleGate';
 import './CsNotesPage.css';
 import './PrivateChanungPage.css';
+import './CareerPrepPage.css';
 
 // AWS · 현대오토에버 면접 복기 자료(다른 사람이 본 면접). 공개 메뉴에서 빼고 여기서만 연다
 const OthersInterviews = lazy(() => import('./TechnicalInterviewPage'));
@@ -15,6 +16,7 @@ const OthersInterviews = lazy(() => import('./TechnicalInterviewPage'));
 const TechInterview = lazy(() => import('./TechInterviewPage'));
 // 면접 준비: 흩어진 질문을 기술 카테고리 위주로 한 화면에 모은다
 const InterviewHub = lazy(() => import('./InterviewHubPage'));
+const CosProPracticePage = lazy(() => import('./CosProPracticePage'));
 
 // 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
 // 문제 데이터는 권한을 확인한 뒤에만 따로 불러와 공개 화면 번들과 분리한다
@@ -28,12 +30,13 @@ const RESUME_BLOG_LINKS = [
 ];
 
 export default function PrivateChanungPage() {
-  return <RoleGate role="OWNER" title="찬웅 전용 페이지"><PrivateChanung /></RoleGate>;
+  return <RoleGate role="OWNER" title="나의 취업 준비"><PrivateChanung /></RoleGate>;
 }
 
 function PrivateChanung() {
   // 주소에는 메뉴 이름을 base64url로 바꿔 둔다(/x/…/YWRtaW4 → admin)
   const { code } = useParams();
+  const { search } = useLocation();
   const id = code ? decodePrivateId(code) : undefined;
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -48,26 +51,33 @@ function PrivateChanung() {
   // 포트폴리오: 기술 항목마다 1~4단계 꼬리질문. 질문은 서버(OWNER 권한)에만 저장한다
   const portfolioTech = id === 'portfolio-tech';
   const prep = id === 'prep';
+  const woorifis = id === 'woorifis';
+  const cosPro = id === 'woorifis-cos-pro';
   // 이력서 꼬리질문(이력서와 포트폴리오 기준, 1~4단계). 질문은 서버(OWNER 권한)에만 저장한다
   const resumeDeck = id === 'resume-deck';
 
   useEffect(() => {
-    if (data || !id || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || resumeDeck) return;
+    if (data || !id || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || woorifis || cosPro || resumeDeck) return;
     let alive = true;
     import('../data/privateBanks')
       .then(m => { if (alive) setData(m); })
       .catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [data, id, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, resumeDeck]);
+  }, [data, id, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, woorifis, cosPro, resumeDeck]);
 
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
-  // 첫 화면이 곧 면접 준비 화면이다. 예전 주소(prep)는 첫 화면으로 보낸다
-  if (prep) return <Navigate to={BASE} replace />;
-  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
+  if (prep) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: BASE, label: '← 나의 취업 준비' }} extras={<PrivateExtras />} /></Suspense>;
+  if (woorifis) return <WooriFisPrep />;
+  if (cosPro) return <Suspense fallback={<p role="status">문제를 불러오는 중…</p>}><CosProPracticePage /></Suspense>;
+  if (!id) {
+    // 기존 면접 분류 링크는 같은 분류를 새 면접 준비 경로에서 연다
+    if (new URLSearchParams(search).has('c')) return <Navigate to={{ pathname: privatePath('prep'), search }} replace />;
+    return <CareerPrepHome />;
+  }
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
-  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
+  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: privatePath('prep'), label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
     depthNames={Object.fromEntries(Object.entries(DEPTHS).map(([d, name]) => [d, `${d}단계 ${name}`]))}
     intro="이력서와 포트폴리오에 적은 경험마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 깊어지는 꼬리질문이에요. 자료는 아래 질문 등록에 붙여 넣어 서버에 저장해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
@@ -88,6 +98,41 @@ function PrivateChanung() {
     return <CompanyExam company={found.bank} back={{ to: privatePath('banks'), label: '← 비공개 문제집' }} />;
   }
   return <Navigate to={BASE} replace />;
+}
+
+function CareerPrepHome() {
+  return (
+    <div className="career-prep fade-in">
+      <Link to="/" className="back-link">← 나의쿠키 홈</Link>
+      <h1>나의 취업 준비</h1>
+      <nav className="career-prep-links" aria-label="나의 취업 준비 메뉴">
+        <PrepLink id="woorifis" title="우리FIS" description="코딩테스트 · COS Pro 1급" />
+        <PrepLink id="prep" title="면접 준비" description="기술 질문 · 이력서 꼬리질문 · 인성" />
+      </nav>
+    </div>
+  );
+}
+
+function WooriFisPrep() {
+  return (
+    <div className="career-prep fade-in">
+      <Link to={BASE} className="back-link">← 나의 취업 준비</Link>
+      <h1>우리FIS</h1>
+      <nav className="career-prep-links" aria-label="우리FIS 준비 메뉴">
+        <PrepLink id="woorifis-cos-pro" title="COS Pro" description="1급 코딩테스트 연습" />
+      </nav>
+    </div>
+  );
+}
+
+function PrepLink({ id, title, description }) {
+  return (
+    <Link to={privatePath(id)} className="career-prep-link">
+      <strong>{title}</strong>
+      <span aria-hidden="true">→</span>
+      <small>{description}</small>
+    </Link>
+  );
 }
 
 // 면접 준비 첫 화면 오른쪽 위: 기술 블로그 새 글과 다른 자료 바로가기
