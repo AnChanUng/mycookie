@@ -23,12 +23,6 @@ const CosProPracticePage = lazy(() => import('./CosProPracticePage'));
 // 화면 안 링크는 알아보기 어려운 주소로 만든다(privatePath.js)
 const BASE = privatePath();
 
-const CAREER_SECTIONS = [
-  { id: 'woorifis', label: '우리FIS', pages: ['woorifis-cos-pro'] },
-  { id: 'prep', label: '면접 준비', pages: ['tech-interview', 'resume-deck', 'webnote-interview', 'interviews'] },
-  { id: 'banks', label: '비공개 문제집', pages: [] },
-];
-
 // 이력서에 링크로 건 블로그 글. 이력서가 바뀌면 여기도 같이 맞춘다
 const RESUME_BLOG_LINKS = [
   ['개발 워크플로 자동화와 장애 알림', 'https://cookie.tistory.com/247'],
@@ -40,33 +34,11 @@ export default function PrivateChanungPage() {
   const { code } = useParams();
   const id = code ? decodePrivateId(code) : undefined;
 
-  return (
-    <RoleGate role="OWNER" title="나의 취업 준비">
-      <CareerPrepHeader id={id} />
-      <PrivateChanung id={id} />
-    </RoleGate>
-  );
-}
-
-function CareerPrepHeader({ id }) {
-  return (
-    <header className="career-prep-header">
-      <Link to={BASE} className="career-prep-brand" aria-current={id ? undefined : 'page'}>
-        <img src="/brand-cookie.svg" alt="" width="24" height="24" />
-        나의 취업 준비
-      </Link>
-      <nav aria-label="나의 취업 준비 바로가기">
-        {CAREER_SECTIONS.map(section => {
-          const current = id === section.id ? 'page' : section.pages.includes(id) ? 'location' : undefined;
-          return <Link key={section.id} to={privatePath(section.id)} aria-current={current}>{section.label}</Link>;
-        })}
-      </nav>
-    </header>
-  );
+  return <RoleGate role="OWNER" title="찬웅 전용 페이지"><PrivateChanung id={id} /></RoleGate>;
 }
 
 function PrivateChanung({ id }) {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -96,17 +68,13 @@ function PrivateChanung({ id }) {
 
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
-  if (prep) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: BASE, label: '← 나의 취업 준비' }} extras={<PrivateExtras />} /></Suspense>;
+  if (prep) return <Navigate to={{ pathname: BASE, search, hash }} replace />;
   if (woorifis) return <WooriFisPrep />;
   if (cosPro) return <Suspense fallback={<p role="status">문제를 불러오는 중…</p>}><CosProPracticePage /></Suspense>;
-  if (!id) {
-    // 기존 면접 분류 링크는 같은 분류를 새 면접 준비 경로에서 연다
-    if (new URLSearchParams(search).has('c')) return <Navigate to={{ pathname: privatePath('prep'), search }} replace />;
-    return <CareerPrepHome />;
-  }
+  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
-  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: privatePath('prep'), label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
+  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
     depthNames={Object.fromEntries(Object.entries(DEPTHS).map(([d, name]) => [d, `${d}단계 ${name}`]))}
     intro="이력서와 포트폴리오에 적은 경험마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 깊어지는 꼬리질문이에요. 자료는 아래 질문 등록에 붙여 넣어 서버에 저장해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
@@ -129,23 +97,10 @@ function PrivateChanung({ id }) {
   return <Navigate to={BASE} replace />;
 }
 
-function CareerPrepHome() {
-  return (
-    <div className="career-prep fade-in">
-      <Link to="/" className="back-link">← 나의쿠키 홈</Link>
-      <h1>나의 취업 준비</h1>
-      <nav className="career-prep-links" aria-label="나의 취업 준비 메뉴">
-        <PrepLink id="woorifis" title="우리FIS" description="코딩테스트 · COS Pro 1급" />
-        <PrepLink id="prep" title="면접 준비" description="기술 질문 · 이력서 꼬리질문 · 인성" />
-      </nav>
-    </div>
-  );
-}
-
 function WooriFisPrep() {
   return (
     <div className="career-prep fade-in">
-      <Link to={BASE} className="back-link">← 나의 취업 준비</Link>
+      <Link to={BASE} className="back-link">← 면접 준비</Link>
       <h1>우리FIS</h1>
       <nav className="career-prep-links" aria-label="우리FIS 준비 메뉴">
         <PrepLink id="woorifis-cos-pro" title="COS Pro" description="1급 코딩테스트 연습" />
@@ -196,6 +151,7 @@ function PrivateExtras() {
         {RESUME_BLOG_LINKS.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
       </div>
       <nav className="private-extras-links" aria-label="다른 자료 바로가기">
+        <Link to={privatePath('woorifis')}>우리FIS</Link>
         <Link to={privatePath('banks')}>비공개 문제집</Link>
         <Link to={privatePath('interviews')}>다른 사람 면접</Link>
       </nav>

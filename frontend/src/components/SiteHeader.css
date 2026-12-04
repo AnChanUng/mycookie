@@ -2,6 +2,7 @@
    예전 머리말 규칙(App.css)을 지우지 않고 .header--v2 아래에서만 덮어쓴다 */
 .header.header--v2 { background: color-mix(in srgb, var(--ds-surface) 90%, transparent); border-bottom: 1px solid var(--ds-line); }
 .header--v2 .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; height: 64px; }
+.header--no-study-nav .header-inner { grid-template-columns: minmax(0, 1fr) auto; }
 .header--v2 .logo { justify-self: start; max-width: none; }
 
 /* 가운데 메뉴: 글자만, 켜진 메뉴 아래 짧은 막대 */
@@ -39,6 +40,7 @@
 /* 좁은 화면: 첫 줄 로고와 오른쪽 버튼, 둘째 줄 메뉴(가로로 넘겨 본다) */
 @media (max-width: 960px) {
   .header--v2 .header-inner { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'logo right' 'nav nav'; height: auto; row-gap: 0; padding-top: 10px; padding-bottom: 0; }
+  .header--no-study-nav .header-inner { grid-template-areas: 'logo right'; padding-bottom: 10px; }
   .header--v2 .logo { grid-area: logo; }
   .header--v2 .header-right { grid-area: right; }
   .header--v2 .hd2-nav { grid-area: nav; justify-self: stretch; gap: 22px; overflow-x: auto; scrollbar-width: none; }
