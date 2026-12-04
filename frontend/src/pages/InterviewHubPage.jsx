@@ -25,7 +25,11 @@ export default function InterviewHubPage({ back, extras = null }) {
   const [state, setState] = useState({ status: 'loading', docs: {} });
   const load = useCallback(() => {
     let alive = true;
-    Promise.all(DOCS.map(key => api.get(`/private/docs/${key}`, { headers: headers(), timeout: 15000 }).then(({ data }) => [key, Array.isArray(data?.data) ? data.data : []])))
+    // 새 이력서 꼬리질문 문서를 모르는 서버(404)는 자료 없음으로 보고 예전 자료로 연다. 권한 오류(401, 403)는 그대로 실패로 둔다
+    const read = key => api.get(`/private/docs/${key}`, { headers: headers(), timeout: 15000 })
+      .then(({ data }) => [key, Array.isArray(data?.data) ? data.data : []])
+      .catch(e => { if (key === 'resume-deck' && e?.response?.status === 404) return [key, []]; throw e; });
+    Promise.all(DOCS.map(read))
       .then(entries => { if (alive) setState({ status: 'ready', docs: Object.fromEntries(entries) }); })
       .catch(() => { if (alive) setState({ status: 'error', docs: {} }); });
     return () => { alive = false; };

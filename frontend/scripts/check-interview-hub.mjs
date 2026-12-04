@@ -163,6 +163,19 @@ try {
   await mount('/x');
   assert.ok(view.root.findAll(n => n.props.role === 'alert').length === 1);
   assert.equal(view.root.findAll(n => n.props.className === 'ih-question').length, 0);
+
+  // 새 문서 키를 아직 모르는 서버(404)면 예전 자료로 연다. 권한 오류는 실패로 둔다
+  view.unmount();
+  const fail = status => Object.assign(new Error(String(status)), { response: { status } });
+  api.get = async url => { if (url.includes('resume-deck')) throw fail(404); return { data: { data: url.includes('tech-interview') ? old : [] } }; };
+  await mount('/x');
+  assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 0);
+  await act(async () => view.root.findAll(n => n.type === 'button' && text(n).startsWith('이력서')).at(0).props.onClick());
+  assert.ok(view.root.findAll(n => n.props.className === 'ih-question').map(text).includes('무엇을 만들었나요?'));
+  view.unmount();
+  api.get = async url => { if (url.includes('resume-deck')) throw fail(403); return { data: { data: [] } }; };
+  await mount('/x');
+  assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 1);
   console.log('interview hub ok');
 } finally {
   view?.unmount();
