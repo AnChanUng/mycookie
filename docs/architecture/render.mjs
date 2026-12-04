@@ -15,8 +15,9 @@ const face = fontDir
     return `@font-face{font-family:Pretendard;font-weight:${w};src:url(${pathToFileURL(join(fontDir, `Pretendard-${name}.woff2`))})}`;
   }).join('')
   : '';
+const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1680, height: 1185 }, deviceScaleFactor: 2 });
+const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
 await page.setContent(`<style>${face}html,body{margin:0}</style>${svg}`);
 await page.evaluate(() => document.fonts.ready);
 await page.locator('svg').first().screenshot({ path: join(here, 'architecture.png') });
