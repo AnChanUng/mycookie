@@ -22,6 +22,20 @@ public class ChatbotController {
     private final ClientAddress address;
     private final ChatbotStats stats;
     private final SearchService search;
+    // Per deployment: only public guide text, never the question, actor, quota or study context.
+    private final Map<String, GuideAnswer> recentGuides = Collections.synchronizedMap(
+        new LinkedHashMap<>(128, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<String, GuideAnswer> eldest) {
+                return size() > 256;
+            }
+        });
+    private record GuideAnswer(int number, String title, String url, String text) {
+        Map<String,Object> response(int remaining) {
+            var source = Map.of("n", number, "title", title, "url", url, "excerpt", text);
+            return Map.of("status","ANSWERED","answer",text+" ["+number+"]","grounded",true,
+                "sources",List.of(source),"remainingToday",remaining);
+        }
+    }
     record StudyReference(String bank, String id) {}
     record Question(String message, StudyReference studyReference) {
         Question(String message) { this(message, null); }
@@ -40,11 +54,14 @@ public class ChatbotController {
         var study = reference == null ? null : search.studyQuestion(reference.bank(), reference.id())
             .orElseThrow(() -> new CookieException(CookieErrorCode.CHATBOT_STUDY_NOT_FOUND));
         var savedGuide = index.suggestedGuide(q);
+        String cacheKey = study == null && savedGuide.isEmpty() ? ChatbotIndex.hash(q) : null;
+        var cached = cacheKey == null ? null : recentGuides.get(cacheKey);
         boolean savedExplanation = study != null && asksForExplanation(q);
         var user=auth.currentUser(req);
         String actor=user.map(u->"user:"+u.getId()).orElse("guest:"+ChatbotIndex.hash(address.resolve(req)));
         quota.initialize();
-        int remaining = quota.reserve(actor, user.isPresent(), !savedExplanation && savedGuide.isEmpty());
+        int remaining = quota.reserve(actor, user.isPresent(), !savedExplanation && savedGuide.isEmpty() && cached == null);
+        if (cached != null) return cached.response(remaining);
         if (savedExplanation) {
             var source = Map.of("n", 1, "title", "연습 문제 해설", "url",
                 "/exam/" + reference.bank() + "?q=" + reference.id(), "excerpt", study.explanation());
@@ -53,9 +70,7 @@ public class ChatbotController {
         }
         if (savedGuide.isPresent()) {
             var saved = savedGuide.get();
-            var source = Map.of("n", 1, "title", saved.title(), "url", saved.url(), "excerpt", saved.text());
-            return Map.of("status", "ANSWERED", "answer", saved.text() + " [1]", "grounded", true,
-                "sources", List.of(source), "remainingToday", remaining);
+            return new GuideAnswer(1, saved.title(), saved.url(), saved.text()).response(remaining);
         }
         String query = study == null ? q : study.title() + " " + q;
         List<HybridIndex.Chunk> hits;
@@ -80,9 +95,9 @@ public class ChatbotController {
             var guide = hits.get(n-1);
             if (!guide.source().startsWith("guide/")) return missingEvidence(remaining);
             String guideText = guide.text().substring(guide.text().indexOf('\n')+1).strip();
-            var source = Map.of("n", n, "title", guide.title(), "url", guide.url(), "excerpt", guideText);
-            return Map.of("status","ANSWERED","answer",guideText+" ["+n+"]","grounded",true,
-                "sources",List.of(source),"remainingToday",remaining);
+            var result = new GuideAnswer(n, guide.title(), guide.url(), guideText);
+            if (cacheKey != null) recentGuides.put(cacheKey, result);
+            return result.response(remaining);
         }
         if(reply.intent()==GeminiClient.Intent.CS && !CITATION.matcher(answer).find()){
             return Map.of("status","ANSWERED","answer",answer,"grounded",false,

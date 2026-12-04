@@ -1,7 +1,7 @@
-// 면접 준비 화면(소유자 전용) 자료 정리. 흩어진 질문(화면 코드의 공식 질문, 서버에 저장한 질문 모음)을
-// 기술 카테고리, 이력서/포트폴리오, 인성으로 다시 묶는다. 화면 없이 돌아가는 순수 함수만 둔다.
+// 면접 준비 화면(소유자 전용) 자료 정리. 기술 질문(화면 코드), 이력서 꼬리질문(서버에 저장한 자료),
+// 인성 질문(화면 코드의 공식 질문)을 탭별 카드로 묶는다. 화면 없이 돌아가는 순수 함수만 둔다.
 
-// 기술 카테고리. 위에서부터 차례로 맞춰 보고, 처음 맞은 곳에 넣는다(Spring 질문에 '트랜잭션'이 있어도 Spring으로)
+// 기술 카테고리
 export const TECH_CATEGORIES = [
   { id: 'java', name: 'Java' },
   { id: 'spring', name: 'Spring/JPA' },
@@ -16,6 +16,15 @@ export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오'
 export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
 export const ALL_CATEGORIES = [...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY];
 export const categoryName = id => ALL_CATEGORIES.find(c => c.id === id)?.name || id;
+
+// 꼬리질문 단계. 대표 질문(1단계)에서 시작해 한 단계씩 깊어진다
+export const DEPTHS = {
+  1: '동작 원리',
+  2: '선택 이유와 트레이드오프',
+  3: '한계와 검증',
+  4: '대규모 트래픽, 특정 상황',
+};
+export const depthName = depth => (DEPTHS[depth] ? `${depth}단계 ${DEPTHS[depth]}` : '');
 
 const RULES = [
   ['ai', /\bllm|\brag\b|임베딩|embedding|프롬프트|prompt|벡터|vector|환각|트랜스포머|transformer|어텐션|토크나이|파인튜닝|fine-?tun|\bai\b|인공지능|에이전트|agent/i],
@@ -36,7 +45,8 @@ export function classify(title = '', text = '', fallback = 'backend') {
   return fallback;
 }
 
-// 이력서 면접(tech-interview) 중 이력서와 포트폴리오에 직접 적은 경험 주제. 나머지 주제는 기술 카테고리로 나눈다
+// 예전 이력서 면접 자료(tech-interview)에서 이력서와 포트폴리오에 적은 경험 주제.
+// 새 이력서 꼬리질문 자료(resume-deck)를 올리기 전까지만 이 주제들을 이력서 탭에 보여 준다
 export const RESUME_TOPICS = new Set([
   'DB 접속정보 자동 암호화와 배치 성능 개선',
   '고객사 DB 환경 재현 시스템',
@@ -61,42 +71,20 @@ const list = value => (Array.isArray(value) ? value.filter(v => typeof v === 'st
  * { id, category, topic, question, answer, format, note, intent, points, depth, followups: [{ id, depth, question, answer, format, note, intent, points }] }
  * format: 'markdown'(공식 질문의 모범답변), 'original'(내가 쓴 원문), 'lines'(줄마다 한 문단)
  */
-function fromChanungQuestion(q) {
-  return {
-    id: q.id,
-    question: q.question,
-    answer: text(q.answer),
-    format: q.original ? 'original' : 'markdown',
-    note: text(q.note),
-  };
-}
-
-/** 화면 코드에 있는 공식 질문. 편집 문서(edits)의 수정, 삭제, 직접 추가를 반영한다 */
-export function chanungCards(questions, portfolioGroups = [], edits = []) {
+/** 화면 코드에 있는 공식 질문 중 인성 질문. 편집 문서(edits)의 수정, 삭제, 직접 추가를 반영한다.
+ *  AI 개념과 자소서 꼬리질문은 기술 질문과 이력서 꼬리질문으로 대신해 넣지 않는다 */
+export function chanungCards(questions, edits = []) {
   const saved = new Map(edits.filter(r => r && typeof r.id === 'string').map(r => [r.id, r]));
-  const apply = q => {
-    const row = saved.get(q.id);
-    if (row?.deleted) return null;
-    return row ? { ...q, question: row.question, answer: row.answer } : q;
-  };
   const cards = [];
   for (const raw of questions) {
-    const q = apply(raw);
-    if (!q) continue;
-    if (isConcept(q)) cards.push({ ...fromChanungQuestion(q), category: 'ai', topic: q.topic || 'AI 개념', followups: [] });
-    else if (q.category === '자소서꼬리질문') cards.push({ ...fromChanungQuestion(q), category: 'resume', topic: '경력', followups: [] });
-    else cards.push({ ...fromChanungQuestion(q), category: 'personal', topic: '인성', followups: [] });
-  }
-  // 포트폴리오 꼬리질문은 주제마다 한 카드로 묶는다(2단계부터 시작하는 묶음이라 첫 질문을 대표로 둔다)
-  for (const group of portfolioGroups) {
-    const qs = (group.questions || []).map(apply).filter(Boolean).sort((a, b) => (a.depth || 0) - (b.depth || 0));
-    if (!qs.length) continue;
-    const [first, ...rest] = qs.map(q => ({
-      id: q.id, depth: q.depth, question: q.question,
-      answer: text(q.answer), format: 'original',
-      note: [text(q.answerNote), text(q.hint)].filter(Boolean).join(' '),
-    }));
-    cards.push({ ...first, category: 'resume', topic: group.title, followups: rest });
+    if (isConcept(raw) || raw.category === '자소서꼬리질문') continue;
+    const row = saved.get(raw.id);
+    if (row?.deleted) continue;
+    const q = row ? { ...raw, question: row.question, answer: row.answer } : raw;
+    cards.push({
+      id: q.id, category: 'personal', topic: '인성', question: q.question, answer: text(q.answer),
+      format: q.original ? 'original' : 'markdown', note: text(q.note), followups: [],
+    });
   }
   for (const row of edits) {
     if (!row?.added || row.deleted) continue;
@@ -107,8 +95,8 @@ export function chanungCards(questions, portfolioGroups = [], edits = []) {
 }
 
 /**
- * 서버에 저장한 질문 모음(주제 → 단계 → 질문). 주제마다 한 카드를 만들고, 가장 낮은 단계의 첫 질문을 대표로 둔다.
- * place(topic): 카테고리 id를 돌려준다. id는 문서 키를 앞에 붙여 다른 모음과 겹치지 않게 한다
+ * 질문 모음(주제 → 단계 → 질문). 주제마다 한 카드를 만들고, 가장 낮은 단계의 첫 질문을 대표로 둔다.
+ * place(topic): 카테고리 id를 돌려준다(null이면 뺀다). id는 문서 키를 앞에 붙여 다른 모음과 겹치지 않게 한다
  */
 export function topicCards(doc, topics, place) {
   if (!Array.isArray(topics)) return [];
@@ -116,24 +104,28 @@ export function topicCards(doc, topics, place) {
     const qs = [...t.levels].filter(l => l && Number.isFinite(l.depth)).sort((a, b) => a.depth - b.depth)
       .flatMap(l => (Array.isArray(l.questions) ? l.questions : []).map((q, i) => ({
         id: `${doc}:${t.id}-${l.depth}-${i}`, depth: l.depth, question: text(q?.q),
-        answer: text(q?.answer), format: 'lines', intent: text(q?.intent), points: list(q?.points), note: '',
+        answer: text(q?.answer), format: 'lines', intent: text(q?.intent), points: list(q?.points), note: text(q?.note),
       })))
       .filter(q => q.question);
-    if (!qs.length) return [];
+    const category = place(t, qs);
+    if (!qs.length || !category) return [];
     const [first, ...followups] = qs;
-    return [{ ...first, category: place(t, qs), topic: t.title.trim(), followups }];
+    return [{ ...first, category, topic: t.title.trim(), source: text(t.source), followups }];
   });
 }
 
-/** 세 서버 문서와 화면 코드 자료를 합친 전체 카드 */
-export function buildCards({ questions = [], portfolioGroups = [], edits = [], docs = {} }) {
-  const byTitleOrText = (t, qs) => classify(t.title, qs.map(q => q.question).join(' '));
-  return [
-    ...chanungCards(questions, portfolioGroups, edits),
-    ...topicCards('tech-interview', docs['tech-interview'], (t, qs) => RESUME_TOPICS.has(t.title.trim()) ? 'resume' : byTitleOrText(t, qs)),
-    ...topicCards('portfolio-tech', docs['portfolio-tech'], byTitleOrText),
-    ...topicCards('webnote-interview', docs['webnote-interview'], byTitleOrText),
-  ];
+/**
+ * 전체 카드.
+ * techTopics: 화면 코드의 기술 질문(카테고리를 주제마다 적어 둔다)
+ * docs['resume-deck']: 이력서와 포트폴리오 기준 꼬리질문(서버). 없으면 예전 자료(tech-interview)의 이력서 주제를 쓴다
+ */
+export function buildCards({ questions = [], edits = [], docs = {}, techTopics = [] }) {
+  const deck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length ? docs['resume-deck'] : null;
+  const resume = deck
+    ? topicCards('resume-deck', deck, () => 'resume')
+    : topicCards('tech-interview', docs['tech-interview'], t => (RESUME_TOPICS.has(t.title.trim()) ? 'resume' : null));
+  const tech = topicCards('tech', techTopics, t => (TECH_CATEGORIES.some(c => c.id === t.category) ? t.category : classify(t.title)));
+  return [...tech, ...resume, ...chanungCards(questions, edits)];
 }
 
 /** 카테고리별 카드 수 */
