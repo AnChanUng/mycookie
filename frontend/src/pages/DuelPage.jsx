@@ -29,7 +29,7 @@ const shuffle = (arr) => {
 // 방 만들기 요청을 구분하는 키. 같은 시도를 다시 보낼 때는 같은 키를 쓴다
 const requestKey = () => (globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 
-// 상대와의 전적. 방마다 상대 닉네임별 결과(w·l·d)를 이 브라우저에 적어 두고 닉네임 기준으로 합친다
+// 상대와의 전적. 방마다 상대 닉네임별 결과(w, l, d)를 이 브라우저에 적어 두고 닉네임 기준으로 합친다
 const RECORD_KEY = 'duel:record';
 function loadRecord() {
   try { return JSON.parse(localStorage.getItem(RECORD_KEY)) || {}; } catch { return {}; }
@@ -41,7 +41,7 @@ function tallyOf(record, nickname) {
 }
 const tallyText = (t) => [t.w && `${t.w}승`, t.l && `${t.l}패`, t.d && `${t.d}무`].filter(Boolean).join(' ');
 
-// 대결에서 고른 답은 주제별 통합 문제집('topics') 풀이 기록에 바로 넣어 푼 문제 수 · 등급 · 포인트에 들어가게 한다.
+// 대결에서 고른 답은 주제별 통합 문제집('topics') 풀이 기록에 바로 넣어 푼 문제 수, 등급, 포인트에 들어가게 한다.
 // 방마다 몇 번째 문제까지 넣었는지 적어 두어, 새로고침하거나 창을 두 개 열어도 같은 풀이를 두 번 넣지 않는다
 const COUNTED_KEY = 'duel:counted';
 function claimAnswer(code, index) {
@@ -100,7 +100,7 @@ function QuestionCard({ q, picked, onChoose, onNext, last }) {
       {picked !== null && (
         <>
           <div className={`exam-expl ${picked === q.a ? 'ok' : 'bad'}`}>
-            <div className="lab">{picked === q.a ? '정답' : `오답 · 정답은 ${CIRC[q.a]}`}</div>
+            <div className="lab">{picked === q.a ? '정답' : `오답이에요. 정답은 ${CIRC[q.a]}`}</div>
             <div>{q.e}</div>
           </div>
           <div className="exam-actions">
@@ -264,7 +264,7 @@ function Lobby() {
   }, []);
 
   // open이면 목록에 올라가 누구나 들어오는 단체전, 아니면 링크를 받은 사람만 들어오는 방
-  // 같은 과목 · 같은 방식으로 다시 누르면(응답을 못 받은 경우 등) 같은 요청 키와 문제를 보내 방이 두 번 생기지 않게 한다
+  // 같은 과목, 같은 방식으로 다시 누르면(응답을 못 받은 경우 등) 같은 요청 키와 문제를 보내 방이 두 번 생기지 않게 한다
   const attempt = useRef(null);
   const create = async (open) => {
     setBusy(true);
@@ -624,7 +624,7 @@ function Room({ code }) {
       <ol>
         {room.players.map((p, i) => (
           <li key={i} className={p.me ? 'me' : ''}>
-            <span className="no">{p.started ? i + 1 : '·'}</span>
+            <span className="no">{p.started ? i + 1 : '-'}</span>
             <span className="nick">{p.nickname}{p.me && <em>나</em>}{!p.me && tallyText(tallyOf(record, p.nickname)) && <small>내 상대전적 {tallyText(tallyOf(record, p.nickname))}</small>}</span>
             <span className="st">{p.done ? (settled ? (tiedTop.includes(p) ? (tiedTop.length > 1 ? '공동 1위' : '승리') : '패배') : '완료') : !p.started ? '대기 중' : `${p.answered}/${total}`}</span>
             <b>{p.score}</b>
