@@ -62,7 +62,7 @@ K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=load-tests/results/homeserver-load
 
 k6는 "사용자가 느끼는 시간"만 봅니다. 왜 느려졌는지는 서버 쪽을 같이 봐야 알 수 있어요.
 
-- **Grafana**(grafana.mycookie.dev): 측정 시작, 끝 시각을 적어 두고 그 구간의 CPU, 메모리, 백엔드 오류 로그를 봅니다.
+- **팀 Grafana**: 측정 시작, 끝 시각을 적어 두고 그 구간의 CPU, 메모리, 백엔드 오류 로그를 봅니다.
 - **컨테이너 메모리**: 다른 터미널에서 측정 내내 띄워 둡니다.
 
 ```bash

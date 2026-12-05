@@ -67,3 +67,9 @@ mycookie/
 ├── docs/                     기술 문서, 구조도, 데모
 └── .github/workflows/        CI, PR 검사, 운영 배포 PR
 ```
+
+## 기술 문제 해결 사례
+
+- [DB 커넥션 풀 병목 분석과 API 개선](docs/hikaricp-pool.md)
+- [실시간 대결의 동시성 제어와 결과 정합성](docs/duel-concurrency.md)
+- [쿠키 도우미 검색과 재정렬 평가](docs/ai-chatbot-eval.md)
