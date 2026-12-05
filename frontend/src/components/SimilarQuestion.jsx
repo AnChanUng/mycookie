@@ -55,7 +55,7 @@ export default function SimilarQuestion({ q }) {
       </ul>
       {done && (
         <>
-          <div className="exam-similar-result">{picked === s.a ? '정답' : `오답 · 정답은 ${CIRC[s.a]}`}</div>
+          <div className="exam-similar-result">{picked === s.a ? '정답' : `오답이에요. 정답은 ${CIRC[s.a]}`}</div>
           <div className="exam-similar-ex">{s.e}<QuestionExplanation q={s} /></div>
           {at < pool.length - 1 && (
             <div className="exam-similar-bar">
