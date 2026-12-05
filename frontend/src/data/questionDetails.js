@@ -12,6 +12,8 @@ import { SSAFY_DB_QUESTIONS } from './ssafyDbQuestions';
 import { SSAFY_DB_DETAILS } from './ssafyDbDetails';
 import { WEB_NOTE_QUESTIONS } from './webNoteQuestions';
 import { WEB_NOTE_DETAILS } from './webNoteDetails';
+import { CS_NOTE_QUESTIONS } from './csNoteQuestions';
+import { CS_NOTE_DETAILS } from './csNoteDetails';
 
 // 문제집 key, 문항 목록, 해설 묶음
 export const DETAIL_SOURCES = [
@@ -21,6 +23,7 @@ export const DETAIL_SOURCES = [
   ['spring', SPRING_QUESTIONS, SPRING_DETAILS],
   ['ssafydb', SSAFY_DB_QUESTIONS, SSAFY_DB_DETAILS],
   ['webnote', WEB_NOTE_QUESTIONS, WEB_NOTE_DETAILS],
+  ['csnote', CS_NOTE_QUESTIONS, CS_NOTE_DETAILS],
 ];
 
 // 문장만으로는 겹친다("다음 코드가 출력하는 값은?" 등). 코드와 보기까지 합쳐 문항을 구분한다
