@@ -13,6 +13,14 @@
 .career-prep-link:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
 .career-prep-link small { grid-column: 1 / -1; color: var(--text-secondary); }
 .career-prep-note { padding: 12px 14px; background: var(--bg-secondary); border-radius: var(--radius-md); color: var(--text-secondary); }
+.career-prep-review { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.career-prep-review a {
+  padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md);
+  color: var(--text-primary); font-weight: 600; text-decoration: none;
+}
+.career-prep-review a:hover, .career-prep-review a[aria-current] {
+  border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-light);
+}
 .career-prep-set { margin-top: 28px; }
 .career-prep-set h2 { margin: 0 0 10px; font-size: 20px; }
 .career-prep-problems { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }

@@ -7,19 +7,18 @@ import { java } from '@codemirror/lang-java';
 import { indentWithTab } from '@codemirror/commands';
 import { javaPracticeFile } from '../data/javaPracticeFile';
 import { parseJavaOutput } from '../data/javaRunOutput';
+import { cosProblemLink, readCosResult, saveCosResult } from '../data/cosProProgress';
 import './CosProIde.css';
 
 // 시험 화면처럼 문제 설명, 코드 편집기, 실행 결과를 한 화면에 둔다.
 // Java는 브라우저에서 바로 돌릴 수 없어서 지금은 Main.java를 받아 로컬 JDK로 실행하고, 출력을 붙여 넣어 채점한다.
 const EXAM_MINUTES = 90;
-const problemLink = (set, problem) => `?set=${set + 1}&problem=${problem + 1}`;
 const storage = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* storage unavailable */ } },
   remove(key) { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } },
 };
 const codeKey = (set, problem) => `cos-pro-java:${set}:${problem}`;
-const resultKey = (set, problem) => `cos-pro-java:result:${set}:${problem}`;
 const timerKey = set => `cos-pro-java:timer:${set}`;
 const literal = value => JSON.stringify(value);
 
@@ -70,15 +69,13 @@ const STATUS_TEXT = {
   empty: '',
 };
 
-export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, problemCount }) {
+export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, retryProblems }) {
   const storageKey = codeKey(setIndex, problemIndex);
   const editor = useRef(null);
   const host = useRef(null);
   const [tab, setTab] = useState('run');
   const [output, setOutput] = useState('');
-  const [result, setResult] = useState(() => {
-    try { return JSON.parse(storage.get(resultKey(setIndex, problemIndex))) ?? null; } catch { return null; }
-  });
+  const [result, setResult] = useState(() => readCosResult(setIndex, problemIndex));
   const [downloaded, setDownloaded] = useState(false);
   const caseCount = problem.samples.length;
 
@@ -121,7 +118,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   function grade() {
     const next = parseJavaOutput(output, caseCount);
     setResult(next);
-    storage.set(resultKey(setIndex, problemIndex), JSON.stringify({ status: next.status, cases: next.cases }));
+    saveCosResult(setIndex, problemIndex, next);
     setTab('cases');
   }
 
@@ -135,17 +132,28 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
 
   const passedCount = result?.cases?.filter(item => item.passed).length ?? 0;
 
+  const retry = Boolean(retryProblems);
+  const candidates = retryProblems ?? problems.map((_, index) => ({ setIndex, problemIndex: index }));
+  const compareToCurrent = item => item.setIndex - setIndex || item.problemIndex - problemIndex;
+  const previous = candidates.findLast(item => compareToCurrent(item) < 0);
+  const next = candidates.find(item => compareToCurrent(item) > 0);
+  const visibleProblems = problems.flatMap((item, index) =>
+    !retry || index === problemIndex || candidates.some(candidate => candidate.setIndex === setIndex && candidate.problemIndex === index)
+      ? [{ item, index }]
+      : []
+  );
+
   return (
     <div className="cos-ide fade-in">
       <header className="cos-ide-top">
-        <Link to={{ search: '' }} className="cos-ide-back">← 문제 목록</Link>
-        <strong className="cos-ide-set">{setTitle}</strong>
+        <Link to={{ search: retry ? '?retry=1' : '' }} className="cos-ide-back">{retry ? '← 오답 목록' : '← 문제 목록'}</Link>
+        <strong className="cos-ide-set">{setTitle}{retry && ' · 오답 다시 풀기'}</strong>
         <nav className="cos-ide-numbers" aria-label="문제 번호">
-          {problems.map((item, index) => {
-            const saved = storage.get(resultKey(setIndex, index));
-            const done = index === problemIndex ? result?.status === 'passed' : saved?.includes('"status":"passed"');
+          {visibleProblems.map(({ item, index }) => {
+            const verdict = index === problemIndex ? result : readCosResult(setIndex, index);
+            const done = verdict?.status === 'passed';
             return (
-              <Link key={item.title} to={problemLink(setIndex, index)} title={item.title}
+              <Link key={item.title} to={cosProblemLink(setIndex, index, retry)} title={item.title}
                 className={`${index === problemIndex ? 'is-current' : ''}${done ? ' is-passed' : ''}`}
                 aria-current={index === problemIndex ? 'page' : undefined}>
                 {index + 1}<span className="sr-only">{done ? '번, 통과' : '번'}</span>
@@ -153,7 +161,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
             );
           })}
         </nav>
-        <Timer setIndex={setIndex} />
+        {!retry && <Timer setIndex={setIndex} />}
       </header>
 
       <div className="cos-ide-body">
@@ -187,8 +195,8 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
             </details>
           </div>
           <nav className="cos-ide-step" aria-label="이전 다음 문제">
-            {problemIndex > 0 ? <Link to={problemLink(setIndex, problemIndex - 1)}>← 이전 문제</Link> : <span />}
-            {problemIndex + 1 < problemCount && <Link to={problemLink(setIndex, problemIndex + 1)}>다음 문제 →</Link>}
+            {previous ? <Link to={cosProblemLink(previous.setIndex, previous.problemIndex, retry)}>{retry ? '← 이전 오답' : '← 이전 문제'}</Link> : <span />}
+            {next && <Link to={cosProblemLink(next.setIndex, next.problemIndex, retry)}>{retry ? '다음 오답 →' : '다음 문제 →'}</Link>}
           </nav>
         </section>
 
