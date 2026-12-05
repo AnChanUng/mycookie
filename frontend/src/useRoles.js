@@ -5,8 +5,10 @@ import { account, onAccountChange } from './sync';
 const tokenSnapshot = () => account()?.token || '';
 
 // 로그인한 계정의 권한(ADMIN, OWNER, TEAM)을 서버에서 받아 온다. 화면을 가리는 용도이고, 실제 데이터는 서버가 권한으로 막는다
-export default function useRoles() {
-  const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
+// enabled가 false면 서버에 묻지 않고 권한 없음으로 둔다(머리말처럼 모든 화면에 걸린 곳에서 필요할 때만 묻는다)
+export default function useRoles({ enabled = true } = {}) {
+  const currentToken = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
+  const token = enabled ? currentToken : '';
   const [state, setState] = useState({ token: null, roles: [], nickname: null, privateBank: false, error: false });
   useEffect(() => {
     if (!token) return undefined;
