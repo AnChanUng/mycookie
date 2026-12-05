@@ -84,7 +84,7 @@ export function factForDay(day) {
 export function quizForDay(fact, day, questions) {
   const seen = new Set();
   const pick = re => questions.filter(q => {
-    const topic = q.topic.split(' · ')[0];
+    const topic = (q.base || q.topic).split(' · ')[0];
     const fingerprint = JSON.stringify([q.q, q.code || '', q.o]);
     if (!re.test(topic) || fact.not?.test(topic) || seen.has(fingerprint)) return false;
     seen.add(fingerprint); return true;
