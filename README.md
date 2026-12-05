@@ -1,23 +1,7 @@
-<div align="center">
 
-# 🍪 나의쿠키
+### [나의쿠키] IT 취업 준비, 이제 여기서 IT 올인원 취업 준비 플랫폼 나의쿠키
 
-### IT 취업 준비, 이제 여기서
-
-전공필기, 웹 개발, AI, 인적성, 기술면접을 연습하고 기업 기술블로그까지 읽는 개발자 취업 준비 플랫폼입니다.
-
-[사이트](https://mycookie.dev) | [패치노트](https://mycookie.dev/changelog) | [기술 블로그](https://cookie.tistory.com/258) | [RAG 구축기](https://cookie.tistory.com/261)
-
-![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot_3.5-6DB33F?logo=springboot&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL_18-4169E1?logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis_7.4-FF4438?logo=redis&logoColor=white)
-![Kafka](https://img.shields.io/badge/Kafka_3.9-231F20?logo=apachekafka&logoColor=white)
-![Gemini](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white)
-![Cloudflare](https://img.shields.io/badge/Cloudflare_Tunnel-F38020?logo=cloudflare&logoColor=white)
-![CI](https://github.com/AnChanUng/mycookie/actions/workflows/ci.yml/badge.svg)
-
+[사이트](https://mycookie.dev)
 [![나의쿠키 홈, 전공필기, 웹 개발, AI, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
 
 </div>
@@ -39,13 +23,9 @@
 
 [![나의쿠키 전체 아키텍처](docs/architecture/architecture.png)](docs/architecture/architecture.png)
 
-노트북 한 대(**홈서버**, 메모리 8GB)에서 운영과 스테이징, 데이터, 모니터링을 모두 돌립니다. 그림은 [`build.py`](docs/architecture/build.py)로 다시 만들 수 있습니다.
-
 ## 핵심 ERD
 
 [![나의쿠키 핵심 ERD](docs/architecture/core-erd.png)](docs/architecture/core-erd.png)
-
-회원과 학습 기록은 [JPA 엔티티](backend/src/main/java/com/csstudy/backend/entity)의 `@Table`, `@JoinColumn`, 유일 제약을 기준으로 그렸습니다. `user_profiles.user_id`는 FK 제약 없이 유일 컬럼으로 잇는 논리 관계입니다. 검색과 RAG 색인은 엔티티 관계 없이 각자의 키로 관리합니다. 그림은 [`erd.py`](docs/architecture/erd.py)로 다시 만들 수 있습니다.
 
 ## 프로젝트 구조
 
