@@ -1,6 +1,6 @@
 /* 코딩 시험 화면: 위에 문제 번호와 남은 시간, 왼쪽 문제, 오른쪽 편집기, 그 아래 실행 결과 */
 .cos-ide {
-  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column;
   background: var(--bg-secondary); color: var(--text-primary);
 }
 .cos-ide button, .cos-ide select { font: inherit; }
