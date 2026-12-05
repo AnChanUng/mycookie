@@ -118,8 +118,3 @@
   .ih-focus-hint { display: none; }
   .ih-focus-stage { padding: 20px 16px; }
 }
-
-/* 머리말 아래 질문 목록 소제목(머리말을 다른 제목으로 바꿨을 때) */
-.ih-list-head { margin: 28px 0 4px; scroll-margin-top: 88px; }
-.ih-list-head h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.01em; }
-.ih-list-head p { margin: 0; color: var(--text-secondary); line-height: 1.6; word-break: keep-all; }

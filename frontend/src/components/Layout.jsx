@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applySeo } from '../seo';
-import { PRIVATE_BASE } from '../privatePath';
+import { PRIVATE_BASE, decodePrivateId, privatePath } from '../privatePath';
+import useRoles from '../useRoles';
 import SiteFooter from './SiteFooter';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import api, { warmUpBackend } from '../api';
@@ -70,6 +71,22 @@ const CODING_SITES = [
   { name: '리트코드', desc: '해외 기업 인터뷰 문제', href: 'https://leetcode.com/problemset/' },
 ];
 
+// 소유자 전용 화면(/x/…)의 머리말 메뉴. 1차 면접 다음 단계 준비(면접, CS, 웹, AI, 코딩테스트)를 한 줄로 모은다
+// 실제 보호는 화면의 RoleGate와 서버 권한이 맡고, 메뉴는 소유자 계정에게만 보인다
+const isPrivateArea = p => startsWithAny(p.replace(/\/+$/, ''), [PRIVATE_BASE]);
+const privateIdOf = p => {
+  const code = p.slice(PRIVATE_BASE.length + 1).split('/')[0];
+  return code ? decodePrivateId(code) : null;
+};
+const PRIVATE_NAV = [
+  { to: PRIVATE_BASE, label: '면접 준비', match: p => isPrivateArea(p) && !privateIdOf(p) },
+  { to: privatePath('resume-deck'), label: '이력서 꼬리질문', match: p => ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
+  { to: '/cs', label: 'CS', match: () => false },
+  { to: '/web', label: '웹', match: () => false },
+  { to: '/ai', label: 'AI', match: () => false },
+  { to: privatePath('woorifis-cos-pro'), label: 'COS Pro 코테', match: p => ['woorifis', 'woorifis-cos-pro'].includes(privateIdOf(p)) },
+];
+
 const tokenSnapshot = () => account()?.token || '';
 
 export default function Layout() {
@@ -90,7 +107,11 @@ export default function Layout() {
     openQuestion: (question, opener) => assistant.current?.openQuestion(question, opener),
   } : null;
   const location = useLocation();
-  const hideStudyNav = location.pathname.replace(/\/+$/, '') === PRIVATE_BASE;
+  // 소유자 전용 화면에서는 공부 메뉴 대신 취업 준비 메뉴를 보여 준다(권한이 없으면 메뉴를 비운다)
+  const privateArea = isPrivateArea(location.pathname);
+  const hideStudyNav = privateArea;
+  const { roles } = useRoles({ enabled: privateArea });
+  const privateNav = privateArea && roles.includes('OWNER');
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
   // 펼친 메뉴: null | 'coding'(코테) | 'about'(소개). 한 번에 하나만 연다
@@ -112,12 +133,20 @@ export default function Layout() {
 
   return (
     <>
-      <header className={`header header--v2${hideStudyNav ? ' header--no-study-nav' : ''}`}>
+      <header className={`header header--v2${hideStudyNav && !privateNav ? ' header--no-study-nav' : ''}`}>
         <div className="container header-inner">
           <Link to="/" className="logo">
             <img className="logo-cookie" src="/brand-cookie.svg" alt="" width="30" height="30" />
             <span className="logo-title">나의쿠키</span>
           </Link>
+          {privateNav && (
+            <nav className="nav-links hd2-nav" aria-label="취업 준비 메뉴">
+              {PRIVATE_NAV.map(n => {
+                const on = n.match(location.pathname);
+                return <Link key={n.label} to={n.to} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}>{n.label}</Link>;
+              })}
+            </nav>
+          )}
           {!hideStudyNav && (
             <nav className="nav-links hd2-nav" aria-label="주 메뉴">
               {NAV.map(n => n.menu ? (

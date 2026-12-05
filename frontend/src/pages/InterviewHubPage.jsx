@@ -21,9 +21,7 @@ const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_CATEGORIES];
 
 // extras: 머리말 아래에 둘 다른 자료 바로가기(선택)
-// title, intro, nav: 머리말 제목과 설명, 그 아래 바로가기(선택). listTitle을 주면 질문 목록 위에 소제목을 단다
-const DEFAULT_INTRO = '질문마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 꼬리질문이 이어져요. 하나씩 보기로 한 장씩 넘겨 보세요.';
-export default function InterviewHubPage({ back, extras = null, title = '면접 준비', intro = DEFAULT_INTRO, nav = null, listTitle = null }) {
+export default function InterviewHubPage({ back, extras = null }) {
   const [state, setState] = useState({ status: 'loading', docs: {} });
   const load = useCallback(() => {
     let alive = true;
@@ -42,16 +40,11 @@ export default function InterviewHubPage({ back, extras = null, title = '면접 
     <header className="ih-head">
       <div className="ih-head-main">
         <Link to={back.to} className="back-link">{back.label}</Link>
-        <h1>{title}</h1>
-        <p>{intro}</p>
-        {nav}
+        <h1>면접 준비</h1>
+        <p>질문마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 꼬리질문이 이어져요. 하나씩 보기로 한 장씩 넘겨 보세요.</p>
       </div>
       {extras}
     </header>
-    {listTitle && <div className="ih-list-head" id="ih-questions">
-      <h2>{listTitle.title}</h2>
-      {listTitle.desc && <p>{listTitle.desc}</p>}
-    </div>}
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {/* 일부만 받은 채로 열면 학습 완료 기록에서 그 질문들이 빠질 수 있어, 모두 받은 뒤에만 연다 */}
     {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 로그인 상태를 확인하고 <button type="button" className="ih-link-btn" onClick={() => { setState({ status: 'loading', docs: {} }); load(); }}>다시 불러오기</button></p>}
