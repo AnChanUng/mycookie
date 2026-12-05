@@ -48,3 +48,25 @@
 .private-extras-pins a { padding: 4px 10px; border-radius: var(--radius-full, 999px); background: var(--bg-secondary); color: var(--text-secondary); font-size: 12px; text-decoration: none; }
 .private-extras-pins a:hover { color: var(--accent-blue); }
 .private-extras-links { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 13px; }
+
+/* 첫 화면 머리말의 취업 준비 바로가기(면접, CS, 웹, AI, 코딩테스트) */
+.prep-hub { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.prep-hub-card {
+  display: grid; align-content: start; gap: 8px; padding: 14px 16px;
+  border: 1px solid var(--border-color); border-top: 3px solid var(--prep-tone, var(--accent-blue));
+  border-radius: var(--radius-lg, 14px); background: var(--bg-primary);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.prep-hub-card:hover { border-color: var(--prep-tone, var(--accent-blue)); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+.prep-hub-main { display: grid; gap: 4px; color: var(--text-primary); text-decoration: none; }
+.prep-hub-main strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 17px; }
+.prep-hub-main strong span { color: var(--prep-tone, var(--accent-blue)); font-size: 15px; transition: transform 0.15s; }
+.prep-hub-main:hover strong { color: var(--prep-tone, var(--accent-blue)); }
+.prep-hub-main:hover strong span { transform: translateX(2px); }
+.prep-hub-main small { color: var(--text-secondary); font-size: 13px; line-height: 1.5; word-break: keep-all; }
+.prep-hub-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.prep-hub-links a {
+  padding: 3px 9px; border-radius: var(--radius-full, 999px); background: var(--bg-secondary);
+  color: var(--text-secondary); font-size: 12px; font-weight: 600; text-decoration: none;
+}
+.prep-hub-links a:hover { color: var(--prep-tone, var(--accent-blue)); }

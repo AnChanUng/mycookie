@@ -71,7 +71,9 @@ function PrivateChanung({ id }) {
   if (prep) return <Navigate to={{ pathname: BASE, search, hash }} replace />;
   if (woorifis) return <WooriFisPrep />;
   if (cosPro) return <Suspense fallback={<p role="status">문제를 불러오는 중…</p>}><CosProPracticePage /></Suspense>;
-  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
+  if (!id) return <Suspense fallback={<p role="status">취업 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />}
+    title="취업 준비" intro="1차 면접 다음 단계를 준비하는 곳이에요. 면접 질문을 다듬고, CS와 웹, AI 개념을 다시 다지고, 코딩테스트까지 여기서 이어서 해요."
+    nav={<PrepHub />} listTitle={{ title: '면접 질문', desc: '질문마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 꼬리질문이 이어져요. 하나씩 보기로 한 장씩 넘겨 보세요.' }} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
   if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
@@ -107,6 +109,43 @@ function WooriFisPrep() {
       </nav>
     </div>
   );
+}
+
+// 첫 화면 머리말의 바로가기: 1차 면접 다음 단계에서 공부할 분야를 한 줄로 모은다
+// to가 '#'으로 시작하면 같은 화면 안 위치로 내려간다
+const PREP_AREAS = [
+  { key: 'interview', title: '면접', tone: 'var(--tone-interview)', desc: '꼬리질문과 실전 연습', to: '#ih-questions',
+    links: [['이력서 꼬리질문', privatePath('resume-deck')], ['이력서 면접', privatePath('tech-interview')], ['공통질문 연습', '/interview']] },
+  { key: 'cs', title: 'CS', tone: 'var(--tone-exam)', desc: '운영체제, 네트워크, DB 다시 보기', to: '/cs',
+    links: [['전공노트', '/notes'], ['필기이론', '/major']] },
+  { key: 'web', title: '웹', tone: 'var(--tone-web)', desc: '백엔드 개념과 실무형 문제', to: '/web',
+    links: [['웹 필수지식', '/web-essentials'], ['웹노트 질문지', privatePath('webnote-interview')]] },
+  { key: 'ai', title: 'AI', tone: 'var(--tone-ai)', desc: 'AI 개념과 서비스 활용', to: '/ai', links: [] },
+  { key: 'coding', title: '코딩테스트', tone: 'var(--tone-cert)', desc: 'COS Pro 1급 시험형 코딩 화면', to: privatePath('woorifis-cos-pro'), links: [] },
+];
+
+function PrepHub() {
+  return (
+    <nav className="prep-hub" aria-label="취업 준비 바로가기">
+      {PREP_AREAS.map(area => (
+        <div key={area.key} className="prep-hub-card" style={{ '--prep-tone': area.tone }}>
+          {area.to.startsWith('#')
+            ? <a href={area.to} className="prep-hub-main"><PrepHubTitle area={area} /></a>
+            : <Link to={area.to} className="prep-hub-main"><PrepHubTitle area={area} /></Link>}
+          {area.links.length > 0 && <div className="prep-hub-links">
+            {area.links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}
+          </div>}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function PrepHubTitle({ area }) {
+  return <>
+    <strong>{area.title}<span aria-hidden="true">→</span></strong>
+    <small>{area.desc}</small>
+  </>;
 }
 
 function PrepLink({ id, title, description }) {
