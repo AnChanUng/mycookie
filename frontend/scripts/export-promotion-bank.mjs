@@ -3,7 +3,7 @@ import { TOPICS } from '../src/data/topicBank.js';
 import { writeFileSync, readFileSync } from 'node:fs';
 const architecture = /컴퓨터구조|캐시|RAID|기억장치|메모리 계층|파이프|보수|부동소수|진법|논리|명령어|RISC|CISC|AMAT|클럭|CPU 성능|GPU|불 대수|주소 ?지정|DMA|슈퍼스칼라|제어 장치|반가산기|플립플롭|암달|레지스터|시프트|2진|불 함수|조합|MAR|자료 표현|비트 마스크|그레이|체크섬|해밍|카르노|IEEE|CRC|SRAM|버스|플린|인출|평균 기억/;
 const classify = q => {
-  const topic = q.topic.split(' · ')[0];
+  const topic = (q.base || q.topic).split(' · ')[0];
   if (q.sec === 'db' || q.sec === 'net') return q.sec;
   if (q.sec === 'os') return architecture.test(topic) ? 'arch' : /프로세스|스레드|교착|메모리|스케줄|페이지|페이징|세마포어|뮤텍스|파일|단편화|시스템 호출|스왑|임계|문맥|기아|가상|스래싱|은행|세그먼|운영체제|OS·|FCFS|SJF|SRT|FIFO|LRU|LFU|OPT|PCB|fork|inode|chmod|umask|UNIX|유닉스|리눅스|모니터|워킹셋|다중 프로그래밍|선점|Busy waiting/.test(topic) ? 'os' : null;
   if (q.sec !== 'pl') return null;

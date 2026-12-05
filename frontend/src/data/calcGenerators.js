@@ -41,7 +41,7 @@ function subnetHosts() {
   const p = rnd(20, 30);
   const n = 2 ** (32 - p);
   return {
-    topic: '서브넷 · 호스트 수',
+    topic: '서브넷, 호스트 수',
     q: `프리픽스가 /${p}인 서브넷 하나에서 호스트에 할당할 수 있는 IP 주소는 몇 개인가?`,
     ...options(n - 2, [n, n - 1, n / 2 - 2, n * 2 - 2]),
     e: `호스트 부분은 32 − ${p} = ${32 - p}비트이므로 주소는 2^${32 - p} = ${n}개다. 여기서 네트워크 주소와 브로드캐스트 주소 2개를 빼면 ${n - 2}개를 호스트에 쓸 수 있다.`,
@@ -58,7 +58,7 @@ function subnetAddress() {
   const askBroadcast = Math.random() < 0.5;
   const ip = (x) => `${head}.${x}`;
   return {
-    topic: `서브넷 · ${askBroadcast ? '브로드캐스트' : '네트워크'} 주소`,
+    topic: `서브넷, ${askBroadcast ? '브로드캐스트' : '네트워크'} 주소`,
     q: `${ip(d)}/${p} 가 속한 서브넷의 ${askBroadcast ? '브로드캐스트' : '네트워크'} 주소는?`,
     ...options(askBroadcast ? bc : net, askBroadcast ? [net, bc - 1, bc + block, 255, net + block] : [bc, net + 1, net + block, 0, d], ip),
     e: `/${p}는 마지막 옥텟을 ${block}개씩 끊는다. ${d}는 ${net}~${bc} 구간에 들어가므로 네트워크 주소는 ${ip(net)}, 브로드캐스트 주소는 ${ip(bc)}다.`,
@@ -70,10 +70,10 @@ function symmetricKeys() {
   const sym = n * (n - 1) / 2;
   const askSym = Math.random() < 0.6;
   return {
-    topic: '암호 · 키 개수',
+    topic: '암호, 키 개수',
     q: `${n}명이 서로 비밀 통신을 한다. ${askSym ? '대칭키 암호' : '공개키 암호'}를 쓸 때 전체에 필요한 키는 모두 몇 개인가?`,
     ...options(askSym ? sym : 2 * n, askSym ? [2 * n, n * (n - 1), n, sym + n] : [sym, n, n * n, 2 * n - 1]),
-    e: `대칭키는 두 사람마다 키 하나가 필요해 n(n−1)/2 = ${n}×${n - 1}/2 = ${sym}개, 공개키는 사람마다 공개키·개인키 한 쌍이면 되므로 2n = ${2 * n}개다.`,
+    e: `대칭키는 두 사람마다 키 하나가 필요해 n(n−1)/2 = ${n}×${n - 1}/2 = ${sym}개, 공개키는 사람마다 공개키와 개인키 한 쌍이면 되므로 2n = ${2 * n}개다.`,
   };
 }
 
@@ -82,10 +82,10 @@ function nyquist() {
   const m = pick([2, 4, 8, 16, 32]);
   const bits = Math.log2(m);
   return {
-    topic: '데이터통신 · 나이퀴스트',
+    topic: '데이터통신, 나이퀴스트',
     q: `잡음이 없는 대역폭 ${b}kHz 채널에서 신호 레벨을 ${m}개 쓸 때, 나이퀴스트 공식에 따른 최대 전송률(kbps)은?`,
     ...options(2 * b * bits, [b * bits, 2 * b * m, 2 * b, b * m]),
-    e: `나이퀴스트 공식 C = 2B·log₂M 이다. log₂${m} = ${bits}이므로 C = 2 × ${b} × ${bits} = ${2 * b * bits}kbps.`,
+    e: `나이퀴스트 공식 C = 2B × log₂M 이다. log₂${m} = ${bits}이므로 C = 2 × ${b} × ${bits} = ${2 * b * bits}kbps.`,
   };
 }
 
@@ -150,7 +150,7 @@ function scheduling() {
   const label = { FCFS: 'FCFS', SJF: '비선점 SJF', SRT: 'SRT(선점 SJF)', RR: `RR(시간 할당량 ${quantum})` }[algo];
   const waits = procs.map((p, i) => finish[i] - p.arrival - p.burst);
   return {
-    topic: `CPU 스케줄링 · ${algo}`,
+    topic: `CPU 스케줄링, ${algo}`,
     ctx: `프로세스 | 도착 시간 | 실행 시간\n${procs.map((p, i) => `${names[i]}       | ${p.arrival}         | ${p.burst}`).join('\n')}`,
     q: `위 프로세스들을 ${label} 방식으로 스케줄링할 때 평균 대기 시간은?${algo === 'RR' ? ' (실행 중에 도착한 프로세스가 방금 실행을 마친 프로세스보다 먼저 줄을 선다)' : ''}`,
     ...options(answer, [...others, turnaround, answer + 1, answer + 0.5], fix),
@@ -198,7 +198,7 @@ function pageReplacement() {
   const { steps, faults } = runPaging(refs, frames, algo);
   const others = ['FIFO', 'LRU', 'OPT'].filter(a => a !== algo).map(a => runPaging(refs, frames, a).faults);
   return {
-    topic: `페이지 교체 · ${algo}`,
+    topic: `페이지 교체, ${algo}`,
     q: `페이지 프레임이 ${frames}개이고 처음에는 모두 비어 있다. 참조열 ${refs.join(' ')} 을 ${algo} 방식으로 처리하면 페이지 부재는 몇 번 일어나는가?`,
     ...options(faults, [...others, faults + 1, faults - 1, refs.length - faults]),
     e: `부재가 난 참조는 ${steps.map((s, i) => (s.fault ? `${i + 1}번째(${s.page})` : null)).filter(Boolean).join(', ')} 로 모두 ${faults}번이다. ${algo === 'FIFO' ? 'FIFO는 가장 먼저 들어온 페이지를 내보낸다.' : algo === 'LRU' ? 'LRU는 가장 오랫동안 쓰이지 않은 페이지를 내보낸다.' : 'OPT는 앞으로 가장 오랫동안 쓰이지 않을 페이지를 내보낸다.'}`,
@@ -244,7 +244,7 @@ function diskScheduling() {
     const others = ['FCFS', 'SSTF', 'SCAN', 'LOOK'].filter(a => a !== algo).map(a => runDisk(start, queue, a, max).total);
     const note = algo === 'SCAN' ? ` 헤드는 번호가 커지는 방향으로 움직이고 있으며, 트랙 번호는 0~${max}이다.` : algo === 'LOOK' ? ' 헤드는 번호가 커지는 방향으로 움직이고 있다.' : '';
     return {
-      topic: `디스크 스케줄링 · ${algo}`,
+      topic: `디스크 스케줄링, ${algo}`,
       q: `디스크 헤드가 ${start}번 트랙에 있고 대기 큐에 ${queue.join(', ')} 순으로 요청이 들어와 있다.${note} ${algo} 방식으로 처리할 때 헤드의 총 이동 거리는?`,
       ...options(total, [...others, total + 10, total - 10]),
       e: `헤드는 ${path.join(' → ')} 순으로 움직인다. 이동 거리를 더하면 ${path.slice(1).map((x, i) => Math.abs(x - path[i])).join(' + ')} = ${total}.`,
@@ -262,7 +262,7 @@ function pagingAddress() {
   const frame = rnd(2, 12);
   const physical = frame * size + offset;
   return {
-    topic: '페이징 · 주소 변환',
+    topic: '페이징, 주소 변환',
     q: `페이지 크기가 ${kb}KB인 시스템에서 논리 주소 ${logical}을 변환한다. 이 주소가 속한 페이지가 ${frame}번 프레임에 올라와 있다면 물리 주소는?`,
     ...options(physical, [logical, frame * size, (frame + 1) * size + offset, frame * size + page, page * size + frame]),
     e: `페이지 크기는 ${size}바이트다. ${logical} ÷ ${size} = 몫 ${page}(페이지 번호), 나머지 ${offset}(변위). 물리 주소 = 프레임 번호 × 페이지 크기 + 변위 = ${frame} × ${size} + ${offset} = ${physical}.`,
@@ -284,7 +284,7 @@ function raidCapacity() {
     10: '둘씩 미러링한 뒤 스트라이핑하므로 절반만 쓸 수 있다',
   }[level];
   return {
-    topic: `RAID ${level} · 용량`,
+    topic: `RAID ${level}, 용량`,
     q: `${size}TB 디스크 ${n}개로 RAID ${level}을 구성했을 때 실제로 쓸 수 있는 저장 용량은?`,
     ...options(usable, [n * size, (n - 1) * size, (n - 2) * size, n * size / 2, size], (x) => `${x}TB`),
     e: `RAID ${level}은 ${why}. 따라서 ${usable}TB를 쓸 수 있다.`,
@@ -297,10 +297,10 @@ function cacheTime() {
   const tm = pick([100, 150, 200]);
   const t = (h * tc + (100 - h) * tm) / 100;
   return {
-    topic: '캐시 · 평균 접근 시간',
-    q: `캐시 적중률이 ${h}%, 캐시 접근 시간이 ${tc}ns, 주기억장치 접근 시간이 ${tm}ns이다. 평균 접근 시간을 h·Tc + (1−h)·Tm 으로 계산하면?`,
+    topic: '캐시, 평균 접근 시간',
+    q: `캐시 적중률이 ${h}%, 캐시 접근 시간이 ${tc}ns, 주기억장치 접근 시간이 ${tm}ns이다. 평균 접근 시간을 h × Tc + (1−h) × Tm 으로 계산하면?`,
     ...options(t, [(h * tm + (100 - h) * tc) / 100, tc + (100 - h) * tm / 100, (tc + tm) / 2, t + tc], (x) => `${fix(x)}ns`),
-    e: `${h / 100} × ${tc} + ${fix((100 - h) / 100)} × ${tm} = ${fix(h * tc / 100)} + ${fix((100 - h) * tm / 100)} = ${fix(t)}ns. 캐시 접근 시간을 적중 실패 때도 더하는 식(Tc + (1−h)·Tm)과는 결과가 다르니 문제에 주어진 식을 따른다.`,
+    e: `${h / 100} × ${tc} + ${fix((100 - h) / 100)} × ${tm} = ${fix(h * tc / 100)} + ${fix((100 - h) * tm / 100)} = ${fix(t)}ns. 캐시 접근 시간을 적중 실패 때도 더하는 식(Tc + (1−h) × Tm)과는 결과가 다르니 문제에 주어진 식을 따른다.`,
   };
 }
 
@@ -327,7 +327,7 @@ function baseConversion() {
     topic: '진법 변환',
     q: `10진수 ${n}을 ${to[0]}로 나타내면?`,
     ...options(to[1], [alt(n + 1), alt(n - 1), alt(n + to[2]), alt(n - to[2]), alt(n + 2)]),
-    e: `${n}을 ${to[2]}로 계속 나누어 나머지를 거꾸로 읽으면 ${to[1]}이다. (2진수 ${bin} · 8진수 ${oct} · 16진수 ${hex})`,
+    e: `${n}을 ${to[2]}로 계속 나누어 나머지를 거꾸로 읽으면 ${to[1]}이다. (2진수 ${bin}, 8진수 ${oct}, 16진수 ${hex})`,
   };
 }
 
@@ -360,7 +360,7 @@ function pipeline() {
   const t = pick([1, 2, 5, 10]);
   const time = (k + n - 1) * t;
   return {
-    topic: '파이프라인 · 실행 시간',
+    topic: '파이프라인, 실행 시간',
     q: `${k}단계 파이프라인에서 각 단계가 ${t}ns 걸린다. 명령어 ${n}개를 모두 실행하는 데 걸리는 시간은? (해저드는 없다고 본다)`,
     ...options(time, [n * k * t, (k + n) * t, n * t, (k + n - 2) * t], (x) => `${x}ns`),
     e: `첫 명령어가 끝나는 데 ${k}단계, 그 뒤로는 한 단계마다 하나씩 끝나므로 (k + n − 1) × t = (${k} + ${n} − 1) × ${t} = ${time}ns. 파이프라인이 없으면 ${n} × ${k} × ${t} = ${n * k * t}ns가 걸린다.`,
@@ -372,14 +372,14 @@ function hammingBits() {
   let r = 1;
   while (2 ** r < m + r + 1) r++;
   return {
-    topic: '해밍 코드 · 패리티 비트 수',
+    topic: '해밍 코드, 패리티 비트 수',
     q: `데이터 ${m}비트에 해밍 코드로 1비트 오류 정정을 하려면 패리티 비트가 최소 몇 개 필요한가?`,
     ...options(r, [r - 1, r + 1, r + 2, Math.ceil(Math.log2(m))]),
     e: `2^r ≥ m + r + 1 을 만족하는 가장 작은 r을 찾는다. r = ${r - 1}이면 2^${r - 1} = ${2 ** (r - 1)} < ${m + r}, r = ${r}이면 2^${r} = ${2 ** r} ≥ ${m + r + 1}이므로 ${r}개다.`,
   };
 }
 
-/* ===================== 자료구조·기타 ===================== */
+/* ===================== 자료구조, 기타 ===================== */
 
 function postfix() {
   for (;;) {
@@ -405,7 +405,7 @@ function postfix() {
     const value = stack[0];
     if (value < 0 || value > 200) continue;
     return {
-      topic: '스택 · 후위식 계산',
+      topic: '스택, 후위식 계산',
       q: `후위 표기식 ${tokens.join(' ')} 을 스택으로 계산한 결과는?`,
       ...options(value, [value + 1, value - 1, value + rnd(2, 6), Math.abs(value - rnd(2, 6)), value * 2]),
       e: '피연산자는 스택에 넣고, 연산자를 만나면 위의 두 값을 꺼내 "먼저 넣은 값 (연산자) 나중에 넣은 값"으로 계산해 다시 넣는다. 끝까지 처리하면 ' + value + '이 남는다.',
@@ -417,7 +417,7 @@ function binarySearch() {
   const n = pick([15, 31, 63, 100, 127, 255, 500, 1000, 1023]);
   const max = Math.floor(Math.log2(n)) + 1;
   return {
-    topic: '이진 탐색 · 비교 횟수',
+    topic: '이진 탐색, 비교 횟수',
     q: `정렬된 원소 ${n}개에서 이진 탐색을 할 때 최악의 경우 비교 횟수는?`,
     ...options(max, [max - 1, max + 1, Math.ceil(n / 2), max + 2]),
     e: `한 번 비교할 때마다 범위가 절반으로 줄어든다. ⌊log₂${n}⌋ + 1 = ${max - 1} + 1 = ${max}번이면 원소가 하나 남는다.`,
@@ -440,10 +440,10 @@ function hashProbe() {
   }
   const last = keys[keys.length - 1];
   return {
-    topic: '해시 · 선형 조사',
+    topic: '해시, 선형 조사',
     q: `크기 ${size}인 해시 테이블에 h(k) = k mod ${size}, 충돌은 선형 조사로 해결한다. 키 ${keys.join(', ')} 를 차례로 넣을 때 마지막 키 ${last}가 저장되는 위치는?`,
     ...options(lastPos, [last % size, (lastPos + 1) % size, (lastPos + size - 1) % size, (last % size + 2) % size, (lastPos + 2) % size], (x) => `${x}번`),
-    e: `${keys.map(k => `${k} mod ${size} = ${k % size}`).join(', ')}. 자리가 차 있으면 바로 다음 칸으로 한 칸씩 옮긴다. 최종 테이블은 [${table.map(x => (x === null ? '·' : x)).join(', ')}] 이고 ${last}는 ${lastPos}번에 들어간다.`,
+    e: `${keys.map(k => `${k} mod ${size} = ${k % size}`).join(', ')}. 자리가 차 있으면 바로 다음 칸으로 한 칸씩 옮긴다. 최종 테이블은 [${table.map(x => (x === null ? '빈칸' : x)).join(', ')}] 이고 ${last}는 ${lastPos}번에 들어간다.`,
   };
 }
 
@@ -454,7 +454,7 @@ function availability() {
   const value = serial ? a * b : 1 - (1 - a) * (1 - b);
   const pct = (x) => `${Number((x * 100).toFixed(2))}%`;
   return {
-    topic: `가용성 · ${serial ? '직렬' : '병렬'} 구성`,
+    topic: `가용성, ${serial ? '직렬' : '병렬'} 구성`,
     q: `가용성이 ${pct(a)}인 장비와 ${pct(b)}인 장비를 ${serial ? '직렬' : '병렬(이중화)'}로 구성했다. 전체 가용성은?`,
     ...options(value, [serial ? 1 - (1 - a) * (1 - b) : a * b, (a + b) / 2, Math.min(a, b), Math.max(a, b), a * b * 0.9], pct),
     e: serial
@@ -466,10 +466,10 @@ function availability() {
 /* ===================== 목록 ===================== */
 
 export const CALC_GROUPS = [
-  { key: 'os', name: '운영체제', sub: 'CPU 스케줄링 · 페이지 교체 · 디스크 스케줄링 · 주소 변환', gens: [scheduling, pageReplacement, diskScheduling, pagingAddress] },
-  { key: 'net', name: '네트워크·보안', sub: '서브넷 · 키 개수 · 나이퀴스트 · 가용성', gens: [subnetHosts, subnetAddress, symmetricKeys, nyquist, availability] },
-  { key: 'ca', name: '컴퓨터 구조', sub: 'RAID · 캐시 · 진법 · 2의 보수 · 암달 · 파이프라인 · 해밍', gens: [raidCapacity, cacheTime, baseConversion, twosComplement, amdahl, pipeline, hammingBits] },
-  { key: 'ds', name: '자료구조', sub: '후위식 계산 · 이진 탐색 · 해시 선형 조사', gens: [postfix, binarySearch, hashProbe] },
+  { key: 'os', name: '운영체제', sub: 'CPU 스케줄링, 페이지 교체, 디스크 스케줄링, 주소 변환', gens: [scheduling, pageReplacement, diskScheduling, pagingAddress] },
+  { key: 'net', name: '네트워크, 보안', sub: '서브넷, 키 개수, 나이퀴스트, 가용성', gens: [subnetHosts, subnetAddress, symmetricKeys, nyquist, availability] },
+  { key: 'ca', name: '컴퓨터 구조', sub: 'RAID, 캐시, 진법, 2의 보수, 암달, 파이프라인, 해밍', gens: [raidCapacity, cacheTime, baseConversion, twosComplement, amdahl, pipeline, hammingBits] },
+  { key: 'ds', name: '자료구조', sub: '후위식 계산, 이진 탐색, 해시 선형 조사', gens: [postfix, binarySearch, hashProbe] },
 ];
 
 export const ALL_GENERATORS = CALC_GROUPS.flatMap(g => g.gens);
