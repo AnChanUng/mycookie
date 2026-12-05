@@ -19,7 +19,7 @@ export default function CalcPage() {
     setTally(t => ({ right: t.right + (i === q.a ? 1 : 0), total: t.total + 1 }));
   };
 
-  // 키보드: 숫자로 고르고 Enter·→ 로 다음 문제
+  // 키보드: 숫자로 고르고 Enter나 → 로 다음 문제
   const keyRef = useRef(() => {});
   useEffect(() => {
     keyRef.current = (e) => {
@@ -73,7 +73,7 @@ export default function CalcPage() {
         {picked !== null && (
           <>
             <div className={`exam-expl ${picked === q.a ? 'ok' : 'bad'}`}>
-              <div className="lab">{picked === q.a ? '정답' : `오답 · 정답은 ${CIRC[q.a]}`}</div>
+              <div className="lab">{picked === q.a ? '정답' : `오답이에요. 정답은 ${CIRC[q.a]}`}</div>
               <div>{q.e}</div>
               {q.sim && <Simulator key={q.q} sim={q.sim} />}
             </div>
