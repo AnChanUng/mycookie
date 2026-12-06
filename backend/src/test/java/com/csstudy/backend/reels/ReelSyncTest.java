@@ -107,11 +107,34 @@ class ReelSyncTest {
     }
 
     @Test
-    void doesNothingWithoutToken() {
+    void doesNothingWhenEnvTokenIsBlankEvenWithStoredToken() {
+        // 예전에 저장한 토큰이 DB에 남아 있어도 .env 토큰을 비우면 요청하지 않는다
+        tokens.save(InstagramToken.builder().id(InstagramToken.SINGLE_ROW).accessToken("old-token").seedHash("x").refreshedAt(Instant.parse("2026-12-01T00:00:00Z")).build());
         RestTemplate http = new RestTemplate();
         MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
         server.expect(never(), requestTo(startsWith(MEDIA)));
         assertThat(new ReelSync(reels, tokens, http, Clock.systemUTC(), "", "v23.0").sync()).isZero();
+        server.verify();
+    }
+
+    @Test
+    void firstRefreshOfNewEnvTokenHappensAfterOneDay() {
+        // .env 토큰은 발급 시각을 몰라 하루 뒤 첫 갱신을 한다(일주일을 기다리다 만료되지 않게)
+        RestTemplate http = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
+        Instant start = Instant.parse("2026-12-01T00:00:00Z");
+        new ReelSync(reels, tokens, http, Clock.fixed(start, ZoneOffset.UTC), "seed-token", "v23.0").currentToken();
+
+        server.expect(never(), requestTo(startsWith(REFRESH)));
+        assertThat(new ReelSync(reels, tokens, http, Clock.fixed(start.plusSeconds(12 * 3600), ZoneOffset.UTC), "seed-token", "v23.0")
+                .refreshIfDue("seed-token")).isEqualTo("seed-token");
+        server.verify();
+
+        server.reset();
+        server.expect(requestTo(startsWith(REFRESH)))
+                .andRespond(withSuccess("{\"access_token\":\"day-two-token\"}", MediaType.APPLICATION_JSON));
+        assertThat(new ReelSync(reels, tokens, http, Clock.fixed(start.plusSeconds(25 * 3600), ZoneOffset.UTC), "seed-token", "v23.0")
+                .refreshIfDue("seed-token")).isEqualTo("day-two-token");
         server.verify();
     }
 
