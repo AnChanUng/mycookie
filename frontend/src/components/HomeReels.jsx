@@ -32,7 +32,7 @@ export default function HomeReels() {
 // 인스타그램 공식 재생기. 재생기 아래쪽 좋아요, 댓글 칸은 잘라 영상까지만 보이게 한다
 function ReelEmbed({ reel }) {
   return <div className="rl-embed">
-    <iframe src={reelEmbedUrl(reel)} title={`${reel.title} 인스타그램 릴스`} loading="lazy"
+    <iframe src={reelEmbedUrl(reel)} title={`${reel.title} 인스타그램 릴스`} width="326" height="900" loading="lazy"
       allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
   </div>;
 }
