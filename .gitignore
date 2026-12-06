@@ -39,3 +39,17 @@ logs/
 # 인프라 일기 캡처(이름 · 계정 정보가 보여 공개 저장소에 올리지 않음)
 docs/infra-diary/images/
 __pycache__/
+
+# 로컬 개인 문서
+/docs/private/
+/docs/musinsa-backend-assignment-design.md
+
+# DB 백업과 복구용 암호 파일
+/backups/
+*.dump
+*.dump.gpg
+/.backup-passphrase
+
+# 로컬 SSH 개인 키
+id_ed25519
+id_rsa

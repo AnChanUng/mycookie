@@ -10,6 +10,7 @@ import { continueTarget } from '../continueTarget';
 import HomeReview from '../components/HomeReview';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
+import HomeReels from '../components/HomeReels';
 import './Main.css';
 
 // 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 흐르는 소식 →
@@ -136,6 +137,9 @@ export default function Main() {
       </Section>
 
       <HomeReads />
+
+      {/* 인스타그램 6시 면접 퀴즈 릴스가 오른쪽으로 흐르는 띠 */}
+      <HomeReels />
     </div>
   );
 }

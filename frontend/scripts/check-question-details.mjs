@@ -6,7 +6,9 @@ import { createServer } from 'vite';
 // 해설은 문제 문장으로 찾으므로, 같은 문장이 다른 문제집의 다른 문항에 붙지 않는지도 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { DETAIL_SOURCES, detailFor } = await server.ssrLoadModule('/src/data/questionDetails.js');
+  const { DETAIL_SOURCES: BASE_SOURCES, detailFor, loadMoreDetails } = await server.ssrLoadModule('/src/data/questionDetails.js');
+  // 기업별 문제집 해설은 따로 불러오는 묶음이라 불러온 뒤 함께 확인한다
+  const DETAIL_SOURCES = [...BASE_SOURCES, ...await loadMoreDetails()];
   const { BANKS, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.js');
   const counts = {};
   for (const [key, questions, details] of DETAIL_SOURCES) {
@@ -17,7 +19,8 @@ try {
       if (d.wrong) assert.deepEqual(Object.keys(d.wrong).map(Number).sort(), q.o.map((_, i) => i).filter(i => i !== q.a), `${key}/${id} 오답 보기마다 이유`);
       assert.ok(d.tips?.length >= 1, `${key}/${id} 더 알아 둘 점`);
       assert.ok(![...Object.values(d.wrong || {}), ...d.tips].join(' ').includes('·'), `${key}/${id} 가운데점 금지`);
-      assert.equal(detailFor(q), d, `${key}/${id} 문장으로 찾기`);
+      // 같은 문항이 여러 문제집에 있으면 어느 쪽으로 찾아도 같은 해설이 나와야 한다
+      assert.deepEqual(detailFor(q), d, `${key}/${id} 문장으로 찾기`);
     }
     counts[key] = Object.keys(details).length;
   }

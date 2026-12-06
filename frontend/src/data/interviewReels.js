@@ -1,0 +1,89 @@
+// 홈 화면 "6시 면접 퀴즈" 띠에 흐르는 인스타그램 릴스 목록. 신입 백엔드 면접 퀴즈만 적는다.
+// 항목마다
+//   id: 영어 소문자 이름(화면 키)
+//   no: 전체 연재 번호(번외는 null)
+//   category: DB, Spring, 네트워크, 운영체제, AI, 보안, Java, Kafka, Redis, API 설계 같은 분야 이름
+//   categoryNo: 카테고리 안의 번호(없으면 null)
+//   title: 카드에 보일 짧은 제목
+//   cover: public/reels/ 아래 세로 썸네일(216x384 webp, 동영상은 넣지 않는다)
+//   publishAt: 인스타그램 게시(예약) 시각, 한국 시간
+//   url: 게시된 릴스 주소. 아직 모르면 비워 둔다
+// 예약해 둔 편은 미리 적어 두면 된다. 게시 시각 전에는 화면에 나오지 않고, 시각이 되면 새로고침 없이 바로 띠에 뜬다.
+// 시각이 지났는데 url이 비어 있으면 카드는 프로필 릴스 목록으로 연결된다. 게시 뒤 릴스 주소를 url에 채우면 그 릴스로 바로 간다
+export const REELS_PROFILE = 'https://www.instagram.com/mycookie.dev/reels/';
+
+export const INTERVIEW_REELS = [
+  { id: 'quiz-01-synchronized', no: 1, category: 'Spring', categoryNo: null, title: 'synchronized 붙였는데 재고가 틀린다',
+    cover: '/reels/quiz-01-synchronized.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/Dgj6HmihvKP/' },
+  { id: 'quiz-02-db-coupon', no: 2, category: 'DB', categoryNo: 1, title: '선착순 쿠폰 100장인데 130장이 나갔다',
+    cover: '/reels/quiz-02-db-coupon.webp', publishAt: '2026-12-06T21:05:00+09:00', url: 'https://www.instagram.com/reel/Dgm28oQh35l/' },
+  { id: 'quiz-03-spring-payorder', no: 3, category: 'Spring', categoryNo: 1, title: '결제는 됐는데 주문이 없다',
+    cover: '/reels/quiz-03-spring-payorder.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
+  { id: 'quiz-04-network-region', no: 4, category: '네트워크', categoryNo: 1, title: '특정 지역만 API가 안 된다',
+    cover: '/reels/quiz-04-network-region.webp', publishAt: '2026-12-08T18:00:00+09:00', url: '' },
+  { id: 'quiz-05-os-oom', no: 5, category: '운영체제', categoryNo: 1, title: '새벽 정산 배치가 에러 로그 없이 사라졌다',
+    cover: '/reels/quiz-05-os-oom.webp', publishAt: '2026-12-09T18:00:00+09:00', url: '' },
+  { id: 'quiz-06-ai-llm-timeout', no: 6, category: 'AI', categoryNo: 1, title: 'LLM이 느려지자 주문 조회까지 밀렸다',
+    cover: '/reels/quiz-06-ai-llm-timeout.webp', publishAt: '2026-12-10T18:00:00+09:00', url: '' },
+  { id: 'quiz-07-context-switch', no: 7, category: '운영체제', categoryNo: 2, title: '스레드를 늘렸는데 왜 더 느려질까',
+    cover: '/reels/quiz-07-context-switch.webp', publishAt: '2026-12-11T18:00:00+09:00', url: '' },
+  { id: 'quiz-08-transactional-rollback', no: 8, category: 'Spring', categoryNo: 2, title: '예외가 났는데 롤백이 안 됐다',
+    cover: '/reels/quiz-08-transactional-rollback.webp', publishAt: '2026-12-12T18:00:00+09:00', url: '' },
+  { id: 'quiz-09-password-hash', no: 9, category: '보안', categoryNo: 1, title: '비밀번호 저장',
+    cover: '/reels/quiz-09-password-hash.webp', publishAt: '2026-12-13T18:00:00+09:00', url: '' },
+  { id: 'quiz-10-sse-followup', no: 10, category: '네트워크', categoryNo: 2, title: '알림 기능, SSE일까 WebSocket일까',
+    cover: '/reels/quiz-10-sse-followup.webp', publishAt: '2026-12-14T18:00:00+09:00', url: '' },
+  { id: 'quiz-11-composite-index', no: 11, category: 'DB', categoryNo: 2, title: '복합 인덱스 컬럼 순서',
+    cover: '/reels/quiz-11-composite-index.webp', publishAt: '2026-12-15T18:00:00+09:00', url: '' },
+  { id: 'quiz-12-deadlock', no: 12, category: 'DB', categoryNo: 3, title: '서로 기다리다 멈춘 트랜잭션',
+    cover: '/reels/quiz-12-deadlock.webp', publishAt: '2026-12-16T18:00:00+09:00', url: '' },
+  { id: 'quiz-13-stock', no: 13, category: 'DB', categoryNo: 4, title: '선착순 이벤트 재고 마이너스',
+    cover: '/reels/quiz-13-stock.webp', publishAt: '2026-12-17T18:00:00+09:00', url: '' },
+  { id: 'quiz-14-offset-paging', no: 14, category: 'DB', categoryNo: 5, title: '게시판 뒤쪽 페이지는 왜 느릴까',
+    cover: '/reels/quiz-14-offset-paging.webp', publishAt: '2026-12-18T18:00:00+09:00', url: '' },
+  { id: 'quiz-15-refresh-token', no: 15, category: '보안', categoryNo: 2, title: '리프레시 토큰은 왜 매번 바꿀까',
+    cover: '/reels/quiz-15-refresh-token.webp', publishAt: '2026-12-19T18:00:00+09:00', url: '' },
+  { id: 'quiz-16-java-equals', no: 16, category: 'Java', categoryNo: 1, title: '내용이 같은 문자열인데 왜 false',
+    cover: '/reels/quiz-16-java-equals.webp', publishAt: '2026-12-20T18:00:00+09:00', url: '' },
+  { id: 'quiz-17-token-storage', no: 17, category: '보안', categoryNo: 3, title: '로그인 토큰, localStorage에 둬도 될까',
+    cover: '/reels/quiz-17-token-storage.webp', publishAt: '2026-12-21T18:00:00+09:00', url: '' },
+  { id: 'quiz-18-kafka-order', no: 18, category: 'Kafka', categoryNo: 1, title: '메시지 순서는 어디까지 보장될까',
+    cover: '/reels/quiz-18-kafka-order.webp', publishAt: '2026-12-22T18:00:00+09:00', url: '' },
+  { id: 'quiz-19-skip-locked', no: 19, category: 'DB', categoryNo: 6, title: '서버 여러 대가 같은 작업을 가져가면',
+    cover: '/reels/quiz-19-skip-locked.webp', publishAt: '2026-12-23T18:00:00+09:00', url: '' },
+  { id: 'quiz-20-idempotency', no: 20, category: 'API 설계', categoryNo: 1, title: '결제 요청이 두 번 들어왔다면',
+    cover: '/reels/quiz-20-idempotency.webp', publishAt: '2026-12-24T18:00:00+09:00', url: '' },
+  { id: 'quiz-21-index-not-used', no: 21, category: 'DB', categoryNo: 7, title: '인덱스를 걸었는데 왜 안 탈까',
+    cover: '/reels/quiz-21-index-not-used.webp', publishAt: '2026-12-25T18:00:00+09:00', url: '' },
+  { id: 'quiz-22-lock-ttl', no: 22, category: 'Redis', categoryNo: 1, title: '분산 락 만료 시간은 왜 둘까',
+    cover: '/reels/quiz-22-lock-ttl.webp', publishAt: '2026-12-26T18:00:00+09:00', url: '' },
+  { id: 'quiz-23-covering-index', no: 23, category: 'DB', categoryNo: 8, title: '커버링 인덱스',
+    cover: '/reels/quiz-23-covering-index.webp', publishAt: '2026-12-27T18:00:00+09:00', url: '' },
+  { id: 'quiz-24-jwt-logout', no: 24, category: '보안', categoryNo: 4, title: 'JWT 서비스의 로그아웃',
+    cover: '/reels/quiz-24-jwt-logout.webp', publishAt: '2026-12-28T18:00:00+09:00', url: '' },
+  { id: 'quiz-25-surrogate-key', no: 25, category: 'DB', categoryNo: 9, title: '기본 키, 자연 키일까 대리 키일까',
+    cover: '/reels/quiz-25-surrogate-key.webp', publishAt: '2026-12-29T18:00:00+09:00', url: '' },
+  { id: 'quiz-26-consumer-group', no: 26, category: 'Kafka', categoryNo: 2, title: '컨슈머를 늘리면 메시지를 다 같이 받을까',
+    cover: '/reels/quiz-26-consumer-group.webp', publishAt: '2026-12-30T18:00:00+09:00', url: '' },
+  { id: 'quiz-27-exception-translation', no: 27, category: 'Spring', categoryNo: 3, title: 'SQLException을 그대로 던지면',
+    cover: '/reels/quiz-27-exception-translation.webp', publishAt: '2026-12-31T18:00:00+09:00', url: '' },
+];
+
+/** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
+export function nextReelAt(now = Date.now()) {
+  const times = INTERVIEW_REELS.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
+  return times.length ? Math.min(...times) : null;
+}
+
+/** 카드 위 작은 머리글: "6시 면접 퀴즈 2편, DB 1편" */
+export function reelLabel(reel) {
+  const head = reel.no ? `면접 퀴즈 ${reel.no}편` : '면접 퀴즈 번외';
+  return reel.categoryNo ? `${head}, ${reel.category} ${reel.categoryNo}편` : `${head}, ${reel.category}`;
+}
+
+/** 지금 보여 줄 릴스: 게시 시각이 지난 것만, 최신 편이 앞에 오게 */
+export function publishedReels(now = Date.now()) {
+  return INTERVIEW_REELS
+    .filter(r => r.url || Date.parse(r.publishAt) <= now)
+    .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
+}
