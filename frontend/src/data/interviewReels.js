@@ -9,6 +9,7 @@
 //   publishAt: 인스타그램 게시(예약) 시각, 한국 시간
 //   url: 게시된 릴스 주소. 비워 두면 서버가 인스타그램에서 읽은 같은 시각 무렵의 릴스 주소로 화면이 채운다
 //   practice: 이 편과 이어지는 사이트 문제를 찾는 검색어. 적으면 영상 아래에 "이 문제 풀어 보기"가 붙는다
+// 조회수는 서버가 인스타그램에서 한 시간마다 받아 /reels로 주고, 받은 편만 영상 아래에 "조회수 1.2천회"처럼 작게 보인다
 // 예약해 둔 편은 미리 적어 두면 된다. 게시 시각 전에는 화면에 나오지 않고, 시각이 되면 새로고침 없이 바로 띠에 뜬다.
 // 시각이 지났는데 주소를 아직 못 찾았으면 썸네일 카드가 프로필 릴스 목록으로 연결되고, 주소가 생기면 그 자리에 인스타그램 재생기가 뜬다
 export const REELS_PROFILE = 'https://www.instagram.com/mycookie.dev/reels/';
@@ -93,6 +94,9 @@ export function mergeReels(items = [], list = INTERVIEW_REELS) {
     if (slot) slot.url = it.url;
     else merged.push({ id: `ig-${codeOf(it.url)}`, no: null, category: null, categoryNo: null, title: '', cover: null, publishAt: it.publishedAt, url: it.url });
   }
+  // 서버가 인스타그램에서 받아 둔 조회수를 같은 주소의 편에 붙인다
+  const views = new Map(items.filter(it => codeOf(it?.url) && Number.isFinite(it.views)).map(it => [codeOf(it.url), it.views]));
+  for (const r of merged) if (views.has(codeOf(r.url))) r.views = views.get(codeOf(r.url));
   return merged;
 }
 
@@ -113,6 +117,16 @@ export function nextReelAt(now = Date.now(), list = INTERVIEW_REELS) {
 export function reelLabel(reel) {
   const head = reel.no ? `면접 퀴즈 ${reel.no}편` : '면접 퀴즈 번외';
   return reel.categoryNo ? `${head}, ${reel.category} ${reel.categoryNo}편` : `${head}, ${reel.category}`;
+}
+
+/** 조회수 표시: 812회, 1.2천회, 3.4만회. 숫자가 아니면 null */
+export function viewLabel(n) {
+  if (!Number.isFinite(n) || n < 0) return null;
+  const short = (v, unit) => `${(Math.floor(v * 10) / 10).toLocaleString('ko-KR')}${unit}`;
+  if (n >= 1e8) return `조회수 ${short(n / 1e8, '억')}회`;
+  if (n >= 1e4) return `조회수 ${short(n / 1e4, '만')}회`;
+  if (n >= 1e3) return `조회수 ${short(n / 1e3, '천')}회`;
+  return `조회수 ${n}회`;
 }
 
 /** 지금 보여 줄 릴스: 게시 시각이 지난 것만, 최신 편이 앞에 오게 */

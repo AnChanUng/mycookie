@@ -9,6 +9,14 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.4', date: '2026-12-07', status: 'dev',
+    title: 'Shorts 조회수',
+    summary: '첫 화면 Shorts 릴스마다 인스타그램 조회수가 함께 보입니다.',
+    items: [
+      { type: 'feature', text: '첫 화면 Shorts 줄의 릴스 아래에 인스타그램 조회수가 작게 보이고, 한 시간마다 새 숫자로 바뀝니다.' },
+    ],
+  },
+  {
     version: '2.1.3', date: '2026-12-06', status: 'released',
     title: '첫 화면에서 보고 푸는 Shorts',
     summary: '면접 퀴즈 릴스를 첫 화면에서 바로 보고, 같은 내용의 문제로 이어서 풉니다.',
