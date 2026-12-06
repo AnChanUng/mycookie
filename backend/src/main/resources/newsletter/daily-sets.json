@@ -3216,5 +3216,3242 @@
       "idempotent-producer",
       "consumer-group"
     ]
+  },
+  {
+    "day": 31,
+    "theme": "DB / 주문 금액을 집계할 때 사라지는 행",
+    "question": {
+      "title": "주문 금액을 집계할 때 사라지는 행",
+      "prompt": "환불 처리 전이라 환불액이 NULL인 줄도 있다. 환불액 입력 여부와 관계없이 주문 행 수를 세려면?",
+      "options": [
+        "COUNT(DISTINCT customer_id)",
+        "SUM(refund_amount)",
+        "COUNT(*)",
+        "COUNT(refund_amount)"
+      ],
+      "answer": 2,
+      "explanation": [
+        "별표는 입력 행을 하나씩 셉니다.",
+        "특정 열을 세면 그 열이 NULL인 행은 빠집니다.",
+        "예시의 COUNT(*)는 3, COUNT(refund_amount)는 2입니다. SUM은 건수가 아니라 환불 금액의 합인 500을 반환합니다.",
+        "같은 구매자가 두 번 주문하면 DISTINCT customer_id는 두 주문을 한 사람으로 셉니다. 집계하려는 대상이 주문인지 구매자인지부터 정해야 합니다."
+      ],
+      "code": "order_id | refund_amount\n1001     | NULL\n1002     | 0\n1003     | 500"
+    },
+    "blog": {
+      "company": "PostgreSQL",
+      "title": "집계 함수",
+      "url": "https://www.postgresql.org/docs/current/functions-aggregate.html",
+      "note": "환불 금액이 NULL인 주문 하나만 남으면 COUNT(*)와 COUNT(refund_amount)는 각각 얼마일까요?"
+    },
+    "practice": [
+      {
+        "title": "입력 여부 집계",
+        "prompt": "환불액 열 amount에 0, 500, NULL이 저장돼 있다. 입력을 마친 두 주문만 셀 표현식은?",
+        "options": [
+          "COUNT(amount)",
+          "COUNT(DISTINCT customer_id)",
+          "SUM(amount)",
+          "MAX(amount)"
+        ],
+        "answer": 0,
+        "explanation": [
+          "열을 지정한 COUNT는 NULL만 제외하므로 0은 한 건으로 셉니다."
+        ]
+      },
+      {
+        "title": "구매자 수",
+        "prompt": "같은 고객이 여러 번 주문했다. 식별 가능한 구매자 수를 한 번씩만 세려면?",
+        "options": [
+          "COUNT(DISTINCT customer_id)",
+          "COUNT(amount)",
+          "MAX(amount)",
+          "SUM(amount)"
+        ],
+        "answer": 0,
+        "explanation": [
+          "DISTINCT로 고객 ID 중복을 제거합니다.",
+          "COUNT에 전달된 NULL은 집계되지 않습니다."
+        ]
+      },
+      {
+        "title": "빈 집합의 합계",
+        "prompt": "입력된 모든 결제 금액의 합을 구하되 주문이 없는 날에는 NULL을 유지하려면?",
+        "options": [
+          "COUNT(amount)",
+          "SUM(amount)",
+          "COUNT(*)",
+          "COUNT(DISTINCT customer_id)"
+        ],
+        "answer": 1,
+        "explanation": [
+          "SUM은 NULL을 건너뛰고 더합니다.",
+          "입력이 비면 합계도 NULL입니다."
+        ]
+      },
+      {
+        "title": "평균의 분모",
+        "prompt": "결제액이 10, 20, NULL인 세 주문에서 AVG(amount)와 AVG(COALESCE(amount, 0))를 차례로 실행했다. 결과는?",
+        "options": [
+          "10과 15",
+          "15와 10",
+          "15와 15",
+          "10과 10"
+        ],
+        "answer": 1,
+        "explanation": [
+          "첫 식은 입력값이 있는 두 건을 분모로 써서 30/2가 됩니다.",
+          "두 번째 식은 NULL을 0으로 바꾼 뒤 세 건을 모두 세므로 30/3입니다."
+        ]
+      },
+      {
+        "title": "최고 주문 금액",
+        "prompt": "할인 적용 후 가장 비싼 단일 주문의 금액을 가져오려면?",
+        "options": [
+          "COUNT(amount)",
+          "COUNT(*)",
+          "MAX(amount)",
+          "SUM(amount)"
+        ],
+        "answer": 2,
+        "explanation": [
+          "MAX는 입력값 중 최댓값을 반환합니다.",
+          "같은 금액의 주문이 여럿이어도 반환하는 값은 하나입니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "postgres-count-rows",
+      "postgres-count-nonnull"
+    ]
+  },
+  {
+    "day": 32,
+    "theme": "DB / 텅 빈 장바구니까지 조회하는 조인",
+    "question": {
+      "title": "텅 빈 장바구니까지 조회하는 조인",
+      "prompt": "장바구니가 왼쪽, 상품 항목이 오른쪽이다. 빈 장바구니도 한 줄로 남기려면 어떤 조인을 쓸까?",
+      "options": [
+        "CROSS JOIN",
+        "RIGHT OUTER JOIN",
+        "INNER JOIN",
+        "LEFT OUTER JOIN"
+      ],
+      "answer": 3,
+      "explanation": [
+        "왼쪽 행은 일치 항목이 없어도 남습니다.",
+        "그 행의 오른쪽 열에는 NULL이 들어갑니다.",
+        "오른쪽 테이블의 조건을 WHERE i.active = true로 두면 NULL 행도 제거됩니다. 빈 장바구니를 보존하려면 상품의 조건을 ON 절에서 적용합니다."
+      ],
+      "code": "SELECT c.id, i.sku FROM cart c ... cart_item i ON i.cart_id = c.id;"
+    },
+    "blog": {
+      "company": "PostgreSQL",
+      "title": "테이블 표현식과 조인",
+      "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html",
+      "note": "오른쪽 상품의 판매 상태 조건을 ON에서 WHERE로 옮기면 빈 장바구니는 왜 사라질까요?"
+    },
+    "practice": [
+      {
+        "title": "승인 기록과 주문 건수",
+        "prompt": "주문 A에는 승인 기록이 두 건, 주문 B에는 한 건, 주문 C에는 없다. 주문과 승인 기록을 주문 번호로 INNER JOIN하면 결과 행 수와 서로 다른 주문 수는 각각 얼마일까?",
+        "options": [
+          "2행, 주문 2건",
+          "3행, 주문 3건",
+          "3행, 주문 2건",
+          "4행, 주문 3건"
+        ],
+        "answer": 2,
+        "explanation": [
+          "A는 일치하는 쌍이 둘이라 두 줄, B는 한 줄, C는 0줄입니다.",
+          "승인된 주문 수를 구하려면 조인 행 수와 주문 ID의 고유 개수를 구분해야 합니다."
+        ]
+      },
+      {
+        "title": "두 목록 대사",
+        "prompt": "입점사가 보낸 목록과 내부 목록을 대조한다. 어느 한쪽에만 있는 상품도 양쪽 모두에서 보려면?",
+        "options": [
+          "FULL OUTER JOIN",
+          "셀프 조인",
+          "LEFT OUTER JOIN",
+          "INNER JOIN"
+        ],
+        "answer": 0,
+        "explanation": [
+          "양쪽의 불일치 행을 모두 보존합니다.",
+          "누락된 쪽의 열을 NULL로 채워 비교할 수 있습니다."
+        ]
+      },
+      {
+        "title": "상품 조합 생성",
+        "prompt": "색상 3개와 사이즈 4개 사이에 가능한 12개 조합을 전부 만들 연산은?",
+        "options": [
+          "LEFT JOIN ... ON FALSE",
+          "INNER JOIN ... ON FALSE",
+          "CROSS JOIN",
+          "FULL JOIN ... ON FALSE"
+        ],
+        "answer": 2,
+        "explanation": [
+          "각 색상을 모든 사이즈와 짝지으므로 두 집합의 크기를 곱한 행 수가 나옵니다."
+        ]
+      },
+      {
+        "title": "조직도 조회",
+        "prompt": "직원 테이블에서 직원의 manager_id가 가리키는 상사의 이름을 같은 테이블에서 읽는 참조 패턴은?",
+        "options": [
+          "서로 다른 두 테이블 간 교차 조인",
+          "부서 번호별 그룹 집계",
+          "직원 이름으로 중복 행 제거",
+          "셀프 조인"
+        ],
+        "answer": 3,
+        "explanation": [
+          "같은 테이블을 직원과 상사라는 두 별칭으로 참조합니다.",
+          "상사가 없는 직원도 남길지는 조인 유형으로 결정합니다."
+        ]
+      },
+      {
+        "title": "주문별 최근 배송",
+        "prompt": "FROM 안의 오른쪽 서브쿼리에서 바로 앞 주문의 id를 참조해 배송 이력을 정렬하고 LIMIT 1을 적용한다. 이 참조를 허용하는 키워드는?",
+        "options": [
+          "LATERAL",
+          "NATURAL",
+          "DISTINCT",
+          "USING"
+        ],
+        "answer": 0,
+        "explanation": [
+          "LATERAL 서브쿼리는 앞선 FROM 항목의 값을 사용할 수 있습니다.",
+          "이벤트가 없어도 주문을 보존하려면 LEFT JOIN LATERAL을 사용합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "sql-left-join",
+      "sql-inner-join"
+    ]
+  },
+  {
+    "day": 33,
+    "theme": "DB / 저장 단계에서 잘못된 주문 데이터 막기",
+    "question": {
+      "title": "저장 단계에서 잘못된 주문 데이터 막기",
+      "prompt": "동일한 주문 안에서 같은 상품을 두 줄로 넣지 못하게 한다. 별도 PK는 이미 있다. 두 열의 조합에 추가할 제약은?",
+      "options": [
+        "product_id에만 UNIQUE 제약",
+        "order_id에만 UNIQUE 제약",
+        "복합 UNIQUE 제약",
+        "quantity에만 CHECK 제약"
+      ],
+      "answer": 2,
+      "explanation": [
+        "각 열을 따로 고유하게 만들면 서로 다른 주문에서 같은 상품도 살 수 없습니다.",
+        "두 열을 묶어야 조합만 고유해집니다.",
+        "각 열에 별도 UNIQUE를 걸면 같은 주문에 다른 상품을 넣는 정상 요청도 막힙니다. 중복 검사 후 INSERT하는 앱 코드만으로는 동시 요청 사이의 틈도 남습니다."
+      ],
+      "code": "order_item(id, order_id NOT NULL, product_id NOT NULL, quantity)"
+    },
+    "blog": {
+      "company": "PostgreSQL",
+      "title": "데이터 제약 조건",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "note": "동시 요청 두 개가 각각 중복 조회를 통과했을 때 DB의 고유 제약은 어떤 역할을 할까요?"
+    },
+    "practice": [
+      {
+        "title": "회원 참조 검사",
+        "prompt": "존재하지 않는 회원 ID로 주문을 저장하려 할 때 DB가 거절하게 하려면?",
+        "options": [
+          "PRIMARY KEY 제약",
+          "FOREIGN KEY 제약",
+          "NOT NULL 제약",
+          "CHECK (quantity > 0)"
+        ],
+        "answer": 1,
+        "explanation": [
+          "자식 행에 기록한 키가 부모 테이블에 있는지 확인합니다.",
+          "NULL도 막아야 한다면 별도로 NOT NULL을 지정합니다."
+        ]
+      },
+      {
+        "title": "수량의 범위",
+        "prompt": "PostgreSQL에서 수량 열에 CHECK (quantity > 0)만 걸었다. 수량 누락과 0 이하를 모두 금지하려면 무엇을 바꿔야 할까?",
+        "options": [
+          "CHECK를 없애고 기본값 1만 지정한다",
+          "CHECK를 quantity >= 0으로 바꾼다",
+          "CHECK를 유지하고 NOT NULL을 추가한다",
+          "CHECK를 없애고 UNIQUE만 추가한다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "NULL > 0의 결과는 미정이고, CHECK는 조건이 거짓일 때 행을 거절합니다.",
+          "NOT NULL로 누락을 거부하고 기존 CHECK로 0과 음수를 거부합니다."
+        ]
+      },
+      {
+        "title": "이름의 누락",
+        "prompt": "이름을 아직 모른다는 뜻의 NULL 자체를 열에 저장할 수 없게 하려면?",
+        "options": [
+          "NOT NULL 제약",
+          "복합 UNIQUE 제약",
+          "FOREIGN KEY 제약",
+          "ON DELETE CASCADE"
+        ],
+        "answer": 0,
+        "explanation": [
+          "NULL을 명시적으로 넣어도 거부합니다.",
+          "빈 문자열을 금지하는 것은 별도 조건입니다."
+        ]
+      },
+      {
+        "title": "대표 식별자",
+        "prompt": "테이블에서 각 행을 대표할 식별자로 order_id를 지정해 고유성과 NULL 금지를 함께 선언하려면?",
+        "options": [
+          "FOREIGN KEY 제약",
+          "PRIMARY KEY 제약",
+          "NOT NULL 제약",
+          "ON DELETE CASCADE"
+        ],
+        "answer": 1,
+        "explanation": [
+          "기본 키는 테이블당 하나를 선언할 수 있습니다.",
+          "여러 열을 묶어서 하나의 기본 키로 삼을 수도 있습니다."
+        ]
+      },
+      {
+        "title": "상세 행의 수명",
+        "prompt": "부모 주문이 삭제되면 그 주문의 상세 행을 DB가 함께 삭제하도록 외래 키에 붙일 동작은?",
+        "options": [
+          "ON DELETE RESTRICT",
+          "ON DELETE CASCADE",
+          "ON DELETE SET NULL",
+          "ON DELETE SET DEFAULT"
+        ],
+        "answer": 1,
+        "explanation": [
+          "참조되는 부모 행의 삭제를 자식 행에 전파합니다.",
+          "이력 보존이 필요한 데이터라면 삭제 정책부터 점검해야 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "composite-unique",
+      "foreign-key"
+    ]
+  },
+  {
+    "day": 34,
+    "theme": "DB / 순위표에서 동점과 이전 기록 다루기",
+    "question": {
+      "title": "순위표에서 동점과 이전 기록 다루기",
+      "prompt": "점수가 100, 100, 90점이다. 공동 1위 다음을 3위로 표시하는 함수는?",
+      "options": [
+        "RANK()",
+        "NTILE(3)",
+        "ROW_NUMBER()",
+        "DENSE_RANK()"
+      ],
+      "answer": 0,
+      "explanation": [
+        "동점 그룹은 첫 행의 순위를 공유합니다.",
+        "앞서 두 사람이 자리를 차지했으므로 다음 순위는 3입니다.",
+        "RANK의 정렬 키에 고유 ID까지 넣으면 점수가 같아도 서로 다른 그룹이 됩니다. 화면 표시 순서를 고정하려는 목적이라면 바깥 쿼리의 정렬에서 처리합니다."
+      ],
+      "code": "score → 100, 100, 90"
+    },
+    "blog": {
+      "company": "PostgreSQL",
+      "title": "윈도 함수",
+      "url": "https://www.postgresql.org/docs/current/functions-window.html",
+      "note": "점수 순위용 ORDER BY에 고유 ID를 추가하면 공동 순위는 어떻게 달라질까요?"
+    },
+    "practice": [
+      {
+        "title": "공동 순위 다음 번호",
+        "prompt": "점수가 100, 100, 90점인 세 사람을 1, 1, 2위로 표시하려면 어떤 순위 함수를 쓸까?",
+        "options": [
+          "DENSE_RANK()",
+          "NTILE(4)",
+          "LEAD(event_time)",
+          "ROW_NUMBER()"
+        ],
+        "answer": 0,
+        "explanation": [
+          "행 수 대신 서로 다른 정렬값 그룹의 수를 세므로 동점 뒤에 순위가 비지 않습니다."
+        ]
+      },
+      {
+        "title": "동점의 표시 순서",
+        "prompt": "동점도 반드시 다른 번호를 주고 싶다. 점수와 고유 ID로 정렬한 뒤 1부터 하나씩 붙이는 함수는?",
+        "options": [
+          "LEAD(event_time)",
+          "NTILE(4)",
+          "RANK()",
+          "ROW_NUMBER()"
+        ],
+        "answer": 3,
+        "explanation": [
+          "행마다 번호를 하나씩 부여합니다.",
+          "점수만 정렬하면 동점끼리의 순서가 보장되지 않아 고유 키도 정렬에 포함합니다."
+        ]
+      },
+      {
+        "title": "누락된 영업일의 매출",
+        "prompt": "월요일 매출 100원, 수요일 매출 300원이 있고 화요일 행은 없다. 날짜순 LAG(amount)를 호출하면 수요일 행에서 어떤 값이 나올까?",
+        "options": [
+          "0원",
+          "100원",
+          "NULL",
+          "300원"
+        ],
+        "answer": 1,
+        "explanation": [
+          "LAG는 정렬 결과에서 한 행 앞을 읽으므로 월요일의 100원을 반환합니다.",
+          "달력상 전날이 반드시 필요하면 날짜를 먼저 채우거나 전날 날짜로 조인해야 합니다."
+        ]
+      },
+      {
+        "title": "다음 배송 시점",
+        "prompt": "배송 이벤트를 시간순으로 정렬했다. 현재 단계에서 다음 단계의 시각을 읽으려면?",
+        "options": [
+          "LAG(event_time)",
+          "LEAD(event_time)",
+          "FIRST_VALUE(event_time)",
+          "ROW_NUMBER()"
+        ],
+        "answer": 1,
+        "explanation": [
+          "LEAD는 뒤따르는 행을 참조합니다.",
+          "마지막 이벤트에는 다음 행이 없어 기본적으로 NULL이 나옵니다."
+        ]
+      },
+      {
+        "title": "회원 등급 구간",
+        "prompt": "회원 점수순으로 전체 행을 크기가 가급적 비슷한 네 그룹으로 나누려면?",
+        "options": [
+          "DENSE_RANK()",
+          "LEAD(event_time)",
+          "RANK()",
+          "NTILE(4)"
+        ],
+        "answer": 3,
+        "explanation": [
+          "행을 네 버킷에 배분합니다.",
+          "점수가 같아도 버킷 경계에 걸리면 나뉠 수 있습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "window-rank",
+      "window-dense-rank"
+    ]
+  },
+  {
+    "day": 35,
+    "theme": "Spring / 컨트롤러에서 입력값의 출처 구분하기",
+    "question": {
+      "title": "컨트롤러에서 입력값의 출처 구분하기",
+      "prompt": "GET /orders/42에서 매핑 패턴 /orders/{id}의 42를 메서드 인자로 받으려면?",
+      "options": [
+        "@RequestParam",
+        "@PathVariable",
+        "@RequestBody",
+        "@RequestHeader"
+      ],
+      "answer": 1,
+      "explanation": [
+        "URI 템플릿의 변수 이름과 인자를 연결합니다.",
+        "숫자로 받는 경우 값 변환도 필요합니다.",
+        "같은 숫자 42라도 /orders/42와 /orders?id=42는 서로 다른 API 계약입니다. 매핑과 인자 선언을 짝지어 확인합니다."
+      ],
+      "code": "@GetMapping(\"/orders/{id}\")",
+      "context": "Spring MVC에서 주문 상세 요청을 처리한다."
+    },
+    "blog": {
+      "company": "Spring Framework",
+      "title": "컨트롤러 메서드 인자",
+      "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html",
+      "note": "숫자가 필요한 경로에 /orders/all이 들어오면 변환 오류를 어디에서 처리할까요?"
+    },
+    "practice": [
+      {
+        "title": "페이지 번호",
+        "prompt": "page를 int형 @RequestParam(defaultValue=\"1\")로 받는다. 별도 변환기나 예외 처리기가 없을 때 파라미터 생략과 ?page=abc의 결과는 각각 무엇일까?",
+        "options": [
+          "1로 처리, 400 응답",
+          "둘 다 1로 처리",
+          "둘 다 400 응답",
+          "400 응답, 1로 처리"
+        ],
+        "answer": 0,
+        "explanation": [
+          "기본값은 생략한 입력을 보완합니다.",
+          "abc처럼 전달된 문자열을 정수로 변환할 수 없으면 기본 MVC 예외 처리에서 400을 반환합니다."
+        ]
+      },
+      {
+        "title": "JSON 주문",
+        "prompt": "POST 요청의 JSON 하나를 메시지 컨버터로 주문 DTO로 읽으려면?",
+        "options": [
+          "@RequestBody",
+          "@PathVariable",
+          "@CookieValue",
+          "@RequestHeader"
+        ],
+        "answer": 0,
+        "explanation": [
+          "본문을 Content-Type에 맞는 컨버터로 역직렬화합니다.",
+          "JSON 문법 오류는 DTO의 필드 검증보다 먼저 발생합니다."
+        ]
+      },
+      {
+        "title": "요청 추적 ID",
+        "prompt": "클라이언트가 보낸 X-Request-Id 헤더를 직접 메서드 인자로 받으려면?",
+        "options": [
+          "@PathVariable",
+          "@RequestPart",
+          "@RequestHeader",
+          "@CookieValue"
+        ],
+        "answer": 2,
+        "explanation": [
+          "요청 헤더 값을 이름으로 읽습니다.",
+          "서버가 생성한 식별자와 클라이언트 제공값을 구분해서 보관할 수 있습니다."
+        ]
+      },
+      {
+        "title": "테마 설정",
+        "prompt": "theme이라는 HTTP 쿠키 하나를 이름으로 읽으려면?",
+        "options": [
+          "@RequestBody",
+          "@RequestPart",
+          "@PathVariable",
+          "@CookieValue"
+        ],
+        "answer": 3,
+        "explanation": [
+          "요청 쿠키 중 지정한 이름의 값을 선택합니다.",
+          "쿠키가 없는 첫 방문도 허용할지 정할 수 있습니다."
+        ]
+      },
+      {
+        "title": "파트별 본문 변환",
+        "prompt": "multipart 요청 중 metadata라는 JSON 파트 하나만 컨버터로 DTO로 바꾸려면?",
+        "options": [
+          "@CookieValue",
+          "@RequestBody",
+          "@RequestPart",
+          "@PathVariable"
+        ],
+        "answer": 2,
+        "explanation": [
+          "지정한 파트의 본문과 미디어 타입을 사용합니다.",
+          "전체 multipart 본문을 하나의 JSON으로 읽는 것과 다릅니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "spring-path-variable",
+      "spring-request-param"
+    ]
+  },
+  {
+    "day": 36,
+    "theme": "Spring / 함께 커밋해야 하는 작업의 경계",
+    "question": {
+      "title": "함께 커밋해야 하는 작업의 경계",
+      "prompt": "서로 다른 빈을 프록시를 통해 호출한다. 결제 메서드는 기존 트랜잭션에 참여하고 없으면 새로 시작해야 한다. 어떤 전파 속성이 맞을까?",
+      "options": [
+        "REQUIRES_NEW",
+        "SUPPORTS",
+        "MANDATORY",
+        "REQUIRED"
+      ],
+      "answer": 3,
+      "explanation": [
+        "기존 트랜잭션이 있으면 같은 물리 트랜잭션을 씁니다.",
+        "내부 작업에서 rollback-only가 표시되면 바깥 작업의 커밋에도 영향을 줍니다.",
+        "SUPPORTS도 기존 트랜잭션에는 참여하지만, 호출자가 트랜잭션을 열지 않으면 새로 만들지 않습니다. 이 차이는 메서드 단독 호출 테스트에서 드러납니다."
+      ],
+      "code": "OrderService.place() → PaymentService.charge()"
+    },
+    "blog": {
+      "company": "Spring Framework",
+      "title": "트랜잭션 전파",
+      "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html",
+      "note": "내부 참여자가 rollback-only로 표시한 뒤 바깥 코드가 정상 반환하면 커밋은 어떻게 될까요?"
+    },
+    "practice": [
+      {
+        "title": "독립 감사 기록",
+        "prompt": "주문 빈이 감사 빈의 REQUIRES_NEW 메서드를 프록시로 호출했다. 감사 INSERT는 커밋됐지만 이후 주문 트랜잭션이 롤백됐다. DB에 남는 행은?",
+        "options": [
+          "주문 기록만 남는다",
+          "두 기록 모두 남는다",
+          "감사 기록만 남는다",
+          "두 기록 모두 사라진다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "감사 기록은 독립된 물리 트랜잭션에서 먼저 커밋됐습니다.",
+          "바깥 트랜잭션의 롤백은 이미 확정된 감사 기록에 전파되지 않습니다."
+        ]
+      },
+      {
+        "title": "부분 취소",
+        "prompt": "JDBC 저장점을 지원하는 환경이다. 바깥 트랜잭션 안에서 하위 작업만 저장점까지 되돌리고 계속하려면?",
+        "options": [
+          "REQUIRES_NEW",
+          "SUPPORTS",
+          "MANDATORY",
+          "NESTED"
+        ],
+        "answer": 3,
+        "explanation": [
+          "하나의 물리 트랜잭션 안에 저장점을 만듭니다.",
+          "바깥쪽이 롤백되면 하위 작업까지 함께 취소됩니다."
+        ]
+      },
+      {
+        "title": "호출 경로 검증",
+        "prompt": "호출자가 트랜잭션을 열지 않았으면 메서드 진입 때 예외가 나야 한다. 알맞은 속성은?",
+        "options": [
+          "SUPPORTS",
+          "MANDATORY",
+          "REQUIRED",
+          "NOT_SUPPORTED"
+        ],
+        "answer": 1,
+        "explanation": [
+          "이미 존재하는 트랜잭션에만 참여합니다.",
+          "트랜잭션 없이 잘못 호출한 경로를 드러낼 수 있습니다."
+        ]
+      },
+      {
+        "title": "호출 환경에 맞춘 조회",
+        "prompt": "조회 메서드는 기존 트랜잭션이 있으면 참여하고 없으면 새로 열지 않아야 한다. 알맞은 속성은?",
+        "options": [
+          "REQUIRES_NEW",
+          "MANDATORY",
+          "SUPPORTS",
+          "NESTED"
+        ],
+        "answer": 2,
+        "explanation": [
+          "호출 환경에 따라 트랜잭션 참여 여부가 달라집니다.",
+          "독립적인 쓰기 원자성이 필요한 메서드에는 맞지 않습니다."
+        ]
+      },
+      {
+        "title": "트랜잭션 밖 실행",
+        "prompt": "트랜잭션 안에서 호출되더라도 기존 트랜잭션을 중단하고 해당 메서드를 트랜잭션 없이 실행하려면?",
+        "options": [
+          "SUPPORTS",
+          "REQUIRES_NEW",
+          "MANDATORY",
+          "NOT_SUPPORTED"
+        ],
+        "answer": 3,
+        "explanation": [
+          "현재 트랜잭션을 메서드 실행 동안 중단합니다.",
+          "실행을 마치면 기존 호출 흐름에서 트랜잭션을 재개합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "spring-propagation-required",
+      "spring-requires-new"
+    ]
+  },
+  {
+    "day": 37,
+    "theme": "Spring / 빈 상태가 다른 사용자에게 새는 이유",
+    "question": {
+      "title": "빈 상태가 다른 사용자에게 새는 이유",
+      "prompt": "두 사용자의 요청을 같은 서비스 빈이 처리한다. 기본 설정에서 인스턴스 필드에 담은 현재 사용자 값이 뒤섞이는 이유를 설명하는 스코프는?",
+      "options": [
+        "singleton",
+        "request",
+        "prototype",
+        "session"
+      ],
+      "answer": 0,
+      "explanation": [
+        "컨테이너의 빈 정의 하나에 인스턴스 하나를 공유합니다.",
+        "요청별 값은 지역 변수나 명시적인 요청 데이터로 전달해야 합니다.",
+        "currentUser 필드에 volatile을 붙여도 다음 요청의 쓰기가 이전 값을 덮을 수 있습니다. 가시성을 높여도 요청 간 데이터 분리는 보장되지 않습니다."
+      ],
+      "code": "@Service class BasketService { private String currentUser; }"
+    },
+    "blog": {
+      "company": "Spring Framework",
+      "title": "빈 스코프",
+      "url": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
+      "note": "서비스 필드가 불변 설정일 때와 요청별 임시 값일 때 공유의 위험은 어떻게 달라질까요?"
+    },
+    "practice": [
+      {
+        "title": "조회 시점의 객체",
+        "prompt": "싱글턴 서비스 생성자에서 prototype 빈 한 개를 주입받아 필드에 보관했다. 이 서비스가 요청 두 건을 차례로 처리할 때 그 필드가 가리키는 객체는?",
+        "options": [
+          "요청마다 새로 생성된 객체",
+          "스레드마다 하나씩 생성된 객체",
+          "두 요청에서 같은 객체",
+          "첫 호출 후 자동 폐기된 객체"
+        ],
+        "answer": 2,
+        "explanation": [
+          "prototype은 컨테이너에 조회할 때 새로 생성됩니다.",
+          "이 코드는 싱글턴 생성 때 한 번만 조회했으므로 요청마다 다른 객체가 필요하면 사용 시점에 조회해야 합니다."
+        ]
+      },
+      {
+        "title": "요청별 추적",
+        "prompt": "하나의 HTTP 요청 안에서만 여러 컴포넌트가 같은 추적 정보를 공유하려면?",
+        "options": [
+          "application",
+          "session",
+          "websocket",
+          "request"
+        ],
+        "answer": 3,
+        "explanation": [
+          "요청 경계 안에서 같은 빈을 사용합니다.",
+          "다음 요청은 같은 사용자의 요청이어도 다른 인스턴스를 받습니다."
+        ]
+      },
+      {
+        "title": "세션 설정",
+        "prompt": "같은 브라우저 세션의 여러 요청에 걸쳐 임시 설정을 유지할 빈 스코프는?",
+        "options": [
+          "prototype",
+          "session",
+          "singleton",
+          "request"
+        ],
+        "answer": 1,
+        "explanation": [
+          "HTTP 세션을 기준으로 인스턴스가 유지됩니다.",
+          "세션이 만료된 뒤에는 같은 상태를 기대할 수 없습니다."
+        ]
+      },
+      {
+        "title": "서블릿 컨텍스트 공유",
+        "prompt": "여러 Spring 컨텍스트가 하나의 ServletContext를 쓴다. ServletContext 전체에서 공유할 스코프는?",
+        "options": [
+          "prototype",
+          "session",
+          "application",
+          "request"
+        ],
+        "answer": 2,
+        "explanation": [
+          "ServletContext의 생명주기에 연결됩니다.",
+          "컨테이너별로 한 인스턴스를 두는 기본 스코프와 범위가 다릅니다."
+        ]
+      },
+      {
+        "title": "대화별 상태",
+        "prompt": "STOMP 연결마다 대화 상태를 분리하고 연결이 끊길 때 정리하려면 어떤 웹 스코프가 적절할까?",
+        "options": [
+          "websocket",
+          "request",
+          "session",
+          "application"
+        ],
+        "answer": 0,
+        "explanation": [
+          "WebSocket 세션 단위로 상태를 보관합니다.",
+          "한 HTTP 세션에서도 여러 소켓 연결을 열 수 있습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "spring-singleton-scope",
+      "spring-prototype-scope"
+    ]
+  },
+  {
+    "day": 38,
+    "theme": "Spring / MVC 테스트에서 실제로 검증한 범위",
+    "question": {
+      "title": "MVC 테스트에서 실제로 검증한 범위",
+      "prompt": "컨트롤러의 JSON 바인딩과 잘못된 요청의 400 응답을 확인한다. 서비스는 대역으로 바꾸고 MVC 구성만 올릴 테스트는?",
+      "options": [
+        "@WebMvcTest",
+        "@DataJpaTest",
+        "@JsonTest",
+        "@RestClientTest"
+      ],
+      "answer": 0,
+      "explanation": [
+        "MVC 관련 빈에 집중하는 슬라이스입니다.",
+        "실제 컨트롤러 경로와 직렬화를 검증하면서 서비스 구현은 분리할 수 있습니다.",
+        "DTO를 직접 만들어 컨트롤러 메서드만 호출하면 잘못된 JSON이 변환 단계에서 거부되는지는 검증할 수 없습니다. 실제 요청 본문으로 실패 경로를 재현합니다."
+      ],
+      "code": "POST /orders  →  잘못된 JSON  →  HTTP 400"
+    },
+    "blog": {
+      "company": "Spring Boot",
+      "title": "Spring Boot 애플리케이션 테스트",
+      "url": "https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html",
+      "note": "서비스 대역이 항상 성공하면 MVC 테스트만으로 확인할 수 없는 실패는 무엇일까요?"
+    },
+    "practice": [
+      {
+        "title": "저장소 매핑",
+        "prompt": "엔티티 매핑과 파생 쿼리 메서드를 실행한다. MVC 없이 JPA 구성만 올릴 테스트는?",
+        "options": [
+          "@WebMvcTest",
+          "@RestClientTest",
+          "@JsonTest",
+          "@DataJpaTest"
+        ],
+        "answer": 3,
+        "explanation": [
+          "저장소와 엔티티 중심으로 구성을 제한합니다.",
+          "운영 DB 고유 SQL을 검증하려면 테스트 DB 종류도 맞춰야 합니다."
+        ]
+      },
+      {
+        "title": "날짜 직렬화",
+        "prompt": "날짜가 들어 있는 DTO의 JSON 형식만 검증한다. 웹 요청 처리 없이 JSON 매퍼 구성을 읽을 테스트는?",
+        "options": [
+          "@JdbcTest",
+          "@JsonTest",
+          "@DataJpaTest",
+          "@SpringBootTest(webEnvironment = RANDOM_PORT)"
+        ],
+        "answer": 1,
+        "explanation": [
+          "JSON 직렬화와 역직렬화를 검증하는 슬라이스입니다.",
+          "HTTP 상태 코드나 라우팅은 여기서 확인되지 않습니다."
+        ]
+      },
+      {
+        "title": "실제 HTTP 호출",
+        "prompt": "RANDOM_PORT 통합 테스트가 실제 HTTP로 주문을 생성했다. 테스트 메서드에 @Transactional이 있는데도 종료 후 주문이 남은 이유는?",
+        "options": [
+          "임의 포트를 쓰면 테스트가 읽기 전용이 된다",
+          "서버 요청은 별도 트랜잭션에서 커밋됐다",
+          "HTTP 클라이언트가 DB 커밋을 대신한다",
+          "테스트 롤백은 INSERT에 적용되지 않는다"
+        ],
+        "answer": 1,
+        "explanation": [
+          "테스트 스레드의 롤백 범위에 실제 서버 요청의 트랜잭션은 들어가지 않습니다.",
+          "실제 HTTP 경로를 검증하는 테스트라면 테스트 데이터 정리도 별도로 설계해야 합니다."
+        ]
+      },
+      {
+        "title": "SQL 기반 DAO",
+        "prompt": "JdbcTemplate을 사용하는 DAO의 SQL을 검증한다. JPA 매핑은 쓰지 않을 때 적절한 슬라이스는?",
+        "options": [
+          "@RestClientTest",
+          "@JdbcTest",
+          "@WebMvcTest",
+          "@JsonTest"
+        ],
+        "answer": 1,
+        "explanation": [
+          "JDBC 중심 구성을 로딩합니다.",
+          "일반 DAO 컴포넌트가 필요하다면 테스트에 명시적으로 포함시킵니다."
+        ]
+      },
+      {
+        "title": "외부 API 대역",
+        "prompt": "외부 REST 서버를 호출하는 동기 클라이언트의 요청 URI와 응답 처리를 가짜 서버 응답으로 검증할 슬라이스는?",
+        "options": [
+          "@JsonTest",
+          "@SpringBootTest(webEnvironment = RANDOM_PORT)",
+          "@JdbcTest",
+          "@RestClientTest"
+        ],
+        "answer": 3,
+        "explanation": [
+          "REST 클라이언트 구성에 집중합니다.",
+          "외부 시스템 상태와 무관하게 요청과 응답 변환을 검증할 수 있습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "spring-mvc-test",
+      "spring-data-jpa-test"
+    ]
+  },
+  {
+    "day": 39,
+    "theme": "OS / 파일을 지웠는데 디스크가 그대로인 이유",
+    "question": {
+      "title": "파일을 지웠는데 디스크가 그대로인 이유",
+      "prompt": "Linux에서 마지막 이름을 지운 로그 파일을 프로세스가 계속 열고 있다. 매핑도 다른 참조도 없을 때 공간을 회수하게 할 마지막 동작은?",
+      "options": [
+        "같은 경로에 빈 파일 생성",
+        "마지막 열린 참조 닫기",
+        "상위 디렉터리 권한 재설정",
+        "파일 이름을 다시 삭제"
+      ],
+      "answer": 1,
+      "explanation": [
+        "경로 삭제와 열린 파일의 수명은 다릅니다.",
+        "로그 재열기 후 기존 디스크립터가 모두 닫혔는지 확인합니다.",
+        "같은 이름으로 새 로그를 만들어도 기존 프로세스가 쥔 핸들은 자동 전환되지 않습니다. 로그 순환 뒤 새 파일에 실제로 기록되는지도 확인합니다."
+      ],
+      "code": "로그 순환 직후: df 사용량 91%, 경로에서 파일은 사라짐"
+    },
+    "blog": {
+      "company": "Linux man-pages",
+      "title": "파일 디스크립터와 열린 파일",
+      "url": "https://man7.org/linux/man-pages/man2/open.2.html",
+      "note": "파일을 연 채 unlink한 프로세스를 재시작하면 디스크 사용량은 언제 줄어들까요?"
+    },
+    "practice": [
+      {
+        "title": "복제한 핸들의 읽기 위치",
+        "prompt": "파일 내용이 ABCD이고 읽기 위치는 처음이다. fd를 dup한 뒤 원래 fd에서 A 한 바이트를 읽었다. 복제한 fd에서 바로 한 바이트 읽으면?",
+        "options": [
+          "A를 다시 읽는다",
+          "파일 끝을 반환한다",
+          "B를 읽는다",
+          "다른 파일이라 읽기에 실패한다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "두 디스크립터가 같은 열린 파일의 오프셋을 공유합니다.",
+          "별도로 open했다면 두 번째 읽기 위치는 처음이어서 결과가 달라집니다."
+        ]
+      },
+      {
+        "title": "독립적인 파일 열기",
+        "prompt": "동일한 경로를 두 번 별개로 open했다. 한쪽이 읽어도 다른 쪽 위치가 그대로인 이유는?",
+        "options": [
+          "두 번째 open이 첫 번째 핸들을 닫음",
+          "같은 경로의 바이트를 메모리로 복제",
+          "별개의 열린 파일 기술 생성",
+          "inode가 매번 새로 생성됨"
+        ],
+        "answer": 2,
+        "explanation": [
+          "독립적으로 연 파일은 같은 inode를 가리켜도 각자 현재 오프셋을 갖습니다."
+        ]
+      },
+      {
+        "title": "실행 파일 교체",
+        "prompt": "Linux에서 소켓을 만들 때 자식의 exec 이후까지 그 소켓이 남지 않도록 원자적으로 설정할 플래그는?",
+        "options": [
+          "nonblocking 플래그 설정",
+          "자식에서 파일의 소유자 변경",
+          "fcntl로 접근 모드를 읽기 전용으로 변경",
+          "SOCK_CLOEXEC 설정"
+        ],
+        "answer": 3,
+        "explanation": [
+          "실행 파일 교체 시 해당 디스크립터를 닫습니다.",
+          "생성 시 원자적으로 설정하면 스레드 사이의 설정 경쟁도 줄입니다."
+        ]
+      },
+      {
+        "title": "로그 끝에 쓰기",
+        "prompt": "여러 프로세스가 로컬 일반 파일에 쓸 때 각 write 직전에 커널이 끝 위치를 정하도록 할 플래그는?",
+        "options": [
+          "O_APPEND로 파일 열기",
+          "프로세스 시작 때만 끝으로 seek",
+          "O_CREAT로 기존 파일 다시 열기",
+          "O_TRUNC로 파일 열기"
+        ],
+        "answer": 0,
+        "explanation": [
+          "끝 위치 선택과 쓰기가 한 단계로 수행됩니다.",
+          "한 메시지를 여러 write로 나누면 메시지 전체가 하나의 원자적 기록이 되지는 않습니다."
+        ]
+      },
+      {
+        "title": "소켓 누적",
+        "prompt": "요청이 쌓일수록 해당 프로세스의 열린 소켓 수가 늘고 EMFILE이 발생한다. 먼저 의심할 원인은?",
+        "options": [
+          "프로세스별 디스크립터 한도 도달",
+          "수신 측 TCP 포트 번호 부족",
+          "시스템 전체의 inode 고갈",
+          "파일시스템 디스크 용량 부족"
+        ],
+        "answer": 0,
+        "explanation": [
+          "EMFILE은 프로세스가 더 열 수 없는 상황입니다.",
+          "한도 상향 전에 예외와 타임아웃 경로의 close 누락을 확인합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "linux-unlinked-open-file",
+      "linux-open-file-description"
+    ]
+  },
+  {
+    "day": 40,
+    "theme": "OS / 자식 프로세스와 종료 상태 추적",
+    "question": {
+      "title": "자식 프로세스와 종료 상태 추적",
+      "prompt": "워커가 종료한 뒤 ps에 Z로 남았다. 부모가 종료 상태를 회수할 때 쓸 호출은?",
+      "options": [
+        "kill",
+        "waitpid",
+        "fork",
+        "execve"
+      ],
+      "answer": 1,
+      "explanation": [
+        "종료한 자식의 상태를 읽고 남은 프로세스 테이블 항목을 정리합니다.",
+        "이미 종료한 자식에게 신호를 더 보내도 회수되지 않습니다.",
+        "부모가 여러 자식을 관리한다면 종료 신호를 한 번 받았다는 이유로 하나만 회수하지 않도록 합니다. 이미 끝난 자식이 더 있는지 비차단 대기로 확인할 수 있습니다."
+      ],
+      "code": "PID    PPID   STAT\n4201   4100   Z"
+    },
+    "blog": {
+      "company": "Linux man-pages",
+      "title": "자식 프로세스의 상태 대기",
+      "url": "https://man7.org/linux/man-pages/man2/waitpid.2.html",
+      "note": "부모가 자식의 종료 코드를 아예 회수하지 않으면 장시간 운영 시 무엇이 쌓일까요?"
+    },
+    "practice": [
+      {
+        "title": "부모의 대기 방식",
+        "prompt": "부모가 자식 PID에 waitpid(pid, &status, WNOHANG)를 호출해 0을 받았다. 이때 부모가 안전하게 할 해석은?",
+        "options": [
+          "아직 보고할 상태 변화가 없다",
+          "자식이 종료 코드 0으로 끝났다",
+          "이미 좀비의 종료 상태를 회수했다",
+          "부모에게 해당 자식이 없다는 오류다"
+        ],
+        "answer": 0,
+        "explanation": [
+          "0은 waitpid 자체의 반환값입니다.",
+          "자식 PID가 반환되고 정상 종료임을 확인한 뒤에야 status에서 종료 코드를 읽을 수 있습니다."
+        ]
+      },
+      {
+        "title": "종료 경로 분기",
+        "prompt": "waitpid가 돌려준 status를 해석하기 전에 자식이 정상 종료 경로를 거쳤는지 판별할 매크로는?",
+        "options": [
+          "WIFSIGNALED",
+          "WNOHANG",
+          "WIFEXITED",
+          "WTERMSIG"
+        ],
+        "answer": 2,
+        "explanation": [
+          "참일 때만 WEXITSTATUS로 종료 코드를 해석합니다.",
+          "신호 종료는 다른 분기로 처리합니다."
+        ]
+      },
+      {
+        "title": "종료 코드 해석",
+        "prompt": "정상 종료임을 확인했다. 자식이 exit(7)로 반환한 숫자 7을 읽을 매크로는?",
+        "options": [
+          "waitpid",
+          "WEXITSTATUS",
+          "WTERMSIG",
+          "WIFSIGNALED"
+        ],
+        "answer": 1,
+        "explanation": [
+          "인코딩된 상태값 자체를 7과 비교하면 안 됩니다.",
+          "정상 종료 여부를 먼저 확인한 뒤 코드를 꺼냅니다."
+        ]
+      },
+      {
+        "title": "신호 종료 판별",
+        "prompt": "자식이 직접 종료 코드를 반환하지 않고 신호로 종료됐는지 확인하려면?",
+        "options": [
+          "WNOHANG",
+          "WIFEXITED",
+          "WIFSIGNALED",
+          "WEXITSTATUS"
+        ],
+        "answer": 2,
+        "explanation": [
+          "신호에 의한 종료일 때 참입니다.",
+          "이 경우 종료 원인은 종료 코드 대신 신호 번호로 기록할 수 있습니다."
+        ]
+      },
+      {
+        "title": "종료 원인 기록",
+        "prompt": "신호 종료임을 확인한 뒤 실제 종료 신호가 SIGTERM인지 SIGKILL인지 구분하려면?",
+        "options": [
+          "WTERMSIG",
+          "WIFSIGNALED",
+          "WEXITSTATUS",
+          "waitpid"
+        ],
+        "answer": 0,
+        "explanation": [
+          "종료를 일으킨 신호 번호를 반환합니다.",
+          "자식이 단지 중지된 상태를 설명하는 매크로와 구별합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "waitpid-reap",
+      "waitpid-wnohang"
+    ]
+  },
+  {
+    "day": 41,
+    "theme": "OS / 메모리 그래프에서 실제 상주량 읽기",
+    "question": {
+      "title": "메모리 그래프에서 실제 상주량 읽기",
+      "prompt": "워커 네 개가 같은 라이브러리 페이지를 공유한다. 공유 페이지 비용을 각 프로세스에 나눠 귀속할 지표는?",
+      "options": [
+        "가상 주소 공간의 총크기",
+        "Private_Dirty",
+        "Rss",
+        "Pss"
+      ],
+      "answer": 3,
+      "explanation": [
+        "공유 페이지를 매핑한 프로세스 수에 따라 나눠 계산합니다.",
+        "RSS를 단순 합산해서 공유 라이브러리를 여러 번 세는 오류를 줄입니다.",
+        "PSS는 각 워커에 메모리 비용을 나눠 볼 때 적합합니다. 워커 하나를 종료하면 공유 페이지 전체가 즉시 반환된다고 해석해서는 안 됩니다."
+      ],
+      "code": "워커 A와 B가 같은 8 MiB의 라이브러리를 매핑하고 있다."
+    },
+    "blog": {
+      "company": "Linux kernel",
+      "title": "proc 파일시스템의 메모리 통계",
+      "url": "https://docs.kernel.org/filesystems/proc.html",
+      "note": "공유하던 페이지에 한 워커가 쓰기를 시작하면 두 워커의 PSS는 어떻게 달라질까요?"
+    },
+    "practice": [
+      {
+        "title": "상주 메모리",
+        "prompt": "워커 두 개가 동일한 8 MiB를 모두 상주 상태로 공유한다. 이 영역만 따질 때 두 워커의 RSS 합계와 PSS 합계는?",
+        "options": [
+          "16 MiB와 8 MiB",
+          "8 MiB와 16 MiB",
+          "8 MiB와 8 MiB",
+          "16 MiB와 16 MiB"
+        ],
+        "answer": 0,
+        "explanation": [
+          "RSS는 각 워커에 8 MiB씩 집계합니다.",
+          "PSS는 두 워커에 4 MiB씩 배분하므로 합계가 실제 공유 영역의 크기가 됩니다."
+        ]
+      },
+      {
+        "title": "주소 범위",
+        "prompt": "smaps에서 해당 매핑이 확보한 가상 주소 범위의 크기를 볼 항목은?",
+        "options": [
+          "Rss",
+          "Size",
+          "Private_Clean",
+          "Shared_Dirty"
+        ],
+        "answer": 1,
+        "explanation": [
+          "주소 범위를 예약했다고 페이지 전체가 RAM에 올라온 것은 아닙니다.",
+          "실제 상주량은 따로 읽습니다."
+        ]
+      },
+      {
+        "title": "수정된 사본",
+        "prompt": "프로세스의 smaps에서 단독으로 사용하는 수정된 페이지의 크기를 찾는다면?",
+        "options": [
+          "Private_Dirty",
+          "Private_Clean",
+          "Shared_Dirty",
+          "Shared_Clean"
+        ],
+        "answer": 0,
+        "explanation": [
+          "다른 프로세스와 공유하지 않는 dirty 페이지입니다.",
+          "복사 후 쓰기로 생긴 사본도 여기에 반영될 수 있습니다."
+        ]
+      },
+      {
+        "title": "새 작업을 받을 여유",
+        "prompt": "시스템 전체에서 새 작업에 스왑 없이 제공할 수 있을 것으로 커널이 추정한 메모리를 보려면?",
+        "options": [
+          "MemFree",
+          "SwapFree",
+          "Committed_AS",
+          "MemAvailable"
+        ],
+        "answer": 3,
+        "explanation": [
+          "빈 RAM과 회수 가능한 캐시 등을 고려한 추정치입니다.",
+          "MemFree만 보는 것보다 여유를 해석하기 좋습니다."
+        ]
+      },
+      {
+        "title": "완전히 빈 메모리",
+        "prompt": "시스템에서 지금 아무 용도로도 쓰이지 않는 물리 메모리만 확인할 항목은?",
+        "options": [
+          "MemFree",
+          "MemAvailable",
+          "Buffers",
+          "Cached"
+        ],
+        "answer": 0,
+        "explanation": [
+          "커널이 캐시로 활용하는 메모리는 포함하지 않습니다.",
+          "값이 작다는 이유만으로 메모리 부족이라고 결론짓기 어렵습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "proportional-set-size",
+      "resident-set-size"
+    ]
+  },
+  {
+    "day": 42,
+    "theme": "Network / HTTP 조건부 요청으로 캐시와 수정 충돌 다루기",
+    "question": {
+      "title": "저장한 응답을 다시 써도 되는 조건",
+      "prompt": "GET 응답의 ETag를 저장했다. 다음 GET에서 내용이 그대로라면 본문 없이 304를 받기 위해 보낼 헤더는?",
+      "options": [
+        "If-Match",
+        "If-None-Match",
+        "If-Range",
+        "Last-Modified"
+      ],
+      "answer": 1,
+      "explanation": [
+        "현재 표현의 태그가 일치하면 서버는 조건부 GET에 304를 반환할 수 있습니다.",
+        "클라이언트는 보관한 본문을 재사용합니다.",
+        "요청이 단순히 GET이라는 이유로 304가 나오는 것은 아닙니다. 전송한 검증자가 현재 표현과 일치하는지가 조건입니다."
+      ],
+      "code": "GET /catalog  →  200 OK, ETag: \"v8\""
+    },
+    "blog": {
+      "company": "IETF",
+      "title": "HTTP Semantics",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "note": "서버가 304를 보내면 클라이언트는 어느 응답에서 가져온 본문을 표시할까요?"
+    },
+    "practice": [
+      {
+        "title": "문서 덮어쓰기 방지",
+        "prompt": "다른 사람이 먼저 문서를 수정했다면 내 PUT을 412로 거절하고 싶다. 읽을 때 받은 강한 ETag를 어느 헤더에 담을까?",
+        "options": [
+          "ETag",
+          "Last-Modified",
+          "If-None-Match",
+          "If-Match"
+        ],
+        "answer": 3,
+        "explanation": [
+          "서버가 현재 표현과 강하게 비교해 일치할 때만 변경을 진행합니다.",
+          "비교와 갱신을 안전하게 묶어야 덮어쓰기를 막을 수 있습니다."
+        ]
+      },
+      {
+        "title": "날짜 기반 캐시 검증",
+        "prompt": "ETag 없이 최종 수정 시각만 아는 캐시가 GET 재검증에 사용할 날짜 조건은?",
+        "options": [
+          "ETag",
+          "If-Range",
+          "If-None-Match",
+          "If-Modified-Since"
+        ],
+        "answer": 3,
+        "explanation": [
+          "해당 시각 이후 바뀌지 않았으면 새 본문을 보내지 않을 수 있습니다.",
+          "시각의 정밀도가 태그와 다를 수 있습니다."
+        ]
+      },
+      {
+        "title": "다운로드 재개",
+        "prompt": "v1 파일을 절반 내려받은 뒤 Range와 v1의 강한 ETag를 If-Range에 담아 재요청했다. 현재 파일은 v2다. 정상적으로 GET을 처리한 서버의 응답은?",
+        "options": [
+          "206으로 v2 뒷부분만 보낸다",
+          "304로 v1 앞부분을 재사용시킨다",
+          "412로 v2 다운로드를 차단한다",
+          "200으로 v2 전체를 보낸다"
+        ],
+        "answer": 3,
+        "explanation": [
+          "검증자가 일치하지 않으면 서버는 Range를 무시합니다.",
+          "버전이 다른 두 조각을 이어 붙이지 않고 새 본문으로 다시 시작할 수 있습니다."
+        ]
+      },
+      {
+        "title": "버전 식별자",
+        "prompt": "서버가 클라이언트에 현재 표현의 불투명한 버전 식별자를 알려줄 응답 헤더는?",
+        "options": [
+          "ETag",
+          "If-Match",
+          "If-None-Match",
+          "If-Range"
+        ],
+        "answer": 0,
+        "explanation": [
+          "태그를 콘텐츠의 특정 버전을 식별하는 검증자로 씁니다.",
+          "값이 반드시 본문 해시일 필요는 없습니다."
+        ]
+      },
+      {
+        "title": "최종 수정 시각",
+        "prompt": "서버가 선택한 표현을 마지막으로 수정한 시각을 알려줄 응답 헤더는?",
+        "options": [
+          "If-Modified-Since",
+          "If-None-Match",
+          "Last-Modified",
+          "ETag"
+        ],
+        "answer": 2,
+        "explanation": [
+          "HTTP 날짜 형식으로 반환합니다.",
+          "클라이언트는 이 값을 조건부 요청에 재사용할 수 있습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "http-if-none-match",
+      "http-if-match"
+    ]
+  },
+  {
+    "day": 43,
+    "theme": "Network / DNS 레코드로 메일과 웹 목적지 분리하기",
+    "question": {
+      "title": "DNS 레코드로 메일과 웹 목적지 분리하기",
+      "prompt": "example.org의 웹 서버와 수신 메일 서버가 다르다. 외부 발송자가 메일을 전달할 호스트를 찾는 레코드는?",
+      "options": [
+        "MX",
+        "CNAME",
+        "PTR",
+        "NS"
+      ],
+      "answer": 0,
+      "explanation": [
+        "메일 교환기의 호스트 이름과 우선순위를 제공합니다.",
+        "숫자가 작은 대상을 우선하며 호스트의 주소는 별도로 해석합니다.",
+        "MX의 값에는 웹 서버의 IP를 직접 넣지 않습니다. 수신 호스트 이름을 먼저 찾고 해당 호스트의 주소를 해석합니다."
+      ],
+      "code": "웹: www.example.org   메일: mx.example.org"
+    },
+    "blog": {
+      "company": "IETF",
+      "title": "DNS 레코드의 형식",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.html",
+      "note": "MX 우선순위 숫자가 다른 두 호스트 중 발송자가 먼저 시도할 대상은 무엇일까요?"
+    },
+    "practice": [
+      {
+        "title": "웹 호스트 주소",
+        "prompt": "권한 DNS에서 웹 주소의 A 레코드를 교체했는데 일부 사용자는 아직 옛 주소에 접속한다. 정상적인 캐시 동작으로 설명할 수 있는 이유는?",
+        "options": [
+          "웹 주소 교체 후 반드시 MX가 먼저 만료돼야 한다",
+          "이전 서버의 PTR이 새 A 응답을 덮어썼다",
+          "재귀 리졸버에 이전 A 응답의 TTL이 남았다",
+          "A 레코드는 영역 전체를 재생성해야 변경된다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "권한 서버 변경과 재귀 리졸버의 캐시 만료 시점은 다릅니다.",
+          "두 서버를 각각 조회해 받은 주소와 남은 TTL을 비교하면 원인을 좁힐 수 있습니다."
+        ]
+      },
+      {
+        "title": "웹 별칭",
+        "prompt": "www를 같은 서비스의 정식 호스트 이름에 연결하고 주소 변경을 한 곳에서 관리하려면?",
+        "options": [
+          "A",
+          "NS",
+          "CNAME",
+          "SOA"
+        ],
+        "answer": 2,
+        "explanation": [
+          "별칭에서 정식 이름으로 이어집니다.",
+          "별칭 소유자 이름에는 일반적으로 다른 데이터 레코드를 같이 두지 않습니다."
+        ]
+      },
+      {
+        "title": "하위 영역 위임",
+        "prompt": "하위 도메인의 권한 있는 이름 서버가 어디인지 부모 영역에서 위임하려면?",
+        "options": [
+          "PTR",
+          "SOA",
+          "A",
+          "NS"
+        ],
+        "answer": 3,
+        "explanation": [
+          "해당 영역을 담당하는 이름 서버를 지정합니다.",
+          "위임 위치에 따라 주소를 알리는 glue 레코드도 필요할 수 있습니다."
+        ]
+      },
+      {
+        "title": "역방향 조회",
+        "prompt": "IP에서 호스트 이름으로 역방향 조회할 때 역방향 영역에 둘 레코드는?",
+        "options": [
+          "PTR",
+          "CNAME",
+          "SOA",
+          "NS"
+        ],
+        "answer": 0,
+        "explanation": [
+          "역방향 이름을 도메인 이름에 연결합니다.",
+          "정방향 A 레코드를 만든다고 PTR이 자동으로 생기지는 않습니다."
+        ]
+      },
+      {
+        "title": "영역 버전",
+        "prompt": "영역 전송을 하는 보조 서버가 영역의 변경 여부를 판단할 일련번호를 담은 레코드는?",
+        "options": [
+          "CNAME",
+          "A",
+          "MX",
+          "SOA"
+        ],
+        "answer": 3,
+        "explanation": [
+          "영역의 기준 정보와 serial을 담습니다.",
+          "변경 시 serial 관리가 누락되면 보조 서버가 변경을 알아채지 못할 수 있습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "dns-mx",
+      "dns-a"
+    ]
+  },
+  {
+    "day": 44,
+    "theme": "Network / TCP 연결이 멈춘 위치 읽기",
+    "question": {
+      "title": "TCP 연결이 멈춘 위치 읽기",
+      "prompt": "클라이언트가 SYN을 보냈고 아직 응답을 받지 못했다. 반복 관찰되는 클라이언트 측 상태는?",
+      "options": [
+        "SYN-RECEIVED",
+        "FIN-WAIT-1",
+        "ESTABLISHED",
+        "SYN-SENT"
+      ],
+      "answer": 3,
+      "explanation": [
+        "능동 연결을 시작해 상대의 응답을 기다립니다.",
+        "이 상태만으로 방화벽이나 서버 중 어느 쪽이 원인인지는 확정할 수 없습니다.",
+        "SYN-SENT만 보고 서버 프로세스가 죽었다고 단정할 수 없습니다. 같은 시각의 서버 수신 기록과 클라이언트 재전송을 맞춰 보아야 합니다."
+      ],
+      "code": "클라이언트 → SYN → 서버\n클라이언트 ← 응답 없음"
+    },
+    "blog": {
+      "company": "IETF",
+      "title": "TCP 상태 기계",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "note": "SYN-SENT가 늘었을 때 클라이언트와 서버 양쪽 패킷 기록을 어떻게 대조할까요?"
+    },
+    "practice": [
+      {
+        "title": "마지막 ACK 대기",
+        "prompt": "서버가 SYN을 받고 SYN과 ACK를 보냈다. 마지막 ACK를 기다리는 서버 연결의 상태는?",
+        "options": [
+          "SYN-RECEIVED",
+          "FIN-WAIT-2",
+          "CLOSE-WAIT",
+          "ESTABLISHED"
+        ],
+        "answer": 0,
+        "explanation": [
+          "핸드셰이크가 완전히 끝나지 않았습니다.",
+          "마지막 ACK를 정상 수신하면 ESTABLISHED로 넘어갑니다."
+        ]
+      },
+      {
+        "title": "전송 가능한 상태",
+        "prompt": "핸드셰이크가 끝나고 양쪽 모두 종료를 시작하지 않았다. 데이터를 주고받는 연결의 상태는?",
+        "options": [
+          "SYN-RECEIVED",
+          "TIME-WAIT",
+          "SYN-SENT",
+          "ESTABLISHED"
+        ],
+        "answer": 3,
+        "explanation": [
+          "양방향 데이터 전송이 가능한 상태입니다.",
+          "애플리케이션이 실제로 요청을 처리하고 있는지는 별도의 문제입니다."
+        ]
+      },
+      {
+        "title": "상대방의 종료",
+        "prompt": "배포 뒤 서버에 CLOSE-WAIT 연결이 계속 쌓인다. 패킷 기록에는 상대의 FIN과 서버의 ACK가 보인다. 가장 먼저 확인할 코드는?",
+        "options": [
+          "서버의 종료·예외 경로에서 소켓을 닫는 코드",
+          "클라이언트에서 최초 SYN을 재전송하는 코드",
+          "서버에서 DNS 결과를 캐시하는 코드",
+          "클라이언트에서 ACK 지연을 설정하는 코드"
+        ],
+        "answer": 0,
+        "explanation": [
+          "상대의 종료 요청은 이미 서버에 도착했습니다.",
+          "서버 애플리케이션이 자신의 송신 방향을 닫아야 다음 종료 단계로 진행합니다."
+        ]
+      },
+      {
+        "title": "반쪽 닫힘",
+        "prompt": "우리가 먼저 FIN을 보냈고 그것에 대한 ACK도 받았다. 상대 FIN이 아직 오지 않은 상태는?",
+        "options": [
+          "FIN-WAIT-2",
+          "SYN-SENT",
+          "TIME-WAIT",
+          "SYN-RECEIVED"
+        ],
+        "answer": 0,
+        "explanation": [
+          "로컬 송신 방향은 닫혔지만 상대의 송신 종료를 기다립니다.",
+          "상대가 계속 데이터를 보낼 수 있습니다."
+        ]
+      },
+      {
+        "title": "마지막 ACK 이후",
+        "prompt": "능동 종료 측이 마지막 ACK를 보낸 뒤 늦게 도착하는 세그먼트를 고려해 잠시 머무는 상태는?",
+        "options": [
+          "TIME-WAIT",
+          "FIN-WAIT-2",
+          "SYN-SENT",
+          "ESTABLISHED"
+        ],
+        "answer": 0,
+        "explanation": [
+          "같은 연결 식별자가 너무 빨리 재사용되는 것을 막고 상대 FIN의 재전송에도 응답할 수 있게 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "tcp-syn-sent",
+      "tcp-syn-received"
+    ]
+  },
+  {
+    "day": 45,
+    "theme": "Kafka / 이벤트 처리와 오프셋 커밋 사이의 장애",
+    "question": {
+      "title": "이벤트 처리와 오프셋 커밋 사이의 장애",
+      "prompt": "워커가 한 파티션에서 15~23번을 받아 18번까지 순서대로 DB에 반영한 뒤 종료하려 한다. 재시작 후 누락이나 재처리 없이 이어 갈 커밋 값은?",
+      "options": [
+        "배치의 첫 위치 15",
+        "다음 읽을 위치 19",
+        "마지막 처리 위치 18",
+        "다음 배치 끝 위치 23"
+      ],
+      "answer": 1,
+      "explanation": [
+        "커밋 값은 마지막으로 처리한 번호가 아닌 재개할 위치입니다.",
+        "배치가 일부 실패했다면 연속해서 완료한 범위를 확인합니다.",
+        "배치 마지막 위치를 먼저 커밋하면 19~23번의 처리가 빠질 수 있습니다. 반대로 18을 커밋하면 재시작 뒤 18번을 한 번 더 읽습니다."
+      ],
+      "code": "partition=0, record.offset()=18, 업무 처리 성공"
+    },
+    "blog": {
+      "company": "Apache Kafka",
+      "title": "Consumer API",
+      "url": "https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html",
+      "note": "처리 완료 순서가 18, 20, 19라면 19가 끝나기 전에 어디까지 커밋할 수 있을까요?"
+    },
+    "practice": [
+      {
+        "title": "중복 적립 방지",
+        "prompt": "DB 반영 후 커밋 전에 워커가 종료됐다. 재시작 시 같은 레코드를 다시 받아도 이중 적립을 막을 방법은?",
+        "options": [
+          "이벤트 ID와 적립을 한 트랜잭션으로 기록",
+          "처리 전에 커밋하고 적립은 나중에 실행",
+          "재시작 시마다 새 그룹 ID 발급",
+          "처리 직후 메모리 집합에 ID 보관"
+        ],
+        "answer": 0,
+        "explanation": [
+          "처리 여부와 적립 결과를 한 DB 트랜잭션에 묶고 ID에 고유 제약을 둡니다.",
+          "그래야 재수신이 두 번째 적립으로 이어지지 않습니다."
+        ]
+      },
+      {
+        "title": "미완료 작업 복구",
+        "prompt": "같은 파티션의 18, 19, 20번을 병렬 처리한다. 18번과 20번만 DB 반영이 끝났고 19번은 진행 중이다. 누락 없이 최대한 진도를 저장할 커밋 값은?",
+        "options": [
+          "18",
+          "20",
+          "21",
+          "19"
+        ],
+        "answer": 3,
+        "explanation": [
+          "다음에 읽을 위치는 연속으로 처리한 마지막 위치의 다음인 19입니다.",
+          "장애 후 20번을 다시 읽을 수 있으므로 이중 반영도 별도로 막아야 합니다."
+        ]
+      },
+      {
+        "title": "현재 읽기 위치",
+        "prompt": "poll로 받아온 뒤 아직 커밋하지 않은 파티션에서 현재 소비자 인스턴스가 다음에 가져올 위치를 나타내는 값은?",
+        "options": [
+          "생산자가 확인받은 최신 위치",
+          "소비자의 현재 position",
+          "파티션에서 가장 오래된 위치",
+          "그룹의 저장된 커밋 위치"
+        ],
+        "answer": 1,
+        "explanation": [
+          "가져오기 진행에 따라 이동하는 위치입니다.",
+          "장애 뒤 재개에 사용하는 커밋 위치와 서로 다를 수 있습니다."
+        ]
+      },
+      {
+        "title": "파티션 되감기",
+        "prompt": "장애 재시작 없이 현재 인스턴스에서 할당된 파티션을 특정 오프셋부터 다시 읽으려면?",
+        "options": [
+          "읽을 레코드 수 제한을 1로 설정",
+          "해당 파티션에 seek 적용",
+          "같은 그룹 ID로 poll을 두 번 호출",
+          "auto.offset.reset만 바꾸고 poll 호출"
+        ],
+        "answer": 1,
+        "explanation": [
+          "다음 가져오기 위치를 지정합니다.",
+          "seek만으로 그룹의 저장된 커밋 위치가 변경되지는 않습니다."
+        ]
+      },
+      {
+        "title": "커밋 결과 확인",
+        "prompt": "자동 커밋을 껐다. 처리 완료 후 브로커의 커밋 결과를 호출 스레드에서 기다리는 API는?",
+        "options": [
+          "consumer.position 조회",
+          "commitSync 호출",
+          "consumer.seekToEnd 호출",
+          "commitAsync 호출"
+        ],
+        "answer": 1,
+        "explanation": [
+          "동기 커밋은 완료 또는 실패를 확인한 뒤 진행합니다.",
+          "커밋 성공과 외부 DB 반영은 여전히 별개의 연산입니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "kafka-committed-offset",
+      "consumer-idempotency"
+    ]
+  },
+  {
+    "day": 46,
+    "theme": "Kafka / 보관 기간과 로그 압축 구분하기",
+    "question": {
+      "title": "보관 기간과 로그 압축 구분하기",
+      "prompt": "고객 ID별 최신 주소를 복원하는 토픽이다. 오래된 키별 중간값을 정리하면서 최신값을 남길 정책은?",
+      "options": [
+        "segment.bytes만 축소",
+        "cleanup.policy=delete",
+        "cleanup.policy=compact",
+        "retention.ms만 단축"
+      ],
+      "answer": 2,
+      "explanation": [
+        "같은 키의 여러 레코드 중 오래된 값을 비동기로 정리합니다.",
+        "읽는 시점에 키마다 정확히 한 행만 있는 것은 아닙니다.",
+        "오래된 값의 즉시 삭제가 필요한 요구에는 압축 완료 시점을 보장할 수 없습니다. 소비자는 압축 전후 어느 로그를 읽더라도 같은 상태를 복원해야 합니다."
+      ],
+      "code": "key=회원7: 서울 → 대전 → 부산"
+    },
+    "blog": {
+      "company": "Apache Kafka",
+      "title": "로그 압축 설계",
+      "url": "https://kafka.apache.org/40/design/design/",
+      "note": "로그 압축이 끝나기 전에도 상태 복원 결과를 동일하게 만들려면 어떻게 소비해야 할까요?"
+    },
+    "practice": [
+      {
+        "title": "클릭 이력 보존",
+        "prompt": "클릭 이력은 키별 최신값으로 접지 않고 보관 기간이 지나면 오래된 세그먼트부터 제거한다. 알맞은 정책은?",
+        "options": [
+          "압축 주기만 짧게 지정",
+          "cleanup.policy=compact",
+          "cleanup.policy=delete",
+          "메시지의 전송 압축만 활성화"
+        ],
+        "answer": 2,
+        "explanation": [
+          "시간이나 크기 조건에 따라 세그먼트를 삭제합니다.",
+          "레코드 단위로 정확히 만료 시각에 지워지는 방식은 아닙니다."
+        ]
+      },
+      {
+        "title": "삭제 이벤트",
+        "prompt": "압축 토픽에서 특정 고객 키의 삭제를 표현하는 레코드는?",
+        "options": [
+          "같은 키에 null 값인 tombstone",
+          "키 없이 null 값인 레코드",
+          "같은 키에 숫자 0인 레코드",
+          "같은 키에 빈 문자열인 레코드"
+        ],
+        "answer": 0,
+        "explanation": [
+          "소비자가 상태에서 키를 지울 수 있도록 삭제 사실을 기록합니다.",
+          "빈 문자열은 값이 있는 레코드이므로 같은 의미가 아닙니다."
+        ]
+      },
+      {
+        "title": "오프셋 사이의 빈칸",
+        "prompt": "압축 뒤 오프셋 101 다음에 105가 보인다. 이 현상을 설명하는 로그의 속성은?",
+        "options": [
+          "남은 레코드를 0부터 재번호화",
+          "다른 파티션의 오프셋으로 대체",
+          "레코드 삭제 뒤에도 오프셋 유지",
+          "삭제 구간 전체가 소비 불가 상태"
+        ],
+        "answer": 2,
+        "explanation": [
+          "남은 레코드에 번호를 다시 매기지 않습니다.",
+          "번호 사이의 빈칸만으로 브로커 장애라고 판단할 수 없습니다."
+        ]
+      },
+      {
+        "title": "주소록 복원",
+        "prompt": "한 파티션의 압축 전 로그를 빈 주소록에 순서대로 적용한다. (A,서울), (B,부산), (A,null), (B,대전)을 모두 읽은 뒤 주소록은?",
+        "options": [
+          "A의 서울과 B의 대전이 남는다",
+          "B의 부산만 남는다",
+          "A의 null과 B의 부산이 남는다",
+          "B의 대전만 남는다"
+        ],
+        "answer": 3,
+        "explanation": [
+          "같은 키의 최신 값으로 덮어쓰되 null 값인 tombstone은 키 삭제로 처리합니다.",
+          "클리너가 중간 레코드를 아직 정리하지 않아도 같은 최종 상태를 복원합니다."
+        ]
+      },
+      {
+        "title": "늦은 상태 복원",
+        "prompt": "오래 중단된 상태 복원기가 삭제 사실을 놓쳤다. 삭제 표식을 관찰할 수 있는 기간과 관련된 설정은?",
+        "options": [
+          "replica.fetch.max.bytes 확인",
+          "min.insync.replicas 확인",
+          "delete.retention.ms 확인",
+          "delivery.timeout.ms 확인"
+        ],
+        "answer": 2,
+        "explanation": [
+          "삭제 표식도 영구히 남지 않습니다.",
+          "전체 로그를 훑는 시간과 중단 기간을 복구 요구사항에 맞춰 고려합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "kafka-log-compaction",
+      "kafka-delete-retention"
+    ]
+  },
+  {
+    "day": 47,
+    "theme": "Kafka / 늦은 소비자를 진단할 때 보는 설정",
+    "question": {
+      "title": "늦은 소비자를 진단할 때 보는 설정",
+      "prompt": "한 번 받은 레코드 처리에 오래 걸려 다음 poll까지의 간격이 허용값을 초과했다. 직접 관련된 설정은?",
+      "options": [
+        "fetch.max.wait.ms",
+        "session.timeout.ms",
+        "max.poll.interval.ms",
+        "auto.commit.interval.ms"
+      ],
+      "answer": 2,
+      "explanation": [
+        "그룹의 소비자가 poll을 호출하는 최대 간격입니다.",
+        "처리 시간을 줄이거나 한 번에 반환할 양을 제한하는 것도 검토합니다.",
+        "가져오기 대기 시간을 바꾸는 fetch.max.wait.ms로는 이미 받은 배치를 처리하느라 다음 poll이 늦는 문제를 해결할 수 없습니다."
+      ],
+      "code": "poll → 400건 처리 → 다음 poll"
+    },
+    "blog": {
+      "company": "Apache Kafka",
+      "title": "소비자 설정",
+      "url": "https://kafka.apache.org/40/configuration/consumer-configs/",
+      "note": "처리 시간이 작업별로 크게 다를 때 poll 간격을 평균만으로 결정하면 어떤 위험이 있을까요?"
+    },
+    "practice": [
+      {
+        "title": "배치 처리량 제한",
+        "prompt": "poll 간격 상한은 60초다. 건당 0.5초인 200건을 한 스레드에서 차례로 처리한 뒤에만 다음 poll을 호출한다. 다른 지연은 무시할 때 상한 안으로 줄일 변경은?",
+        "options": [
+          "poll당 반환량을 80건으로 제한한다",
+          "fetch의 최소 바이트를 두 배로 늘린다",
+          "자동 커밋 주기를 절반으로 줄인다",
+          "오프셋 초기화 정책을 latest로 바꾼다"
+        ],
+        "answer": 0,
+        "explanation": [
+          "현재 배치는 처리에 100초가 걸립니다.",
+          "80건이면 40초가 되어 다음 poll을 호출할 여유가 생기며 실제 운영에서는 느린 레코드와 부수 작업 시간도 고려해야 합니다."
+        ]
+      },
+      {
+        "title": "작은 응답 묶기",
+        "prompt": "작은 응답을 자주 받는 대신 브로커가 일정 바이트 이상 모아 응답하기를 원한다. 어느 설정을 높일까?",
+        "options": [
+          "fetch.max.wait.ms",
+          "fetch.min.bytes",
+          "max.poll.records",
+          "max.poll.interval.ms"
+        ],
+        "answer": 1,
+        "explanation": [
+          "대기 시간 상한 전까지 최소 데이터량을 모으게 합니다.",
+          "처리량이 늘 수 있지만 유입량이 적으면 지연도 증가합니다."
+        ]
+      },
+      {
+        "title": "브로커 대기 기한",
+        "prompt": "가져오기 최소 바이트를 채우지 못했을 때 브로커의 응답 대기 상한을 정할 설정은?",
+        "options": [
+          "max.poll.interval.ms",
+          "fetch.max.wait.ms",
+          "auto.offset.reset",
+          "fetch.min.bytes"
+        ],
+        "answer": 1,
+        "explanation": [
+          "최소 바이트 조건과 함께 작동합니다.",
+          "개별 레코드의 처리 시간 제한과는 다른 시간입니다."
+        ]
+      },
+      {
+        "title": "새 그룹 시작점",
+        "prompt": "프로세스를 새로 띄운 독립 그룹에 유효한 커밋 위치가 없다. earliest와 latest 중 시작 정책을 지정하는 설정은?",
+        "options": [
+          "max.poll.interval.ms",
+          "max.poll.records",
+          "fetch.max.wait.ms",
+          "auto.offset.reset"
+        ],
+        "answer": 3,
+        "explanation": [
+          "유효한 커밋 위치가 있는 평소 재시작에는 이를 덮어쓰지 않습니다.",
+          "이미 만료된 위치처럼 재설정이 필요한 경우에 적용됩니다."
+        ]
+      },
+      {
+        "title": "트랜잭션 가시성",
+        "prompt": "트랜잭션 생산자의 중단된 쓰기를 소비 결과에서 제외하고 싶다. 어떤 설정을 read_committed로 바꿀까?",
+        "options": [
+          "max.poll.records",
+          "fetch.max.wait.ms",
+          "isolation.level",
+          "auto.offset.reset"
+        ],
+        "answer": 2,
+        "explanation": [
+          "커밋된 트랜잭션 데이터만 보이게 합니다.",
+          "소비자가 외부 DB에 쓰는 작업까지 자동으로 원자화되지는 않습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "kafka-max-poll-interval",
+      "kafka-max-poll-records"
+    ]
+  },
+  {
+    "day": 48,
+    "theme": "Kubernetes / 배포 도중 파드 수가 달라지는 이유",
+    "question": {
+      "title": "배포 도중 파드 수가 달라지는 이유",
+      "prompt": "replicas가 4다. 롤링 업데이트에서 새 파드를 미리 1개 더 만들 수 있게 하는 필드는?",
+      "options": [
+        "revisionHistoryLimit",
+        "maxUnavailable",
+        "minReadySeconds",
+        "maxSurge"
+      ],
+      "answer": 3,
+      "explanation": [
+        "원하는 복제본 수를 기준으로 추가 생성 여유를 지정합니다.",
+        "자원이 부족해 새 파드가 배치되지 않으면 업데이트가 지연될 수 있습니다.",
+        "원하는 수가 4이고 maxSurge가 1이면 교체 중 추가 생성 여유는 하나입니다. 새 파드가 Pending 상태라면 설정값을 바꾸기 전에 스케줄링 이벤트를 봅니다."
+      ],
+      "code": "replicas: 4 / strategy: RollingUpdate"
+    },
+    "blog": {
+      "company": "Kubernetes",
+      "title": "Deployment",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "note": "추가 파드를 올릴 노드 여유가 없고 사용할 수 없는 파드 수도 0이면 교체는 어디서 멈출까요?"
+    },
+    "practice": [
+      {
+        "title": "교체 중 가용성",
+        "prompt": "Deployment의 replicas는 5, maxUnavailable은 25%, maxSurge는 25%다. 롤링 업데이트에서 허용되는 비가용 수와 추가 수는 각각 얼마일까?",
+        "options": [
+          "1개와 2개",
+          "2개와 1개",
+          "1개와 1개",
+          "2개와 2개"
+        ],
+        "answer": 0,
+        "explanation": [
+          "5의 25%는 1.25입니다.",
+          "maxUnavailable은 내림하고 maxSurge는 올림하므로 최소 네 개의 가용 복제본을 유지하면서 두 개를 추가할 수 있습니다."
+        ]
+      },
+      {
+        "title": "안정화 시간",
+        "prompt": "새 파드가 준비된 뒤 20초간 안정적으로 유지돼야 가용하다고 세려면?",
+        "options": [
+          "progressDeadlineSeconds",
+          "minReadySeconds",
+          "Recreate",
+          "revisionHistoryLimit"
+        ],
+        "answer": 1,
+        "explanation": [
+          "잠깐 Ready가 된 파드를 즉시 가용하다고 세지 않도록 합니다.",
+          "앱의 초기 불안정 구간을 관찰할 수 있습니다."
+        ]
+      },
+      {
+        "title": "진행 기한",
+        "prompt": "업데이트가 진척되지 않은 채 일정 시간이 지나면 상태에 실패 조건을 보고하게 할 필드는?",
+        "options": [
+          "maxUnavailable",
+          "progressDeadlineSeconds",
+          "minReadySeconds",
+          "Recreate"
+        ],
+        "answer": 1,
+        "explanation": [
+          "컨트롤러가 진행 기한 초과를 보고합니다.",
+          "기한을 지정했다고 자동으로 이전 버전으로 되돌아가지는 않습니다."
+        ]
+      },
+      {
+        "title": "이전 버전 보존",
+        "prompt": "오래된 ReplicaSet을 몇 개 보존해 되돌리기를 지원할지 정하는 필드는?",
+        "options": [
+          "maxUnavailable",
+          "Recreate",
+          "revisionHistoryLimit",
+          "progressDeadlineSeconds"
+        ],
+        "answer": 2,
+        "explanation": [
+          "이전 ReplicaSet 보존 수를 제한합니다.",
+          "이미 정리된 리비전은 그 이력으로 복원하기 어렵습니다."
+        ]
+      },
+      {
+        "title": "버전 간 교체",
+        "prompt": "롤링 교체 대신 업데이트 때 기존 파드를 모두 내린 후 새 파드를 만드는 전략은?",
+        "options": [
+          "Recreate",
+          "RollingUpdate에서 maxSurge 확대",
+          "RollingUpdate에서 이력 보존 중단",
+          "RollingUpdate에서 준비 기한 연장"
+        ],
+        "answer": 0,
+        "explanation": [
+          "한 버전을 먼저 정리하는 방식이라 전환 중 가용성이 떨어질 수 있습니다.",
+          "단일 버전 실행이 필요한 경우 그 비용을 고려합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "k8s-max-surge",
+      "k8s-max-unavailable"
+    ]
+  },
+  {
+    "day": 49,
+    "theme": "Kubernetes / 서비스 주소와 파드의 실제 포트 연결",
+    "question": {
+      "title": "서비스 주소와 파드의 실제 포트 연결",
+      "prompt": "파드 주소는 교체 때 바뀐다. 클러스터 안의 호출자에게만 기본 가상 IP로 서비스를 제공할 유형은?",
+      "options": [
+        "NodePort",
+        "ClusterIP",
+        "LoadBalancer",
+        "ExternalName"
+      ],
+      "answer": 1,
+      "explanation": [
+        "서비스 주소와 뒤쪽 파드 집합을 분리합니다.",
+        "클라이언트는 파드 주소가 바뀔 때마다 설정을 고칠 필요가 없습니다.",
+        "서비스 이름이 해석되는데 요청이 실패한다면 DNS만 점검해서는 부족합니다. 엔드포인트에 대상 파드가 있는지와 포트가 맞는지도 확인합니다."
+      ],
+      "code": "checkout가 inventory 서비스를 DNS 이름으로 호출한다."
+    },
+    "blog": {
+      "company": "Kubernetes",
+      "title": "Service",
+      "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "note": "서비스의 IP는 있는데 연결이 실패할 때 실제 대상 파드가 있는지 어디서 확인할까요?"
+    },
+    "practice": [
+      {
+        "title": "노드 단위 진입점",
+        "prompt": "외부 로드 밸런서를 요청하지 않고 각 노드의 같은 포트 번호로 서비스를 노출하는 유형은?",
+        "options": [
+          "ClusterIP",
+          "ExternalName",
+          "헤드리스 ClusterIP",
+          "NodePort"
+        ],
+        "answer": 3,
+        "explanation": [
+          "노드 주소와 할당된 포트를 통해 서비스로 전달합니다.",
+          "외부 네트워크에서 실제 접근 가능한지는 방화벽과 라우팅에 달려 있습니다."
+        ]
+      },
+      {
+        "title": "클라우드 진입점",
+        "prompt": "지원되는 클라우드 환경에서 외부 로드 밸런서 프로비저닝을 요청할 서비스 유형은?",
+        "options": [
+          "ClusterIP",
+          "LoadBalancer",
+          "ExternalName",
+          "NodePort"
+        ],
+        "answer": 1,
+        "explanation": [
+          "컨트롤러가 외부 진입점을 준비합니다.",
+          "지원하는 구현이 없으면 외부 주소가 계속 할당되지 않을 수 있습니다."
+        ]
+      },
+      {
+        "title": "외부 DB 별칭",
+        "prompt": "서비스 이름을 외부 DB의 DNS 이름에 대한 별칭으로 제공할 유형은?",
+        "options": [
+          "NodePort",
+          "LoadBalancer",
+          "ExternalName",
+          "ClusterIP"
+        ],
+        "answer": 2,
+        "explanation": [
+          "DNS CNAME으로 매핑합니다.",
+          "서비스가 TCP 트래픽을 대신 프록시하는 구조가 아닙니다."
+        ]
+      },
+      {
+        "title": "백엔드 수신 포트",
+        "prompt": "클라이언트는 서비스의 80번 포트로 요청하지만 파드는 8080에서 수신한다. 8080을 적을 필드는?",
+        "options": [
+          "파드의 hostPort",
+          "서비스의 nodePort",
+          "targetPort",
+          "서비스의 port"
+        ],
+        "answer": 2,
+        "explanation": [
+          "트래픽이 도착할 백엔드 포트를 지정합니다.",
+          "port는 호출자가 사용하는 서비스 쪽 포트입니다."
+        ]
+      },
+      {
+        "title": "서비스와 파드 연결",
+        "prompt": "배포 후 파드가 Ready이고 8080에서 응답한다. Service의 selector는 app=orders인데 새 파드 라벨은 app=order다. 이 Service의 EndpointSlice에서 확인할 결과는?",
+        "options": [
+          "새 파드는 자동으로 app=orders 라벨을 얻는다",
+          "targetPort가 자동으로 80으로 변경된다",
+          "새 파드가 대상 주소에 포함되지 않는다",
+          "기존 ClusterIP가 새 파드 IP로 교체된다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "컨트롤러는 selector에 일치하는 파드를 찾습니다.",
+          "포트를 바꾸기 전에 라벨과 실제 엔드포인트를 확인해야 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "k8s-cluster-ip",
+      "k8s-node-port"
+    ]
+  },
+  {
+    "day": 50,
+    "theme": "Kubernetes / 파드가 Pending일 때 자원 설정 읽기",
+    "question": {
+      "title": "파드가 Pending일 때 자원 설정 읽기",
+      "prompt": "관측된 CPU 사용률은 낮지만 스케줄러가 Insufficient cpu라고 보고한다. 새 컨테이너의 어떤 예약값을 먼저 볼까?",
+      "options": [
+        "requests.memory",
+        "requests.cpu",
+        "limits.cpu",
+        "limits.memory"
+      ],
+      "answer": 1,
+      "explanation": [
+        "스케줄러는 실제 순간 사용률 대신 요청량과 노드의 할당 가능량을 비교합니다.",
+        "같은 노드의 기존 요청량도 합산됩니다.",
+        "스케줄러가 보는 기준은 노드 전체 코어 수보다 작은 할당 가능량일 수 있습니다. 여기에 이미 배치된 컨테이너들의 요청량까지 반영해야 합니다."
+      ],
+      "code": "Events: FailedScheduling — Insufficient cpu"
+    },
+    "blog": {
+      "company": "Kubernetes",
+      "title": "컨테이너의 자원 관리",
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "note": "기존 파드들의 CPU 요청을 모두 더한 값과 실사용량 중 어느 쪽이 새 파드의 배치를 막을까요?"
+    },
+    "practice": [
+      {
+        "title": "CPU 스로틀링",
+        "prompt": "노드에 여유가 있지만 컨테이너가 정해진 CPU 시간 한도를 채운 뒤 지연된다. 어느 컨테이너 상한을 점검할까?",
+        "options": [
+          "requests.cpu",
+          "limits.cpu",
+          "requests.memory",
+          "limits.memory"
+        ],
+        "answer": 1,
+        "explanation": [
+          "CPU 사용 상한은 스로틀링으로 나타날 수 있습니다.",
+          "CPU 제한을 초과했다고 프로세스가 곧바로 종료되는 것은 아닙니다."
+        ]
+      },
+      {
+        "title": "메모리 부족 종료",
+        "prompt": "메모리를 많이 쓰던 컨테이너가 OOMKilled됐다. 컨테이너에 둔 메모리 상한 필드는?",
+        "options": [
+          "requests.cpu",
+          "limits.cpu",
+          "requests.memory",
+          "limits.memory"
+        ],
+        "answer": 3,
+        "explanation": [
+          "메모리 상한 초과는 OOM 종료로 이어질 수 있습니다.",
+          "요청량은 이 상한과 역할이 다릅니다."
+        ]
+      },
+      {
+        "title": "메모리 예약",
+        "prompt": "스케줄러가 파드를 노드에 배치할 때 반영할 최소 메모리 요청량은 어느 필드에 둘까?",
+        "options": [
+          "requests.memory",
+          "requests.cpu",
+          "limits.cpu",
+          "limits.memory"
+        ],
+        "answer": 0,
+        "explanation": [
+          "요청량은 배치 결정에 쓰입니다.",
+          "컨테이너가 사용 가능한 최대 메모리를 의미하지 않습니다."
+        ]
+      },
+      {
+        "title": "CPU 단위",
+        "prompt": "노드의 할당 가능 CPU는 2코어이고 이미 배치된 파드의 요청 합계는 1800m이다. 다른 제약이 없을 때 requests.cpu가 250m인 파드를 여기에 배치할 수 있을까?",
+        "options": [
+          "배치 가능, 250m는 0.025코어다",
+          "배치 가능, 실사용률만 낮으면 된다",
+          "배치 불가, CPU는 정수로만 요청한다",
+          "배치 불가, 요청 여유는 200m다"
+        ],
+        "answer": 3,
+        "explanation": [
+          "2코어에서 1800m을 빼면 200m입니다.",
+          "250m은 0.25코어여서 남은 요청량을 50m 초과합니다."
+        ]
+      },
+      {
+        "title": "메모리 단위",
+        "prompt": "메모리 수치 1Gi를 바이트 단위로 정확히 해석한 값은?",
+        "options": [
+          "10의 9승 바이트",
+          "2의 20승 바이트",
+          "10의 12승 바이트",
+          "2의 30승 바이트"
+        ],
+        "answer": 3,
+        "explanation": [
+          "Gi는 이진 접두사입니다.",
+          "십진 단위 G와 다른 값이므로 용량 계산 시 표기를 확인합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "k8s-cpu-request",
+      "k8s-cpu-limit"
+    ]
+  },
+  {
+    "day": 51,
+    "theme": "Docker / 변경 한 줄에 의존성을 다시 설치하는 빌드",
+    "question": {
+      "title": "변경 한 줄에 의존성을 다시 설치하는 빌드",
+      "prompt": "소스만 바꿔도 npm ci가 다시 돈다. lock 파일은 그대로다. Dockerfile에서 우선 바꿀 순서는?",
+      "options": [
+        "의존성 명세 복사 후 설치하고 소스 복사",
+        "빌드 단계마다 npm ci를 두 번 실행",
+        "lock 파일 대신 소스 전체를 먼저 복사",
+        "소스를 복사한 직후에 캐시 전체 삭제"
+      ],
+      "answer": 0,
+      "explanation": [
+        "앞 단계의 입력이 바뀌면 뒤 단계의 캐시도 영향을 받습니다.",
+        "변경 빈도가 낮은 명세만 먼저 복사하면 설치 레이어를 재사용할 수 있습니다.",
+        "명세와 lock 파일은 함께 복사해야 의존성 변경 때 설치 캐시가 무효화됩니다. 소스만 바꾼 경우와 lock 파일을 바꾼 경우를 각각 빌드해 검증합니다."
+      ],
+      "code": "COPY . .\nRUN npm ci\nRUN npm run build"
+    },
+    "blog": {
+      "company": "Docker",
+      "title": "빌드 캐시 최적화",
+      "url": "https://docs.docker.com/build/cache/optimize/",
+      "note": "소스 수정과 lock 파일 수정을 각각 한 번씩 빌드하면 어느 단계부터 다시 실행될까요?"
+    },
+    "practice": [
+      {
+        "title": "빌드 입력 제외",
+        "prompt": "로컬 빌드 결과와 node_modules가 컨텍스트에 들어간다. 프로젝트에서 제외 규칙을 둘 위치는?",
+        "options": [
+          ".gitignore에만 파일 경로 등록",
+          "이미지 시작 인자에 제외 경로 지정",
+          ".dockerignore로 컨텍스트 필터링",
+          "최종 레이어에서 경로 삭제"
+        ],
+        "answer": 2,
+        "explanation": [
+          "빌더로 보내는 파일 범위를 줄입니다.",
+          "소스 복사 범위에 불필요한 파일이 포함돼 캐시가 깨지는 것도 줄입니다."
+        ]
+      },
+      {
+        "title": "패키지 다운로드 재사용",
+        "prompt": "lock 파일을 바꿔 npm ci 레이어 캐시는 깨졌지만 다운로드 디렉터리는 BuildKit cache 마운트다. 다음 빌드에서 기대할 결과는?",
+        "options": [
+          "설치 명령을 건너뛰고 이전 의존성으로 빌드한다",
+          "설치는 다시 실행하고 캐시된 다운로드는 재사용할 수 있다",
+          "바뀐 의존성을 다음 컨테이너 시작 시 설치한다",
+          "마운트의 파일이 자동으로 최종 이미지에 포함된다"
+        ],
+        "answer": 1,
+        "explanation": [
+          "레이어 재사용 여부와 명령 안에서 쓰는 캐시는 독립적입니다.",
+          "캐시된 패키지가 없으면 다시 다운로드하더라도 빌드 결과는 같아야 합니다."
+        ]
+      },
+      {
+        "title": "일회성 컴파일 입력",
+        "prompt": "컴파일할 때만 큰 소스 트리가 필요하고 그 트리를 이미지 레이어로 복사할 필요는 없다. 한 RUN에서 읽을 방식은?",
+        "options": [
+          "컨테이너 시작 후에만 소스 전달",
+          "빌드 시점 bind 마운트 사용",
+          "최종 이미지에 소스까지 COPY",
+          "런타임 볼륨에 소스 자동 저장"
+        ],
+        "answer": 1,
+        "explanation": [
+          "빌드 입력을 잠시 마운트합니다.",
+          "최종 산출물은 마운트 바깥 경로에 써야 단계가 끝난 뒤에도 남습니다."
+        ]
+      },
+      {
+        "title": "CI 간 캐시 전달",
+        "prompt": "매 빌드마다 새로 만들어지는 CI 워커들 사이에 BuildKit 캐시를 공유하려면?",
+        "options": [
+          "외부 캐시 내보내기와 가져오기",
+          "각 빌드 뒤에 로컬 캐시 전체 정리",
+          "각 워커 내부에만 이름 있는 볼륨 생성",
+          "캐시 없이 완성 이미지 태그만 공유"
+        ],
+        "answer": 0,
+        "explanation": [
+          "워커 내부의 로컬 캐시는 다음 실행에 없을 수 있습니다.",
+          "외부 백엔드에 내보내고 다음 빌드에서 가져옵니다."
+        ]
+      },
+      {
+        "title": "자주 바뀌는 인자",
+        "prompt": "소스와 의존성은 그대로인데 빌드 날짜 인자가 설치 단계부터 캐시를 무효화한다. 날짜가 최종 라벨에서만 필요하다면?",
+        "options": [
+          "현재 날짜를 기본 이미지의 태그로 사용",
+          "소스를 복사하기 전에 날짜를 파일로 기록",
+          "설치 RUN에서 날짜를 출력",
+          "변동 인자 사용을 마지막 단계로 이동"
+        ],
+        "answer": 3,
+        "explanation": [
+          "자주 바뀌는 입력의 영향 범위를 뒤로 밀면 비싼 단계까지 다시 실행되는 일을 줄일 수 있습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "docker-layer-cache",
+      "docker-build-context"
+    ]
+  },
+  {
+    "day": 52,
+    "theme": "Docker / 이미지와 데이터의 수명 나누기",
+    "question": {
+      "title": "이미지와 데이터의 수명 나누기",
+      "prompt": "컨테이너를 삭제하고 새 버전을 띄워도 DB 파일을 보존해야 한다. 호스트의 특정 경로를 직접 관리하지 않을 때 쓸 방식은?",
+      "options": [
+        "익명 tmpfs를 새 컨테이너에 연결",
+        "컨테이너의 쓰기 가능 레이어에 보관",
+        "이미지 레이어에 DB 변경 사항 누적",
+        "이름 있는 볼륨 연결"
+      ],
+      "answer": 3,
+      "explanation": [
+        "볼륨은 컨테이너와 별도 수명을 갖습니다.",
+        "새 컨테이너에도 같은 볼륨을 연결해야 이전 데이터가 보입니다.",
+        "데이터가 볼륨에 남아 있더라도 다른 빈 볼륨을 연결하면 DB가 초기화된 것처럼 보입니다. 먼저 실제 연결된 볼륨 이름과 마운트 경로를 대조합니다."
+      ],
+      "code": "db-v1을 삭제한 뒤 같은 호스트에서 db-v2를 시작한다."
+    },
+    "blog": {
+      "company": "Docker",
+      "title": "컨테이너 스토리지",
+      "url": "https://docs.docker.com/engine/storage/",
+      "note": "볼륨이 남은 상태와 DB 백업에서 복원 가능한 상태는 어떻게 다를까요?"
+    },
+    "practice": [
+      {
+        "title": "개발용 설정 공유",
+        "prompt": "개발 중 호스트에서 수정한 설정 파일을 컨테이너에서 곧바로 읽으려면?",
+        "options": [
+          "컨테이너의 쓰기 가능 레이어",
+          "호스트 경로 bind 마운트",
+          "이름 있는 볼륨 연결",
+          "마운트가 기존 경로 내용을 가림"
+        ],
+        "answer": 1,
+        "explanation": [
+          "호스트의 특정 경로를 직접 보이게 합니다.",
+          "운영 환경에도 같은 경로와 접근 권한이 있는지 확인해야 합니다."
+        ]
+      },
+      {
+        "title": "임시 작업 공간",
+        "prompt": "Linux에서 작은 임시 작업 파일을 메모리 기반으로 두고 컨테이너 정지 뒤에는 보존하지 않으려면?",
+        "options": [
+          "tmpfs 마운트 사용",
+          "이름 있는 볼륨 연결",
+          "호스트 경로 bind 마운트",
+          "읽기 전용 마운트 지정"
+        ],
+        "answer": 0,
+        "explanation": [
+          "디스크에 유지할 볼륨과 수명이 다릅니다.",
+          "사용량은 메모리 예산에 포함해야 하며 호스트 스왑 정책도 고려합니다."
+        ]
+      },
+      {
+        "title": "재생성 후 사라진 파일",
+        "prompt": "별도 마운트가 없는 경로에 파일을 썼다. 컨테이너를 삭제하자 파일도 사라졌다. 어디에 쓴 것인가?",
+        "options": [
+          "이미지를 빌드할 때 쓴 캐시 마운트",
+          "호스트의 이름 있는 볼륨",
+          "기본 이미지의 읽기 전용 레이어",
+          "컨테이너의 쓰기 가능 레이어"
+        ],
+        "answer": 3,
+        "explanation": [
+          "이미지 위 컨테이너별 레이어에 변경을 기록합니다.",
+          "같은 컨테이너의 재시작과 컨테이너 삭제 후 재생성은 결과가 다릅니다."
+        ]
+      },
+      {
+        "title": "호스트 파일 쓰기 제한",
+        "prompt": "호스트 설정 파일은 읽을 수 있어야 하나 컨테이너가 원본을 수정하면 안 된다. 어떤 마운트 옵션을 쓸까?",
+        "options": [
+          "읽기 전용 마운트 지정",
+          "볼륨 이름만 읽기 전용 이름으로 변경",
+          "마운트를 shared 전파로 설정",
+          "컨테이너 포트 공개를 해제"
+        ],
+        "answer": 0,
+        "explanation": [
+          "ro 옵션으로 그 마운트를 통한 쓰기를 제한합니다.",
+          "파일이 들어 있는 호스트 경로의 범위도 좁히는 편이 좋습니다."
+        ]
+      },
+      {
+        "title": "가려진 이미지 파일",
+        "prompt": "이미지의 /app/config에 기본 설정이 있었다. 거기에 빈 호스트 디렉터리를 bind 마운트하니 설정이 보이지 않는다. 원본이 이미지에 있는지 확인할 방법은?",
+        "options": [
+          "실행 중인 컨테이너의 재시작 횟수를 늘린다",
+          "같은 이미지로 해당 마운트 없이 새 컨테이너를 띄운다",
+          "빈 호스트 디렉터리의 쓰기 권한을 높인다",
+          "같은 디렉터리를 읽기 전용으로 다시 마운트한다"
+        ],
+        "answer": 1,
+        "explanation": [
+          "마운트가 기존 경로를 가린 상태입니다.",
+          "같은 마운트를 유지한 채 재시작하거나 쓰기 권한만 바꿔도 이미지 파일은 드러나지 않습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "docker-named-volume",
+      "docker-bind-mount"
+    ]
+  },
+  {
+    "day": 53,
+    "theme": "Docker / 앱 기동과 종료를 결정하는 Dockerfile",
+    "question": {
+      "title": "앱 기동과 종료를 결정하는 Dockerfile",
+      "prompt": "docker run image --help가 항상 전용 CLI의 인자로 전달되게 한다. 이미지에서 실행 파일을 고정할 지시어는?",
+      "options": [
+        "exec 형식 ENTRYPOINT",
+        "셸 형식 CMD",
+        "exec 형식 RUN",
+        "이미지의 WORKDIR"
+      ],
+      "answer": 0,
+      "explanation": [
+        "실행 파일을 배열로 지정하면 중간 셸 없이 프로세스가 시작됩니다.",
+        "run 뒤 인자는 기본 명령 인자를 대체해 전달됩니다.",
+        "ENTRYPOINT [\"mycli\"]와 CMD [\"serve\"]를 조합하면 기본 실행은 mycli serve, 인자를 바꾼 실행은 mycli --help가 됩니다."
+      ],
+      "code": "docker run mycli --help"
+    },
+    "blog": {
+      "company": "Docker",
+      "title": "Dockerfile 참조",
+      "url": "https://docs.docker.com/reference/dockerfile/",
+      "note": "셸을 중간에 둔 시작 명령은 앱에 종료 신호가 전달되는 경로를 어떻게 바꿀까요?"
+    },
+    "practice": [
+      {
+        "title": "기본 실행 인자",
+        "prompt": "이미지가 ENTRYPOINT [\"mycli\"]와 CMD [\"serve\"]를 사용한다. docker run image status로 시작할 때 실제 명령은?",
+        "options": [
+          "mycli serve status",
+          "status serve",
+          "serve mycli status",
+          "mycli status"
+        ],
+        "answer": 3,
+        "explanation": [
+          "이미지 이름 뒤에 준 인자는 CMD의 기본 인자를 대체합니다.",
+          "exec 형식 ENTRYPOINT의 실행 파일은 그대로 남습니다."
+        ]
+      },
+      {
+        "title": "빌드 시점 설치",
+        "prompt": "컨테이너 실행 전에 이미지 빌드 과정에서 패키지를 설치하는 지시어는?",
+        "options": [
+          "RUN",
+          "WORKDIR",
+          "STOPSIGNAL",
+          "exec 형식 CMD"
+        ],
+        "answer": 0,
+        "explanation": [
+          "이미지를 만드는 동안 명령이 실행됩니다.",
+          "컨테이너를 시작할 때마다 실행될 초기화 작업과 구분해야 합니다."
+        ]
+      },
+      {
+        "title": "작업 디렉터리",
+        "prompt": "이후 명령의 현재 디렉터리를 /app으로 유지하려면?",
+        "options": [
+          "USER",
+          "exec 형식 CMD",
+          "STOPSIGNAL",
+          "WORKDIR"
+        ],
+        "answer": 3,
+        "explanation": [
+          "여러 단계에서 쓸 작업 경로를 지정합니다.",
+          "한 RUN에서 cd를 실행하는 것만으로 다음 단계의 현재 디렉터리가 바뀌지는 않습니다."
+        ]
+      },
+      {
+        "title": "프로세스 권한",
+        "prompt": "이미지 기본 사용자 권한을 전용 서비스 계정으로 낮추는 지시어는?",
+        "options": [
+          "USER",
+          "exec 형식 CMD",
+          "RUN",
+          "exec 형식 ENTRYPOINT"
+        ],
+        "answer": 0,
+        "explanation": [
+          "이후 빌드 명령과 기본 컨테이너 프로세스의 사용자에 영향을 줍니다.",
+          "데이터 경로의 소유권과 쓰기 권한도 맞춰야 합니다."
+        ]
+      },
+      {
+        "title": "종료 신호",
+        "prompt": "docker stop이 프로세스에 처음 보낼 종료 신호를 이미지에서 지정하려면?",
+        "options": [
+          "WORKDIR",
+          "exec 형식 CMD",
+          "USER",
+          "STOPSIGNAL"
+        ],
+        "answer": 3,
+        "explanation": [
+          "앱이 정상 종료에 사용하는 신호를 지정합니다.",
+          "종료 유예 시간과 앱의 신호 처리 방식은 별도로 확인해야 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "docker-exec-entrypoint",
+      "docker-cmd"
+    ]
+  },
+  {
+    "day": 54,
+    "theme": "Java / 요청 사이에서 공유할 컬렉션 고르기",
+    "question": {
+      "title": "요청 사이에서 공유할 컬렉션 고르기",
+      "prompt": "여러 요청이 같은 키의 카운트를 동시에 갱신한다. 키 단위 원자적 merge를 제공하는 표준 맵 구현은?",
+      "options": [
+        "일반 HashMap",
+        "LinkedHashMap",
+        "ConcurrentHashMap",
+        "TreeMap"
+      ],
+      "answer": 2,
+      "explanation": [
+        "독립적인 get과 put을 조합하면 중간 갱신을 잃을 수 있습니다.",
+        "한 키의 병합을 한 연산으로 표현합니다.",
+        "동시에 수정할 수 있는 맵을 써도 요청 코드에서 get과 put을 따로 호출하면 두 단계 전체는 원자적이지 않습니다. merge 같은 단일 키 연산으로 표현해야 합니다."
+      ],
+      "code": "요청 A와 B가 같은 고객의 카운트를 동시에 증가시킨다."
+    },
+    "blog": {
+      "company": "Java SE",
+      "title": "Java Collections Framework",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/package-summary.html",
+      "note": "키 하나의 원자적 갱신이 두 계정 사이의 이체까지 원자적으로 만들 수 있을까요?"
+    },
+    "practice": [
+      {
+        "title": "순서를 보존하는 중복 제거",
+        "prompt": "동시 접근이 없는 요청 안에서 이벤트를 처음 본 순서로 보관하며 중복 ID를 제거할 집합은?",
+        "options": [
+          "TreeMap",
+          "LinkedHashSet",
+          "ConcurrentHashMap",
+          "CopyOnWriteArrayList"
+        ],
+        "answer": 1,
+        "explanation": [
+          "집합의 중복 제거와 삽입 순서 순회를 함께 제공합니다.",
+          "같은 ID를 다시 추가해도 새 원소가 생기지 않습니다."
+        ]
+      },
+      {
+        "title": "키 구간 조회",
+        "prompt": "점수 키를 자연 순서로 유지하며 특정 점수 구간에 해당하는 엔트리를 조회하려면?",
+        "options": [
+          "ConcurrentHashMap",
+          "PriorityQueue",
+          "CopyOnWriteArrayList",
+          "TreeMap"
+        ],
+        "answer": 3,
+        "explanation": [
+          "정렬된 키를 기반으로 구간 뷰를 제공합니다.",
+          "비교 결과가 0인 키는 같은 키로 취급됩니다."
+        ]
+      },
+      {
+        "title": "양방향 작업 목록",
+        "prompt": "단일 스레드의 작업 목록에서 양 끝 삽입과 제거가 잦고 null을 저장하지 않을 때 적합한 덱은?",
+        "options": [
+          "LinkedHashSet",
+          "ArrayDeque",
+          "TreeMap",
+          "PriorityQueue"
+        ],
+        "answer": 1,
+        "explanation": [
+          "양 끝을 큐나 스택처럼 쓸 수 있습니다.",
+          "여러 스레드에서 동시에 수정할 때의 안전성을 제공하지 않습니다."
+        ]
+      },
+      {
+        "title": "우선순위 작업",
+        "prompt": "정렬된 전체 순회는 필요 없고 대기 중인 작업에서 가장 작은 우선순위 값을 반복해서 꺼내려면?",
+        "options": [
+          "PriorityQueue",
+          "ConcurrentHashMap",
+          "ArrayDeque",
+          "CopyOnWriteArrayList"
+        ],
+        "answer": 0,
+        "explanation": [
+          "매번 머리에서 우선순위상 가장 앞선 항목을 꺼냅니다.",
+          "이터레이터 순서까지 정렬된다고 가정하면 안 됩니다."
+        ]
+      },
+      {
+        "title": "리스너 순회",
+        "prompt": "CopyOnWriteArrayList에 A, B가 있을 때 이터레이터를 얻었다. 다음으로 C를 추가한 뒤 그 이터레이터로 끝까지 순회한다. 관찰할 결과는?",
+        "options": [
+          "A, B, C를 모두 읽는다",
+          "A와 B만 읽는다",
+          "첫 접근에서 동시 수정 예외가 난다",
+          "C만 읽고 이전 원소는 건너뛴다"
+        ],
+        "answer": 1,
+        "explanation": [
+          "이터레이터는 만들 당시 배열을 봅니다.",
+          "C를 보려면 새 이터레이터가 필요하며, 변경 비용을 감수하는 대신 순회 도중 일관된 목록을 얻습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "java-map-merge",
+      "java-linked-hash-set"
+    ]
+  },
+  {
+    "day": 55,
+    "theme": "Java / 스레드 덤프에서 대기 원인 읽기",
+    "question": {
+      "title": "스레드 덤프에서 대기 원인 읽기",
+      "prompt": "여러 요청 스레드가 synchronized 영역 입구에서 동일 객체의 모니터를 기다린다. 덤프에 표시될 상태는?",
+      "options": [
+        "BLOCKED",
+        "TIMED_WAITING",
+        "RUNNABLE",
+        "WAITING"
+      ],
+      "answer": 0,
+      "explanation": [
+        "다른 스레드가 소유한 모니터를 획득하려고 기다립니다.",
+        "소유자가 락을 쥔 채 느린 I/O를 하는지도 함께 살펴봅니다.",
+        "스레드 덤프에서 기다리는 요청 수만 세지 말고 모니터를 소유한 스레드의 스택을 확인합니다. 지연의 시작점은 보통 소유자가 수행 중인 작업에 있습니다."
+      ],
+      "code": "요청 A: synchronized(lock) 안에서 작업 중\n요청 B: 같은 모니터 진입 대기"
+    },
+    "blog": {
+      "company": "Java SE",
+      "title": "Thread.State",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.State.html",
+      "note": "모니터 진입을 기다리는 스레드가 많을 때 어떤 스레드의 스택부터 확인할까요?"
+    },
+    "practice": [
+      {
+        "title": "작업 종료 대기",
+        "prompt": "스레드가 종료되지 않은 다른 스레드의 join()을 시간 제한 없이 기다리고 있다. 상태는?",
+        "options": [
+          "BLOCKED",
+          "TIMED_WAITING",
+          "WAITING",
+          "NEW"
+        ],
+        "answer": 2,
+        "explanation": [
+          "다른 스레드의 특정 동작을 기다립니다.",
+          "모니터 진입을 기다리는 BLOCKED와 원인이 다릅니다."
+        ]
+      },
+      {
+        "title": "시간 제한 대기",
+        "prompt": "A가 synchronized(lock) 안에서 Thread.sleep(1000)을 호출했고 B는 같은 모니터에 진입하려 한다. A가 잠든 동안 A와 B의 상태는 각각?",
+        "options": [
+          "WAITING과 RUNNABLE",
+          "BLOCKED와 TIMED_WAITING",
+          "TIMED_WAITING과 RUNNABLE",
+          "TIMED_WAITING과 BLOCKED"
+        ],
+        "answer": 3,
+        "explanation": [
+          "sleep은 시간을 정해 대기하지만 소유한 모니터를 해제하지 않습니다.",
+          "B는 해당 모니터를 획득할 때까지 진입 대기 상태입니다."
+        ]
+      },
+      {
+        "title": "시작 전 상태",
+        "prompt": "Thread 객체를 만들었지만 아직 start()를 호출하지 않았다. 이때의 상태는?",
+        "options": [
+          "TERMINATED",
+          "NEW",
+          "TIMED_WAITING",
+          "WAITING"
+        ],
+        "answer": 1,
+        "explanation": [
+          "실행을 시작하기 전입니다.",
+          "run 메서드를 평범한 메서드처럼 호출해도 새 스레드를 시작하지 않습니다."
+        ]
+      },
+      {
+        "title": "작업 종료 후",
+        "prompt": "run이 정상적으로 반환한 뒤 같은 Thread 객체가 가지는 상태는?",
+        "options": [
+          "NEW",
+          "TERMINATED",
+          "TIMED_WAITING",
+          "RUNNABLE"
+        ],
+        "answer": 1,
+        "explanation": [
+          "실행을 마쳤습니다.",
+          "같은 객체를 start로 다시 실행할 수 없으므로 새 작업은 별도의 실행 수단에 제출합니다."
+        ]
+      },
+      {
+        "title": "실행 가능 상태",
+        "prompt": "JVM 관점에서 실행 가능하나 운영체제의 CPU 차례를 기다리는 스레드의 상태는?",
+        "options": [
+          "NEW",
+          "RUNNABLE",
+          "TERMINATED",
+          "BLOCKED"
+        ],
+        "answer": 1,
+        "explanation": [
+          "실제로 CPU를 점유한 순간만 뜻하지 않습니다.",
+          "CPU 병목 여부는 샘플과 스레드별 CPU 사용량을 함께 봐야 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "java-thread-blocked",
+      "java-thread-waiting"
+    ]
+  },
+  {
+    "day": 56,
+    "theme": "Java / 비동기 호출 두 개를 안전하게 합치기",
+    "question": {
+      "title": "비동기 호출 두 개를 안전하게 합치기",
+      "prompt": "회원 조회와 쿠폰 조회를 이미 별개의 Future로 시작했다. 둘 다 성공하면 두 값을 받아 응답 하나를 만들 연산은?",
+      "options": [
+        "whenComplete",
+        "thenCombine",
+        "thenCompose",
+        "thenApply"
+      ],
+      "answer": 1,
+      "explanation": [
+        "두 단계의 정상 결과를 결합합니다.",
+        "어느 쪽이 실패할 때의 예외 처리 정책도 따로 정해야 합니다.",
+        "thenCompose는 앞선 결과로 다음 비동기 작업을 시작할 때 적합합니다. 이 사례처럼 두 결과가 독립적이라면 두 작업을 먼저 시작한 뒤 결합할 수 있습니다."
+      ],
+      "code": "회원 Future와 쿠폰 Future는 모두 시작한 상태다."
+    },
+    "blog": {
+      "company": "Java SE",
+      "title": "CompletableFuture",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
+      "note": "독립 조회 중 하나가 실패했을 때 부분 응답과 전체 오류를 어떻게 선택할까요?"
+    },
+    "practice": [
+      {
+        "title": "의존하는 두 조회",
+        "prompt": "회원 ID를 얻은 후 그 ID로 비동기 주문 조회를 시작한다. 중첩 Future 없이 한 단계로 이어 주는 연산은?",
+        "options": [
+          "thenCombine",
+          "exceptionally",
+          "allOf",
+          "thenCompose"
+        ],
+        "answer": 3,
+        "explanation": [
+          "콜백이 반환한 다음 비동기 단계를 평평하게 연결합니다.",
+          "중간에 join으로 스레드를 붙잡을 필요가 없습니다."
+        ]
+      },
+      {
+        "title": "응답 값 변환",
+        "prompt": "완료된 금액을 문자열로 바꾸는 순수 함수를 연결한다. 새 비동기 작업을 반환하지 않을 때 쓸 연산은?",
+        "options": [
+          "allOf",
+          "thenCompose",
+          "thenApply",
+          "whenComplete"
+        ],
+        "answer": 2,
+        "explanation": [
+          "정상 결과를 동기 함수의 반환값으로 변환합니다.",
+          "별도 실행기에서 동작한다는 뜻은 아닙니다."
+        ]
+      },
+      {
+        "title": "예외 복구",
+        "prompt": "예외가 있을 때만 기본 추천 목록을 대신 반환하고 정상 결과는 유지하려면?",
+        "options": [
+          "whenComplete",
+          "thenApply",
+          "exceptionally",
+          "thenCompose"
+        ],
+        "answer": 2,
+        "explanation": [
+          "실패 경로를 대체 값으로 복구합니다.",
+          "모든 예외를 빈 목록으로 바꾸면 실제 장애를 감출 수 있습니다."
+        ]
+      },
+      {
+        "title": "완료 관찰",
+        "prompt": "성공과 실패를 모두 기록하되 콜백이 정상 종료하면 원래 결과를 그대로 이어줄 연산은?",
+        "options": [
+          "thenApply",
+          "thenCompose",
+          "exceptionally",
+          "whenComplete"
+        ],
+        "answer": 3,
+        "explanation": [
+          "값과 예외를 관찰하는 콜백입니다.",
+          "관찰 코드 자체에서 예외를 던지지 않도록 해야 합니다."
+        ]
+      },
+      {
+        "title": "여러 작업 중 하나가 실패한 경우",
+        "prompt": "독립 작업 세 개를 allOf로 묶었다. 첫 작업은 실패했고 나머지 두 작업은 아직 실행 중이다. allOf가 반환한 단계의 완료 시점과 결과는?",
+        "options": [
+          "첫 실패 즉시 나머지 작업을 취소한다",
+          "모두 끝난 뒤 성공 결과만 목록으로 준다",
+          "모두 끝난 뒤 예외 완료한다",
+          "첫 성공 즉시 그 작업의 값으로 완료한다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "allOf는 모든 입력 단계가 완료돼야 완료됩니다.",
+          "하나라도 예외 완료되면 결합 단계도 예외 완료되며, 다른 작업을 자동 취소하지 않습니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "future-then-combine",
+      "future-then-compose"
+    ]
+  },
+  {
+    "day": 57,
+    "theme": "Redis / 캐시 키의 수명을 잘못 연장하는 코드",
+    "question": {
+      "title": "캐시 키의 수명을 잘못 연장하는 코드",
+      "prompt": "로그인 실패 카운터에 한 번만 TTL을 건다. 이미 TTL이 있으면 그대로 두는 EXPIRE 옵션은?",
+      "options": [
+        "EXPIRE의 LT 옵션",
+        "EXPIRE의 GT 옵션",
+        "EXPIRE의 NX 옵션",
+        "EXPIRE의 XX 옵션"
+      ],
+      "answer": 2,
+      "explanation": [
+        "만료 시간이 없는 키에만 만료 시간을 설정합니다.",
+        "실패 횟수 증가 자체와 만료 설정을 원자적으로 할지는 별도 설계가 필요합니다.",
+        "NX가 있는 EXPIRE를 써도 INCR 직후 프로세스가 죽으면 TTL 없는 키가 남을 수 있습니다. 두 작업이 한 단위여야 하면 Redis 측 원자 실행도 고려합니다."
+      ],
+      "code": "INCR login:fail:42\nEXPIRE login:fail:42 300 ?",
+      "context": "Redis 7 이상에서 로그인 실패 횟수를 5분 단위로 제한한다."
+    },
+    "blog": {
+      "company": "Redis",
+      "title": "EXPIRE 명령과 만료 옵션",
+      "url": "https://redis.io/docs/latest/commands/expire/",
+      "note": "실패 카운터의 TTL을 매번 갱신하면 고정 시간 창과 어떤 차이가 생길까요?"
+    },
+    "practice": [
+      {
+        "title": "기존 만료 설정 갱신",
+        "prompt": "이미 만료 시간이 붙은 키만 갱신하고 영구 키는 건드리지 않을 EXPIRE 옵션은?",
+        "options": [
+          "EXPIRE의 NX 옵션",
+          "EXPIRE의 XX 옵션",
+          "EXPIRE의 GT 옵션",
+          "EXPIRE의 LT 옵션"
+        ],
+        "answer": 1,
+        "explanation": [
+          "TTL을 설정해 둔 키에서만 갱신이 성공합니다.",
+          "키가 존재한다는 조건만으로는 부족합니다."
+        ]
+      },
+      {
+        "title": "수명 연장만 허용",
+        "prompt": "Redis 7에서 TTL이 없는 키에 EXPIRE k 60 GT를 실행했다. 반환값과 키의 상태는?",
+        "options": [
+          "1, TTL 60초 설정",
+          "0, 키가 즉시 삭제됨",
+          "0, 영구 키로 유지",
+          "1, TTL 0초로 변경"
+        ],
+        "answer": 2,
+        "explanation": [
+          "GT 비교에서 영구 키는 수명이 무한한 것으로 취급합니다.",
+          "60초는 더 긴 수명이 아니므로 조건이 실패합니다."
+        ]
+      },
+      {
+        "title": "수명 단축만 허용",
+        "prompt": "임시 데이터의 보존 기간을 줄일 수는 있지만 늘릴 수는 없게 할 EXPIRE 옵션은?",
+        "options": [
+          "EXPIRE의 NX 옵션",
+          "EXPIRE의 XX 옵션",
+          "EXPIRE의 LT 옵션",
+          "EXPIRE의 GT 옵션"
+        ],
+        "answer": 2,
+        "explanation": [
+          "새 만료 시간이 더 짧을 때만 적용합니다.",
+          "영구 키를 유한한 수명으로 바꾸는 것도 가능합니다."
+        ]
+      },
+      {
+        "title": "만료 해제",
+        "prompt": "값을 유지한 채 만료만 해제하여 영구 키로 바꾸려면?",
+        "options": [
+          "EXPIRE를 0초로 설정",
+          "PERSIST 호출",
+          "TTL의 남은 시간을 조회",
+          "DEL 후 같은 이름으로 키 재생성"
+        ],
+        "answer": 1,
+        "explanation": [
+          "키의 만료 시간만 제거합니다.",
+          "값을 읽어 다시 쓰는 우회 처리 없이 수명 정책을 바꿀 수 있습니다."
+        ]
+      },
+      {
+        "title": "덮어쓰기 후 수명",
+        "prompt": "새 문자열 값으로 교체하면서 기존 키의 남은 TTL을 보존하는 SET 옵션은?",
+        "options": [
+          "SET의 KEEPTTL 옵션",
+          "SET의 XX 옵션",
+          "SET의 NX 옵션",
+          "SET의 GET 옵션"
+        ],
+        "answer": 0,
+        "explanation": [
+          "일반 SET으로 덮어쓰면 기존 TTL이 제거됩니다.",
+          "만료 정책을 보존해야 한다면 이를 명시해야 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "redis-expire-nx",
+      "redis-expire-xx"
+    ]
+  },
+  {
+    "day": 58,
+    "theme": "Redis / 메모리가 찼을 때 사라질 키 예측하기",
+    "question": {
+      "title": "메모리가 찼을 때 사라질 키 예측하기",
+      "prompt": "영구 키와 TTL 키를 섞어 쓴다. 메모리가 부족하면 TTL 키 중 남은 수명이 짧은 것을 우선 제거할 정책은?",
+      "options": [
+        "volatile-ttl",
+        "volatile-lru",
+        "allkeys-random",
+        "allkeys-lru"
+      ],
+      "answer": 0,
+      "explanation": [
+        "만료 시간이 있는 키가 후보입니다.",
+        "제거 가능한 후보가 없으면 메모리가 필요한 쓰기는 실패할 수 있습니다.",
+        "세션에 TTL이 있고 다른 데이터는 영구라면 이 정책은 세션부터 축출할 수 있습니다. 자연 만료 전에도 로그인이 풀릴 수 있다는 점을 제품 요구와 대조합니다."
+      ],
+      "code": "maxmemory에 도달했고 세션 캐시에만 TTL이 설정돼 있다."
+    },
+    "blog": {
+      "company": "Redis",
+      "title": "키 축출 정책",
+      "url": "https://redis.io/docs/latest/develop/reference/eviction/",
+      "note": "TTL 키가 하나도 남지 않은 상태에서 volatile 정책이 새 쓰기를 처리할 수 있을까요?"
+    },
+    "practice": [
+      {
+        "title": "최근 접근 이력",
+        "prompt": "전체 키에서 최근 사용되지 않은 키를 근사적으로 골라 제거하고 싶다. 어떤 정책이 맞을까?",
+        "options": [
+          "allkeys-random",
+          "volatile-ttl",
+          "allkeys-lru",
+          "noeviction"
+        ],
+        "answer": 2,
+        "explanation": [
+          "TTL 유무와 관계없이 최근 사용 이력을 기준으로 후보를 고릅니다.",
+          "엄밀한 전수 LRU 순위를 유지하는 방식은 아닙니다."
+        ]
+      },
+      {
+        "title": "반복 조회 빈도",
+        "prompt": "일시적인 접근보다 반복적으로 자주 조회되는 데이터를 남기고 싶다. 전체 키에 빈도 기반 정책을 쓰려면?",
+        "options": [
+          "allkeys-random",
+          "allkeys-lfu",
+          "noeviction",
+          "allkeys-lru"
+        ],
+        "answer": 1,
+        "explanation": [
+          "접근 빈도를 근사적으로 추적합니다.",
+          "최근 한 번 읽힌 키가 장기간 인기 있는 키를 곧바로 밀어내지 않도록 합니다."
+        ]
+      },
+      {
+        "title": "영구 키 보호",
+        "prompt": "maxmemory에 도달한 인스턴스의 정책은 volatile-lru인데 모든 키가 영구 키다. 메모리를 더 필요로 하는 SET을 보내면?",
+        "options": [
+          "전체 키에서 가장 오래된 키를 제거한다",
+          "기존 영구 키에 임의의 TTL을 붙인다",
+          "축출할 후보가 없어 쓰기가 실패할 수 있다",
+          "자동으로 allkeys-lru로 전환한다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "volatile 정책은 TTL이 있는 키만 축출합니다.",
+          "후보가 없다면 메모리가 필요한 쓰기를 거부하므로 정책 이름뿐 아니라 실제 키의 TTL 분포도 확인해야 합니다."
+        ]
+      },
+      {
+        "title": "메모리 부족 시 쓰기",
+        "prompt": "메모리 상한에 닿아도 기존 데이터를 자동 축출하지 않고 공간이 더 필요한 쓰기를 실패시키려면?",
+        "options": [
+          "volatile-lru",
+          "noeviction",
+          "volatile-ttl",
+          "allkeys-random"
+        ],
+        "answer": 1,
+        "explanation": [
+          "애플리케이션이 쓰기 실패를 처리해야 합니다.",
+          "정책이 설정돼 있어도 원래 TTL에 의한 만료는 계속 일어납니다."
+        ]
+      },
+      {
+        "title": "무작위 후보 선정",
+        "prompt": "모든 키의 가치가 비슷하다. TTL 여부와 접근 이력을 보지 않고 무작위로 축출하려면?",
+        "options": [
+          "allkeys-random",
+          "allkeys-lru",
+          "volatile-ttl",
+          "noeviction"
+        ],
+        "answer": 0,
+        "explanation": [
+          "후보가 전체 키입니다.",
+          "특정 데이터의 보존이 중요하다면 같은 정책 아래에 섞어 두는 것이 요구사항에 맞는지 확인합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "redis-volatile-ttl",
+      "redis-allkeys-lru"
+    ]
+  },
+  {
+    "day": 59,
+    "theme": "HTTP API / 실패 원인을 상태 코드에 담기",
+    "question": {
+      "title": "실패 원인을 상태 코드에 담기",
+      "prompt": "JSON 문법은 맞고 형식도 지원하지만 허용되지 않는 날짜 조합이라 지시를 처리할 수 없다. 이 의미를 가장 구체적으로 나타내는 코드는?",
+      "options": [
+        "413 Content Too Large",
+        "415 Unsupported Media Type",
+        "422 Unprocessable Content",
+        "412 Precondition Failed"
+      ],
+      "answer": 2,
+      "explanation": [
+        "형식을 이해했고 문법도 올바르지만 내용의 지시를 처리할 수 없다는 의미입니다.",
+        "필드별 오류 이유도 응답에 담을 수 있습니다.",
+        "클라이언트가 같은 본문을 그대로 보내면 날짜 역전은 사라지지 않습니다. 어느 필드가 어떤 조건을 위반했는지 오류 본문에 담아 수정할 수 있게 합니다."
+      ],
+      "code": "{\"start\":\"2026-05-10\",\"end\":\"2026-05-01\"}"
+    },
+    "blog": {
+      "company": "IETF",
+      "title": "HTTP 응답 상태 코드",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15",
+      "note": "JSON 문법 오류와 필드 사이의 업무 규칙 위반을 클라이언트가 어떻게 구별할까요?"
+    },
+    "practice": [
+      {
+        "title": "미디어 타입 불일치",
+        "prompt": "JSON만 받는 경로로 지원하지 않는 미디어 타입의 본문이 왔다. 적절한 응답은?",
+        "options": [
+          "415 Unsupported Media Type",
+          "409 Conflict",
+          "422 Unprocessable Content",
+          "413 Content Too Large"
+        ],
+        "answer": 0,
+        "explanation": [
+          "본문 형식을 지원하지 않는 문제입니다.",
+          "클라이언트는 Content-Type과 실제 본문 인코딩을 함께 확인해야 합니다."
+        ]
+      },
+      {
+        "title": "허용하지 않는 메서드",
+        "prompt": "경로는 존재하지만 DELETE를 허용하지 않는다. Allow 헤더와 함께 보낼 응답은?",
+        "options": [
+          "405 Method Not Allowed",
+          "413 Content Too Large",
+          "409 Conflict",
+          "422 Unprocessable Content"
+        ],
+        "answer": 0,
+        "explanation": [
+          "대상 리소스에서 해당 메서드를 지원하지 않습니다.",
+          "Allow에는 현재 지원하는 메서드를 표시합니다."
+        ]
+      },
+      {
+        "title": "이름 중복 충돌",
+        "prompt": "같은 이름의 프로젝트가 이미 있어 새 프로젝트 생성이 현재 서버 상태와 충돌했다. 이를 알릴 응답은?",
+        "options": [
+          "405 Method Not Allowed",
+          "504 Gateway Timeout",
+          "422 Unprocessable Content",
+          "409 Conflict"
+        ],
+        "answer": 3,
+        "explanation": [
+          "리소스의 현재 상태와 요청이 충돌했습니다.",
+          "사용자가 다른 이름으로 바꾸고 다시 요청할 수 있도록 충돌 이유를 알려줍니다."
+        ]
+      },
+      {
+        "title": "본문 크기 제한",
+        "prompt": "요청 본문이 서버가 받아들일 크기를 초과했다. 이 이유를 나타내는 상태 코드는?",
+        "options": [
+          "409 Conflict",
+          "415 Unsupported Media Type",
+          "413 Content Too Large",
+          "422 Unprocessable Content"
+        ],
+        "answer": 2,
+        "explanation": [
+          "콘텐츠 크기가 허용 범위를 넘은 경우입니다.",
+          "재시도만 반복하기보다 크기 제한과 업로드 방식을 확인합니다."
+        ]
+      },
+      {
+        "title": "응답이 늦은 결제의 재시도",
+        "prompt": "프록시가 결제 서버 응답을 기다리다 504를 반환했다. 서버에서는 요청을 받았다는 로그만 확인된다. 결제를 재시도하기 전 안전한 판단은?",
+        "options": [
+          "504는 미처리 보장이므로 새 결제 키로 즉시 재시도한다",
+          "504는 커밋 성공이므로 고객에게 결제 완료를 알린다",
+          "처리 여부가 불명확하므로 같은 결제 키로 상태를 확인한다",
+          "프록시가 트랜잭션을 자동 취소했으므로 기록을 지운다"
+        ],
+        "answer": 2,
+        "explanation": [
+          "504는 응답을 제시간에 받지 못했다는 뜻입니다.",
+          "결제 결과까지 알려주지는 않으므로 거래 식별자로 상태를 조회하고 재시도 시 이중 청구를 막아야 합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "http-unprocessable-content",
+      "http-unsupported-media-type"
+    ]
+  },
+  {
+    "day": 60,
+    "theme": "테스트 / 실패하는 날짜 테스트를 재현하기",
+    "question": {
+      "title": "실패하는 날짜 테스트를 재현하기",
+      "prompt": "쿠폰 만료 직전의 결과를 매번 같은 시각으로 재현해야 한다. 주입할 Clock을 만드는 팩터리는?",
+      "options": [
+        "Clock.offset",
+        "Clock.tick",
+        "Clock.systemUTC",
+        "Clock.fixed"
+      ],
+      "answer": 3,
+      "explanation": [
+        "항상 지정한 순간을 반환합니다.",
+        "경계 직전과 정확한 경계를 별도 케이스로 만들면 실제 시간에 기대지 않고 검사할 수 있습니다.",
+        "로직 안에 시스템 시간 호출이 하나라도 남으면 테스트가 경계에서 흔들릴 수 있습니다. 생성 시각 기록과 만료 비교가 같은 기준 시계를 쓰는지 확인합니다."
+      ],
+      "code": "만료 시각 T: T 직전 유효, T부터 만료"
+    },
+    "blog": {
+      "company": "Java SE",
+      "title": "Clock",
+      "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Clock.html",
+      "note": "만료 조건이 now >= expiresAt이라면 경계 전후 어떤 세 순간을 검사해야 할까요?"
+    },
+    "practice": [
+      {
+        "title": "미래 환경 재현",
+        "prompt": "현재 시계보다 20분 뒤의 시간을 계속 흐르게 하면서 읽고 싶다. 기존 시계를 감쌀 팩터리는?",
+        "options": [
+          "clock.instant",
+          "Clock.fixed",
+          "Clock.tick",
+          "Clock.offset"
+        ],
+        "answer": 3,
+        "explanation": [
+          "기준 시계가 반환하는 순간에 일정 기간을 더합니다.",
+          "흐르는 시간과 고정된 시각을 구분해 테스트할 수 있습니다."
+        ]
+      },
+      {
+        "title": "시각 정밀도",
+        "prompt": "기준 시계의 순간을 10초 단위로 절삭한 값으로 관찰하려면?",
+        "options": [
+          "clock.withZone",
+          "Clock.offset",
+          "Clock.tick",
+          "Clock.fixed"
+        ],
+        "answer": 2,
+        "explanation": [
+          "지정한 단위로 절삭한 순간을 제공합니다.",
+          "이벤트가 실제로 그 경계에서 실행되도록 예약하는 기능은 아닙니다."
+        ]
+      },
+      {
+        "title": "운영 기준 시간대",
+        "prompt": "운영 시각은 실제 시스템 시계를 쓰되 날짜 변환의 기본 시간대를 UTC로 명시하려면?",
+        "options": [
+          "Clock.offset",
+          "Clock.fixed",
+          "clock.instant",
+          "Clock.systemUTC"
+        ],
+        "answer": 3,
+        "explanation": [
+          "UTC 시간대를 가진 시스템 시계를 얻습니다.",
+          "서버의 기본 시간대를 바꾸어도 이 시계의 시간대가 따라 바뀌지 않습니다."
+        ]
+      },
+      {
+        "title": "업무 날짜 변환",
+        "prompt": "고정 시계의 순간이 2026-01-01T16:00:00Z다. 이 시계를 withZone(Asia/Seoul)로 바꿔 현지 날짜를 읽었다. 날짜와 instant()는 어떻게 될까?",
+        "options": [
+          "1월 1일, 같은 순간",
+          "1월 2일, 9시간 뒤의 순간",
+          "1월 1일, 9시간 전의 순간",
+          "1월 2일, 같은 순간"
+        ],
+        "answer": 3,
+        "explanation": [
+          "서울의 현지 시각은 다음 날 01시입니다.",
+          "withZone은 날짜를 해석할 시간대를 바꾸며, 가리키는 순간에 9시간을 더하지 않습니다."
+        ]
+      },
+      {
+        "title": "타임라인의 한 순간",
+        "prompt": "주입한 시계에서 시간대와 무관한 타임라인상의 현재 순간을 직접 읽는 메서드는?",
+        "options": [
+          "Clock.offset",
+          "clock.instant",
+          "Clock.fixed",
+          "Clock.systemUTC"
+        ],
+        "answer": 1,
+        "explanation": [
+          "Instant는 특정 순간을 표현합니다.",
+          "영업일이나 자정 기준을 적용할 때는 명시적인 업무 시간대로 변환합니다."
+        ]
+      }
+    ],
+    "concepts": [
+      "java-fixed-clock",
+      "java-offset-clock"
+    ]
   }
 ]
