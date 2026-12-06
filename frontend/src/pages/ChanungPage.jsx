@@ -39,7 +39,7 @@ export default function ChanungPage() {
         intro="이력서에 적은 기술마다 1단계 개념에서 4단계 내부 동작과 장애 상황까지 꼬리질문으로 이어서 연습해요. 모범답안 아래에 근거 공식 문서 링크가 있어요." />
     </Suspense> : params.get('view') === 'versions' ? <AnswerVersions snapshot={snapshot} /> : versionMissing
       ? <p role="alert">찾을 수 없는 답변 버전입니다. <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">저장된 버전 보기</Link></p>
-      : <><p><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">답변 버전 관리</Link> · 현재 답변: <strong>{archived ? snapshot.id : '최신 답변'}</strong> {archived && <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9">최신 답변으로 돌아가기</Link>}</p>
+      : <><p><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">답변 버전 관리</Link>, 현재 답변: <strong>{archived ? snapshot.id : '최신 답변'}</strong> {archived && <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9">최신 답변으로 돌아가기</Link>}</p>
       <Practice key={token + ':' + (archived ? snapshot.id : 'latest')} snapshot={archived ? snapshot : null} token={token} /></>}
   </div>;
 }
@@ -150,7 +150,7 @@ const flowQuestions = questionsAtStage.flat();
     <p><a href="#ai-review">필수 AI 개념 복습으로 이동 ↓</a></p>
     <p className="notes-save-status" role="status">{saveError ? '저장에 실패했습니다. 입력한 답변을 따로 복사해 주세요.' : '직접 적은 연습 답변은 현재 브라우저에 저장됩니다.'}</p>
     <p className="notes-save-status" role="status">{({
-      guest: '학습 완료는 이 브라우저에 유지됩니다. 다른 세션·기기에서 이어 보려면 로그인해 주세요.',
+      guest: '학습 완료는 이 브라우저에 유지됩니다. 다른 세션이나 기기에서 이어 보려면 로그인해 주세요.',
       loading: '학습 완료 기록을 불러오는 중…', saving: '학습 완료 기록을 계정에 저장하는 중…',
       saved: '학습 완료 기록이 계정에 저장되었습니다. 같은 계정으로 다시 로그인해도 유지됩니다.',
       error: '계정 저장에 실패했습니다. 체크는 이 기기에 보관되며 다시 연결하면 재시도합니다.',
@@ -162,7 +162,7 @@ const flowQuestions = questionsAtStage.flat();
         <div className="chanung-list-meta"><span>{visible.length}문항, 작성 {flowQuestions.filter(q => drafts[q.id]?.trim()).length}/{flowQuestions.length}</span><button type="button" disabled={visible.length < 2} onClick={random}>랜덤 질문</button></div>
         <nav className="notes-questions" aria-label="면접 질문 목차">{INTERVIEW_STAGES.map((stage, index) => {
           const list = visible.filter(q => questionsAtStage[index].includes(q));
-          return list.length ? <section key={stage.title}><h2>{stage.title}<small>{list.length}</small></h2><ul>{list.map(q => <li key={q.id} className={selected?.id === q.id ? 'is-selected' : ''}><button type="button" aria-current={selected?.id === q.id ? 'true' : undefined} onClick={() => select(q.id)}>{q.question}{drafts[q.id]?.trim() && <small> · 작성함</small>}</button></li>)}</ul></section> : null;
+          return list.length ? <section key={stage.title}><h2>{stage.title}<small>{list.length}</small></h2><ul>{list.map(q => <li key={q.id} className={selected?.id === q.id ? 'is-selected' : ''}><button type="button" aria-current={selected?.id === q.id ? 'true' : undefined} onClick={() => select(q.id)}>{q.question}{drafts[q.id]?.trim() && <small> (작성함)</small>}</button></li>)}</ul></section> : null;
         })}</nav>
       </aside>
       <div className="notes-content">
@@ -183,7 +183,7 @@ const flowQuestions = questionsAtStage.flat();
         })}
         {!visible.length && <p className="notes-empty">표시할 답변이 없습니다. 완료한 답변 표시를 켜거나 검색 조건을 바꿔 주세요.</p>}
         <details className="chanung-concept-review" id="ai-review">
-          <summary>필수 AI 개념 복습 · {concepts.length}개</summary>
+          <summary>필수 AI 개념 복습 ({concepts.length}개)</summary>
           <p className="audio-hint">질문을 보고 먼저 답한 뒤, 답변 보기 버튼으로 정의를 확인하세요.</p>
           <nav className="portfolio-topics" aria-label="AI 질문 주제">{conceptTopics.map((topic, index) => <a key={topic} href={`#ai-topic-${index}`}>{topic}</a>)}</nav>
           {conceptTopics.map((topic, index) => {
@@ -203,13 +203,13 @@ function PracticeQuestion({ q, draft, write, done, toggleDone }) {
     <div className="notes-detail-top"><span>{q.category}</span><span>{q.original ? '내가 작성한 원문' : '모범답변 예시'}</span><label><input type="checkbox" aria-label={`${q.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
     <h2 className="notes-question">{q.question}</h2>
     <details className="chanung-draft-panel">
-      <summary>직접 적어보기{draft.trim() ? ' · 작성한 답변 있음' : ' (선택)'}</summary>
+      <summary>직접 적어보기{draft.trim() ? ' (작성한 답변 있음)' : ' (선택)'}</summary>
       <label className="chanung-label" htmlFor={`draft-${q.id}`}>내 연습 답변</label>
       <textarea id={`draft-${q.id}`} rows={2} value={draft} onChange={e => write(q.id, e.target.value)} placeholder="핵심만 짧게 적어 보세요." />
     </details>
     <div className="chanung-actions"><button type="button" className="exam-btn sm" disabled={!draft.trim()} onClick={() => setOpen(true)} aria-controls={`answer-${q.id}`}>답변 제출하고 비교</button><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '답변 숨기기' : '기억 안 나요, 답변 보기'}</button></div>
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="참고 답변">
-      <h3>{q.original ? '내가 작성한 답변 · 원문 그대로' : '모범답변 · 말하기 예시'}</h3>
+      <h3>{q.original ? '내가 작성한 답변, 원문 그대로' : '모범답변, 말하기 예시'}</h3>
       {!q.answer ? <p>저장된 답변이 없습니다.</p> : q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(q.answer, q.id)}</ReactMarkdown></div>}
       {q.note && <p className="chanung-note"><strong>준비 메모</strong> {q.note}</p>}
     </section>}</div>
@@ -228,11 +228,11 @@ function ConceptQuestion({ q, done, toggleDone }) {
 function PortfolioQuestion({ q, draft, write, done, toggleDone }) {
   const [open, setOpen] = useState(false);
   return <section className="notes-detail-card portfolio-question" id={q.id}>
-    <div className="notes-detail-top"><span>{q.depth}단계 · {['', '설명', '구현·선택 이유', '검증·개선'][q.depth]}</span><label><input type="checkbox" aria-label={`${q.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
+    <div className="notes-detail-top"><span>{q.depth}단계, {['', '설명', '구현과 선택 이유', '검증과 개선'][q.depth]}</span><label><input type="checkbox" aria-label={`${q.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
     <h4 className="notes-question">{q.question}</h4>
-    <details className="chanung-draft-panel"><summary>직접 적어보기{draft.trim() ? ' · 작성한 답변 있음' : ' (선택)'}</summary>
+    <details className="chanung-draft-panel"><summary>직접 적어보기{draft.trim() ? ' (작성한 답변 있음)' : ' (선택)'}</summary>
       <label className="chanung-label" htmlFor={`draft-${q.id}`}>내 연습 답변</label>
-      <textarea id={`draft-${q.id}`} value={draft} onChange={e => write(q.id, e.target.value)} placeholder="실제로 맡은 역할과 구현·검증한 내용을 적어 보세요." />
+      <textarea id={`draft-${q.id}`} value={draft} onChange={e => write(q.id, e.target.value)} placeholder="실제로 맡은 역할과 구현하고 검증한 내용을 적어 보세요." />
     </details>
     <button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`hint-${q.id}`} onClick={() => setOpen(value => !value)}>{q.answer ? (open ? '답변 숨기기' : '모범답변 보기') : (open ? '준비 포인트 숨기기' : '답변 준비 포인트 보기')}</button>
     <div id={`hint-${q.id}`} hidden={!open}>{open && <>{q.answer && <div className="chanung-original"><CoreText text={q.answer} id={q.id} /></div>}{q.answerNote && <p className="chanung-note"><strong>확인할 점</strong> {q.answerNote}</p>}<p className="chanung-note"><CoreText text={q.hint} id={q.id} /></p></>}</div>
