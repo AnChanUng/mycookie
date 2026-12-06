@@ -6,6 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -13,57 +16,55 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.HexFormat;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// 인스타그램 API(Instagram Login 방식)로 내 계정의 최근 게시물을 읽어 릴스만 저장한다.
-// 토큰은 홈서버 .env의 INSTAGRAM_ACCESS_TOKEN으로 시작하고, 일주일마다 새 장기 토큰으로 바꿔 DB에 둔다(60일 만료를 넘기지 않게).
-// 요청 주소에 토큰이 들어가므로 실패해도 정해 둔 문구만 남기고 주소, 메시지, 예외 이름은 로그에 남기지 않는다
+// 인스타그램 그래프 API(비즈니스 포트폴리오의 시스템 사용자 토큰)로 내 계정의 최근 게시물을 읽어 릴스만 저장하고, 편마다 조회수를 함께 둔다.
+// 토큰은 홈서버 .env의 INSTAGRAM_ACCESS_TOKEN에만 두고(만료 없는 시스템 사용자 토큰이라 갱신하지 않는다) 요청 머리글로 보낸다.
+// 계정 번호는 INSTAGRAM_USER_ID가 있으면 쓰고, 없으면 토큰에 할당된 인스타그램 계정을 한 번 찾아 기억한다.
+// 실패해도 정해 둔 문구만 로그에 남기고 응답 내용, 예외 이름은 남기지 않는다
 @Slf4j
 @Service
 public class ReelSync {
 
-    static final String API = "https://graph.instagram.com";
-    static final Duration REFRESH_EVERY = Duration.ofDays(7);
-    // .env로 새로 넣은 토큰의 첫 갱신까지 기다리는 시간
-    static final Duration FIRST_REFRESH_AFTER = Duration.ofDays(1);
+    static final String API = "https://graph.facebook.com";
     // 한 번에 읽는 최근 게시물 수. 10분마다 읽으므로 첫 쪽이면 충분하다
     static final int PAGE = 50;
+    // 조회수는 자주 바뀌지 않아 한 편당 이 간격보다 자주 묻지 않는다(요청 수를 줄인다)
+    static final Duration VIEWS_EVERY = Duration.ofHours(1);
     private static final Pattern PERMALINK = Pattern.compile("^https://www\\.instagram\\.com/(reel|p)/([A-Za-z0-9_-]{5,40})/?");
+    private static final Pattern NUMERIC_ID = Pattern.compile("^[0-9]{1,40}$");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssZ");
 
     private final InstagramReelRepository reels;
-    private final InstagramTokenRepository tokens;
     private final RestTemplate http;
     private final Clock clock;
     private final ObjectMapper json = new ObjectMapper();
-    private final String seedToken;
+    private final String token;
     private final String apiVersion;
+    private volatile String userId;
 
     @Autowired
-    public ReelSync(InstagramReelRepository reels, InstagramTokenRepository tokens,
-                    @Value("${app.instagram.access-token:}") String seedToken,
+    public ReelSync(InstagramReelRepository reels,
+                    @Value("${app.instagram.access-token:}") String token,
+                    @Value("${app.instagram.user-id:}") String userId,
                     @Value("${app.instagram.api-version:v23.0}") String apiVersion) {
-        this(reels, tokens, defaultHttp(), Clock.systemUTC(), seedToken, apiVersion);
+        this(reels, defaultHttp(), Clock.systemUTC(), token, userId, apiVersion);
     }
 
-    ReelSync(InstagramReelRepository reels, InstagramTokenRepository tokens, RestTemplate http, Clock clock,
-             String seedToken, String apiVersion) {
+    ReelSync(InstagramReelRepository reels, RestTemplate http, Clock clock, String token, String userId, String apiVersion) {
         this.reels = reels;
-        this.tokens = tokens;
         this.http = http;
         this.clock = clock;
-        this.seedToken = seedToken == null ? "" : seedToken.strip();
+        this.token = token == null ? "" : token.strip();
+        String id = userId == null ? "" : userId.strip();
+        this.userId = NUMERIC_ID.matcher(id).matches() ? id : null;
         this.apiVersion = apiVersion;
     }
 
@@ -74,13 +75,16 @@ public class ReelSync {
         return new RestTemplate(factory);
     }
 
-    /** 토큰을 (때가 되면) 새로 받고 최근 릴스를 저장한다. 새로 저장한 편 수를 돌려준다. 토큰이 없으면 아무것도 하지 않는다 */
+    /** 최근 릴스를 저장하고 조회수를 새로 받는다. 새로 저장한 편 수를 돌려준다. 토큰이 없으면 아무것도 하지 않는다 */
     public int sync() {
-        Optional<String> token = currentToken();
         if (token.isEmpty()) return 0;
-        String access = refreshIfDue(token.get());
         try {
-            int saved = fetchAndSave(access);
+            String account = account();
+            if (account == null) {
+                log.warn("인스타그램 계정을 찾지 못했습니다. 시스템 사용자에 인스타그램 계정이 할당됐는지 확인합니다");
+                return 0;
+            }
+            int saved = fetchAndSave(account);
             if (saved > 0) log.info("인스타그램 릴스 {}편을 새로 저장했습니다", saved);
             return saved;
         } catch (Exception e) {
@@ -89,47 +93,20 @@ public class ReelSync {
         }
     }
 
-    // DB의 토큰을 쓰되, .env 값이 바뀌었으면(토큰을 새로 발급해 넣었으면) 그 값으로 다시 시작한다.
-    // .env 토큰을 비우면 DB에 남은 토큰이 있어도 요청하지 않는다(끄는 방법을 하나로 둔다).
-    // .env 토큰은 언제 발급했는지 알 수 없어, 하루 뒤(발급 직후 24시간은 갱신이 안 된다) 첫 갱신을 하도록 기준 시각을 앞당겨 둔다
-    Optional<String> currentToken() {
-        if (seedToken.isEmpty()) return Optional.empty();
-        Optional<InstagramToken> stored = tokens.findById(InstagramToken.SINGLE_ROW);
-        String hash = sha256(seedToken);
-        if (stored.isPresent() && stored.get().getSeedHash().equals(hash)) return Optional.of(stored.get().getAccessToken());
-        Instant firstRefreshBase = clock.instant().minus(REFRESH_EVERY).plus(FIRST_REFRESH_AFTER);
-        tokens.save(InstagramToken.builder().id(InstagramToken.SINGLE_ROW).accessToken(seedToken).seedHash(hash).refreshedAt(firstRefreshBase).build());
-        return Optional.of(seedToken);
+    // 토큰에 할당된 인스타그램 계정 중 첫 번째. 한 번 찾으면 서버가 켜져 있는 동안 기억한다
+    String account() throws Exception {
+        if (userId != null) return userId;
+        JsonNode body = get(UriComponentsBuilder.fromUriString(API + "/" + apiVersion + "/me/assigned_instagram_accounts")
+                .queryParam("fields", "id").queryParam("limit", 5));
+        String id = body == null ? "" : body.path("data").path(0).path("id").asText("");
+        if (!NUMERIC_ID.matcher(id).matches()) return null;
+        userId = id;
+        return id;
     }
 
-    // 마지막으로 받은 지 일주일이 지났으면 새 장기 토큰으로 바꾼다. 실패하면 지금 토큰을 계속 쓴다
-    String refreshIfDue(String access) {
-        InstagramToken row = tokens.findById(InstagramToken.SINGLE_ROW).orElse(null);
-        if (row == null || row.getRefreshedAt().plus(REFRESH_EVERY).isAfter(clock.instant())) return access;
-        try {
-            URI uri = UriComponentsBuilder.fromUriString(API + "/refresh_access_token")
-                    .queryParam("grant_type", "ig_refresh_token").queryParam("access_token", access)
-                    .build().encode(StandardCharsets.UTF_8).toUri();
-            JsonNode body = json.readTree(http.getForObject(uri, String.class));
-            String fresh = body == null ? "" : body.path("access_token").asText("");
-            if (fresh.isBlank()) return access;
-            row.setAccessToken(fresh);
-            row.setRefreshedAt(clock.instant());
-            tokens.save(row);
-            log.info("인스타그램 토큰을 새로 받았습니다");
-            return fresh;
-        } catch (Exception e) {
-            log.warn("인스타그램 토큰을 새로 받지 못했습니다. 지금 토큰을 계속 씁니다");
-            return access;
-        }
-    }
-
-    int fetchAndSave(String access) throws Exception {
-        URI uri = UriComponentsBuilder.fromUriString(API + "/" + apiVersion + "/me/media")
-                .queryParam("fields", "id,media_product_type,permalink,timestamp")
-                .queryParam("limit", PAGE).queryParam("access_token", access)
-                .build().encode(StandardCharsets.UTF_8).toUri();
-        JsonNode body = json.readTree(http.getForObject(uri, String.class));
+    int fetchAndSave(String account) throws Exception {
+        JsonNode body = get(UriComponentsBuilder.fromUriString(API + "/" + apiVersion + "/" + account + "/media")
+                .queryParam("fields", "id,media_product_type,permalink,timestamp").queryParam("limit", PAGE));
         if (body == null) return 0;
         Instant now = clock.instant();
         int saved = 0;
@@ -138,17 +115,45 @@ public class ReelSync {
             String mediaId = item.path("id").asText("");
             String permalink = permalink(item.path("permalink").asText(""));
             Instant published = timestamp(item.path("timestamp").asText(""));
-            if (mediaId.isBlank() || mediaId.length() > 40 || permalink == null || published == null) continue;
-            if (reels.findByMediaId(mediaId).isPresent()) continue;
-            try {
-                reels.save(InstagramReel.builder().mediaId(mediaId).permalink(permalink)
-                        .publishedAt(published.isAfter(now) ? now : published).fetchedAt(now).build());
-                saved++;
-            } catch (DataIntegrityViolationException duplicate) {
-                // 동시에 두 번 돌아 같은 편이 먼저 저장된 경우
+            if (!NUMERIC_ID.matcher(mediaId).matches() || permalink == null || published == null) continue;
+            InstagramReel reel = reels.findByMediaId(mediaId).orElse(null);
+            if (reel == null) {
+                try {
+                    reel = reels.save(InstagramReel.builder().mediaId(mediaId).permalink(permalink)
+                            .publishedAt(published.isAfter(now) ? now : published).fetchedAt(now).build());
+                    saved++;
+                } catch (DataIntegrityViolationException duplicate) {
+                    // 동시에 두 번 돌아 같은 편이 먼저 저장된 경우
+                    continue;
+                }
             }
+            refreshViews(reel, now);
         }
         return saved;
+    }
+
+    // 한 시간이 지난 편만 조회수를 다시 묻는다. 한 편이 실패해도 다른 편은 계속 읽는다
+    void refreshViews(InstagramReel reel, Instant now) {
+        if (reel.getViewsAt() != null && reel.getViewsAt().plus(VIEWS_EVERY).isAfter(now)) return;
+        try {
+            JsonNode body = get(UriComponentsBuilder.fromUriString(API + "/" + apiVersion + "/" + reel.getMediaId() + "/insights")
+                    .queryParam("metric", "views"));
+            JsonNode value = body == null ? null : body.path("data").path(0).path("values").path(0).path("value");
+            if (value == null || !value.canConvertToLong() || value.asLong() < 0) return;
+            reel.setViews(value.asLong());
+            reel.setViewsAt(now);
+            reels.save(reel);
+        } catch (Exception e) {
+            log.warn("인스타그램 릴스 조회수를 읽지 못했습니다. 다음 차례에 다시 시도합니다");
+        }
+    }
+
+    private JsonNode get(UriComponentsBuilder uri) throws Exception {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        URI target = uri.build().encode(StandardCharsets.UTF_8).toUri();
+        String body = http.exchange(target, HttpMethod.GET, new HttpEntity<>(headers), String.class).getBody();
+        return body == null ? null : json.readTree(body);
     }
 
     /** 인스타그램 게시물 주소만 받아 https://www.instagram.com/reel/코드/ 모양으로 맞춘다. 아니면 null */
@@ -162,14 +167,6 @@ public class ReelSync {
             return OffsetDateTime.parse(raw, TIMESTAMP).toInstant();
         } catch (DateTimeParseException e) {
             return null;
-        }
-    }
-
-    private static String sha256(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
     }
 }

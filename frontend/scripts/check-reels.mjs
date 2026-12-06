@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 // Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { mergeReels, publishedReels, reelEmbedUrl } = await server.ssrLoadModule('/src/data/interviewReels.js');
+  const { mergeReels, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.js');
   const list = [
     { id: 'a', no: 1, category: 'Spring', categoryNo: null, title: '첫 편', cover: '/a.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/AAAAA1/' },
     { id: 'b', no: 2, category: 'DB', categoryNo: 1, title: '예약 편', cover: '/b.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
@@ -37,6 +37,22 @@ try {
   // 최신 편이 맨 앞(맨 왼쪽)
   const shown = publishedReels(Date.parse('2026-12-08T12:00:00Z'), merged).map(r => r.id);
   assert.deepEqual(shown, ['ig-CCCCC3', 'b', 'a']);
+  // 서버가 준 조회수는 같은 주소의 편에 붙고, 숫자가 아니면 붙지 않는다
+  const counted = mergeReels([
+    { url: 'https://www.instagram.com/reel/AAAAA1/', publishedAt: '2026-12-03T09:00:00Z', views: 12345 },
+    { url: 'https://www.instagram.com/reel/BBBBB2/', publishedAt: '2026-12-07T09:07:00Z', views: null },
+  ], list);
+  assert.equal(counted.find(r => r.id === 'a').views, 12345);
+  assert.equal(counted.find(r => r.id === 'b').views, undefined);
+  assert.equal(list[0].views, undefined, '저장소 목록은 바꾸지 않는다');
+
+  // 조회수 표시: 천, 만, 억 단위는 소수 한 자리까지 내림
+  assert.equal(viewLabel(812), '조회수 812회');
+  assert.equal(viewLabel(1299), '조회수 1.2천회');
+  assert.equal(viewLabel(12345), '조회수 1.2만회');
+  assert.equal(viewLabel(0), '조회수 0회');
+  assert.equal(viewLabel(undefined), null);
+  assert.equal(viewLabel(-1), null);
   console.log('Reels merge passed');
 } finally {
   await server.close();

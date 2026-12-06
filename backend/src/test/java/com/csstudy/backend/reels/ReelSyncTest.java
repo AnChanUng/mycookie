@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -17,7 +18,11 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.client.ExpectedCount.never;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
@@ -25,25 +30,24 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.hamcrest.Matchers.startsWith;
 
-// Shorts 자동 등록: 인스타그램 최근 게시물 중 릴스만 한 번씩 저장하고, 토큰은 일주일마다 새로 받으며, 목록은 최신순으로 준다
+// Shorts 자동 등록: 시스템 사용자 토큰으로 할당된 인스타그램 계정을 찾아 최근 게시물 중 릴스만 한 번씩 저장하고,
+// 편마다 조회수를 한 시간에 한 번 받아 목록에 함께 준다. 토큰은 머리글로만 보낸다
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ReelSyncTest {
 
-    private static final String MEDIA = "https://graph.instagram.com/v23.0/me/media";
-    private static final String REFRESH = "https://graph.instagram.com/refresh_access_token";
+    private static final String GRAPH = "https://graph.facebook.com/v23.0";
+    private static final String ACCOUNTS = GRAPH + "/me/assigned_instagram_accounts";
+    private static final String MEDIA = GRAPH + "/1784100/media";
 
     @Autowired MockMvc mvc;
     @Autowired InstagramReelRepository reels;
-    @Autowired InstagramTokenRepository tokens;
 
     @BeforeEach
     void clean() {
         reels.deleteAll();
-        tokens.deleteAll();
     }
 
     private static String media() {
@@ -56,85 +60,89 @@ class ReelSyncTest {
             ]}""";
     }
 
+    private static String views(long n) {
+        return "{\"data\":[{\"name\":\"views\",\"period\":\"lifetime\",\"values\":[{\"value\":" + n + "}]}]}";
+    }
+
+    private static RestTemplate http() {
+        return new RestTemplate();
+    }
+
     @Test
-    void savesOnlyReelsOnceAndListsNewestFirst() throws Exception {
-        RestTemplate http = new RestTemplate();
+    void findsAccountSavesOnlyReelsOnceAndListsViewsNewestFirst() throws Exception {
+        RestTemplate http = http();
         MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
-        Clock clock = Clock.fixed(Instant.parse("2026-12-06T13:00:00Z"), ZoneOffset.UTC);
-        ReelSync sync = new ReelSync(reels, tokens, http, clock, "seed-token", "v23.0");
+        Instant now = Instant.parse("2026-12-06T13:00:00Z");
+        ReelSync sync = new ReelSync(reels, http, Clock.fixed(now, ZoneOffset.UTC), "system-token", "", "v23.0");
 
-        server.expect(requestTo(startsWith(MEDIA))).andExpect(queryParam("access_token", "seed-token"))
+        // 처음: 계정을 찾고, 릴스 두 편을 저장하고, 두 편의 조회수를 받는다. 토큰은 주소에 넣지 않는다
+        server.expect(requestTo(startsWith(ACCOUNTS))).andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer system-token"))
+                .andExpect(requestTo(not(containsString("system-token"))))
+                .andRespond(withSuccess("{\"data\":[{\"id\":\"1784100\"}]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(MEDIA))).andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer system-token"))
                 .andRespond(withSuccess(media(), MediaType.APPLICATION_JSON));
-        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess(media(), MediaType.APPLICATION_JSON));
-
+        server.expect(requestTo(startsWith(GRAPH + "/101/insights"))).andExpect(queryParam("metric", "views"))
+                .andRespond(withSuccess(views(812), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(GRAPH + "/103/insights")))
+                .andRespond(withSuccess(views(12345), MediaType.APPLICATION_JSON));
         assertThat(sync.sync()).isEqualTo(2);
-        assertThat(sync.sync()).isZero();
+        server.verify();
+
+        // 10분 뒤: 계정은 기억해 두고, 새 편이 없으며, 한 시간이 안 지나 조회수도 다시 묻지 않는다
+        server.reset();
+        ReelSync soon = new ReelSync(reels, http, Clock.fixed(now.plusSeconds(600), ZoneOffset.UTC), "system-token", "1784100", "v23.0");
+        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess(media(), MediaType.APPLICATION_JSON));
+        server.expect(never(), requestTo(containsString("/insights")));
+        assertThat(soon.sync()).isZero();
         server.verify();
 
         mvc.perform(get("/api/v1/reels")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items", hasSize(2)))
                 .andExpect(jsonPath("$.items[0].url").value("https://www.instagram.com/reel/CCCCC3/"))
-                .andExpect(jsonPath("$.items[1].url").value("https://www.instagram.com/reel/AAAAA1/"));
+                .andExpect(jsonPath("$.items[0].views").value(12345))
+                .andExpect(jsonPath("$.items[1].url").value("https://www.instagram.com/reel/AAAAA1/"))
+                .andExpect(jsonPath("$.items[1].views").value(812));
     }
 
     @Test
-    void refreshesTokenAfterAWeekAndKeepsOldTokenWhenRefreshFails() {
-        RestTemplate http = new RestTemplate();
+    void refreshesViewsAfterAnHourAndKeepsOldNumberWhenOneFails() {
+        RestTemplate http = http();
         MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
-        Instant start = Instant.parse("2026-12-01T00:00:00Z");
-        // 처음: .env 토큰을 DB에 넣고 바로 쓴다(새로 받지 않음)
-        new ReelSync(reels, tokens, http, Clock.fixed(start, ZoneOffset.UTC), "seed-token", "v23.0").currentToken();
-        assertThat(tokens.findById(InstagramToken.SINGLE_ROW)).get().extracting(InstagramToken::getAccessToken).isEqualTo("seed-token");
-
-        // 8일 뒤: 새 토큰을 받아 저장하고 그 토큰으로 읽는다
-        ReelSync later = new ReelSync(reels, tokens, http, Clock.fixed(start.plusSeconds(8 * 86400), ZoneOffset.UTC), "seed-token", "v23.0");
-        server.expect(requestTo(startsWith(REFRESH))).andExpect(queryParam("grant_type", "ig_refresh_token"))
-                .andRespond(withSuccess("{\"access_token\":\"fresh-token\",\"expires_in\":5184000}", MediaType.APPLICATION_JSON));
-        server.expect(requestTo(startsWith(MEDIA))).andExpect(queryParam("access_token", "fresh-token"))
-                .andRespond(withSuccess("{\"data\":[]}", MediaType.APPLICATION_JSON));
-        later.sync();
+        Instant now = Instant.parse("2026-12-06T13:00:00Z");
+        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess(media(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(GRAPH + "/101/insights"))).andRespond(withSuccess(views(10), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(GRAPH + "/103/insights"))).andRespond(withSuccess(views(20), MediaType.APPLICATION_JSON));
+        new ReelSync(reels, http, Clock.fixed(now, ZoneOffset.UTC), "system-token", "1784100", "v23.0").sync();
         server.verify();
-        assertThat(tokens.findById(InstagramToken.SINGLE_ROW)).get().extracting(InstagramToken::getAccessToken).isEqualTo("fresh-token");
 
-        // 다시 8일 뒤 새로 받기에 실패하면 지금 토큰을 계속 쓴다
+        // 한 시간 뒤: 한 편은 실패해 예전 숫자를 두고, 다른 편은 새 숫자로 바꾼다
         server.reset();
-        ReelSync failing = new ReelSync(reels, tokens, http, Clock.fixed(start.plusSeconds(16 * 86400), ZoneOffset.UTC), "seed-token", "v23.0");
-        server.expect(requestTo(startsWith(REFRESH))).andRespond(withServerError());
-        server.expect(requestTo(startsWith(MEDIA))).andExpect(queryParam("access_token", "fresh-token"))
-                .andRespond(withSuccess("{\"data\":[]}", MediaType.APPLICATION_JSON));
-        failing.sync();
+        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess(media(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(GRAPH + "/101/insights"))).andRespond(withServerError());
+        server.expect(requestTo(startsWith(GRAPH + "/103/insights"))).andRespond(withSuccess(views(99), MediaType.APPLICATION_JSON));
+        new ReelSync(reels, http, Clock.fixed(now.plusSeconds(3601), ZoneOffset.UTC), "system-token", "1784100", "v23.0").sync();
+        server.verify();
+
+        assertThat(reels.findByMediaId("101")).get().extracting(InstagramReel::getViews).isEqualTo(10L);
+        assertThat(reels.findByMediaId("103")).get().extracting(InstagramReel::getViews).isEqualTo(99L);
+    }
+
+    @Test
+    void stopsQuietlyWhenNoAccountIsAssigned() {
+        RestTemplate http = http();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
+        server.expect(requestTo(startsWith(ACCOUNTS))).andRespond(withSuccess("{\"data\":[]}", MediaType.APPLICATION_JSON));
+        server.expect(never(), requestTo(containsString("/media")));
+        assertThat(new ReelSync(reels, http, Clock.systemUTC(), "system-token", "", "v23.0").sync()).isZero();
         server.verify();
     }
 
     @Test
-    void doesNothingWhenEnvTokenIsBlankEvenWithStoredToken() {
-        // 예전에 저장한 토큰이 DB에 남아 있어도 .env 토큰을 비우면 요청하지 않는다
-        tokens.save(InstagramToken.builder().id(InstagramToken.SINGLE_ROW).accessToken("old-token").seedHash("x").refreshedAt(Instant.parse("2026-12-01T00:00:00Z")).build());
-        RestTemplate http = new RestTemplate();
+    void doesNothingWhenTokenIsBlank() {
+        RestTemplate http = http();
         MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
-        server.expect(never(), requestTo(startsWith(MEDIA)));
-        assertThat(new ReelSync(reels, tokens, http, Clock.systemUTC(), "", "v23.0").sync()).isZero();
-        server.verify();
-    }
-
-    @Test
-    void firstRefreshOfNewEnvTokenHappensAfterOneDay() {
-        // .env 토큰은 발급 시각을 몰라 하루 뒤 첫 갱신을 한다(일주일을 기다리다 만료되지 않게)
-        RestTemplate http = new RestTemplate();
-        MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
-        Instant start = Instant.parse("2026-12-01T00:00:00Z");
-        new ReelSync(reels, tokens, http, Clock.fixed(start, ZoneOffset.UTC), "seed-token", "v23.0").currentToken();
-
-        server.expect(never(), requestTo(startsWith(REFRESH)));
-        assertThat(new ReelSync(reels, tokens, http, Clock.fixed(start.plusSeconds(12 * 3600), ZoneOffset.UTC), "seed-token", "v23.0")
-                .refreshIfDue("seed-token")).isEqualTo("seed-token");
-        server.verify();
-
-        server.reset();
-        server.expect(requestTo(startsWith(REFRESH)))
-                .andRespond(withSuccess("{\"access_token\":\"day-two-token\"}", MediaType.APPLICATION_JSON));
-        assertThat(new ReelSync(reels, tokens, http, Clock.fixed(start.plusSeconds(25 * 3600), ZoneOffset.UTC), "seed-token", "v23.0")
-                .refreshIfDue("seed-token")).isEqualTo("day-two-token");
+        server.expect(never(), requestTo(startsWith(GRAPH)));
+        assertThat(new ReelSync(reels, http, Clock.systemUTC(), "", "1784100", "v23.0").sync()).isZero();
         server.verify();
     }
 

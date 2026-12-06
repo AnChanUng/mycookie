@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
-import { REELS_PROFILE, mergeReels, nextReelAt, publishedReels, reelEmbedUrl, reelLabel } from '../data/interviewReels';
+import { REELS_PROFILE, mergeReels, nextReelAt, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
 import LineIcon from './LineIcon';
 import './HomeReels.css';
 
@@ -47,7 +47,8 @@ export default function HomeReels() {
     <ul className="rl-shelf">
       {reels.map(r => <li key={r.id} className="rl-item">
         {reelEmbedUrl(r) ? <ReelEmbed reel={r} /> : <ReelCard reel={r} />}
-        {r.practice && <Link className="rl-practice" to={`/search?q=${encodeURIComponent(r.practice)}`} onClick={() => window.scrollTo(0, 0)}>이 문제 풀어 보기 <LineIcon name="chevron" size={14} /></Link>}
+        {viewLabel(r.views) && <span className="rl-views"><LineIcon name="play" size={12} />{viewLabel(r.views)}</span>}
+        {r.practice && <Link className="rl-practice" to={`/search?q=${encodeURIComponent(r.practice)}`}>이 문제 풀어 보기 <LineIcon name="chevron" size={14} /></Link>}
       </li>)}
     </ul>
   </section>;

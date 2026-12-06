@@ -6,7 +6,7 @@ import lombok.*;
 import java.time.Instant;
 
 // 인스타그램 계정에 올라간 릴스 한 편. 첫 화면 Shorts 줄이 이 주소로 인스타그램 재생기를 띄운다.
-// 영상이나 썸네일은 저장하지 않고(인스타그램 주소는 시간이 지나면 바뀐다) 게시물 주소와 게시 시각만 둔다
+// 영상이나 썸네일은 저장하지 않고(인스타그램 주소는 시간이 지나면 바뀐다) 게시물 주소, 게시 시각, 조회수만 둔다
 @Entity
 @Table(name = "instagram_reels",
         uniqueConstraints = @UniqueConstraint(name = "uq_instagram_reels_media_id", columnNames = "media_id"),
@@ -35,4 +35,11 @@ public class InstagramReel {
 
     @Column(name = "fetched_at", nullable = false)
     private Instant fetchedAt;
+
+    // 인스타그램 인사이트의 조회수(views). 아직 못 읽었으면 비어 있다
+    private Long views;
+
+    // 조회수를 마지막으로 읽은 시각. 한 시간보다 자주 다시 묻지 않는다
+    @Column(name = "views_at")
+    private Instant viewsAt;
 }
