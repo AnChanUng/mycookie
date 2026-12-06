@@ -11,16 +11,18 @@ try {
   const render = C => renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(C)));
   const { default: Web } = await server.ssrLoadModule('/src/pages/WebPage.jsx');
   const web = render(Web);
-  assert.ok(web.includes('href="/web/spring"'));
+  // 메뉴 첫 화면 표: 줄마다 모의고사 바로 시작과 영역 고르기
+  assert.ok(web.includes('href="/web/spring?start=exam"'));
+  assert.ok(web.includes('영역 고르기'));
   // 무엇을 하는 곳인지로 나눈 세 묶음과 실무형 문제 링크
   for (const title of ['개념 읽기', '개념 문제', '실무형 문제']) assert.ok(web.includes(title), title);
-  assert.ok(web.includes('href="/web/practical"'));
+  assert.ok(web.includes('href="/web/practical?start=exam"'));
   assert.ok(web.includes('href="/web-essentials"'));
   const { WEB_ESSENTIALS } = await server.ssrLoadModule('/src/data/webEssentials.js');
   assert.equal(WEB_ESSENTIALS.items.length, 57);
   const { default: Aptitude } = await server.ssrLoadModule('/src/pages/AptitudePage.jsx');
   const aptitude = render(Aptitude);
-  for (const title of ['NCS/인적성', 'SKCT', '삼성 GSAT']) assert.ok(aptitude.includes(title), title);
+  for (const title of ['NCS와 인적성', 'SKCT', '삼성 GSAT']) assert.ok(aptitude.includes(title), title);
   assert.ok(aptitude.includes('href="/ncs"'));
   const { COMPANIES, companyPath } = await server.ssrLoadModule('/src/data/examQuestions.js');
   const spring = COMPANIES.find(c => c.key === 'spring');

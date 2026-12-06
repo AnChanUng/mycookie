@@ -1,0 +1,117 @@
+/* 메뉴 첫 화면의 "바로 시작" 표(components/BankTable.jsx). 시험 목록처럼 촘촘한 줄, 분야색(--tone)은 머리와 강조에만 */
+
+/* 머리: 분야색으로 옅게 칠한 띠 */
+.bt-head {
+  --tone: var(--ds-brand);
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 28px;
+  margin: 8px 0 18px; padding: 26px 28px 22px;
+  border-radius: var(--ds-r-card, 24px);
+  background: linear-gradient(125deg, color-mix(in srgb, var(--tone) 13%, var(--ds-surface)), color-mix(in srgb, var(--tone) 4%, var(--ds-surface)));
+}
+.bt-head-text { display: grid; gap: 4px; min-width: 0; }
+.bt-head .back-link { margin-bottom: 6px; }
+.bt-eyebrow { margin: 0; font-size: var(--ds-fs-small); font-weight: 800; color: var(--tone); }
+.bt-head h1 { margin: 0; font-size: var(--ds-fs-h1); font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; word-break: keep-all; }
+.bt-stats { display: flex; gap: 26px; margin: 0; padding: 0; list-style: none; }
+.bt-stats li { display: grid; gap: 2px; }
+.bt-stats b { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--ds-text); }
+.bt-stats span { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
+
+/* 이어 풀기 */
+.bt-cont {
+  position: relative; display: flex; align-items: center; gap: 14px;
+  margin: 0 0 16px; padding: 14px 16px 18px;
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl);
+  background: var(--ds-surface); color: var(--ds-text); text-decoration: none; overflow: hidden;
+  transition: border-color var(--ds-fast);
+}
+.bt-cont:hover { border-color: var(--ds-brand); }
+.bt-cont-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.bt-cont-text b { font-size: 15px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bt-cont-text small { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
+.bt-cont .bt-btn { pointer-events: none; }
+.bt-cont-bar { position: absolute; left: 16px; right: 16px; bottom: 7px; height: 4px; border-radius: 99px; background: var(--ds-brand-soft); overflow: hidden; }
+.bt-cont-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-brand); }
+
+/* 표 */
+.bt {
+  --cols: minmax(0, 1fr) 72px 84px 206px;
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl);
+  background: var(--ds-surface); overflow: hidden;
+}
+.bt.no-score { --cols: minmax(0, 1fr) 72px 206px; }
+.bt-row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 12px; padding: 12px 18px; }
+.bt-th { padding-block: 10px; background: var(--ds-surface-3); font-size: var(--ds-fs-caption); font-weight: 800; color: var(--ds-text-3); }
+.bt .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bt-group {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0;
+  padding: 8px 18px; border-top: 1px solid var(--ds-line-strong); background: var(--ds-surface-2);
+  font-size: var(--ds-fs-caption); font-weight: 800; color: var(--ds-brand);
+}
+.bt-group h2 { margin: 0; font: inherit; color: inherit; }
+.bt-group span { font-weight: 600; color: var(--ds-text-3); }
+.bt-item { border-top: 1px solid var(--ds-line); }
+.bt-item:hover > .bt-row, .bt-item.open > .bt-row { background: color-mix(in srgb, var(--ds-brand) 3%, var(--ds-surface)); }
+.bt-title { display: grid; gap: 2px; min-width: 0; }
+.bt-title b { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+.bt-title small { overflow: hidden; font-size: var(--ds-fs-small); color: var(--ds-text-3); white-space: nowrap; text-overflow: ellipsis; }
+.bt-badge { padding: 1px 6px; border-radius: 5px; background: var(--ds-brand); color: #fff; font-size: 10px; font-style: normal; font-weight: 800; }
+.bt-count { font-size: 14px; font-weight: 800; }
+.bt-score { font-size: 14px; font-weight: 800; }
+.bt-score small { display: block; font-size: 11px; font-weight: 600; color: var(--ds-text-3); }
+.bt-score.none { font-size: 12px; font-weight: 600; color: var(--ds-text-3); }
+.bt-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.bt-soon { font-size: var(--ds-fs-small); color: var(--ds-text-3); }
+.bt-row.disabled .bt-title b { color: var(--ds-text-3); }
+
+/* 버튼 */
+.bt-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-md);
+  background: var(--ds-surface); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); font-weight: 800;
+  white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: border-color var(--ds-fast), background var(--ds-fast), color var(--ds-fast);
+}
+.bt-btn:hover { border-color: var(--ds-brand); color: var(--ds-brand); }
+.bt-btn.on { border-color: var(--ds-brand); color: var(--ds-brand); background: var(--ds-brand-soft); }
+.bt-btn.primary { border-color: var(--ds-brand); background: var(--ds-brand); color: #fff; }
+.bt-btn.primary:hover { background: color-mix(in srgb, var(--ds-brand) 88%, #000); color: #fff; }
+.bt-btn:disabled { opacity: .5; cursor: not-allowed; }
+.bt-btn:focus-visible, .bt-link:focus-visible, .bt-cont:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+
+/* 영역 고르기 */
+.bt-pick {
+  display: grid; gap: 10px; padding: 12px 18px 16px;
+  border-top: 1px dashed var(--ds-line-strong); background: color-mix(in srgb, var(--ds-brand) 4%, var(--ds-surface));
+  font-size: var(--ds-fs-small); color: var(--ds-text-3);
+}
+.bt-pick-head { display: flex; justify-content: space-between; gap: 12px; }
+.bt-link { border: 0; padding: 0; background: none; color: var(--ds-brand); font: inherit; font-weight: 800; cursor: pointer; }
+.bt-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+.bt-boxes label {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-md); background: var(--ds-surface);
+  color: var(--ds-text); font-size: var(--ds-fs-small); font-weight: 700; cursor: pointer;
+}
+.bt-boxes label.on { border-color: var(--ds-brand); }
+.bt-boxes label small { color: var(--ds-text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bt-boxes.opts label { border-style: dashed; }
+.bt-boxes input { width: 16px; height: 16px; margin: 0; accent-color: var(--ds-brand); }
+.bt-pick-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--ds-line); }
+.bt-pick-foot b { font-size: 15px; color: var(--ds-text); font-variant-numeric: tabular-nums; }
+
+.bt-mmeta { display: none; }
+.bt-note { margin: 14px 2px 0; font-size: var(--ds-fs-small); color: var(--ds-text-3); }
+
+@media (max-width: 640px) {
+  .bt-head { padding: 20px 18px 18px; border-radius: 20px; }
+  .bt-stats { gap: 18px; }
+  .bt-stats b { font-size: 20px; }
+  .bt, .bt.no-score { --cols: minmax(0, 1fr) auto; }
+  .bt-th .num, .bt-count, .bt-score { display: none; }
+  .bt-title small.bt-mmeta { display: block; color: var(--ds-text-2); font-weight: 700; }
+  .bt-th .num:last-child { display: block; }
+  .bt-row { padding: 12px 14px; gap: 10px; }
+  .bt-actions { flex-direction: column; align-items: stretch; }
+  .bt-pick { padding: 12px 14px 14px; }
+}

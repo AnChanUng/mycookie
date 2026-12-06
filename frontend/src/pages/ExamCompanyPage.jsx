@@ -47,6 +47,7 @@ const modeLabel = (sections, mode, sec, sets) =>
     : mode === 'wrong' ? '오답 다시 풀기'
     : mode === 'marked' ? '북마크 다시 풀기'
     : mode === 'recall' ? '응시 후기 복원 문제'
+    : mode === 'pick' ? `고른 영역 연습: ${String(sec || '').split(',').map(k => sections[k]?.name).filter(Boolean).join(', ')}`
     : mode === 'unit' ? `단원별 문제집: ${sections[sec]?.name || ''}`
     : mode === 'cpp' ? `C++ 집중 문제집: ${sec === 'all' ? '전체' : CPP_GROUPS[sec]?.name || ''}`
     : `영역별 연습: ${sections[sec]?.name || ''}`;
@@ -109,19 +110,48 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
   });
   // 첫 화면의 "이어서 하기"로 들어오면(?resume=1) 안내를 거치지 않고 풀던 문제를 바로 연다
   // 다른 화면의 바로가기: ?q=문항id는 그 한 문제를, ?sec=영역키는 그 영역 연습을 바로 연다(첫 화면 실무형 카드 등)
-  const linked = (() => {
+  // draw가 있으면 영역별 출제 비율만큼 뽑는다. 안 푼 문제 → 마지막에 틀린 문제 → 맞힌 문제 순으로 우선한다
+  const examIds = () => {
+    if (!company.draw) return Q.map(q => q.id);
+    const rank = (q) => { const s = data.stats[q.id]; return !s ? 0 : s.last === 'w' ? 1 : 2; };
+    return Object.entries(company.draw).flatMap(([sec, n]) =>
+      shuffle(Q.filter(q => q.sec === sec)).sort((x, y) => rank(x) - rank(y)).slice(0, n).map(q => q.id));
+  };
+  // 메뉴 첫 화면 표의 바로가기: ?start=exam은 모의고사를(회차가 있는 은행은 회차를 골라야 하므로 제외),
+  // ?secs=영역,영역은 고른 영역 연습을 연다. &wrong=1이면 마지막에 틀린 문제만, &order=1이면 섞지 않는다
+  const linked = () => {
     const params = new URLSearchParams(window.location.search);
     const one = params.get('q');
     if (one && byId[one]) return { name: 'quiz', mode: 'practice', sec: byId[one].sec, ids: [one] };
     const sec = params.get('sec');
     const secIds = sec && SECTIONS[sec] ? Q.filter(q => q.sec === sec).map(q => q.id) : [];
-    return secIds.length ? { name: 'quiz', mode: 'practice', sec, ids: secIds } : null;
-  })();
+    if (secIds.length) return { name: 'quiz', mode: 'practice', sec, ids: secIds };
+    if (params.get('start') === 'exam' && !(company.sets?.length)) {
+      const ids = examIds();
+      return ids.length ? { name: 'quiz', mode: 'exam', ids } : null;
+    }
+    const secs = (params.get('secs') || '').split(',').filter(k => SECTIONS[k]);
+    if (!secs.length) return null;
+    let qs = Q.filter(q => secs.includes(q.sec));
+    if (params.get('wrong')) qs = qs.filter(q => data.stats[q.id]?.last === 'w');
+    const ids = params.get('order') ? qs.map(q => q.id) : shuffle(qs.map(q => q.id));
+    if (!ids.length) return null;
+    return secs.length === 1 ? { name: 'quiz', mode: 'practice', sec: secs[0], ids } : { name: 'quiz', mode: 'pick', sec: secs.join(','), ids };
+  };
   const [view, setView] = useState(() => initialIds?.length
     ? { name: 'quiz', mode: 'practice', ids: initialIds }
-    : linked || (saved && new URLSearchParams(window.location.search).has('resume')
+    : linked() || (saved && new URLSearchParams(window.location.search).has('resume')
     ? { name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }
     : { name: 'home' }));
+  // 표의 바로가기 주소(start, secs, wrong, order)는 한 번 쓰고 지운다. 새로고침 때 같은 시험이 다시 열리지 않게
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const once = ['start', 'secs', 'wrong', 'order'].filter(k => params.has(k));
+    if (!once.length) return;
+    once.forEach(k => params.delete(k));
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
+  }, []);
   // 첫 화면은 문제 데이터를 읽지 않으므로, 거기서 보여 줄 이름 · 주소 · 풀이 종류를 함께 적어 둔다
   const saveResume = (state) => {
     try {
@@ -142,14 +172,6 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
   const everWrongIds = ALL.filter(q => (data.stats[q.id]?.w || 0) > 0).map(q => q.id);
   const markedIds = ALL.filter(q => isMarked(data, q.id)).map(q => q.id);
   const onMark = (qid) => save(prev => ({ ...prev, marks: toggleMark(prev.marks, qid) }));
-
-  // draw가 있으면 영역별 출제 비율만큼 뽑는다. 안 푼 문제 → 마지막에 틀린 문제 → 맞힌 문제 순으로 우선한다
-  const examIds = () => {
-    if (!company.draw) return Q.map(q => q.id);
-    const rank = (q) => { const s = data.stats[q.id]; return !s ? 0 : s.last === 'w' ? 1 : 2; };
-    return Object.entries(company.draw).flatMap(([sec, n]) =>
-      shuffle(Q.filter(q => q.sec === sec)).sort((x, y) => rank(x) - rank(y)).slice(0, n).map(q => q.id));
-  };
 
   // 문제가 많은 은행(practiceSize)은 영역별 연습을 조금씩 끊어서 낸다. 안 푼 문제 → 틀린 문제 → 맞힌 문제 순
   const practiceIds = (qs) => {
@@ -579,9 +601,19 @@ function Quiz({ studyBank, byId, stats, mode, sec, title, ids, sections, onPract
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // CBT처럼 글자 크기를 고른다(작게, 보통, 크게). 고른 값은 이 브라우저에 남긴다
+  const [fs, setFs] = useState(() => { try { return localStorage.getItem('exam:font') || 'm'; } catch { return 'm'; } });
+  const pickFs = (v) => { setFs(v); try { localStorage.setItem('exam:font', v); } catch { /* 무시 */ } };
+
   const q = byId[ids[idx]];
   const total = ids.length;
   const answered = Object.keys(answers).length;
+  // 지금 문제 다음부터 한 바퀴 돌며 아직 답하지 않은 문제를 찾는다
+  const nextOpen = (() => {
+    for (let k = 1; k <= total; k++) { const j = (idx + k) % total; if (answers[ids[j]] === undefined) return j; }
+    return -1;
+  })();
+  const markedCount = ids.filter(id => marks?.[id]?.on).length;
   const sel = answers[q.id];
   const shown = !!revealed[q.id];
   const wstat = stats[q.id];
@@ -618,10 +650,15 @@ function Quiz({ studyBank, byId, stats, mode, sec, title, ids, sections, onPract
       <div className="exam-qhead">
         <span className="prog">{idx + 1} / {total}</span>
         <span className="prog">답변 {answered}</span>
+        <span className="exam-fs" role="group" aria-label="글자 크기">
+          {[['s', '작게'], ['m', '보통'], ['l', '크게']].map(([v, t]) => (
+            <button key={v} type="button" aria-pressed={fs === v} onClick={() => pickFs(v)}>{t}</button>
+          ))}
+        </span>
       </div>
       <div className="exam-pbar"><i style={{ width: `${Math.round(answered / total * 100)}%` }} /></div>
 
-      <div className="exam-qcard">
+      <div className={`exam-qcard fs-${fs}`}>
         <div className="exam-qtop">
           <span className="qnum">Q{String(idx + 1).padStart(2, '0')}</span>
           <span className="exam-chip sec">{sections[q.sec].name}</span>
@@ -695,15 +732,21 @@ function Quiz({ studyBank, byId, stats, mode, sec, title, ids, sections, onPract
 
       {/* 넓은 화면에서는 문제 옆에 붙어 따라오고, 좁은 화면에서는 문제 아래로 내려간다 */}
       <aside className="exam-quiz-side">
-        <div className="exam-quiz-side-title">문제 번호 <span>{answered} / {total} 답변</span></div>
+        <div className="exam-quiz-side-title">답안 표기란 <span>{answered} / {total} 답변</span></div>
         <div className="exam-gridnav">
           {ids.map((id, i) => {
             let cls = 'gn';
             if (i === idx) cls += ' cur';
             if (answers[id] !== undefined) cls += isRight(byId[id], answers[id]) ? ' r' : ' w';
-            return <button key={id} className={cls} onClick={() => setIdx(i)}>{i + 1}</button>;
+            if (marks?.[id]?.on) cls += ' mk';
+            return <button key={id} className={cls} onClick={() => setIdx(i)} aria-label={`${i + 1}번${marks?.[id]?.on ? ', 북마크' : ''}`}>{i + 1}</button>;
           })}
         </div>
+        <div className="exam-legend">
+          <span><i className="r" />맞힘</span><span><i className="w" />틀림</span>
+          <span><i />안 푼 문제 {total - answered}</span>{markedCount > 0 && <span><i className="mk" />북마크 {markedCount}</span>}
+        </div>
+        {nextOpen >= 0 && answered > 0 && <button type="button" className="exam-btn sm exam-jump" onClick={() => setIdx(nextOpen)}>안 푼 문제로</button>}
         <div className="exam-keyhint">{q.kind ? '키보드: 답을 적고 Enter로 채점, 입력칸 밖에서 ← →로 문제 이동' : `키보드: 숫자 1~${q.o?.length || 4} 보기 선택, ← →로 문제 이동`}</div>
       </aside>
       </div>
