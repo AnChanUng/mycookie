@@ -13,8 +13,8 @@ const GROUPS = [
   { kind: 'question', label: '문제' },
   { kind: 'note', label: '전공노트' },
   { kind: 'web', label: '웹노트' },
-  { kind: 'tech', label: '기술블로그' },
 ];
+// 기업 기술블로그 글은 검색에 넣지 않는다(기술블로그 화면에서만 원문 링크로 소개한다)
 
 const isTyping = el => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
@@ -62,8 +62,7 @@ function SearchPanel({ onClose }) {
   const open = useCallback(item => {
     onClose();
     if (!item) { navigate(fullPath); return; }
-    if (item.kind === 'tech') window.open(item.url, '_blank', 'noopener,noreferrer');
-    else navigate(item.kind && item.kind !== 'question' && item.url ? item.url : fullPath);
+    navigate(item.kind && item.kind !== 'question' && item.url ? item.url : fullPath);
   }, [navigate, fullPath, onClose]);
 
   const onKeyDown = e => {
@@ -78,7 +77,7 @@ function SearchPanel({ onClose }) {
       <div className="hsr-panel" role="dialog" aria-modal="true" aria-label="검색">
         <div className="hsr-field">
           <SearchIcon size={20} />
-          <input ref={inputRef} type="search" value={input} maxLength={100} placeholder="문제, 노트, 기술블로그 검색"
+          <input ref={inputRef} type="search" value={input} maxLength={100} placeholder="문제, 노트 검색"
             aria-label="검색어" aria-controls="hsr-results" aria-activedescendant={query && flat.length ? `hsr-item-${active}` : undefined}
             onChange={e => { setInput(e.target.value); setActive(0); }} onKeyDown={onKeyDown} />
           <kbd className="hsr-esc" onClick={onClose}>Esc</kbd>
@@ -102,7 +101,6 @@ function SearchPanel({ onClose }) {
                     onMouseEnter={() => setActive(i)} onClick={() => open(item)}>
                     <b>{item.title}</b>
                     {item.snippet && <span>{item.snippet}</span>}
-                    {item.kind === 'tech' && <em>{item.bank} ↗</em>}
                     {item.match === 'meaning' && <i className="hsr-meaning">뜻이 비슷함</i>}
                   </button>
                 );

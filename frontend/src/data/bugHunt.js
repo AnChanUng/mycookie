@@ -85,7 +85,7 @@ const CASES = [
     prompt: '두 스레드가 같은 Counter의 increment를 각각 5,000번 호출합니다. 둘 다 join한 뒤에도 count가 10,000보다 작을 수 있습니다. 상호 배제가 빠진 메서드를 찾으세요.',
     code: 'class Counter {\n    int count = 0;\n    void increment() { count++; }\n}',
     bugLine: 3, replacement: '    synchronized void increment() { count++; }',
-    reasons: ['같은 객체의 count++가 읽기·증가·쓰기로 나뉘어 갱신이 유실될 수 있다.', 'int 변수는 두 스레드가 접근할 수 없다.', 'join을 호출하면 count가 자동으로 0이 된다.', 'volatile만 붙이면 count++ 전체가 원자적 연산이 된다.'], a: 0,
+    reasons: ['같은 객체의 count++가 읽기, 증가, 쓰기로 나뉘어 갱신이 유실될 수 있다.', 'int 변수는 두 스레드가 접근할 수 없다.', 'join을 호출하면 count가 자동으로 0이 된다.', 'volatile만 붙이면 count++ 전체가 원자적 연산이 된다.'], a: 0,
     hint: 'count++는 한 줄이지만 하나의 원자적 동작은 아닙니다.',
     e: '두 스레드가 같은 값을 읽고 각각 증가한 값을 쓰면 한 번의 갱신이 사라질 수 있습니다. 같은 Counter 객체의 synchronized 메서드로 접근을 직렬화합니다. 모든 증가를 이 메서드로 하고 join 후 읽는 상황입니다. volatile만으로 복합 연산을 보호할 수는 없습니다.',
   },
@@ -143,7 +143,7 @@ export const BUG_HUNT = {
     const lines = q.code.split('\n');
     const otherLines = lines.map((_, i) => i + 1).filter(n => n !== q.bugLine && lines[n - 1].trim());
     return { ...q, q: `${q.prompt}\n버그의 원인이 되는 줄과 이유로 알맞은 것은?`,
-      o: q.reasons.map((reason, i) => `${i === q.a ? q.bugLine : otherLines[i % otherLines.length]}행 · ${reason}`),
+      o: q.reasons.map((reason, i) => `${i === q.a ? q.bugLine : otherLines[i % otherLines.length]}행, ${reason}`),
       fixedCode: lines.flatMap((line, i) => i + 1 === q.bugLine ? q.replacement.split('\n') : [line]).join('\n'),
     };
   }),

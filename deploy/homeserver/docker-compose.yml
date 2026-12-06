@@ -66,6 +66,7 @@ x-backend: &backend
     NEWS_CRON: ${NEWS_CRON:-0 0 7 * * *}
     NEWS_PICKS_CRON: ${NEWS_PICKS_CRON:-0 30 7 * * *}
     NEWS_PICKS_MODEL: ${NEWS_PICKS_MODEL:-gemini-flash-lite-latest}
+    NEWS_HIDDEN: ${NEWS_HIDDEN:-}
     BLOG_KEYWORDS: ${BLOG_KEYWORDS:-나의쿠키,홈서버}
     # 인스타그램에 새 릴스가 올라오면 10분 안에 첫 화면 Shorts 줄에 뜬다. 꺼져 있거나 토큰이 비면(DB에 남은 토큰이 있어도) 외부 요청을 하지 않는다
     INSTAGRAM_ENABLED: ${INSTAGRAM_ENABLED:-false}

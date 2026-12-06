@@ -32,10 +32,4 @@ class SearchFusionTest {
         assertEquals("meaning", r.stream().filter(x -> x.hit().id().equals("d")).findFirst().orElseThrow().match());
     }
 
-    @Test
-    void treatsTechPostsAsSameRegardlessOfCompanyName() {
-        List<SearchService.Ranked> r = SearchService.fuse(List.of(hit("tech", "인프랩", "7")), List.of(hit("tech", "INFLAB", "7")));
-        assertEquals(1, r.size());
-        assertEquals("both", r.get(0).match());
-    }
 }

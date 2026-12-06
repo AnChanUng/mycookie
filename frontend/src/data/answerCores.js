@@ -66,7 +66,7 @@ export const ANSWER_CORES = {
     "Deloitte Anjin"
   ],
   "cu-ask-company": [
-    "법률·규제 및 윤리적 이슈",
+    "법률, 규제 및 윤리적 이슈",
     "기준과 절차",
     "현업 담당자들과 어떻게 협업"
   ],
@@ -84,7 +84,7 @@ export const ANSWER_CORES = {
   "cu-tokenization-concept": [
     "토큰 단위",
     "숫자 ID",
-    "입력 한도·비용·처리시간"
+    "입력 한도, 비용, 처리시간"
   ],
   "cu-prompt-concept": [
     "지시, 질문, 예시, 참고 정보",
@@ -147,7 +147,7 @@ export const ANSWER_CORES = {
   ],
   "cu-system-user-prompt-concept": [
     "시스템 프롬프트",
-    "역할·동작 기준·제약",
+    "역할, 동작 기준, 제약",
     "사용자 프롬프트",
     "개별 요청",
     "애플리케이션에서도 검증"
@@ -165,12 +165,12 @@ export const ANSWER_CORES = {
     "스트리밍"
   ],
   "cu-output-monitoring-concept": [
-    "정확성·근거 충실도",
-    "응답시간·오류율·토큰 비용",
+    "정확성, 근거 충실도",
+    "응답시간, 오류율, 토큰 비용",
     "민감정보를 제거"
   ],
   "cu-ai-deployment-concept": [
-    "비밀 키·권한·환경 설정",
+    "비밀 키, 권한, 환경 설정",
     "점진적으로 반영",
     "오류와 비용"
   ],
@@ -185,15 +185,15 @@ export const ANSWER_CORES = {
     "평가셋에 추가"
   ],
   "cu-cost-spike-concept": [
-    "입력·출력 토큰",
+    "입력, 출력 토큰",
     "재시도 횟수",
-    "캐싱·요청 제한·모델 선택",
+    "캐싱, 요청 제한, 모델 선택",
     "품질도 다시 검증"
   ],
   "cu-irrelevant-retrieval-concept": [
     "원문과 청크",
     "임베딩이 호환",
-    "메타데이터 필터·유사도 기준·검색 순위",
+    "메타데이터 필터, 유사도 기준, 검색 순위",
     "개선 전후를 비교"
   ],
   "cu-chunk-size-concept": [
@@ -219,7 +219,7 @@ export const ANSWER_CORES = {
     "경계 사례"
   ],
   "pf-log-ai-2": [
-    "전처리·분할·마스킹",
+    "전처리, 분할, 마스킹",
     "당시 한계",
     "개선 방법"
   ],
@@ -233,7 +233,7 @@ export const ANSWER_CORES = {
     "실제 지원 범위"
   ],
   "pf-environment-3": [
-    "OS·DB 버전과 설정",
+    "OS, DB 버전과 설정",
     "재현 시나리오",
     "충돌하지 않는 방법"
   ],
@@ -260,7 +260,7 @@ export const ANSWER_CORES = {
   "pf-batch-2": [
     "2GB 적재 조건",
     "동시 실행 수와 처리시간",
-    "메모리·CPU 영향"
+    "메모리, CPU 영향"
   ],
   "pf-batch-3": [
     "공유 자원 접근 제어",
@@ -276,7 +276,7 @@ export const ANSWER_CORES = {
     "DB API나 드라이버"
   ],
   "pf-sql-security-3": [
-    "일반 입력·특수문자·공격 형태 입력",
+    "일반 입력, 특수문자, 공격 형태 입력",
     "기존 조회 결과와 오류 처리"
   ],
   "pf-platform-1": [
@@ -284,8 +284,8 @@ export const ANSWER_CORES = {
     "담당 모듈"
   ],
   "pf-platform-2": [
-    "재접속·재시도·성공 확인",
-    "중복·누락 처리"
+    "재접속, 재시도, 성공 확인",
+    "중복, 누락 처리"
   ],
   "pf-platform-3": [
     "장비 다운 판단 기준",
@@ -299,7 +299,7 @@ export const ANSWER_CORES = {
     "합의한 조치"
   ],
   "pf-ownership-3": [
-    "요구 파악 → 데이터·보안 확인 → 작은 검증 → 테스트·배포·운영"
+    "요구 파악 → 데이터, 보안 확인 → 작은 검증 → 테스트, 배포, 운영"
   ]
 };
 

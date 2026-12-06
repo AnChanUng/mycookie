@@ -1,6 +1,5 @@
 package com.csstudy.backend.search;
 
-import com.csstudy.backend.news.NewsSources;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -28,8 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 // 의미 검색(pgvector). 글자가 달라도 뜻이 비슷한 글을 찾는다(예: "데드락"으로 "교착상태" 문제). docs/search.md "의미 검색"
 //  - PostgreSQL에 vector 확장을 만들고 search_vectors(종류, 번호, 글 해시, 768차원 벡터) 테이블과 HNSW 인덱스를 둔다.
-//  - 검색 글(search_documents)과 기술블로그 글(news_articles)을 Gemini 임베딩으로 바꿔 넣는다. 글 해시가 같으면 다시 만들지 않아
-//    서버를 다시 켜도 임베딩 요청을 하지 않는다. 새 기술블로그 글은 6시간마다 채운다.
+//  - 검색 글(search_documents)을 Gemini 임베딩으로 바꿔 넣는다. 글 해시가 같으면 다시 만들지 않아
+//    서버를 다시 켜도 임베딩 요청을 하지 않는다. 6시간마다 바뀐 글을 채운다.
 //  - 검색어는 한 번씩 임베딩해(최근 500개는 기억) 코사인 거리가 가까운 글을 고른다. 하루 상한을 넘으면 그날은 글자 검색만 한다.
 // vector 확장이 없는 DB(공식 postgres 이미지, 시험용 H2)이거나 GEMINI_API_KEY가 없으면 아무것도 하지 않고, 검색은 글자 검색으로 돈다
 @Slf4j
@@ -138,12 +137,6 @@ public class SemanticIndex implements ApplicationRunner {
                 sources.add(new Source(rs.getString("kind"), rs.getString("bank") + ":" + rs.getString("ref_id"),
                         text(rs.getString("title"), rs.getString("body"))));
             });
-            List<String> keys = NewsSources.keys(NewsSources.Kind.TECH);
-            if (!keys.isEmpty()) {
-                jdbc.query("SELECT id, title, summary FROM news_articles WHERE source_key IN (" + String.join(", ", Collections.nCopies(keys.size(), "?")) + ")",
-                        rs -> { sources.add(new Source("tech", String.valueOf(rs.getLong("id")), text(rs.getString("title"), rs.getString("summary")))); },
-                        keys.toArray());
-            }
             Map<String, String> stored = new HashMap<>();
             jdbc.query("SELECT kind, ref, content_hash FROM search_vectors", rs -> { stored.put(rs.getString("kind") + "|" + rs.getString("ref"), rs.getString("content_hash")); });
 

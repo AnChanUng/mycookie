@@ -69,7 +69,7 @@ try {
  await act(()=>view.unmount());
  // Exam mode must defer recording until submission, including self-graded essays.
  localStorage.clear();seed('exam',['pa01','pa41']);await mount();
- await click(button('1GET·PUT·DELETE'));assert.equal(stored(),null);
+ await click(button('1GET, PUT, DELETE'));assert.equal(stored(),null);
  await click(button('다음'));await click(button('답안 확인'));await click(button('맞았어요'));
  assert.equal(stored(),null);await click(button('제출하고 채점'));
  assert.equal(stored().history[0].score,2);assert.equal(stored().stats.pa41.c,1);

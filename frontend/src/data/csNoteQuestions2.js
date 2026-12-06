@@ -1,4 +1,4 @@
-// 전공노트 문제 2부: Spring · JPA · Node.js · Python · 설계/테스트 · 인프라 · 빅데이터
+// 전공노트 문제 2부: Spring, JPA, Node.js, Python, 설계/테스트, 인프라, 빅데이터
 // 각 항목은 [노트 id, 객관식, 단답형(없으면 생략)]. 형식은 csNoteQuestions.js 참고
 const M = (q, o, a, e) => ({ q, o, a, e });
 const S = (q, ans, acc, e) => ({ q, ans, acc, e });
@@ -11,8 +11,8 @@ export const CS_NOTE_PART2 = [
       'DI는 컨테이너가 설정을 바탕으로 의존관계를 연결하는 IoC의 형태다',
       'Spring의 DI는 필드 주입 방식만 지원한다',
       'IoC 컨테이너는 의존 객체를 항상 new로 직접 만들게 한다',
-    ], 1, 'IoC는 제어 흐름을 프레임워크가 결정하는 것이다. ApplicationContext가 설정을 읽고 생성자·setter 등으로 의존성을 주입한다.'),
-    S('Spring의 대표 IoC 컨테이너 인터페이스로, BeanFactory를 확장해 이벤트·리소스 기능을 더한 것은?', 'ApplicationContext', ['applicationcontext', '애플리케이션컨텍스트'], 'BeanFactory가 기본 컨테이너이고 ApplicationContext가 실무에서 쓰는 확장 컨테이너다.')],
+    ], 1, 'IoC는 제어 흐름을 프레임워크가 결정하는 것이다. ApplicationContext가 설정을 읽고 생성자, setter 등으로 의존성을 주입한다.'),
+    S('Spring의 대표 IoC 컨테이너 인터페이스로, BeanFactory를 확장해 이벤트, 리소스 기능을 더한 것은?', 'ApplicationContext', ['applicationcontext', '애플리케이션컨텍스트'], 'BeanFactory가 기본 컨테이너이고 ApplicationContext가 실무에서 쓰는 확장 컨테이너다.')],
   ['ksundong-596b1f36ae593da0',
     M('일반 객체를 Spring Bean으로 등록하는 방법이 아닌 것은?', [
       '@Configuration 클래스의 @Bean 메서드',
@@ -21,12 +21,12 @@ export const CS_NOTE_PART2 = [
       '클래스에 static 필드를 선언',
     ], 3, 'Bean은 IoC 컨테이너가 관리하는 객체다. @Bean, @Component(스캔), XML 설정 등으로 등록한다.')],
   ['ksundong-f4a50850bb0be9a0',
-    M('Spring 빈의 초기화·소멸 콜백에 대한 설명으로 옳은 것은?', [
+    M('Spring 빈의 초기화, 소멸 콜백에 대한 설명으로 옳은 것은?', [
       '초기화는 @PostConstruct, 소멸은 @PreDestroy로 할 수 있다',
       'prototype 빈도 컨테이너 종료 시 소멸 콜백이 자동 호출된다',
-      '필드·setter 의존성 주입은 초기화 콜백이 모두 끝난 뒤에 이루어진다',
+      '필드, setter 의존성 주입은 초기화 콜백이 모두 끝난 뒤에 이루어진다',
       '컨테이너가 만든 빈은 생성 과정에서 프록시로 감싸질 수 없다',
-    ], 0, '컨테이너는 인스턴스 생성 → 의존성 설정 → 초기화 콜백·BeanPostProcessor 처리 순으로 빈을 준비하며 이때 프록시로 감쌀 수 있다. prototype 빈의 소멸은 자동 관리되지 않는다.'),
+    ], 0, '컨테이너는 인스턴스 생성 → 의존성 설정 → 초기화 콜백, BeanPostProcessor 처리 순으로 빈을 준비하며 이때 프록시로 감쌀 수 있다. prototype 빈의 소멸은 자동 관리되지 않는다.'),
     S('빈 초기화 전후에 개입해 빈을 가공하거나 프록시로 바꿀 수 있는 Spring 확장 인터페이스 이름은?', 'BeanPostProcessor', ['beanpostprocessor', '빈포스트프로세서'], 'AOP 자동 프록시 생성도 BeanPostProcessor로 동작한다.')],
   ['ksundong-aa97046458ac7d30',
     M('Spring 빈 스코프에 대한 설명으로 옳은 것은?', [
@@ -34,13 +34,13 @@ export const CS_NOTE_PART2 = [
       'prototype은 요청할 때마다 새 인스턴스를 만들고 소멸 콜백도 자동 관리한다',
       'singleton 빈에 prototype 빈을 한 번 주입하면 호출마다 새 객체가 생긴다',
       'request 스코프는 웹 요청 범위에서 빈을 공유한다',
-    ], 3, 'singleton은 컨테이너·빈 정의 기준이다. singleton에 주입된 prototype은 한 번만 주입되므로 매번 새 객체가 필요하면 Provider 등으로 조회한다.'),
+    ], 3, 'singleton은 컨테이너, 빈 정의 기준이다. singleton에 주입된 prototype은 한 번만 주입되므로 매번 새 객체가 필요하면 Provider 등으로 조회한다.'),
     S('컨테이너에 요청할 때마다 새 인스턴스를 만드는 Spring 빈 스코프 이름은?', 'prototype', ['prototype', '프로토타입'], 'singleton(기본), prototype, request, session, application 등이 있다.')],
   ['ksundong-a29004e9482cfd5c',
     M('IoC 컨테이너의 역할이 아닌 것은?', [
       '설정과 메타데이터를 읽어 빈을 생성한다',
       '빈 사이의 의존성을 연결한다',
-      '빈의 초기화·소멸과 스코프를 관리한다',
+      '빈의 초기화, 소멸과 스코프를 관리한다',
       '모든 빈을 반드시 시작 순간에 만든다',
     ], 3, '지연 초기화나 스코프 설정에 따라 생성 시점이 달라진다. 컨테이너가 객체를 조립해 업무 로직과 객체 구성 책임을 분리한다.'),
     S('빈을 시작 시점이 아니라 처음 사용할 때 만들도록 하는 Spring 애노테이션 이름은? (@ 없이 써도 됨)', '@Lazy', ['lazy', '@lazy'], '@Lazy를 붙이면 지연 초기화된다.')],
@@ -50,14 +50,14 @@ export const CS_NOTE_PART2 = [
       '의존성이 밖에서 잘 안 보이고 컨테이너 없이 테스트하기 불편하다',
       '생성 이후 선택적 의존성을 교체하기가 가장 쉽다',
       '필수 의존성 누락이 컴파일 시점에 오류로 바로 드러난다',
-    ], 1, '생성자 주입은 필수 의존성 누락을 드러내고 final 필드를 쓰게 해 준다. setter 주입은 선택적 의존성 설정·교체에 쓸 수 있다.')],
+    ], 1, '생성자 주입은 필수 의존성 누락을 드러내고 final 필드를 쓰게 해 준다. setter 주입은 선택적 의존성 설정, 교체에 쓸 수 있다.')],
   ['ksundong-3fd8c89ff4283258',
     M('같은 인터페이스의 구현 빈이 여러 개일 때 주입할 빈을 정하는 방법이 아닌 것은?', [
       '@Qualifier로 이름을 지정한다',
       '@Primary로 기본 빈을 지정한다',
       'List로 모든 후보를 주입받는다',
       '@Autowired를 두 번 붙인다',
-    ], 3, 'Spring은 주입 지점의 타입에 맞는 후보를 찾고 @Qualifier·@Primary를 적용한다. 후보가 하나로 정해지지 않으면 필수 주입은 실패한다. 생성자가 하나면 @Autowired를 생략할 수 있다.'),
+    ], 3, 'Spring은 주입 지점의 타입에 맞는 후보를 찾고 @Qualifier, @Primary를 적용한다. 후보가 하나로 정해지지 않으면 필수 주입은 실패한다. 생성자가 하나면 @Autowired를 생략할 수 있다.'),
     S('같은 타입 빈이 여러 개일 때 특별히 지정하지 않으면 우선 주입될 빈에 붙이는 애노테이션은? (@ 없이 써도 됨)', '@Primary', ['primary', '@primary'], '특정 빈을 이름으로 고르려면 @Qualifier를 쓴다.')],
   ['ksundong-6d2c41ae8e66eba2',
     M('DispatcherServlet의 요청 처리 흐름에서 요청에 맞는 핸들러(컨트롤러)를 찾는 구성 요소는?', [
@@ -74,14 +74,14 @@ export const CS_NOTE_PART2 = [
       'DispatcherServlet이 모든 업무 로직을 직접 실행한다',
       '공통 처리를 각 컨트롤러에 복사해 둔다',
     ], 1, 'Spring MVC의 DispatcherServlet이 대표 예이며 요청 매핑 정보는 HandlerMapping 등이 관리한다.'),
-    S('Spring MVC에서 프론트 컨트롤러 역할을 하는 서블릿 이름은?', 'DispatcherServlet', ['dispatcherservlet', '디스패처서블릿'], '모든 요청을 받아 HandlerMapping·HandlerAdapter와 협력해 컨트롤러로 위임한다.')],
+    S('Spring MVC에서 프론트 컨트롤러 역할을 하는 서블릿 이름은?', 'DispatcherServlet', ['dispatcherservlet', '디스패처서블릿'], '모든 요청을 받아 HandlerMapping, HandlerAdapter와 협력해 컨트롤러로 위임한다.')],
   ['ksundong-129bfd169be1a79e',
     M('Servlet Filter와 Spring HandlerInterceptor에 대한 설명으로 옳은 것은?', [
       'Filter는 Spring MVC 규격이고 Interceptor는 Servlet 규격이다',
-      'Interceptor는 preHandle·postHandle·afterCompletion을 제공한다',
+      'Interceptor는 preHandle, postHandle, afterCompletion을 제공한다',
       'Filter는 어떤 컨트롤러가 실행될지 알 수 있다',
       '인증은 일부 컨트롤러에만 붙이는 인터셉터로 만드는 것이 일반적이다',
-    ], 1, 'Filter는 Servlet 규격으로 서블릿 앞뒤에서 동작한다. 인증·보안은 Spring Security 필터 체인 같은 일관된 보안 계층으로 구성하는 것이 일반적이다.'),
+    ], 1, 'Filter는 Servlet 규격으로 서블릿 앞뒤에서 동작한다. 인증, 보안은 Spring Security 필터 체인 같은 일관된 보안 계층으로 구성하는 것이 일반적이다.'),
     S('HandlerInterceptor에서 컨트롤러 실행 전에 호출되어 false를 반환하면 처리를 중단하는 메서드 이름은?', 'preHandle', ['prehandle', 'prehandle()'], '컨트롤러 실행 후는 postHandle, 뷰 렌더링까지 끝난 뒤는 afterCompletion이다.')],
   ['ksundong-4ee1854b7bdc7da5',
     M('Spring Security를 쓰는 서비스에서 CORS preflight(OPTIONS)가 막힐 때 확인할 것은?', [
@@ -97,7 +97,7 @@ export const CS_NOTE_PART2 = [
       '@Bean은 외부 라이브러리 객체처럼 클래스를 고칠 수 없을 때 유용하다',
       '두 방식으로 등록한 빈은 @Scope로도 스코프를 바꿀 수 없다',
       '@Service는 @Component와 관계없는 별도 등록 방식이다',
-    ], 1, '@Component는 클래스에 붙여 컴포넌트 스캔으로 등록하고 @Controller·@Service·@Repository는 그 특화 애노테이션이다. @Bean은 팩토리 메서드의 반환 객체를 등록한다.')],
+    ], 1, '@Component는 클래스에 붙여 컴포넌트 스캔으로 등록하고 @Controller, @Service, @Repository는 그 특화 애노테이션이다. @Bean은 팩토리 메서드의 반환 객체를 등록한다.')],
   ['ksundong-4dc317eb8853339d',
     M('POJO에 대한 설명으로 옳은 것은?', [
       'Java 표준 API 외의 라이브러리를 하나라도 쓰면 POJO가 아니다',
@@ -105,7 +105,7 @@ export const CS_NOTE_PART2 = [
       'Spring은 프레임워크 클래스를 상속하지 않은 POJO를 빈으로 관리할 수 없다',
       'POJO는 반드시 getter와 setter만 가진다',
     ], 1, '도메인 객체나 서비스를 단순 객체로 작성하면 프레임워크 밖에서도 테스트하기 쉽다.'),
-    S('특정 프레임워크에 얽매이지 않는 평범한 Java 객체를 뜻하는 영문 약자는?', 'POJO (Plain Old Java Object)', ['POJO', 'plainoldjavaobject'], 'Spring은 POJO에 DI·트랜잭션 같은 기능을 덧붙일 수 있게 한다.')],
+    S('특정 프레임워크에 얽매이지 않는 평범한 Java 객체를 뜻하는 영문 약자는?', 'POJO (Plain Old Java Object)', ['POJO', 'plainoldjavaobject'], 'Spring은 POJO에 DI, 트랜잭션 같은 기능을 덧붙일 수 있게 한다.')],
   ['ksundong-76c42d5b9ce17a2b',
     M('기본 singleton 컨트롤러 하나를 여러 요청이 함께 쓸 때 위험한 코드는?', [
       '요청 데이터를 핸들러 메서드의 인자로 받는다',
@@ -119,7 +119,7 @@ export const CS_NOTE_PART2 = [
       '서블릿 컨테이너는 서블릿 선언별 인스턴스를 만들어 여러 요청에서 재사용한다',
       'Spring은 컨트롤러마다 서블릿을 하나씩 등록한다',
       '서블릿 생명주기는 Spring HandlerMapping이 관리한다',
-    ], 1, 'Spring MVC는 DispatcherServlet을 프론트 컨트롤러로 등록한다. 서블릿 생명주기는 컨테이너가, 핸들러 선택·호출은 Spring 구성 요소가 담당한다.'),
+    ], 1, 'Spring MVC는 DispatcherServlet을 프론트 컨트롤러로 등록한다. 서블릿 생명주기는 컨테이너가, 핸들러 선택, 호출은 Spring 구성 요소가 담당한다.'),
     S('서블릿이 처음 생성될 때 한 번 호출되는 초기화 메서드 이름은?', 'init', ['init', 'init()'], '서블릿 생명주기: init → service(요청마다) → destroy.')],
   ['ksundong-06595110e1f426fa',
     M('Filter 안에서 발생한 예외에 대한 설명으로 옳은 것은?', [
@@ -127,8 +127,8 @@ export const CS_NOTE_PART2 = [
       'MVC 흐름 바깥이라 @ControllerAdvice로 자동 전달되지 않는다',
       'DispatcherServlet의 HandlerExceptionResolver가 항상 처리한다',
       '필터 예외는 발생할 수 없다',
-    ], 1, '컨트롤러·인터셉터 예외는 HandlerExceptionResolver가 처리하며 @ExceptionHandler·@ControllerAdvice를 쓸 수 있다. 필터 예외는 필터에서 응답을 쓰거나 오류 페이지를 구성한다.'),
-    S('여러 컨트롤러의 예외를 한곳에서 @ExceptionHandler로 처리하는 클래스에 붙이는 애노테이션은? (@ 없이 써도 됨)', '@ControllerAdvice (@RestControllerAdvice)', ['controlleradvice', '@controlleradvice', 'restcontrolleradvice', '@restcontrolleradvice'], 'Spring Security 인증·인가 예외는 AuthenticationEntryPoint·AccessDeniedHandler가 처리한다.')],
+    ], 1, '컨트롤러, 인터셉터 예외는 HandlerExceptionResolver가 처리하며 @ExceptionHandler, @ControllerAdvice를 쓸 수 있다. 필터 예외는 필터에서 응답을 쓰거나 오류 페이지를 구성한다.'),
+    S('여러 컨트롤러의 예외를 한곳에서 @ExceptionHandler로 처리하는 클래스에 붙이는 애노테이션은? (@ 없이 써도 됨)', '@ControllerAdvice (@RestControllerAdvice)', ['controlleradvice', '@controlleradvice', 'restcontrolleradvice', '@restcontrolleradvice'], 'Spring Security 인증, 인가 예외는 AuthenticationEntryPoint, AccessDeniedHandler가 처리한다.')],
   ['ksundong-864ed52072f7e166',
     M('Spring Boot 기동 직후 작업을 실행하는 방법과 받는 인자를 바르게 짝지은 것은?', [
       'CommandLineRunner – 파싱된 ApplicationArguments',
@@ -142,7 +142,7 @@ export const CS_NOTE_PART2 = [
       '필요한 의존성과 설정을 빠짐없이 받게 한다',
       'final 필드로 재할당을 막을 수 있다',
       '단위 테스트에서 대역(mock 등)을 생성자로 직접 전달하기 쉽다',
-      '참조를 final로 두면 의존 객체도 불변·스레드 안전해진다',
+      '참조를 final로 두면 의존 객체도 불변, 스레드 안전해진다',
     ], 3, 'final은 참조 재할당만 막는다. 프록시나 다른 빈의 초기화 완료가 필요한 작업은 알맞은 생명주기 단계로 분리한다.')],
 
   // ── JPA ──
@@ -161,10 +161,10 @@ export const CS_NOTE_PART2 = [
       'REQUIRES_NEW',
       'MANDATORY',
     ], 2, 'REQUIRED는 참여 또는 생성(기본값), SUPPORTS는 있으면 참여, MANDATORY는 없으면 예외, NOT_SUPPORTED는 보류 후 트랜잭션 없이, NEVER는 있으면 예외, NESTED는 저장점 기반 부분 롤백.'),
-    S('같은 물리 트랜잭션 안에서 저장점(savepoint)으로 부분 롤백을 지원하는 전파 속성 이름은?', 'NESTED', ['nested', '네스티드'], 'NESTED는 트랜잭션 매니저·드라이버 지원을 확인해야 하며 JPA 엔티티 상태까지 복구해 주지는 않는다.')],
+    S('같은 물리 트랜잭션 안에서 저장점(savepoint)으로 부분 롤백을 지원하는 전파 속성 이름은?', 'NESTED', ['nested', '네스티드'], 'NESTED는 트랜잭션 매니저, 드라이버 지원을 확인해야 하며 JPA 엔티티 상태까지 복구해 주지는 않는다.')],
   ['ksundong-80ee69942d231f0d',
     M('JPA에 대한 설명으로 옳은 것은?', [
-      'JPA를 쓰면 SQL·DB 지식이 필요 없다',
+      'JPA를 쓰면 SQL, DB 지식이 필요 없다',
       'JPA는 Hibernate 등 구현체를 쓰는 ORM 표준이다',
       'JPA를 쓰면 N+1 같은 조회 성능 문제가 원천적으로 생기지 않는다',
       '복잡한 쿼리도 항상 JPQL이 가장 적합하다',
@@ -176,18 +176,18 @@ export const CS_NOTE_PART2 = [
       'EntityGraph를 사용한다',
       '배치 로딩(batch size)으로 쿼리 수를 줄인다',
       '모든 연관관계를 즉시 로딩(EAGER)으로 바꾼다',
-    ], 3, '즉시 로딩과 지연 로딩 모두 조회 방식에 따라 N+1이 생길 수 있다. 컬렉션 fetch join과 페이징 조합은 행 중복·메모리 페이징 문제가 생길 수 있다.'),
+    ], 3, '즉시 로딩과 지연 로딩 모두 조회 방식에 따라 N+1이 생길 수 있다. 컬렉션 fetch join과 페이징 조합은 행 중복, 메모리 페이징 문제가 생길 수 있다.'),
     S('JPQL에서 연관 엔티티를 한 번의 SQL로 함께 가져오도록 지정하는 조인 방식은? (○○○○○ join)', 'fetch join', ['fetchjoin', 'fetch', '페치조인', '패치조인'], '예: select o from Order o join fetch o.member')],
 
-  // ── Node.js · Python ──
+  // ── Node.js, Python ──
   ['ksundong-74ddb3cf4548fe5d',
     M('Node.js에 대한 설명으로 옳은 것은?', [
       '런타임 전체가 단일 스레드로만 동작한다',
       '모든 I/O를 작업 풀 스레드에 넘긴다',
       '이벤트 루프에서 긴 CPU 연산을 실행하면 다른 요청 처리가 지연된다',
       'worker_threads로도 JavaScript를 별도 스레드에서 실행할 수 없다',
-    ], 2, '한 이벤트 루프는 보통 JS 콜백을 한 스레드가 실행하지만, 일부 파일 I/O·DNS·암호 작업은 libuv 작업 풀을 쓴다. 네트워크 I/O는 주로 OS의 비동기 기능을 쓴다.'),
-    S('Node.js에서 이벤트 루프와 비동기 I/O, 작업 풀을 제공하는 C 라이브러리 이름은?', 'libuv', ['libuv', '립uv', '립유브이'], '파일 I/O·DNS 조회·암호 연산 일부를 libuv 스레드 풀에서 처리한다.')],
+    ], 2, '한 이벤트 루프는 보통 JS 콜백을 한 스레드가 실행하지만, 일부 파일 I/O, DNS, 암호 작업은 libuv 작업 풀을 쓴다. 네트워크 I/O는 주로 OS의 비동기 기능을 쓴다.'),
+    S('Node.js에서 이벤트 루프와 비동기 I/O, 작업 풀을 제공하는 C 라이브러리 이름은?', 'libuv', ['libuv', '립uv', '립유브이'], '파일 I/O, DNS 조회, 암호 연산 일부를 libuv 스레드 풀에서 처리한다.')],
   ['ksundong-d21932e114664fbf',
     M('const shallow = [...origin]; shallow[0].score = 2; 를 실행하면 origin[0].score는? (origin = [{ score: 1 }])', [
       '1 그대로다',
@@ -195,7 +195,7 @@ export const CS_NOTE_PART2 = [
       'undefined가 된다',
       '오류가 난다',
     ], 1, '전개 연산자는 바깥 배열만 새로 만드는 얕은 복사라 내부 객체는 공유된다. structuredClone은 깊은 복사를 하지만 함수 등은 복사할 수 없다.'),
-    S('중첩된 객체까지 새로 만들어 원본과 완전히 분리하는 복사를 무엇이라 하는가? (○○ 복사)', '깊은 복사 (Deep Copy)', ['깊은복사', '깊은', 'deepcopy', 'deep', '딥카피'], 'JSON 왕복은 날짜·undefined·순환 참조를 보존하지 못해 범용 깊은 복사로 쓰지 않는다.')],
+    S('중첩된 객체까지 새로 만들어 원본과 완전히 분리하는 복사를 무엇이라 하는가? (○○ 복사)', '깊은 복사 (Deep Copy)', ['깊은복사', '깊은', 'deepcopy', 'deep', '딥카피'], 'JSON 왕복은 날짜, undefined, 순환 참조를 보존하지 못해 범용 깊은 복사로 쓰지 않는다.')],
   ['ksundong-098540cf331f2ced',
     M('Python list와 tuple에 대한 설명으로 옳은 것은?', [
       't = ([1], 2)에서 t[0].append(3)은 오류가 난다',
@@ -213,12 +213,12 @@ export const CS_NOTE_PART2 = [
     S('Python에서 코루틴을 실행하는 이벤트 루프를 제공하는 표준 라이브러리 모듈 이름은?', 'asyncio', ['asyncio'], 'asyncio.run, asyncio.create_task 등으로 코루틴을 실행한다.')],
   ['ksundong-035c2965d16d890b',
     M('Python 데코레이터를 쓰는 주된 목적은?', [
-      '함수를 고치지 않고 전처리·후처리를 덧붙이려고',
+      '함수를 고치지 않고 전처리, 후처리를 덧붙이려고',
       '함수를 미리 기계어로 컴파일해 실행 속도를 높이기 위해',
       '함수를 클래스로 바꾸기 위해',
       '모듈 밖에서 함수에 접근하지 못하도록 private으로 막기 위해',
-    ], 0, '반복되는 공통 처리를 줄이고 함수의 책임을 확장한다. @functools.wraps로 원래 함수의 이름·문서를 보존한다.'),
-    S('데코레이터를 만들 때 감싼 함수의 이름·docstring을 보존하기 위해 쓰는 functools의 데코레이터 이름은?', 'functools.wraps', ['wraps', 'functools.wraps', '@wraps', '@functools.wraps'], 'Python 문서 functools.wraps.')],
+    ], 0, '반복되는 공통 처리를 줄이고 함수의 책임을 확장한다. @functools.wraps로 원래 함수의 이름, 문서를 보존한다.'),
+    S('데코레이터를 만들 때 감싼 함수의 이름, docstring을 보존하기 위해 쓰는 functools의 데코레이터 이름은?', 'functools.wraps', ['wraps', 'functools.wraps', '@wraps', '@functools.wraps'], 'Python 문서 functools.wraps.')],
   ['ksundong-ff8e43670a38eb59',
     M('CPython의 GIL에 대한 설명으로 옳은 것은?', [
       'I/O를 기다리는 동안에도 GIL을 놓지 않아 스레드는 쓸모가 없다',
@@ -249,7 +249,7 @@ export const CS_NOTE_PART2 = [
       '__new__는 첫 인자로 self를, __init__는 cls를 받는다',
       '__new__는 인스턴스를 만들고 __init__는 초기 상태를 설정한다',
       '일반 클래스에서도 __init__와 함께 항상 __new__를 구현해야 한다',
-    ], 2, '__new__는 cls를, __init__는 self를 받는다. int·str 같은 불변 타입의 생성을 바꿀 때 __new__를 재정의한다. __init__는 None을 반환해야 한다.')],
+    ], 2, '__new__는 cls를, __init__는 self를 받는다. int, str 같은 불변 타입의 생성을 바꿀 때 __new__를 재정의한다. __init__는 None을 반환해야 한다.')],
   ['ksundong-00e05af799cd7d0a',
     M('print(obj)를 했을 때 보통 사용되는 메서드는?', [
       '__repr__',
@@ -295,17 +295,17 @@ export const CS_NOTE_PART2 = [
       'staticmethod처럼 아무 인자도 자동으로 받지 않는다',
       '호출 대상 클래스를 cls로 받아 대체 생성자 등에 쓴다',
       '하위 클래스에서 호출해도 항상 정의한 부모 클래스를 받는다',
-    ], 2, '하위 클래스에서 호출하면 그 하위 클래스를 받는다. @staticmethod는 self·cls를 자동으로 받지 않는다.'),
-    S('self나 cls를 자동으로 받지 않는, 클래스 안의 보조 함수를 만드는 데코레이터 이름은? (@ 없이 써도 됨)', '@staticmethod', ['staticmethod', '@staticmethod'], '인스턴스·클래스 상태에 의존하지 않는 기능에 쓴다.')],
+    ], 2, '하위 클래스에서 호출하면 그 하위 클래스를 받는다. @staticmethod는 self, cls를 자동으로 받지 않는다.'),
+    S('self나 cls를 자동으로 받지 않는, 클래스 안의 보조 함수를 만드는 데코레이터 이름은? (@ 없이 써도 됨)', '@staticmethod', ['staticmethod', '@staticmethod'], '인스턴스, 클래스 상태에 의존하지 않는 기능에 쓴다.')],
 
-  // ── 설계 · 테스트 ──
+  // ── 설계, 테스트 ──
   ['ksundong-c39fab864640fe5a',
     M('대용량 트래픽 중 캐시 서버가 장애 났을 때 피해야 할 대응은?', [
       '오래된 캐시나 기능 축소로 피해를 줄인다',
       '요청 제한을 걸어 DB가 과부하되지 않게 보호한다',
       '모든 요청을 그대로 DB로 보낸다',
       '최근 배포가 원인이면 롤백한다',
-    ], 2, '모든 요청을 DB로 보내면 DB까지 과부하될 수 있다. 타임아웃·재시도 상한·서킷 브레이커로 장애 전파를 줄이고 복구 후 지표로 효과를 확인한다.'),
+    ], 2, '모든 요청을 DB로 보내면 DB까지 과부하될 수 있다. 타임아웃, 재시도 상한, 서킷 브레이커로 장애 전파를 줄이고 복구 후 지표로 효과를 확인한다.'),
     S('장애가 난 외부 호출을 일정 시간 차단해 장애 전파를 막는 패턴 이름은? (서킷 ○○○○)', '서킷 브레이커 (Circuit Breaker)', ['서킷브레이커', '브레이커', 'circuitbreaker', '회로차단기', '회로차단'], '실패가 일정 비율을 넘으면 호출을 열린(open) 상태로 막았다가 반열림 상태에서 시험해 본다.')],
   ['ksundong-8fc7b5ea59a38fae',
     M('싱글톤 패턴에 대한 설명으로 옳은 것은?', [
@@ -340,12 +340,12 @@ export const CS_NOTE_PART2 = [
   ['ksundong-f5f5ccf34d45b09b',
     M('팩토리 메서드 패턴에 대한 설명으로 옳은 것은?', [
       '객체 생성용 메서드를 정의하고 하위 클래스가 구체적인 생성 타입을 정한다',
-      'of·create라는 이름의 정적 메서드는 모두 고전적인 팩토리 메서드 패턴이다',
+      'of, create라는 이름의 정적 메서드는 모두 고전적인 팩토리 메서드 패턴이다',
       '사용 코드가 구체 클래스에 직접 의존하게 만든다',
       '복잡한 하위 시스템 호출 순서를 감춘다',
     ], 0, '예: 문서 처리 기반 클래스가 createDocument()를 호출하고 하위 클래스가 PDFDocument나 TextDocument를 만든다. 정적 팩토리 메서드와는 구분한다.')],
   ['ksundong-1643f1279faffb93',
-    M('여행 예약 시 항공·숙소·결제 모듈 호출 순서를 하나의 예약 메서드로 감싸 제공하는 패턴은?', [
+    M('여행 예약 시 항공, 숙소, 결제 모듈 호출 순서를 하나의 예약 메서드로 감싸 제공하는 패턴은?', [
       '퍼사드 패턴',
       '전략 패턴',
       '팩토리 메서드 패턴',
@@ -355,8 +355,8 @@ export const CS_NOTE_PART2 = [
   ['ksundong-0e9eb0e5c6b09b5b',
     M('테스트 작성 방식으로 노트의 설명과 거리가 먼 것은?', [
       '핵심 업무 규칙은 단위 테스트로 빠르게 확인한다',
-      'DB·외부 연동은 통합 또는 E2E 테스트로 보완한다',
-      '경계값·실패·중복 요청도 다룬다',
+      'DB, 외부 연동은 통합 또는 E2E 테스트로 보완한다',
+      '경계값, 실패, 중복 요청도 다룬다',
       '내부 구현 코드를 그대로 복제해 결과를 비교한다',
     ], 3, '내부 구현을 복제하기보다 관찰 가능한 결과를 검증한다. 면접에서는 테스트가 실제로 도움이 된 사례를 자신의 경험으로 덧붙인다.'),
     S('사용자 관점에서 시스템 전체 흐름을 처음부터 끝까지 검증하는 테스트를 영문 약자로 무엇이라 하는가?', 'E2E (End-to-End) 테스트', ['E2E', 'endtoend', 'e2e테스트', '엔드투엔드', 'end-to-end'], '단위 → 통합 → E2E로 갈수록 범위가 넓고 느려진다.')],
@@ -374,24 +374,24 @@ export const CS_NOTE_PART2 = [
       '라인 커버리지는 assertion의 수를 센다',
       '커버리지는 테스트 품질을 판단하는 유일한 지표다',
     ], 1, '100% 실행해도 잘못된 assertion이나 누락된 요구가 있을 수 있다. 커버리지는 빠진 부분을 찾는 보조 지표다.'),
-    S('테스트가 실행한 코드 줄의 비율을 나타내는 커버리지 종류는? (○○ 커버리지)', '라인 커버리지 (Line Coverage)', ['라인', '라인커버리지', '구문커버리지', 'line', 'linecoverage', 'statementcoverage', '문장커버리지'], '조건 분기마다 참·거짓을 모두 실행했는지는 분기(branch) 커버리지로 본다.')],
+    S('테스트가 실행한 코드 줄의 비율을 나타내는 커버리지 종류는? (○○ 커버리지)', '라인 커버리지 (Line Coverage)', ['라인', '라인커버리지', '구문커버리지', 'line', 'linecoverage', 'statementcoverage', '문장커버리지'], '조건 분기마다 참, 거짓을 모두 실행했는지는 분기(branch) 커버리지로 본다.')],
 
-  // ── 인프라 · DevOps ──
+  // ── 인프라, DevOps ──
   ['ksundong-b01decec6edf4295',
     M('AWS 인프라 구성 설명으로 노트와 맞지 않는 것은?', [
       '애플리케이션을 여러 가용 영역에 배치한다',
       'DB는 외부에서 직접 접근하지 못하게 한다',
       '보안 그룹과 IAM으로 필요한 접근만 허용한다',
       '쓰지 않은 서비스도 구축했다고 면접에서 말해 둔다',
-    ], 3, '면접에서는 실제 구축한 서비스, 네트워크 흐름, 선택 이유, 장애·비용 고려를 설명해야 한다. 작은 서비스에는 단순한 구성이 더 적절할 수 있다.'),
-    S('AWS에서 사용자·역할별 권한을 관리하는 서비스의 영문 약자는?', 'IAM (Identity and Access Management)', ['IAM', 'identityandaccessmanagement'], '최소 권한 원칙에 따라 필요한 접근만 허용한다.')],
+    ], 3, '면접에서는 실제 구축한 서비스, 네트워크 흐름, 선택 이유, 장애, 비용 고려를 설명해야 한다. 작은 서비스에는 단순한 구성이 더 적절할 수 있다.'),
+    S('AWS에서 사용자, 역할별 권한을 관리하는 서비스의 영문 약자는?', 'IAM (Identity and Access Management)', ['IAM', 'identityandaccessmanagement'], '최소 권한 원칙에 따라 필요한 접근만 허용한다.')],
   ['ksundong-870798576a0f728e',
     M('로드 밸런서에 대한 설명으로 옳은 것은?', [
-      '서버를 늘리면 세션·DB 병목도 자동으로 해결된다',
+      '서버를 늘리면 세션, DB 병목도 자동으로 해결된다',
       '상태 검사로 비정상 서버를 대상에서 제외할 수 있다',
       '로드 밸런서는 단일 장애점이 될 수 없다',
       '종료 중인 서버에도 새 요청을 계속 보내야 한다',
-    ], 1, '라운드 로빈·최소 연결 등의 정책을 쓴다. 종료 중인 서버에는 새 요청을 보내지 않는 드레이닝을 고려한다.'),
+    ], 1, '라운드 로빈, 최소 연결 등의 정책을 쓴다. 종료 중인 서버에는 새 요청을 보내지 않는 드레이닝을 고려한다.'),
     S('요청을 서버들에 차례대로 돌아가며 나눠 주는 가장 기본적인 분산 정책 이름은?', '라운드 로빈 (Round Robin)', ['라운드로빈', 'roundrobin', 'rr'], '연결 수가 가장 적은 서버로 보내는 정책은 최소 연결(least connections)이다.')],
   ['ksundong-ec554fc0a733ea98',
     M('리버스 프록시와 포워드 프록시의 차이로 옳은 것은?', [
@@ -405,25 +405,25 @@ export const CS_NOTE_PART2 = [
     M('장애 허용(fault tolerance) 시스템에 대한 설명으로 옳은 것은?', [
       '무중단 배포와 장애 허용은 같은 개념이다',
       '서버를 두 대 이상 두면 무정지가 보장된다',
-      '중복 배치·자동 전환으로 단일 장애점을 줄인다',
+      '중복 배치, 자동 전환으로 단일 장애점을 줄인다',
       '백업만 있으면 복구 훈련은 필요 없다',
-    ], 2, '무중단 배포는 배포 중의 중단을 줄이는 문제로 장애 허용의 일부일 뿐이다. 백업뿐 아니라 복구 훈련, 타임아웃·재시도 제한, 데이터 정합성도 필요하다.'),
+    ], 2, '무중단 배포는 배포 중의 중단을 줄이는 문제로 장애 허용의 일부일 뿐이다. 백업뿐 아니라 복구 훈련, 타임아웃, 재시도 제한, 데이터 정합성도 필요하다.'),
     S('하나가 고장 나면 전체 시스템이 멈추는 구성 요소를 영문 약자로 무엇이라 하는가?', 'SPOF (Single Point of Failure, 단일 장애점)', ['SPOF', 'singlepointoffailure', '단일장애점'], '중복 배치와 자동 전환으로 SPOF를 줄인다.')],
   ['ksundong-58f885e504f61ed5',
     M('Linux 컨테이너와 VM의 차이로 옳은 것은?', [
       'VM처럼 컨테이너마다 별도의 게스트 커널을 부팅한다',
-      '컨테이너는 호스트 커널을 공유하고 namespace·cgroup으로 격리한다',
+      '컨테이너는 호스트 커널을 공유하고 namespace, cgroup으로 격리한다',
       '컨테이너는 데이터 영속화가 자동으로 된다',
       '커널을 공유하므로 보안 제약이 전혀 없다',
-    ], 1, '이미지는 실행 기반, 컨테이너는 이미지로 만든 실행 인스턴스다. 데이터 영속화·비밀값·네트워크는 따로 관리한다.'),
-    S('Linux에서 컨테이너의 CPU·메모리 같은 자원 사용량을 제한하는 커널 기능의 이름은?', 'cgroup (control groups)', ['cgroup', 'cgroups', 'controlgroup', 'controlgroups', '씨그룹'], 'namespace는 프로세스·네트워크 등 보이는 범위를 격리하고 cgroup은 자원 사용량을 제한한다.')],
+    ], 1, '이미지는 실행 기반, 컨테이너는 이미지로 만든 실행 인스턴스다. 데이터 영속화, 비밀값, 네트워크는 따로 관리한다.'),
+    S('Linux에서 컨테이너의 CPU, 메모리 같은 자원 사용량을 제한하는 커널 기능의 이름은?', 'cgroup (control groups)', ['cgroup', 'cgroups', 'controlgroup', 'controlgroups', '씨그룹'], 'namespace는 프로세스, 네트워크 등 보이는 범위를 격리하고 cgroup은 자원 사용량을 제한한다.')],
   ['ksundong-3989c0e225356162',
     M('컨테이너 디버깅에 대한 설명으로 옳은 것은?', [
       '컨테이너 안에서 임시로 고친 내용은 재생성해도 유지된다',
       '최소 이미지에는 셸이나 진단 도구가 없을 수 있다',
       '로그는 컨테이너 안에만 두는 것이 좋다',
       '종료 코드는 디버깅에 쓸모가 없다',
-    ], 1, '상태·종료 코드·로그·헬스 체크·CPU·메모리 제한을 먼저 본다. 임시 수정은 재생성 때 사라지므로 이미지·설정에서 고쳐 재배포한다.')],
+    ], 1, '상태, 종료 코드, 로그, 헬스 체크, CPU, 메모리 제한을 먼저 본다. 임시 수정은 재생성 때 사라지므로 이미지, 설정에서 고쳐 재배포한다.')],
   ['ksundong-7edd10d554ae5063',
     M('Continuous Delivery와 Continuous Deployment의 차이로 옳은 것은?', [
       'Delivery는 검증을 통과한 변경을 운영까지 자동 배포한다',
@@ -434,7 +434,7 @@ export const CS_NOTE_PART2 = [
   ['ksundong-0cbc638cace174f6',
     M('DevOps에 대한 설명으로 가장 알맞은 것은?', [
       'CI/CD 파이프라인을 실행하는 특정 배포 도구의 이름이다',
-      '자동화·측정·공유로 서비스를 빠르게 제공하는 문화와 방식이다',
+      '자동화, 측정, 공유로 서비스를 빠르게 제공하는 문화와 방식이다',
       '개발팀과 운영팀을 완전히 분리하는 조직 구조다',
       '클라우드 공급자가 제공하는 인프라 비용 절감 요금제다',
     ], 1, 'DevOps를 실천하면 제품을 더 빠르게 개선하고 시장에 유연하게 대응할 수 있다.')],
@@ -446,46 +446,46 @@ export const CS_NOTE_PART2 = [
       '속도(Velocity)',
       '다양성(Variety)',
       '가치(Value)',
-    ], 3, '3V는 Volume·Velocity·Variety이고, 신뢰성(Veracity)과 가치(Value)를 더해 5V로 설명한다.'),
+    ], 3, '3V는 Volume, Velocity, Variety이고, 신뢰성(Veracity)과 가치(Value)를 더해 5V로 설명한다.'),
     S('빅데이터 5V 중 데이터를 믿을 수 있는 정도(신뢰성)를 뜻하는 영단어는?', 'Veracity', ['veracity', '베라시티', '진실성', '신뢰성'], '많은 데이터보다 믿을 수 있는 데이터에서 가치를 얻는 것이 중요하다.')],
   ['core-bigdata-types',
-    M('JSON·XML처럼 태그나 키로 구조를 표현하는 데이터는?', [
+    M('JSON, XML처럼 태그나 키로 구조를 표현하는 데이터는?', [
       '정형 데이터',
       '반정형 데이터',
       '비정형 데이터',
       '메타 데이터',
-    ], 1, '정형은 테이블처럼 정해진 구조, 반정형은 태그·키로 구조 표현, 비정형은 문서·음성·이미지처럼 고정된 표로 표현하기 어려운 데이터다.'),
-    S('문서·음성·이미지처럼 고정된 표 구조로 바로 표현하기 어려운 데이터를 무엇이라 하는가? (○○○ 데이터)', '비정형 데이터 (Unstructured)', ['비정형', '비정형데이터', 'unstructured', 'unstructureddata'], '반정형(semi-structured)과 구분한다.')],
+    ], 1, '정형은 테이블처럼 정해진 구조, 반정형은 태그, 키로 구조 표현, 비정형은 문서, 음성, 이미지처럼 고정된 표로 표현하기 어려운 데이터다.'),
+    S('문서, 음성, 이미지처럼 고정된 표 구조로 바로 표현하기 어려운 데이터를 무엇이라 하는가? (○○○ 데이터)', '비정형 데이터 (Unstructured)', ['비정형', '비정형데이터', 'unstructured', 'unstructureddata'], '반정형(semi-structured)과 구분한다.')],
   ['core-bigdata-pipeline',
     M('데이터 분석 과정의 첫 단계로 알맞은 것은?', [
       '데이터 수집',
       '모델링',
       '문제 정의',
-      '정제·전처리',
-    ], 2, '문제 정의 → 수집 → 정제·전처리 → 탐색·분석 또는 모델링 → 평가·활용. 예: 이상거래 탐지는 목적과 오탐 비용부터 정한다.')],
+      '정제, 전처리',
+    ], 2, '문제 정의 → 수집 → 정제, 전처리 → 탐색, 분석 또는 모델링 → 평가, 활용. 예: 이상거래 탐지는 목적과 오탐 비용부터 정한다.')],
   ['core-bigdata-quality',
     M('거래금액 값이 누락된 것은 어떤 데이터 품질 기준의 문제인가?', [
       '완전성',
       '일관성',
       '적시성',
       '유효성',
-    ], 0, '같은 고객의 생년월일이 서로 다르면 일관성 문제다. 정확성·완전성·일관성·적시성·유효성 등을 확인한다.'),
+    ], 0, '같은 고객의 생년월일이 서로 다르면 일관성 문제다. 정확성, 완전성, 일관성, 적시성, 유효성 등을 확인한다.'),
     S('같은 고객의 생년월일이 테이블마다 다르게 저장된 것은 어떤 품질 기준의 문제인가? (○○성)', '일관성 (Consistency)', ['일관성', 'consistency'], '수집량이 많아도 품질이 낮으면 분석 결과를 믿기 어렵다.')],
   ['core-bigdata-missing',
     M('이상치 처리에 대한 설명으로 옳은 것은?', [
       '이상치는 분석을 왜곡하므로 항상 삭제한다',
-      '원인을 확인하고 삭제·대체·별도 분석 중 고른다',
+      '원인을 확인하고 삭제, 대체, 별도 분석 중 고른다',
       '이상치는 결측치와 같은 개념이다',
       '사기 거래는 정상 거래와 분포가 같아 이상치가 될 수 없다',
     ], 1, '결측치는 값이 없는 상태, 이상치는 일반적인 분포에서 크게 벗어난 값이다. 고액 거래나 사기 거래처럼 의미 있는 이상치도 있다.'),
-    S('데이터에 값이 비어 있는(없는) 상태를 무엇이라 하는가?', '결측치 (Missing Value)', ['결측치', '결측값', '결측', 'missingvalue', 'missing', 'na', 'null'], '삭제하거나 평균·중앙값 등으로 대체하는 방법이 있다.')],
+    S('데이터에 값이 비어 있는(없는) 상태를 무엇이라 하는가?', '결측치 (Missing Value)', ['결측치', '결측값', '결측', 'missingvalue', 'missing', 'na', 'null'], '삭제하거나 평균, 중앙값 등으로 대체하는 방법이 있다.')],
   ['core-bigdata-scale',
     M('평균을 빼고 표준편차로 나누어 척도를 맞추는 전처리는?', [
       '표준화',
       '최소-최대 정규화',
       '원-핫 인코딩',
       '샘플링',
-    ], 0, '최소-최대 정규화는 값을 보통 0~1로 바꾼다. 평균·최솟값 같은 기준은 학습 데이터로 구하고 평가 데이터에도 같은 기준을 적용한다.'),
+    ], 0, '최소-최대 정규화는 값을 보통 0~1로 바꾼다. 평균, 최솟값 같은 기준은 학습 데이터로 구하고 평가 데이터에도 같은 기준을 적용한다.'),
     S('최소-최대 정규화를 하면 값이 보통 어떤 범위가 되는가? (예: a~b)', '0~1', ['0~1', '0-1', '0to1', '[0,1]', '0과1사이', '01'], 'x′ = (x − min) / (max − min)')],
   ['core-bigdata-etl',
     M('ETL과 ELT의 차이로 옳은 것은?', [
@@ -501,7 +501,7 @@ export const CS_NOTE_PART2 = [
       '데이터 마트',
       '데이터 레이크',
       'OLTP DB',
-    ], 2, '웨어하우스는 분석용으로 통합·정제한 데이터, 마트는 특정 부서·업무용 분석 데이터 집합이다. 레이크도 품질·접근 관리가 필요하다.'),
+    ], 2, '웨어하우스는 분석용으로 통합, 정제한 데이터, 마트는 특정 부서, 업무용 분석 데이터 집합이다. 레이크도 품질, 접근 관리가 필요하다.'),
     S('특정 부서나 업무에 필요한 분석용 데이터만 모은 집합을 무엇이라 하는가? (데이터 ○○)', '데이터 마트 (Data Mart)', ['마트', '데이터마트', 'datamart', 'mart'], '웨어하우스에서 부서별로 떼어 낸 작은 분석 저장소로 볼 수 있다.')],
   ['core-bigdata-olap',
     M('월별 지점 실적 비교에 더 가까운 처리는?', [
@@ -509,8 +509,8 @@ export const CS_NOTE_PART2 = [
       'OLAP',
       'ETL',
       'CDC',
-    ], 1, 'OLTP는 이체·결제처럼 개별 거래를 빠르고 정확하게 처리하고, OLAP는 많은 데이터를 집계해 추세·실적을 분석한다.'),
-    S('이체·결제처럼 개별 거래를 빠르고 정확하게 처리하는 시스템의 약자는?', 'OLTP (Online Transaction Processing)', ['OLTP', 'onlinetransactionprocessing'], '분석·집계 중심은 OLAP(Online Analytical Processing).')],
+    ], 1, 'OLTP는 이체, 결제처럼 개별 거래를 빠르고 정확하게 처리하고, OLAP는 많은 데이터를 집계해 추세, 실적을 분석한다.'),
+    S('이체, 결제처럼 개별 거래를 빠르고 정확하게 처리하는 시스템의 약자는?', 'OLTP (Online Transaction Processing)', ['OLTP', 'onlinetransactionprocessing'], '분석, 집계 중심은 OLAP(Online Analytical Processing).')],
   ['core-bigdata-batch',
     M('실시간 이상거래 감시에 알맞은 처리 방식은?', [
       '배치 처리',
@@ -525,7 +525,7 @@ export const CS_NOTE_PART2 = [
       '통신 비용',
       '작업 결과 결합',
       '단일 서버 증설',
-    ], 3, '분산 저장은 데이터를 여러 서버에 나눠 보관하고, 분산 처리는 작업을 여러 서버가 나눠 수행한다. 장애·통신 비용·결과 결합을 고려한다.')],
+    ], 3, '분산 저장은 데이터를 여러 서버에 나눠 보관하고, 분산 처리는 작업을 여러 서버가 나눠 수행한다. 장애, 통신 비용, 결과 결합을 고려한다.')],
   ['core-bigdata-replication',
     M('파티셔닝과 복제에 대한 설명으로 옳은 것은?', [
       '데이터를 파티셔닝하면 조각마다 사본이 자동으로 생긴다',
@@ -540,15 +540,15 @@ export const CS_NOTE_PART2 = [
       '파일 손상을 막기 위해 한 서버에 모든 파일을 모아 저장한다',
       'SQL로 조회하는 관계형 DB의 한 종류다',
       '블록 복제를 하지 않는다',
-    ], 0, 'Hadoop은 대용량 데이터의 분산 저장·처리를 위한 도구 모음이고 HDFS는 그 분산 파일 시스템이다.'),
+    ], 0, 'Hadoop은 대용량 데이터의 분산 저장, 처리를 위한 도구 모음이고 HDFS는 그 분산 파일 시스템이다.'),
     S('Hadoop의 분산 파일 시스템의 영문 약자는?', 'HDFS (Hadoop Distributed File System)', ['HDFS', 'hadoopdistributedfilesystem'], 'HDFS 블록은 기본적으로 여러 DataNode에 복제된다.')],
   ['core-bigdata-nodes',
-    M('HDFS에서 파일 이름·디렉터리·블록 위치 같은 메타데이터를 관리하는 것은?', [
+    M('HDFS에서 파일 이름, 디렉터리, 블록 위치 같은 메타데이터를 관리하는 것은?', [
       'DataNode',
       'NameNode',
       'ResourceManager',
       'Reducer',
-    ], 1, 'DataNode는 실제 데이터 블록을 저장하고 읽기·쓰기를 수행한다. 위치를 관리하는 역할과 내용을 보관하는 역할을 구분한다.'),
+    ], 1, 'DataNode는 실제 데이터 블록을 저장하고 읽기, 쓰기를 수행한다. 위치를 관리하는 역할과 내용을 보관하는 역할을 구분한다.'),
     S('HDFS에서 실제 데이터 블록을 저장하는 노드 이름은?', 'DataNode', ['datanode', '데이터노드'], '메타데이터는 NameNode가 관리한다.')],
   ['core-bigdata-mapreduce',
     M('MapReduce 단어 세기에서 같은 단어의 (단어, 1) 쌍을 한곳에 모으는 단계는?', [
@@ -556,8 +556,8 @@ export const CS_NOTE_PART2 = [
       'Shuffle',
       'Reduce',
       'Split',
-    ], 1, 'Map은 입력을 키·값 중간 결과로 바꾸고, Shuffle은 같은 키를 모으고, Reduce는 이를 집계한다.'),
-    S('MapReduce에서 같은 키의 값들을 모아 합산·집계하는 단계 이름은?', 'Reduce', ['reduce', '리듀스', 'reducer'], '단어 세기라면 Reduce가 단어별 횟수를 합산한다.')],
+    ], 1, 'Map은 입력을 키, 값 중간 결과로 바꾸고, Shuffle은 같은 키를 모으고, Reduce는 이를 집계한다.'),
+    S('MapReduce에서 같은 키의 값들을 모아 합산, 집계하는 단계 이름은?', 'Reduce', ['reduce', '리듀스', 'reducer'], '단어 세기라면 Reduce가 단어별 횟수를 합산한다.')],
   ['core-bigdata-spark',
     M('Spark에 대한 설명으로 옳은 것은?', [
       '처리하는 모든 데이터는 항상 메모리에만 올려 둔다',
@@ -632,7 +632,7 @@ export const CS_NOTE_PART2 = [
       '과적합',
       '데이터 정규화',
       '클래스 균형',
-    ], 1, '과소적합은 학습·평가 성능이 모두 낮은 상태다. 학습 성능만 보지 말고 검증 성능도 비교한다.'),
+    ], 1, '과소적합은 학습, 평가 성능이 모두 낮은 상태다. 학습 성능만 보지 말고 검증 성능도 비교한다.'),
     S('학습 데이터에는 잘 맞지만 새 데이터에서는 성능이 떨어지는 상태를 무엇이라 하는가?', '과적합 (Overfitting)', ['과적합', '과대적합', 'overfitting', 'overfit'], '반대로 패턴을 충분히 학습하지 못한 상태는 과소적합(underfitting)이다.')],
   ['core-bigdata-split',
     M('모델 선택과 설정(하이퍼파라미터) 조정에 쓰는 데이터는?', [
@@ -640,7 +640,7 @@ export const CS_NOTE_PART2 = [
       '검증 데이터',
       '테스트 데이터',
       '운영 로그',
-    ], 1, '학습 데이터는 학습, 검증 데이터는 모델 선택·설정 조정, 테스트 데이터는 최종 평가에 쓴다. 시계열은 시간 순서를 고려해 나눈다.')],
+    ], 1, '학습 데이터는 학습, 검증 데이터는 모델 선택, 설정 조정, 테스트 데이터는 최종 평가에 쓴다. 시계열은 시간 순서를 고려해 나눈다.')],
   ['core-bigdata-leakage',
     M('데이터 누수의 예로 알맞은 것은?', [
       '학습 데이터의 일부 특성에 결측치가 남아 있는 경우',
@@ -655,7 +655,7 @@ export const CS_NOTE_PART2 = [
       '50%',
       '99%',
       '100%',
-    ], 2, '정확도는 전체 중 맞힌 비율이라 드문 이상거래를 하나도 못 찾아도 99%가 된다. 혼동행렬은 TP·TN·FP·FN의 표다.'),
+    ], 2, '정확도는 전체 중 맞힌 비율이라 드문 이상거래를 하나도 못 찾아도 99%가 된다. 혼동행렬은 TP, TN, FP, FN의 표다.'),
     S('실제 이상인데 정상으로 잘못 예측한 경우를 혼동행렬에서 무엇이라 하는가? (영문 약자 두 글자)', 'FN (False Negative)', ['FN', 'falsenegative', '거짓음성', '위음성'], '실제 정상인데 이상으로 예측한 경우는 FP(False Positive)다.')],
   ['core-bigdata-metrics',
     M('재현율(Recall)의 계산식은?', [
@@ -671,7 +671,7 @@ export const CS_NOTE_PART2 = [
       '샘플링은 학습 데이터에만 하고 평가는 실제 분포로 한다',
       '정확도 하나만 확인하면 성능을 판단하기에 충분하다',
       '학습을 방해하는 소수 클래스 표본은 삭제한다',
-    ], 1, '클래스 가중치, 오버샘플링·언더샘플링을 고려한다.'),
+    ], 1, '클래스 가중치, 오버샘플링, 언더샘플링을 고려한다.'),
     S('소수 클래스의 표본 수를 늘려 클래스 비율을 맞추는 샘플링 기법은?', '오버샘플링 (Oversampling)', ['오버샘플링', 'oversampling', '과대표집', 'smote'], '다수 클래스 표본을 줄이는 것은 언더샘플링이다.')],
   ['core-bigdata-association',
     M('연관규칙 A→B의 향상도가 1보다 크다는 뜻은?', [
@@ -688,5 +688,5 @@ export const CS_NOTE_PART2 = [
       '이름만 지우면 나머지는 그대로 써도 된다',
       '결합 데이터로 개인이 드러날 가능성도 확인한다',
     ], 2, '이름만 삭제해도 다른 속성의 조합으로 개인을 알아볼 수 있다.'),
-    S('분석 목적에 필요한 최소한의 개인정보만 수집·이용하는 원칙을 무엇이라 하는가? (데이터 ○○화)', '데이터 최소화 (Data Minimization)', ['최소화', '데이터최소화', 'dataminimization', 'minimization', '최소수집'], '개인정보 보호법과 GDPR 모두 최소 수집 원칙을 둔다.')],
+    S('분석 목적에 필요한 최소한의 개인정보만 수집, 이용하는 원칙을 무엇이라 하는가? (데이터 ○○화)', '데이터 최소화 (Data Minimization)', ['최소화', '데이터최소화', 'dataminimization', 'minimization', '최소수집'], '개인정보 보호법과 GDPR 모두 최소 수집 원칙을 둔다.')],
 ];

@@ -5,7 +5,7 @@ import '../pages/CsNotesPage.css';
 const STATUS = { solved: '해결', open: '진행 중', note: '관찰' };
 // 개발하면서 겪은 기술 문제 기록. 데이터는 잠금을 푼 뒤에만 불러온다.
 // 기술면접 노트처럼 왼쪽에 분야별 목록, 오른쪽에 분야별 본문을 둔다
-const troubleGroup = area => area.split(' · ')[0];
+const troubleGroup = area => area.split(', ')[0];
 
 export default function TroubleLog({ back = null }) {
   const [items, setItems] = useState(null);
