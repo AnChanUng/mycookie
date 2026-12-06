@@ -169,14 +169,27 @@ class NewsletterTest {
         verify(mail).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #2 |"), anyString(), anyString(), anyString());
         assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(2);
 
-        // 마지막 세트까지 받은 사람에게는 같은 세트를 되풀이하지 않고 웹 필수지식 편지를 보낸다
+        // 기존 30세트를 마친 구독자는 31번부터 이어서 받는다
         NewsletterSubscriber s = subscriber("order@example.com");
         s.setSetsSent(30);
         subscribers.save(s);
         clearInvocations(mail);
         newsletter.sendDue(day.plusDays(2));
+        newsletter.sendDue(day.plusDays(2));
+        verify(mail, times(1)).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #31 |"),
+                contains("/daily/31"), contains("/daily/31"), anyString());
+        assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(31);
+
+        s = subscriber("order@example.com");
+        s.setSetsSent(59);
+        subscribers.save(s);
+        newsletter.sendDue(day.plusDays(3));
+        verify(mail).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #60 |"),
+                contains("/daily/60"), contains("/daily/60"), anyString());
+        clearInvocations(mail);
+        newsletter.sendDue(day.plusDays(4));
         verify(mail).send(eq("order@example.com"), contains("웹 필수지식"), contains("문제 풀러 가기"), anyString(), anyString());
-        assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(30);
+        assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(60);
         assertThat(subscriber("order@example.com").getNextIndex()).isEqualTo(1);
     }
 
@@ -184,14 +197,14 @@ class NewsletterTest {
     void setWithoutItsOwnBlogUsesTheNextCollectedArticle() throws Exception {
         NewsArticle a = article("blog-a"), b = article("blog-b");
         NewsletterDailySets.DailySet first = dailySets.find(1).orElseThrow();
-        dailySetRows.save(NewsletterDailySet.builder().dayNo(31).content(json.writeValueAsString(
-                new NewsletterDailySets.DailySet(31, "글이 정해지지 않은 주제", first.question(), null, null, null, null))).build());
-        dailySetRows.save(NewsletterDailySet.builder().dayNo(32).content(json.writeValueAsString(
-                new NewsletterDailySets.DailySet(32, "글이 정해지지 않은 주제 2", first.question(), null, null, null, null))).build());
+        dailySetRows.save(NewsletterDailySet.builder().dayNo(61).content(json.writeValueAsString(
+                new NewsletterDailySets.DailySet(61, "글이 정해지지 않은 주제", first.question(), null, null, null, null))).build());
+        dailySetRows.save(NewsletterDailySet.builder().dayNo(62).content(json.writeValueAsString(
+                new NewsletterDailySets.DailySet(62, "글이 정해지지 않은 주제 2", first.question(), null, null, null, null))).build());
         subscribed("blog@example.com");
         NewsletterSubscriber s = subscriber("blog@example.com");
         assertThat(s.getLastBlogArticleId()).as("세트에 글이 정해져 있으면 수집 글을 쓰지 않는다").isNull();
-        s.setSetsSent(30);
+        s.setSetsSent(60);
         subscribers.save(s);
 
         clearInvocations(mail);
@@ -199,13 +212,13 @@ class NewsletterTest {
         Long firstId = subscriber("blog@example.com").getLastBlogArticleId();
         assertThat(firstId).isNotNull();
         String firstUrl = articles.findById(firstId).orElseThrow().getUrl();
-        verify(mail).send(eq("blog@example.com"), startsWith("[나의쿠키] 오늘의 학습 #31"), contains(firstUrl), contains("href=\"" + firstUrl + "\""), anyString());
+        verify(mail).send(eq("blog@example.com"), startsWith("[나의쿠키] 오늘의 학습 #61"), contains(firstUrl), contains("href=\"" + firstUrl + "\""), anyString());
 
         // 다음 날에는 그다음에 수집된 글(같은 글 되풀이 금지)
         newsletter.sendDue(LocalDate.now().plusDays(121));
         assertThat(subscriber("blog@example.com").getLastBlogArticleId()).isGreaterThan(firstId);
-        dailySetRows.delete(dailySetRows.findByDayNo(31).orElseThrow());
-        dailySetRows.delete(dailySetRows.findByDayNo(32).orElseThrow());
+        dailySetRows.delete(dailySetRows.findByDayNo(61).orElseThrow());
+        dailySetRows.delete(dailySetRows.findByDayNo(62).orElseThrow());
         articles.deleteAll(java.util.List.of(a, b));
     }
 
@@ -214,12 +227,12 @@ class NewsletterTest {
         NewsletterDailySets.DailySet set = dailySets.find(1).orElseThrow();
         NewsletterLetter.Letter letter = letters.buildDaily(set, concepts.findAll(set.concepts()), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
         String text = letter.text();
-        assertThat(text).contains("[1. 오늘의 문제", "[2. 이 문제와 이어지는 기술블로그 · " + set.blog().company(), set.blog().url(),
+        assertThat(text).contains("[1. 오늘의 문제", "[2. 이 문제와 이어지는 읽을거리 · " + set.blog().company(), set.blog().url(),
                 "① ", "④ ", "[정답과 해설]", "나의쿠키에서 오늘 주제 5문제 더 풀기", "https://mycookie.dev/daily/1", "수신 거부");
         assertThat(text).doesNotContain("10분").doesNotContain("오늘의 CS");
         // 문제 → 관련 기술블로그 → 정답과 해설 → 더 공부하기 순서
-        assertThat(text.indexOf("[2. 이 문제와 이어지는 기술블로그")).isGreaterThan(text.indexOf("[1. 오늘의 문제"));
-        assertThat(text.indexOf("[정답과 해설]")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 기술블로그"));
+        assertThat(text.indexOf("[2. 이 문제와 이어지는 읽을거리")).isGreaterThan(text.indexOf("[1. 오늘의 문제"));
+        assertThat(text.indexOf("[정답과 해설]")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 읽을거리"));
         assertThat(text.indexOf("나의쿠키에서 오늘 주제 5문제 더 풀기")).isGreaterThan(text.indexOf("[정답과 해설]"));
         assertThat(letter.html()).contains("<pre").contains("href=\"" + set.blog().url() + "\"")
                 .doesNotContain("**").doesNotContain("<script");
@@ -255,9 +268,9 @@ class NewsletterTest {
     }
 
     @Test
-    void allThirtySetsHaveConceptsStoredInTheDatabase() throws Exception {
+    void allSixtySetsHaveConceptsStoredInTheDatabase() throws Exception {
         java.util.Set<String> slugs = new java.util.HashSet<>();
-        for (int day = 1; day <= 30; day++) {
+        for (int day = 1; day <= 60; day++) {
             NewsletterDailySets.DailySet set = dailySets.find(day).orElseThrow();
             assertThat(set.concepts()).as("%d번 세트의 개념", day).isNotNull().hasSizeBetween(2, 5);
             java.util.List<NewsletterConcepts.Concept> found = concepts.findAll(set.concepts());
@@ -301,10 +314,10 @@ class NewsletterTest {
     }
 
     @Test
-    void thirtySetsAreCompleteAndAnswersAreNotGuessableByLength() {
+    void sixtySetsAreCompleteAndAnswersAreNotGuessableByLength() {
         int[] positions = new int[4];
         int longest = 0;
-        for (int day = 1; day <= 30; day++) {
+        for (int day = 1; day <= 60; day++) {
             NewsletterDailySets.DailySet set = dailySets.find(day).orElseThrow(() -> new AssertionError("세트 없음"));
             assertThat(set.day()).isEqualTo(day);
             assertThat(set.blog()).as("%d번 세트의 관련 기술블로그", day).isNotNull();
@@ -315,8 +328,8 @@ class NewsletterTest {
             int max = q.options().stream().mapToInt(String::length).max().orElseThrow();
             if (q.options().get(q.answer()).length() == max) longest++;
         }
-        for (int count : positions) assertThat(count).isBetween(5, 10);
-        assertThat(longest).as("정답이 가장 긴 보기인 세트 수").isLessThanOrEqualTo(9);
+        for (int count : positions) assertThat(count).isBetween(10, 20);
+        assertThat(longest).as("정답이 가장 긴 보기인 세트 수").isLessThanOrEqualTo(18);
     }
 
     private NewsArticle article(String key) {

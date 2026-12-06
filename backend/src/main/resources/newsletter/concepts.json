@@ -2086,5 +2086,1097 @@
         "url": "https://kafka.apache.org/39/documentation.html#security_authz"
       }
     ]
+  },
+  {
+    "slug": "postgres-count-rows",
+    "term": "행 수 집계",
+    "summary": "COUNT(*) — 별표는 입력 행을 하나씩 셉니다.",
+    "body": [
+      "별표는 입력 행을 하나씩 셉니다. 특정 열을 세면 그 열이 NULL인 행은 빠집니다.",
+      "환불액이 NULL, 0, 500원인 세 주문을 조회하면 COUNT(*)는 3입니다."
+    ],
+    "deeper": [
+      "환불 금액이 NULL인 주문 하나만 남으면 COUNT(*)와 COUNT(refund_amount)는 각각 얼마일까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 집계 함수",
+        "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
+      }
+    ]
+  },
+  {
+    "slug": "postgres-count-nonnull",
+    "term": "값이 있는 행 집계",
+    "summary": "COUNT(amount) — 열을 지정한 COUNT는 NULL만 제외하므로 0은 한 건으로 셉니다.",
+    "body": [
+      "열을 지정한 COUNT는 NULL만 제외하므로 0은 한 건으로 셉니다.",
+      "같은 데이터에서 COUNT(refund_amount)는 2입니다. 0원도 값이 입력된 행에 포함됩니다."
+    ],
+    "deeper": [
+      "환불액 0과 미입력 NULL을 같은 값으로 바꾸면 평균과 건수는 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 집계 함수",
+        "url": "https://www.postgresql.org/docs/current/functions-aggregate.html"
+      }
+    ]
+  },
+  {
+    "slug": "sql-left-join",
+    "term": "왼쪽 행 보존",
+    "summary": "LEFT OUTER JOIN — 왼쪽 행은 일치 항목이 없어도 남습니다.",
+    "body": [
+      "왼쪽 행은 일치 항목이 없어도 남습니다. 그 행의 오른쪽 열에는 NULL이 들어갑니다.",
+      "상품이 없는 장바구니는 결과 한 줄에서 상품 코드만 NULL로 표시됩니다."
+    ],
+    "deeper": [
+      "오른쪽 상품의 판매 상태 조건을 ON에서 WHERE로 옮기면 빈 장바구니는 왜 사라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 테이블 표현식과 조인",
+        "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html"
+      }
+    ]
+  },
+  {
+    "slug": "sql-inner-join",
+    "term": "일치하는 행 조합",
+    "summary": "INNER JOIN — 조인 조건이 참인 쌍만 결과에 들어갑니다.",
+    "body": [
+      "조인 조건이 참인 쌍만 결과에 들어갑니다. 한 주문에 승인 기록이 둘이면 두 쌍이 나올 수 있습니다.",
+      "한 주문에 승인 기록이 두 건이면 INNER JOIN 결과도 두 행입니다. 주문 건수를 집계할 때 유의해야 합니다."
+    ],
+    "deeper": [
+      "주문 한 건에 승인 두 건이 있을 때 조인 후 COUNT(*)는 무엇을 세나요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 테이블 표현식과 조인",
+        "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html"
+      }
+    ]
+  },
+  {
+    "slug": "composite-unique",
+    "term": "조합의 고유성",
+    "summary": "복합 UNIQUE 제약 — 각 열을 따로 고유하게 만들면 서로 다른 주문에서 같은 상품도 살 수 없습니다.",
+    "body": [
+      "각 열을 따로 고유하게 만들면 서로 다른 주문에서 같은 상품도 살 수 없습니다. 두 열을 묶어야 조합만 고유해집니다.",
+      "주문 A의 상품 X와 주문 B의 상품 X는 허용하고, 주문 A의 상품 X 두 건은 거부할 수 있습니다."
+    ],
+    "deeper": [
+      "동시 요청 두 개가 각각 중복 조회를 통과했을 때 DB의 고유 제약은 어떤 역할을 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 데이터 제약 조건",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    ]
+  },
+  {
+    "slug": "foreign-key",
+    "term": "참조 무결성",
+    "summary": "FOREIGN KEY 제약 — 자식 행에 기록한 키가 부모 테이블에 있는지 확인합니다.",
+    "body": [
+      "자식 행에 기록한 키가 부모 테이블에 있는지 확인합니다. NULL도 막아야 한다면 별도로 NOT NULL을 지정합니다.",
+      "부모 회원이 없으면 주문 생성을 거부합니다. 부모 삭제를 거부할지, 함께 지울지는 별도 정책입니다."
+    ],
+    "deeper": [
+      "부모 행 삭제 시 상세 행을 지울지 이력으로 보관할지 어디에서 결정해야 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 데이터 제약 조건",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    ]
+  },
+  {
+    "slug": "window-rank",
+    "term": "공동 순위",
+    "summary": "RANK() — 동점 그룹은 첫 행의 순위를 공유합니다.",
+    "body": [
+      "동점 그룹은 첫 행의 순위를 공유합니다. 앞서 두 사람이 자리를 차지했으므로 다음 순위는 3입니다.",
+      "100점 동점자 두 명과 90점 한 명에게 1위, 1위, 3위를 부여합니다."
+    ],
+    "deeper": [
+      "점수 순위용 ORDER BY에 고유 ID를 추가하면 공동 순위는 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 윈도 함수",
+        "url": "https://www.postgresql.org/docs/current/functions-window.html"
+      }
+    ]
+  },
+  {
+    "slug": "window-dense-rank",
+    "term": "밀집 순위",
+    "summary": "DENSE_RANK() — 행 수 대신 서로 다른 정렬값 그룹의 수를 세므로 동점 뒤에 순위가 비지 않습니다.",
+    "body": [
+      "행 수 대신 서로 다른 정렬값 그룹의 수를 세므로 동점 뒤에 순위가 비지 않습니다.",
+      "같은 점수 분포를 순위 그룹으로 세면 1위, 1위, 2위가 됩니다."
+    ],
+    "deeper": [
+      "공동 순위의 순서는 유지하면서 화면의 동점자 표시 순서만 고정하려면 어떻게 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "PostgreSQL — 윈도 함수",
+        "url": "https://www.postgresql.org/docs/current/functions-window.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-path-variable",
+    "term": "경로 변수",
+    "summary": "@PathVariable — URI 템플릿의 변수 이름과 인자를 연결합니다.",
+    "body": [
+      "URI 템플릿의 변수 이름과 인자를 연결합니다. 숫자로 받는 경우 값 변환도 필요합니다.",
+      "같은 핸들러에서도 /orders/42의 42는 경로 변수이고, 뒤에 붙는 ?page=2는 쿼리 파라미터입니다."
+    ],
+    "deeper": [
+      "숫자가 필요한 경로에 /orders/all이 들어오면 변환 오류를 어디에서 처리할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Framework — 컨트롤러 메서드 인자",
+        "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-request-param",
+    "term": "쿼리 파라미터",
+    "summary": "@RequestParam — 쿼리 파라미터를 바인딩합니다.",
+    "body": [
+      "쿼리 파라미터를 바인딩합니다. defaultValue를 지정하면 값이 없는 요청의 기본 동작을 정할 수 있습니다.",
+      "페이지 번호에 기본값을 주면 생략 시 동작을 정할 수 있습니다. 허용 범위 검사는 별도로 해야 합니다."
+    ],
+    "deeper": [
+      "페이지 번호 누락과 숫자가 아닌 페이지 번호를 API에서 어떻게 구분할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Framework — 컨트롤러 메서드 인자",
+        "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-propagation-required",
+    "term": "트랜잭션 참여",
+    "summary": "REQUIRED — 기존 트랜잭션이 있으면 같은 물리 트랜잭션을 씁니다.",
+    "body": [
+      "기존 트랜잭션이 있으면 같은 물리 트랜잭션을 씁니다. 내부 작업에서 rollback-only가 표시되면 바깥 작업의 커밋에도 영향을 줍니다.",
+      "주문과 결제가 한 트랜잭션에 참여하면 어느 한쪽만 커밋할 수 없습니다."
+    ],
+    "deeper": [
+      "내부 참여자가 rollback-only로 표시한 뒤 바깥 코드가 정상 반환하면 커밋은 어떻게 될까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Framework — 트랜잭션 전파",
+        "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-requires-new",
+    "term": "독립 트랜잭션",
+    "summary": "REQUIRES_NEW — 기존 트랜잭션을 잠시 중단하고 별도 자원으로 처리합니다.",
+    "body": [
+      "기존 트랜잭션을 잠시 중단하고 별도 자원으로 처리합니다. 바깥 연결을 보유한 채 추가 연결이 필요할 수 있습니다.",
+      "감사 기록이 독립 커밋되면 주문 취소 후에도 남습니다. 감사 기록에 주문 성공이라고 미리 쓰지 않도록 주의합니다."
+    ],
+    "deeper": [
+      "모든 요청이 외부 연결을 점유한 상태에서 감사 기록용 연결을 기다리면 어떤 일이 생길까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Framework — 트랜잭션 전파",
+        "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-singleton-scope",
+    "term": "공유 빈",
+    "summary": "singleton — 컨테이너의 빈 정의 하나에 인스턴스 하나를 공유합니다.",
+    "body": [
+      "컨테이너의 빈 정의 하나에 인스턴스 하나를 공유합니다. 요청별 값은 지역 변수나 명시적인 요청 데이터로 전달해야 합니다.",
+      "두 요청이 동시에 서비스의 currentUser를 쓰면 먼저 시작한 요청이 다른 사용자의 값을 읽을 수 있습니다."
+    ],
+    "deeper": [
+      "서비스 필드가 불변 설정일 때와 요청별 임시 값일 때 공유의 위험은 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Framework — 빈 스코프",
+        "url": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-prototype-scope",
+    "term": "조회 시 생성하는 빈",
+    "summary": "prototype — 조회 시점에 새 객체를 만듭니다.",
+    "body": [
+      "조회 시점에 새 객체를 만듭니다. 싱글턴 생성자에 한 번 주입해 두면 메서드를 호출할 때마다 새로 조회되지는 않습니다.",
+      "객체 생성 횟수를 확인하려면 서로 다른 두 시점에 컨테이너에서 조회한 객체를 비교합니다."
+    ],
+    "deeper": [
+      "싱글턴이 요청할 때마다 새로운 prototype 빈을 얻으려면 조회 시점을 어떻게 옮길까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Framework — 빈 스코프",
+        "url": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-mvc-test",
+    "term": "MVC 테스트 슬라이스",
+    "summary": "@WebMvcTest — MVC 관련 빈에 집중하는 슬라이스입니다.",
+    "body": [
+      "MVC 관련 빈에 집중하는 슬라이스입니다. 실제 컨트롤러 경로와 직렬화를 검증하면서 서비스 구현은 분리할 수 있습니다.",
+      "잘못된 JSON에 400이 내려가는 테스트에는 DB 적재와 이메일 전송이 필요 없습니다."
+    ],
+    "deeper": [
+      "서비스 대역이 항상 성공하면 MVC 테스트만으로 확인할 수 없는 실패는 무엇일까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Boot — Spring Boot 애플리케이션 테스트",
+        "url": "https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html"
+      }
+    ]
+  },
+  {
+    "slug": "spring-data-jpa-test",
+    "term": "JPA 테스트 슬라이스",
+    "summary": "@DataJpaTest — 저장소와 엔티티 중심으로 구성을 제한합니다.",
+    "body": [
+      "저장소와 엔티티 중심으로 구성을 제한합니다. 운영 DB 고유 SQL을 검증하려면 테스트 DB 종류도 맞춰야 합니다.",
+      "특정 DB 방언을 쓰는 저장소는 운영과 같은 종류의 DB에서 쿼리를 실행해야 그 방언까지 검증됩니다."
+    ],
+    "deeper": [
+      "H2에서는 통과한 네이티브 쿼리가 PostgreSQL에서 실패하는 경우를 어떤 테스트로 잡을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Spring Boot — Spring Boot 애플리케이션 테스트",
+        "url": "https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html"
+      }
+    ]
+  },
+  {
+    "slug": "linux-unlinked-open-file",
+    "term": "파일 수명",
+    "summary": "마지막 열린 참조 닫기 — 경로 삭제와 열린 파일의 수명은 다릅니다.",
+    "body": [
+      "경로 삭제와 열린 파일의 수명은 다릅니다. 로그 재열기 후 기존 디스크립터가 모두 닫혔는지 확인합니다.",
+      "삭제된 로그에 계속 쓰는 프로세스가 있으면 디렉터리에는 이름이 없어도 사용량이 계속 늘 수 있습니다."
+    ],
+    "deeper": [
+      "파일을 연 채 unlink한 프로세스를 재시작하면 디스크 사용량은 언제 줄어들까요?"
+    ],
+    "sources": [
+      {
+        "title": "Linux man-pages — 파일 디스크립터와 열린 파일",
+        "url": "https://man7.org/linux/man-pages/man2/open.2.html"
+      },
+      {
+        "title": "Linux man-pages — unlink(2)",
+        "url": "https://man7.org/linux/man-pages/man2/unlink.2.html"
+      }
+    ]
+  },
+  {
+    "slug": "linux-open-file-description",
+    "term": "공유 오프셋",
+    "summary": "열린 파일 기술의 오프셋 공유 — dup은 같은 열린 파일 기술을 참조합니다.",
+    "body": [
+      "dup은 같은 열린 파일 기술을 참조합니다. 번호가 달라도 현재 오프셋과 파일 상태 플래그를 공유합니다.",
+      "복제한 핸들 A에서 세 바이트를 읽은 뒤 B에서 읽으면 같은 열린 파일의 다음 바이트를 읽습니다."
+    ],
+    "deeper": [
+      "하나의 파일을 두 번 open한 경우와 dup한 경우의 오프셋을 어떻게 실험해 볼까요?"
+    ],
+    "sources": [
+      {
+        "title": "Linux man-pages — 파일 디스크립터와 열린 파일",
+        "url": "https://man7.org/linux/man-pages/man2/open.2.html"
+      },
+      {
+        "title": "Linux man-pages — dup(2)",
+        "url": "https://man7.org/linux/man-pages/man2/dup.2.html"
+      }
+    ]
+  },
+  {
+    "slug": "waitpid-reap",
+    "term": "자식 종료 상태 회수",
+    "summary": "waitpid — 종료한 자식의 상태를 읽고 남은 프로세스 테이블 항목을 정리합니다.",
+    "body": [
+      "종료한 자식의 상태를 읽고 남은 프로세스 테이블 항목을 정리합니다. 이미 종료한 자식에게 신호를 더 보내도 회수되지 않습니다.",
+      "좀비는 CPU를 쓰는 실행 중 워커가 아닙니다. 부모의 자식 회수 흐름을 확인합니다."
+    ],
+    "deeper": [
+      "부모가 자식의 종료 코드를 아예 회수하지 않으면 장시간 운영 시 무엇이 쌓일까요?"
+    ],
+    "sources": [
+      {
+        "title": "Linux man-pages — 자식 프로세스의 상태 대기",
+        "url": "https://man7.org/linux/man-pages/man2/waitpid.2.html"
+      }
+    ]
+  },
+  {
+    "slug": "waitpid-wnohang",
+    "term": "비차단 상태 확인",
+    "summary": "WNOHANG — 아직 회수할 상태 변화가 없으면 0을 반환합니다.",
+    "body": [
+      "아직 회수할 상태 변화가 없으면 0을 반환합니다. 정상 종료 코드 0과 waitpid의 반환값 0은 뜻이 다릅니다.",
+      "waitpid 반환값이 0이면 아직 보고할 변화가 없다는 뜻입니다. 나중에 다시 상태를 확인해야 합니다."
+    ],
+    "deeper": [
+      "WNOHANG으로 0을 받았을 때 바쁜 대기 없이 다시 확인하려면 어떻게 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Linux man-pages — 자식 프로세스의 상태 대기",
+        "url": "https://man7.org/linux/man-pages/man2/waitpid.2.html"
+      }
+    ]
+  },
+  {
+    "slug": "proportional-set-size",
+    "term": "비례 상주 크기",
+    "summary": "Pss — 공유 페이지를 매핑한 프로세스 수에 따라 나눠 계산합니다.",
+    "body": [
+      "공유 페이지를 매핑한 프로세스 수에 따라 나눠 계산합니다. RSS를 단순 합산해서 공유 라이브러리를 여러 번 세는 오류를 줄입니다.",
+      "두 프로세스만 8 MiB를 모두 공유한다면 각 프로세스의 PSS에는 그 공유분이 약 4 MiB씩 기여합니다."
+    ],
+    "deeper": [
+      "공유하던 페이지에 한 워커가 쓰기를 시작하면 두 워커의 PSS는 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "Linux kernel — proc 파일시스템의 메모리 통계",
+        "url": "https://docs.kernel.org/filesystems/proc.html"
+      }
+    ]
+  },
+  {
+    "slug": "resident-set-size",
+    "term": "전체 상주 크기",
+    "summary": "Rss — 상주한 페이지를 셉니다.",
+    "body": [
+      "상주한 페이지를 셉니다. 같은 페이지가 여러 프로세스의 RSS에 각각 포함될 수 있습니다.",
+      "같은 예에서 각 프로세스의 RSS에는 공유분 8 MiB 전체가 들어갑니다."
+    ],
+    "deeper": [
+      "주소 공간만 예약한 워커와 실제로 모든 페이지에 쓴 워커의 RSS는 어떻게 다를까요?"
+    ],
+    "sources": [
+      {
+        "title": "Linux kernel — proc 파일시스템의 메모리 통계",
+        "url": "https://docs.kernel.org/filesystems/proc.html"
+      }
+    ]
+  },
+  {
+    "slug": "http-if-none-match",
+    "term": "조건부 캐시 재검증",
+    "summary": "If-None-Match — 현재 표현의 태그가 일치하면 서버는 조건부 GET에 304를 반환할 수 있습니다.",
+    "body": [
+      "현재 표현의 태그가 일치하면 서버는 조건부 GET에 304를 반환할 수 있습니다. 클라이언트는 보관한 본문을 재사용합니다.",
+      "클라이언트가 v8 본문을 이미 보관했다면 304를 받은 뒤 그 본문을 다시 표시할 수 있습니다."
+    ],
+    "deeper": [
+      "서버가 304를 보내면 클라이언트는 어느 응답에서 가져온 본문을 표시할까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — HTTP Semantics",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+      }
+    ]
+  },
+  {
+    "slug": "http-if-match",
+    "term": "조건부 변경",
+    "summary": "If-Match — 서버가 현재 표현과 강하게 비교해 일치할 때만 변경을 진행합니다.",
+    "body": [
+      "서버가 현재 표현과 강하게 비교해 일치할 때만 변경을 진행합니다. 비교와 갱신을 안전하게 묶어야 덮어쓰기를 막을 수 있습니다.",
+      "두 편집자가 같은 버전을 읽었더라도 먼저 저장된 변경이 태그를 바꾸면 두 번째 편집자의 조건은 실패합니다."
+    ],
+    "deeper": [
+      "두 클라이언트가 같은 ETag로 동시에 수정할 때 비교와 쓰기 사이에 어떤 보장이 필요할까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — HTTP Semantics",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+      }
+    ]
+  },
+  {
+    "slug": "dns-mx",
+    "term": "메일 경로",
+    "summary": "MX — 메일 교환기의 호스트 이름과 우선순위를 제공합니다.",
+    "body": [
+      "메일 교환기의 호스트 이름과 우선순위를 제공합니다. 숫자가 작은 대상을 우선하며 호스트의 주소는 별도로 해석합니다.",
+      "웹 서버의 IP를 바꾸어도 MX가 가리키는 수신 메일 호스트까지 바꿀 필요는 없습니다."
+    ],
+    "deeper": [
+      "MX 우선순위 숫자가 다른 두 호스트 중 발송자가 먼저 시도할 대상은 무엇일까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — DNS 레코드의 형식",
+        "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+      }
+    ]
+  },
+  {
+    "slug": "dns-a",
+    "term": "IPv4 주소",
+    "summary": "A — A 레코드의 데이터는 IPv4 주소입니다.",
+    "body": [
+      "A 레코드의 데이터는 IPv4 주소입니다. 이름의 별칭이나 서비스 포트를 넣는 칸이 아닙니다.",
+      "IPv4 서비스 이동 뒤에는 레코드의 TTL 때문에 이전 주소를 잠시 쓰는 클라이언트가 있을 수 있습니다."
+    ],
+    "deeper": [
+      "같은 호스트의 A 레코드가 여럿이면 그 자체로 서버의 건강 상태까지 알 수 있을까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — DNS 레코드의 형식",
+        "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+      }
+    ]
+  },
+  {
+    "slug": "tcp-syn-sent",
+    "term": "능동 연결 시작",
+    "summary": "SYN-SENT — 능동 연결을 시작해 상대의 응답을 기다립니다.",
+    "body": [
+      "능동 연결을 시작해 상대의 응답을 기다립니다. 이 상태만으로 방화벽이나 서버 중 어느 쪽이 원인인지는 확정할 수 없습니다.",
+      "SYN 재전송이 반복되면 서버에 SYN이 도착했는지와 응답이 되돌아왔는지를 나눠 관찰합니다."
+    ],
+    "deeper": [
+      "SYN-SENT가 늘었을 때 클라이언트와 서버 양쪽 패킷 기록을 어떻게 대조할까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — TCP 상태 기계",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+      }
+    ]
+  },
+  {
+    "slug": "tcp-syn-received",
+    "term": "서버 측 핸드셰이크",
+    "summary": "SYN-RECEIVED — 핸드셰이크가 완전히 끝나지 않았습니다.",
+    "body": [
+      "핸드셰이크가 완전히 끝나지 않았습니다. 마지막 ACK를 정상 수신하면 ESTABLISHED로 넘어갑니다.",
+      "서버가 SYN-ACK를 보냈어도 클라이언트가 최종 ACK를 돌려주기 전에는 연결 수립을 완료하지 못합니다."
+    ],
+    "deeper": [
+      "서버가 SYN-RECEIVED라면 핸드셰이크의 어느 방향부터 확인할까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — TCP 상태 기계",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+      }
+    ]
+  },
+  {
+    "slug": "kafka-committed-offset",
+    "term": "커밋 위치",
+    "summary": "다음 읽을 위치 19 — 커밋 값은 마지막으로 처리한 번호가 아닌 재개할 위치입니다.",
+    "body": [
+      "커밋 값은 마지막으로 처리한 번호가 아닌 재개할 위치입니다. 배치가 일부 실패했다면 연속해서 완료한 범위를 확인합니다.",
+      "같은 파티션에서 18까지 완료했을 때 19를 커밋하면 다음 워커가 19부터 재개합니다."
+    ],
+    "deeper": [
+      "처리 완료 순서가 18, 20, 19라면 19가 끝나기 전에 어디까지 커밋할 수 있을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Apache Kafka — Consumer API",
+        "url": "https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      }
+    ]
+  },
+  {
+    "slug": "consumer-idempotency",
+    "term": "중복 소비 처리",
+    "summary": "이벤트 ID와 적립을 한 트랜잭션으로 기록 — 처리 여부와 적립 결과를 한 DB 트랜잭션에 묶고 ID에 고유 제약을 둡니다.",
+    "body": [
+      "처리 여부와 적립 결과를 한 DB 트랜잭션에 묶고 ID에 고유 제약을 둡니다. 그래야 재수신이 두 번째 적립으로 이어지지 않습니다.",
+      "소비자 재시작 후 이벤트를 다시 받더라도 DB의 고유 키와 적립 기록을 함께 확인할 수 있습니다."
+    ],
+    "deeper": [
+      "처리 이력 저장과 적립을 서로 다른 트랜잭션에 넣으면 어떤 장애 구간이 다시 생길까요?"
+    ],
+    "sources": [
+      {
+        "title": "Apache Kafka — Consumer API",
+        "url": "https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      }
+    ]
+  },
+  {
+    "slug": "kafka-log-compaction",
+    "term": "키별 로그 압축",
+    "summary": "cleanup.policy=compact — 같은 키의 여러 레코드 중 오래된 값을 비동기로 정리합니다.",
+    "body": [
+      "같은 키의 여러 레코드 중 오래된 값을 비동기로 정리합니다. 읽는 시점에 키마다 정확히 한 행만 있는 것은 아닙니다.",
+      "한 고객의 주소를 두 번 바꿨다면 복원기는 중간값이 남아 있어도 마지막 변경 결과를 만들어야 합니다."
+    ],
+    "deeper": [
+      "로그 압축이 끝나기 전에도 상태 복원 결과를 동일하게 만들려면 어떻게 소비해야 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Apache Kafka — 로그 압축 설계",
+        "url": "https://kafka.apache.org/40/design/design/"
+      }
+    ]
+  },
+  {
+    "slug": "kafka-delete-retention",
+    "term": "세그먼트 삭제",
+    "summary": "cleanup.policy=delete — 시간이나 크기 조건에 따라 세그먼트를 삭제합니다.",
+    "body": [
+      "시간이나 크기 조건에 따라 세그먼트를 삭제합니다. 레코드 단위로 정확히 만료 시각에 지워지는 방식은 아닙니다.",
+      "클릭 이력은 과거 각 건이 분석 대상입니다. 키별 마지막 클릭만 남기는 정책으로 대체하면 목적이 바뀝니다."
+    ],
+    "deeper": [
+      "보관 기간보다 더 오래 중단된 소비자는 어떤 데이터부터 다시 구해야 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Apache Kafka — 로그 압축 설계",
+        "url": "https://kafka.apache.org/40/design/design/"
+      }
+    ]
+  },
+  {
+    "slug": "kafka-max-poll-interval",
+    "term": "폴링 주기 상한",
+    "summary": "max.poll.interval.ms — 그룹의 소비자가 poll을 호출하는 최대 간격입니다.",
+    "body": [
+      "그룹의 소비자가 poll을 호출하는 최대 간격입니다. 처리 시간을 줄이거나 한 번에 반환할 양을 제한하는 것도 검토합니다.",
+      "건당 최대 1초인 배치 400건을 직렬 처리하면 한 번의 poll 사이에 수분이 걸릴 수 있습니다."
+    ],
+    "deeper": [
+      "처리 시간이 작업별로 크게 다를 때 poll 간격을 평균만으로 결정하면 어떤 위험이 있을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Apache Kafka — 소비자 설정",
+        "url": "https://kafka.apache.org/40/configuration/consumer-configs/"
+      }
+    ]
+  },
+  {
+    "slug": "kafka-max-poll-records",
+    "term": "폴링당 레코드 수",
+    "summary": "max.poll.records — 애플리케이션에 반환하는 개수를 제한합니다.",
+    "body": [
+      "애플리케이션에 반환하는 개수를 제한합니다. 브로커에서 가져오는 바이트 수 자체를 설정하는 값은 아닙니다.",
+      "한 번에 적게 반환하도록 바꿔도 이미 가져온 나머지 레코드는 이후 poll에서 반환될 수 있습니다."
+    ],
+    "deeper": [
+      "한 번에 받는 레코드 개수를 줄이면 처리량과 리밸런스 빈도는 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "Apache Kafka — 소비자 설정",
+        "url": "https://kafka.apache.org/40/configuration/consumer-configs/"
+      }
+    ]
+  },
+  {
+    "slug": "k8s-max-surge",
+    "term": "교체 중 추가 복제본",
+    "summary": "maxSurge — 원하는 복제본 수를 기준으로 추가 생성 여유를 지정합니다.",
+    "body": [
+      "원하는 복제본 수를 기준으로 추가 생성 여유를 지정합니다. 자원이 부족해 새 파드가 배치되지 않으면 업데이트가 지연될 수 있습니다.",
+      "복제본 네 개에서 maxSurge가 1이면 새 파드를 먼저 띄울 여지가 생깁니다. 종료 중인 파드의 자원 사용도 고려해야 합니다."
+    ],
+    "deeper": [
+      "추가 파드를 올릴 노드 여유가 없고 사용할 수 없는 파드 수도 0이면 교체는 어디서 멈출까요?"
+    ],
+    "sources": [
+      {
+        "title": "Kubernetes — Deployment",
+        "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+      }
+    ]
+  },
+  {
+    "slug": "k8s-max-unavailable",
+    "term": "교체 중 가용성",
+    "summary": "maxUnavailable — 업데이트 중 허용하는 가용 복제본 감소를 제한합니다.",
+    "body": [
+      "업데이트 중 허용하는 가용 복제본 감소를 제한합니다. 실제 가용성은 새 파드가 준비 상태가 되는지에도 달려 있습니다.",
+      "복제본 네 개에서 maxUnavailable이 1이면 업데이트 중 세 개까지 가용 수가 줄어드는 것을 허용합니다."
+    ],
+    "deeper": [
+      "준비 상태를 너무 일찍 통과시키면 설정상 가용 수와 실제 성공률은 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "Kubernetes — Deployment",
+        "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+      }
+    ]
+  },
+  {
+    "slug": "k8s-cluster-ip",
+    "term": "클러스터 내부 IP",
+    "summary": "ClusterIP — 서비스 주소와 뒤쪽 파드 집합을 분리합니다.",
+    "body": [
+      "서비스 주소와 뒤쪽 파드 집합을 분리합니다. 클라이언트는 파드 주소가 바뀔 때마다 설정을 고칠 필요가 없습니다.",
+      "파드가 새 IP로 교체돼도 호출자는 서비스의 이름이나 클러스터 IP를 계속 사용할 수 있습니다."
+    ],
+    "deeper": [
+      "서비스의 IP는 있는데 연결이 실패할 때 실제 대상 파드가 있는지 어디서 확인할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Kubernetes — Service",
+        "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+      }
+    ]
+  },
+  {
+    "slug": "k8s-node-port",
+    "term": "노드 포트",
+    "summary": "NodePort — 노드 주소와 할당된 포트를 통해 서비스로 전달합니다.",
+    "body": [
+      "노드 주소와 할당된 포트를 통해 서비스로 전달합니다. 외부 네트워크에서 실제 접근 가능한지는 방화벽과 라우팅에 달려 있습니다.",
+      "노드 IP와 서비스 포트, 노드 포트는 서로 다른 주소 요소입니다. 접근 경로별로 확인합니다."
+    ],
+    "deeper": [
+      "노드 외부에서 접근이 실패할 때 NodePort 설정과 네트워크 접근 정책을 어떻게 구분할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Kubernetes — Service",
+        "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+      }
+    ]
+  },
+  {
+    "slug": "k8s-cpu-request",
+    "term": "CPU 요청량",
+    "summary": "requests.cpu — 스케줄러는 실제 순간 사용률 대신 요청량과 노드의 할당 가능량을 비교합니다.",
+    "body": [
+      "스케줄러는 실제 순간 사용률 대신 요청량과 노드의 할당 가능량을 비교합니다. 같은 노드의 기존 요청량도 합산됩니다.",
+      "노드 CPU 실사용률이 낮아도 기존 파드 요청량으로 여유 요청량이 부족하면 새 파드는 배치되지 않습니다."
+    ],
+    "deeper": [
+      "기존 파드들의 CPU 요청을 모두 더한 값과 실사용량 중 어느 쪽이 새 파드의 배치를 막을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Kubernetes — 컨테이너의 자원 관리",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      }
+    ]
+  },
+  {
+    "slug": "k8s-cpu-limit",
+    "term": "CPU 상한",
+    "summary": "limits.cpu — CPU 사용 상한은 스로틀링으로 나타날 수 있습니다.",
+    "body": [
+      "CPU 사용 상한은 스로틀링으로 나타날 수 있습니다. CPU 제한을 초과했다고 프로세스가 곧바로 종료되는 것은 아닙니다.",
+      "사용량이 상한에 자주 걸리면 요청 대기가 길어질 수 있습니다. 스로틀링 지표를 응답 시간과 대조합니다."
+    ],
+    "deeper": [
+      "CPU 상한에 걸린 경우와 DB 응답이 늦은 경우를 어떤 지표로 구분할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Kubernetes — 컨테이너의 자원 관리",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      }
+    ]
+  },
+  {
+    "slug": "docker-layer-cache",
+    "term": "레이어 캐시",
+    "summary": "의존성 명세 복사 후 설치하고 소스 복사 — 앞 단계의 입력이 바뀌면 뒤 단계의 캐시도 영향을 받습니다.",
+    "body": [
+      "앞 단계의 입력이 바뀌면 뒤 단계의 캐시도 영향을 받습니다. 변경 빈도가 낮은 명세만 먼저 복사하면 설치 레이어를 재사용할 수 있습니다.",
+      "의존성 목록이 동일한 두 빌드에서 앱 소스만 바꿔 설치 단계가 재사용되는지 확인할 수 있습니다."
+    ],
+    "deeper": [
+      "소스 수정과 lock 파일 수정을 각각 한 번씩 빌드하면 어느 단계부터 다시 실행될까요?"
+    ],
+    "sources": [
+      {
+        "title": "Docker — 빌드 캐시 최적화",
+        "url": "https://docs.docker.com/build/cache/optimize/"
+      }
+    ]
+  },
+  {
+    "slug": "docker-build-context",
+    "term": "빌드 컨텍스트",
+    "summary": ".dockerignore로 컨텍스트 필터링 — 빌더로 보내는 파일 범위를 줄입니다.",
+    "body": [
+      "빌더로 보내는 파일 범위를 줄입니다. 소스 복사 범위에 불필요한 파일이 포함돼 캐시가 깨지는 것도 줄입니다.",
+      "빌드를 수행하는 디렉터리에 큰 임시 파일이 있을 때 ignore 규칙의 효과를 전송 크기로 확인할 수 있습니다."
+    ],
+    "deeper": [
+      "컨텍스트에서 제외한 파일을 COPY하려 하면 빌드는 어떻게 될까요?"
+    ],
+    "sources": [
+      {
+        "title": "Docker — 빌드 캐시 최적화",
+        "url": "https://docs.docker.com/build/cache/optimize/"
+      }
+    ]
+  },
+  {
+    "slug": "docker-named-volume",
+    "term": "볼륨 수명",
+    "summary": "이름 있는 볼륨 연결 — 볼륨은 컨테이너와 별도 수명을 갖습니다.",
+    "body": [
+      "볼륨은 컨테이너와 별도 수명을 갖습니다. 새 컨테이너에도 같은 볼륨을 연결해야 이전 데이터가 보입니다.",
+      "기존 볼륨을 새 DB 컨테이너에 연결하는 연습과, 다른 저장소의 백업으로 복구하는 연습은 별개입니다."
+    ],
+    "deeper": [
+      "볼륨이 남은 상태와 DB 백업에서 복원 가능한 상태는 어떻게 다를까요?"
+    ],
+    "sources": [
+      {
+        "title": "Docker — 컨테이너 스토리지",
+        "url": "https://docs.docker.com/engine/storage/"
+      }
+    ]
+  },
+  {
+    "slug": "docker-bind-mount",
+    "term": "호스트 경로 공유",
+    "summary": "호스트 경로 bind 마운트 — 호스트의 특정 경로를 직접 보이게 합니다.",
+    "body": [
+      "호스트의 특정 경로를 직접 보이게 합니다. 운영 환경에도 같은 경로와 접근 권한이 있는지 확인해야 합니다.",
+      "호스트에서 설정 파일을 바꾸면 컨테이너에서도 보이지만, 앱이 다시 읽을지는 앱의 동작에 달려 있습니다."
+    ],
+    "deeper": [
+      "같은 bind 마운트 설정을 다른 서버에 옮길 때 어떤 경로를 미리 준비해야 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Docker — 컨테이너 스토리지",
+        "url": "https://docs.docker.com/engine/storage/"
+      }
+    ]
+  },
+  {
+    "slug": "docker-exec-entrypoint",
+    "term": "실행 파일 지정",
+    "summary": "exec 형식 ENTRYPOINT — 실행 파일을 배열로 지정하면 중간 셸 없이 프로세스가 시작됩니다.",
+    "body": [
+      "실행 파일을 배열로 지정하면 중간 셸 없이 프로세스가 시작됩니다. run 뒤 인자는 기본 명령 인자를 대체해 전달됩니다.",
+      "ENTRYPOINT가 전용 CLI이면 이미지 이름 뒤에 붙인 --help를 그 CLI에 전달할 수 있습니다."
+    ],
+    "deeper": [
+      "셸을 중간에 둔 시작 명령은 앱에 종료 신호가 전달되는 경로를 어떻게 바꿀까요?"
+    ],
+    "sources": [
+      {
+        "title": "Docker — Dockerfile 참조",
+        "url": "https://docs.docker.com/reference/dockerfile/"
+      }
+    ]
+  },
+  {
+    "slug": "docker-cmd",
+    "term": "기본 인자",
+    "summary": "exec 형식 CMD — CMD로 기본값을 두면 run 시점에 다른 인자를 줄 수 있습니다.",
+    "body": [
+      "CMD로 기본값을 두면 run 시점에 다른 인자를 줄 수 있습니다. ENTRYPOINT와 CMD가 결합되는 규칙을 확인합니다.",
+      "기본 인자 serve를 두면 인자 없이 실행할 때는 서버가 뜨고, --help로 대체하면 도움말을 볼 수 있습니다."
+    ],
+    "deeper": [
+      "기본 인자를 지우고 사용자 인자로 대체할 때도 같은 실행 파일을 보장하려면 어떻게 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Docker — Dockerfile 참조",
+        "url": "https://docs.docker.com/reference/dockerfile/"
+      }
+    ]
+  },
+  {
+    "slug": "java-map-merge",
+    "term": "키 단위 원자적 연산",
+    "summary": "ConcurrentHashMap — 독립적인 get과 put을 조합하면 중간 갱신을 잃을 수 있습니다.",
+    "body": [
+      "독립적인 get과 put을 조합하면 중간 갱신을 잃을 수 있습니다. 한 키의 병합을 한 연산으로 표현합니다.",
+      "같은 키를 두 요청이 읽어 각자 1을 더한 뒤 쓰면 1회 증가가 사라질 수 있습니다. merge는 키 단위 갱신을 묶습니다."
+    ],
+    "deeper": [
+      "키 하나의 원자적 갱신이 두 계정 사이의 이체까지 원자적으로 만들 수 있을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — Java Collections Framework",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/package-summary.html"
+      },
+      {
+        "title": "Java SE — ConcurrentHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+      }
+    ]
+  },
+  {
+    "slug": "java-linked-hash-set",
+    "term": "삽입 순서 집합",
+    "summary": "LinkedHashSet — 집합의 중복 제거와 삽입 순서 순회를 함께 제공합니다.",
+    "body": [
+      "집합의 중복 제거와 삽입 순서 순회를 함께 제공합니다. 같은 ID를 다시 추가해도 새 원소가 생기지 않습니다.",
+      "회원 ID가 7, 3, 7 순서로 오면 처음 본 순서대로 7, 3을 얻을 수 있습니다."
+    ],
+    "deeper": [
+      "중복 제거 뒤 입력 순서까지 검증하려면 어떤 테스트 데이터를 사용하면 좋을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — Java Collections Framework",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/package-summary.html"
+      }
+    ]
+  },
+  {
+    "slug": "java-thread-blocked",
+    "term": "모니터 진입 대기",
+    "summary": "BLOCKED — 다른 스레드가 소유한 모니터를 획득하려고 기다립니다.",
+    "body": [
+      "다른 스레드가 소유한 모니터를 획득하려고 기다립니다. 소유자가 락을 쥔 채 느린 I/O를 하는지도 함께 살펴봅니다.",
+      "소유자 한 명이 느린 외부 호출 동안 모니터를 보유하면 뒤의 요청들이 같은 모니터에서 대기합니다."
+    ],
+    "deeper": [
+      "모니터 진입을 기다리는 스레드가 많을 때 어떤 스레드의 스택부터 확인할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — Thread.State",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.State.html"
+      }
+    ]
+  },
+  {
+    "slug": "java-thread-waiting",
+    "term": "기한 없는 대기",
+    "summary": "WAITING — 다른 스레드의 특정 동작을 기다립니다.",
+    "body": [
+      "다른 스레드의 특정 동작을 기다립니다. 모니터 진입을 기다리는 BLOCKED와 원인이 다릅니다.",
+      "종료 기한이 없는 join에서 기다리는 시간이 길면 대상 스레드가 왜 끝나지 않는지 확인합니다."
+    ],
+    "deeper": [
+      "join에 타임아웃을 주면 대기 상태와 호출자 처리에 어떤 차이가 생길까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — Thread.State",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.State.html"
+      }
+    ]
+  },
+  {
+    "slug": "future-then-combine",
+    "term": "독립 결과 결합",
+    "summary": "thenCombine — 두 단계의 정상 결과를 결합합니다.",
+    "body": [
+      "두 단계의 정상 결과를 결합합니다. 어느 쪽이 실패할 때의 예외 처리 정책도 따로 정해야 합니다.",
+      "회원과 쿠폰 조회가 모두 성공해야 응답을 구성하는 경우에 적용합니다. 외부 호출 두 개를 시작시키는 일은 별도입니다."
+    ],
+    "deeper": [
+      "독립 조회 중 하나가 실패했을 때 부분 응답과 전체 오류를 어떻게 선택할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — CompletableFuture",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+      }
+    ]
+  },
+  {
+    "slug": "future-then-compose",
+    "term": "후속 비동기 작업 연결",
+    "summary": "thenCompose — 콜백이 반환한 다음 비동기 단계를 평평하게 연결합니다.",
+    "body": [
+      "콜백이 반환한 다음 비동기 단계를 평평하게 연결합니다. 중간에 join으로 스레드를 붙잡을 필요가 없습니다.",
+      "회원 조회 결과의 ID가 주문 조회의 입력이면 두 단계는 순차 의존합니다. 비동기 연결만으로 그 의존성이 사라지지는 않습니다."
+    ],
+    "deeper": [
+      "후속 비동기 조회를 thenApply로 연결하면 결과 타입이 어떻게 달라질까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — CompletableFuture",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+      }
+    ]
+  },
+  {
+    "slug": "redis-expire-nx",
+    "term": "최초 TTL 설정",
+    "summary": "EXPIRE의 NX 옵션 — 만료 시간이 없는 키에만 만료 시간을 설정합니다.",
+    "body": [
+      "만료 시간이 없는 키에만 만료 시간을 설정합니다. 실패 횟수 증가 자체와 만료 설정을 원자적으로 할지는 별도 설계가 필요합니다.",
+      "고정 5분 창의 카운터는 최초 증가 때만 TTL을 설정해야 매 요청마다 창이 뒤로 밀리지 않습니다."
+    ],
+    "deeper": [
+      "실패 카운터의 TTL을 매번 갱신하면 고정 시간 창과 어떤 차이가 생길까요?"
+    ],
+    "sources": [
+      {
+        "title": "Redis — EXPIRE 명령과 만료 옵션",
+        "url": "https://redis.io/docs/latest/commands/expire/"
+      }
+    ]
+  },
+  {
+    "slug": "redis-expire-xx",
+    "term": "기존 TTL 갱신",
+    "summary": "EXPIRE의 XX 옵션 — TTL을 설정해 둔 키에서만 갱신이 성공합니다.",
+    "body": [
+      "TTL을 설정해 둔 키에서만 갱신이 성공합니다. 키가 존재한다는 조건만으로는 부족합니다.",
+      "영구 키와 임시 키에 같은 갱신 코드가 적용될 때 XX 조건으로 영구 키가 새로 만료되는 일을 막을 수 있습니다."
+    ],
+    "deeper": [
+      "TTL이 없는 키에 XX로 만료를 설정하면 반환값과 실제 TTL은 어떻게 될까요?"
+    ],
+    "sources": [
+      {
+        "title": "Redis — EXPIRE 명령과 만료 옵션",
+        "url": "https://redis.io/docs/latest/commands/expire/"
+      }
+    ]
+  },
+  {
+    "slug": "redis-volatile-ttl",
+    "term": "남은 수명 기준 축출",
+    "summary": "volatile-ttl — 만료 시간이 있는 키가 후보입니다.",
+    "body": [
+      "만료 시간이 있는 키가 후보입니다. 제거 가능한 후보가 없으면 메모리가 필요한 쓰기는 실패할 수 있습니다.",
+      "남은 TTL이 10초인 키와 10분인 키가 있을 때 짧은 수명을 우선 고려합니다. 정확한 삭제 순서를 계약으로 삼지 않습니다."
+    ],
+    "deeper": [
+      "TTL 키가 하나도 남지 않은 상태에서 volatile 정책이 새 쓰기를 처리할 수 있을까요?"
+    ],
+    "sources": [
+      {
+        "title": "Redis — 키 축출 정책",
+        "url": "https://redis.io/docs/latest/develop/reference/eviction/"
+      }
+    ]
+  },
+  {
+    "slug": "redis-allkeys-lru",
+    "term": "최근 사용 기준 축출",
+    "summary": "allkeys-lru — TTL 유무와 관계없이 최근 사용 이력을 기준으로 후보를 고릅니다.",
+    "body": [
+      "TTL 유무와 관계없이 최근 사용 이력을 기준으로 후보를 고릅니다. 엄밀한 전수 LRU 순위를 유지하는 방식은 아닙니다.",
+      "예전에 많이 읽혔지만 최근 접근이 뜸한 키는 최근성 기준에서 축출 후보가 될 수 있습니다."
+    ],
+    "deeper": [
+      "어제까지 인기였지만 지금은 사용되지 않는 키를 LRU와 LFU는 어떻게 다룰까요?"
+    ],
+    "sources": [
+      {
+        "title": "Redis — 키 축출 정책",
+        "url": "https://redis.io/docs/latest/develop/reference/eviction/"
+      }
+    ]
+  },
+  {
+    "slug": "http-unprocessable-content",
+    "term": "콘텐츠 의미 오류",
+    "summary": "422 Unprocessable Content — 형식을 이해했고 문법도 올바르지만 내용의 지시를 처리할 수 없다는 의미입니다.",
+    "body": [
+      "형식을 이해했고 문법도 올바르지만 내용의 지시를 처리할 수 없다는 의미입니다. 필드별 오류 이유도 응답에 담을 수 있습니다.",
+      "날짜 필드는 모두 유효하지만 종료일이 시작일보다 이르면 어느 필드를 고쳐야 하는지 함께 안내할 수 있습니다."
+    ],
+    "deeper": [
+      "JSON 문법 오류와 필드 사이의 업무 규칙 위반을 클라이언트가 어떻게 구별할까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — HTTP 응답 상태 코드",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15"
+      }
+    ]
+  },
+  {
+    "slug": "http-unsupported-media-type",
+    "term": "지원하지 않는 형식",
+    "summary": "415 Unsupported Media Type — 본문 형식을 지원하지 않는 문제입니다.",
+    "body": [
+      "본문 형식을 지원하지 않는 문제입니다. 클라이언트는 Content-Type과 실제 본문 인코딩을 함께 확인해야 합니다.",
+      "XML 본문을 JSON 전용 엔드포인트로 보냈다면 형식을 고쳐야 합니다. 같은 요청의 단순 재전송으로는 해결되지 않습니다."
+    ],
+    "deeper": [
+      "Accept와 Content-Type 중 어느 헤더가 요청 본문 형식을 설명할까요?"
+    ],
+    "sources": [
+      {
+        "title": "IETF — HTTP 응답 상태 코드",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-15"
+      }
+    ]
+  },
+  {
+    "slug": "java-fixed-clock",
+    "term": "고정 시계",
+    "summary": "Clock.fixed — 항상 지정한 순간을 반환합니다.",
+    "body": [
+      "항상 지정한 순간을 반환합니다. 경계 직전과 정확한 경계를 별도 케이스로 만들면 실제 시간에 기대지 않고 검사할 수 있습니다.",
+      "만료 직전, 정확한 만료 시각, 직후를 각각 지정해 밀리초 단위 대기 없이 테스트할 수 있습니다."
+    ],
+    "deeper": [
+      "만료 조건이 now >= expiresAt이라면 경계 전후 어떤 세 순간을 검사해야 할까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — Clock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Clock.html"
+      }
+    ]
+  },
+  {
+    "slug": "java-offset-clock",
+    "term": "시각 오프셋",
+    "summary": "Clock.offset — 기준 시계가 반환하는 순간에 일정 기간을 더합니다.",
+    "body": [
+      "기준 시계가 반환하는 순간에 일정 기간을 더합니다. 흐르는 시간과 고정된 시각을 구분해 테스트할 수 있습니다.",
+      "기준 시계를 고정하면 offset을 적용한 시계도 고정됩니다. 시스템 시계를 기준으로 하면 오프셋을 유지한 채 흐릅니다."
+    ],
+    "deeper": [
+      "offset을 적용한 고정 시계와 시스템 시계 중 시간이 계속 흐르는 것은 어느 쪽일까요?"
+    ],
+    "sources": [
+      {
+        "title": "Java SE — Clock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Clock.html"
+      }
+    ]
   }
 ]

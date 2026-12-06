@@ -138,7 +138,7 @@ public class NewsletterLetter {
         int section = 1;
         Doc doc = new Doc();
         doc.title("나의쿠키 오늘의 학습 #" + set.day() + " | " + set.theme());
-        doc.line("오늘의 주제는 **" + set.theme() + "**입니다. 문제를 먼저 풀고, 실제 기업 사례를 읽은 뒤 정답을 확인해 보세요.");
+        doc.line("오늘의 주제는 **" + set.theme() + "**입니다. 문제를 먼저 풀고, 관련 자료를 읽은 뒤 정답을 확인해 보세요.");
 
         doc.heading(section++ + ". 오늘의 문제 · " + q.title());
         if (q.context() != null && !q.context().isBlank()) doc.line(q.context());
@@ -161,7 +161,7 @@ public class NewsletterLetter {
 
         NewsletterDailySets.Blog blog = set.blog();
         if (blog != null) {
-            doc.heading(section + ". 이 문제와 이어지는 기술블로그 · " + blog.company());
+            doc.heading(section + ". 이 문제와 이어지는 읽을거리 · " + blog.company());
             doc.link(blog.title() + (blog.published() == null || blog.published().isBlank() ? "" : " (" + blog.published() + ")"), blog.url());
             if (blog.note() != null && !blog.note().isBlank()) doc.line(blog.note());
             doc.note("전체 내용은 원문에서 읽어 주세요.");
