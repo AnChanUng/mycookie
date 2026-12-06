@@ -128,6 +128,36 @@ class ReelSyncTest {
     }
 
     @Test
+    void removesReelsDeletedOnInstagramButKeepsThemWhenNoReelIsRead() {
+        RestTemplate http = http();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();
+        Instant now = Instant.parse("2026-12-06T13:00:00Z");
+        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess(media(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(GRAPH + "/101/insights"))).andRespond(withSuccess(views(10), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(startsWith(GRAPH + "/103/insights"))).andRespond(withSuccess(views(20), MediaType.APPLICATION_JSON));
+        new ReelSync(reels, http, Clock.fixed(now, ZoneOffset.UTC), "system-token", "1784100", "v23.0").sync();
+        server.verify();
+
+        // 103을 인스타그램에서 지웠다: 다음 차례에 목록에서 빠지고 101은 남는다
+        server.reset();
+        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess("""
+            {"data":[
+              {"id":"101","media_product_type":"REELS","permalink":"https://www.instagram.com/reel/AAAAA1/","timestamp":"2026-12-03T09:00:00+0000"}
+            ]}""", MediaType.APPLICATION_JSON));
+        new ReelSync(reels, http, Clock.fixed(now.plusSeconds(600), ZoneOffset.UTC), "system-token", "1784100", "v23.0").sync();
+        server.verify();
+        assertThat(reels.findByMediaId("103")).isEmpty();
+        assertThat(reels.findByMediaId("101")).isPresent();
+
+        // 릴스를 한 편도 못 읽은 응답이면 잘못 받은 것일 수 있어 지우지 않는다
+        server.reset();
+        server.expect(requestTo(startsWith(MEDIA))).andRespond(withSuccess("{\"data\":[]}", MediaType.APPLICATION_JSON));
+        new ReelSync(reels, http, Clock.fixed(now.plusSeconds(1200), ZoneOffset.UTC), "system-token", "1784100", "v23.0").sync();
+        server.verify();
+        assertThat(reels.findByMediaId("101")).isPresent();
+    }
+
+    @Test
     void stopsQuietlyWhenNoAccountIsAssigned() {
         RestTemplate http = http();
         MockRestServiceServer server = MockRestServiceServer.bindTo(http).build();

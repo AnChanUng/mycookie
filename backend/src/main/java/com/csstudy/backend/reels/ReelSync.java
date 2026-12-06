@@ -22,6 +22,9 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -107,15 +110,21 @@ public class ReelSync {
     int fetchAndSave(String account) throws Exception {
         JsonNode body = get(UriComponentsBuilder.fromUriString(API + "/" + apiVersion + "/" + account + "/media")
                 .queryParam("fields", "id,media_product_type,permalink,timestamp").queryParam("limit", PAGE));
-        if (body == null) return 0;
+        JsonNode data = body == null ? null : body.path("data");
+        if (data == null || !data.isArray()) return 0;
         Instant now = clock.instant();
         int saved = 0;
-        for (JsonNode item : body.path("data")) {
+        Set<String> seen = new HashSet<>();
+        Instant oldest = null;
+        for (JsonNode item : data) {
+            Instant at = timestamp(item.path("timestamp").asText(""));
+            if (at != null && (oldest == null || at.isBefore(oldest))) oldest = at;
             if (!"REELS".equals(item.path("media_product_type").asText())) continue;
             String mediaId = item.path("id").asText("");
             String permalink = permalink(item.path("permalink").asText(""));
-            Instant published = timestamp(item.path("timestamp").asText(""));
+            Instant published = at;
             if (!NUMERIC_ID.matcher(mediaId).matches() || permalink == null || published == null) continue;
+            seen.add(mediaId);
             InstagramReel reel = reels.findByMediaId(mediaId).orElse(null);
             if (reel == null) {
                 try {
@@ -129,7 +138,22 @@ public class ReelSync {
             }
             refreshViews(reel, now);
         }
+        // 한 쪽을 다 채워 받지 못했으면 계정의 게시물을 모두 읽은 것이라 범위 제한 없이 본다
+        removeDeleted(seen, data.size() < PAGE ? null : oldest);
         return saved;
+    }
+
+    // 인스타그램에서 지운 릴스를 목록에서 뺀다. 이번에 읽은 범위(모두 읽었으면 전체, 아니면 가장 오래된 게시물 이후) 안에서
+    // 저장해 둔 편이 더는 보이지 않으면 지워진 것으로 본다. 릴스를 한 편도 못 읽었으면 잘못 받았을 수 있어 아무것도 지우지 않는다
+    void removeDeleted(Set<String> seen, Instant since) {
+        if (seen.isEmpty()) return;
+        List<InstagramReel> gone = reels.findAll().stream()
+                .filter(r -> !seen.contains(r.getMediaId()))
+                .filter(r -> since == null || !r.getPublishedAt().isBefore(since))
+                .toList();
+        if (gone.isEmpty()) return;
+        reels.deleteAll(gone);
+        log.info("인스타그램에서 지운 릴스 {}편을 목록에서 뺐습니다", gone.size());
     }
 
     // 한 시간이 지난 편만 조회수를 다시 묻는다. 한 편이 실패해도 다른 편은 계속 읽는다
