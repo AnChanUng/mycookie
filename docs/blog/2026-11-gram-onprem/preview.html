@@ -301,7 +301,7 @@ sudo tailscale up --ssh --hostname=homeserver --netfilter-mode=off
 </tbody>
 </table>
 <p>작업 중에 한 가지 실수도 있었습니다. DB 연결 주소를 확인하다가 비밀번호가 든 주소를 그대로 메신저에 붙여 넣었습니다. 이관이 끝나면 비밀번호를 재설정하기로 했고, 이후로는 비밀 값은 서버의 <code>.env</code>에 직접 넣고 확인이 필요하면 값 대신 개수만 보도록 습관을 바꿨습니다.</p>
-<pre><code class="language-bash">sudo grep -c &quot;^TUNNEL_TOKEN=eyJ&quot; 홈서버 환경 설정 파일   # 값은 보지 않고 1인지만 확인
+<pre><code class="language-bash">sudo grep -c &quot;^TUNNEL_TOKEN=eyJ&quot; &quot;$ENV_FILE&quot;   # ENV_FILE에 홈서버 .env 경로를 먼저 넣어 둡니다. 값은 보지 않고 1인지만 확인
 </code></pre>
 <h2>마치며</h2>
 <p>지금은 홈서버에서 운영과 스테이징 서버가 함께 돌고 있고, 실제 회원 데이터를 옮겨 로그인까지 확인했습니다. Cloudflare 터널도 연결해서 바깥에서 들어오는 길을 열었습니다. 남은 일은 집 인터넷(유선)으로 바꾼 뒤 운영 데이터를 마지막으로 옮기고 <code>mycookie.dev</code>를 홈서버로 전환하는 것입니다.</p>

@@ -39,10 +39,14 @@ addSources(DETAIL_SOURCES);
 let moreSources = null;
 let loading = null;
 export const moreDetailsLoaded = () => moreSources !== null;
+// 동시에 불러도 한 번만 받는다. 실패하면 기억을 지워 다음에 펼칠 때 다시 시도한다
 export const loadMoreDetails = () => (loading ||= import('./companyDetails').then(m => {
   moreSources = m.COMPANY_DETAIL_SOURCES;
   addSources(moreSources);
   return moreSources;
+}, error => {
+  loading = null;
+  throw error;
 }));
 
 /** 문항(복사본 포함)에 맞는 풍부한 해설. 없으면 undefined */

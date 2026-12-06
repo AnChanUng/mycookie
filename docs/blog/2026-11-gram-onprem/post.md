@@ -235,7 +235,7 @@ sudo tailscale up --ssh --hostname=homeserver --netfilter-mode=off
 작업 중에 한 가지 실수도 있었습니다. DB 연결 주소를 확인하다가 비밀번호가 든 주소를 그대로 메신저에 붙여 넣었습니다. 이관이 끝나면 비밀번호를 재설정하기로 했고, 이후로는 비밀 값은 서버의 `.env`에 직접 넣고 확인이 필요하면 값 대신 개수만 보도록 습관을 바꿨습니다.
 
 ```bash
-sudo grep -c "^TUNNEL_TOKEN=eyJ" 홈서버 환경 설정 파일   # 값은 보지 않고 1인지만 확인
+sudo grep -c "^TUNNEL_TOKEN=eyJ" "$ENV_FILE"   # ENV_FILE에 홈서버 .env 경로를 먼저 넣어 둡니다. 값은 보지 않고 1인지만 확인
 ```
 
 ## 마치며
