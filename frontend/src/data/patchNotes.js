@@ -10,9 +10,10 @@
 export const PATCH_NOTES = [
   {
     version: '2.1.4', date: '2026-12-07', status: 'dev',
-    title: 'Shorts 조회수',
-    summary: '첫 화면 Shorts 릴스마다 인스타그램 조회수가 함께 보입니다.',
+    title: '학습 메일 60회차와 Shorts 조회수',
+    summary: '구독 메일에 신입 백엔드 학습 30회분이 추가되고 첫 화면 Shorts에 조회수가 표시됩니다.',
     items: [
+      { type: 'feature', text: '31~60회차 학습 메일에서 DB, Spring, Kafka 등 백엔드 사례를 풀고, 회차별 추가 문제 5개로 복습할 수 있습니다.' },
       { type: 'feature', text: '첫 화면 Shorts 줄의 릴스 아래에 인스타그램 조회수가 작게 보이고, 한 시간마다 새 숫자로 바뀝니다.' },
       { type: 'improve', text: '웹 개발, AI, 전공필기, 인적성 메뉴가 시험 목록처럼 바뀌어, 문제집마다 최근 점수를 보고 모의고사나 고른 영역을 바로 풉니다. 풀이 화면에는 답안 표기란 범례, 안 푼 문제로 가기, 글자 크기 고르기가 생겼습니다.' },
     ],
