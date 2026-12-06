@@ -3,7 +3,7 @@ import { WEB_ESSENTIALS } from './webEssentials';
 import { ORAL_OVERRIDES } from './interviewOral';
 export { PERSONAL_QUESTIONS } from './interviewPersonal';
 
-// 원본 노트·ID·진도는 변경하지 않는다. 검토된 노트의 설명을 구술용으로 정리한다.
+// 원본 노트, ID, 진도는 변경하지 않는다. 검토된 노트의 설명을 구술용으로 정리한다.
 export function toInterviewQuestion(question) {
   const clean = question.replace(/\([^)]*(?:보충필요|알아만|간단한 정도|생각보다 어려움)[^)]*\)/g, '').trim();
   return clean.replace(/설명해(?:보세요|주세요)\.?/g, '설명해 주시겠습니까?')
@@ -67,11 +67,11 @@ const fromNote = (note, source, categoryId, category) => ({
 });
 
 export const TECH_QUESTIONS = [
-  ...CS_NOTES.flatMap(section => section.items.map(note => fromNote(note, 'cs', `cs:${section.id}`, `전공 · ${section.title}`))),
-  ...WEB_ESSENTIALS.items.map(note => fromNote(note, 'web', `web:${note.topic}`, `웹 · ${note.topic}`)),
+  ...CS_NOTES.flatMap(section => section.items.map(note => fromNote(note, 'cs', `cs:${section.id}`, `전공, ${section.title}`))),
+  ...WEB_ESSENTIALS.items.map(note => fromNote(note, 'web', `web:${note.topic}`, `웹, ${note.topic}`)),
 ];
 
-// 이미 출제된 ID를 모드·필터 변경 후에도 제외한다. 소진 뒤 재시작은 사용자가 선택한다.
+// 이미 출제된 ID를 모드, 필터 변경 후에도 제외한다. 소진 뒤 재시작은 사용자가 선택한다.
 export function drawQuestion(pool, seen, random = Math.random) {
   const used = new Set(seen);
   const remaining = pool.filter(q => !used.has(q.id));

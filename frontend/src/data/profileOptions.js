@@ -6,9 +6,9 @@ export const PROFILE_AVATARS = ['🍪', '🐱', '🐶', '🦊', '🐼', '🐧', 
 export const SHOP_AVATAR_NAMES = { '🦄': '유니콘', '🐲': '용', '👑': '왕관', '🍩': '도넛', '🧠': '두뇌', '💎': '다이아몬드', '🎀': '리본', '🌸': '벚꽃', '🦋': '나비', '🍓': '딸기', '🧸': '곰인형', '🐹': '햄스터', '🌷': '튤립', '🔮': '수정구슬', '🐉': '황룡', '🌌': '은하' };
 // 🧠 🐲 💎 🐉은 상점에서 내렸다(서버 PointService.RETIRED). 이미 산 사람은 꾸미기 화면에서 계속 고를 수 있다
 export const SHOP_AVATARS = ['🦄', '👑', '🍩', '🎀', '🌸', '🦋', '🍓', '🧸', '🐹', '🌷', '🔮', '🌌', '🧠', '🐲', '💎', '🐉'];
-// 레어 · 전설 아이콘. 프로필 카드에서 아이콘 뒤에 빛이 돈다
+// 레어, 전설 아이콘. 프로필 카드에서 아이콘 뒤에 빛이 돈다
 export const SHOP_AVATAR_RARITY = { '🔮': '레어', '🌌': '전설', '🐉': '전설' };
-// 등급 이름을 화면 클래스(rare · legend)로 바꾼다
+// 등급 이름을 화면 클래스(rare, legend)로 바꾼다
 export const rarityClass = rarity => (rarity === '전설' ? 'legend' : rarity ? 'rare' : '');
 
 export const PROFILE_INTERESTS = [
@@ -27,7 +27,7 @@ export const PROFILE_INTERESTS = [
 export const PROFILE_MAX_INTERESTS = 5;
 export const PROFILE_MAX_TEXT = 60;
 
-// 등급 순서(낮은 것부터). 테마 · 테두리는 이 등급 이상이면 열린다
+// 등급 순서(낮은 것부터). 테마, 테두리는 이 등급 이상이면 열린다
 export const TIER_ORDER = ['BRONZE', 'SILVER', 'GOLD', 'DIAMOND', 'RUBY'];
 export const isUnlocked = (minTier, tier) => TIER_ORDER.indexOf(tier || 'BRONZE') >= TIER_ORDER.indexOf(minTier);
 
@@ -51,7 +51,7 @@ export const PROFILE_THEMES = [
   { key: 'peach', label: '복숭아', color: '#f0806a', shop: true },
   { key: 'lavender', label: '라벤더', color: '#9b7be8', shop: true },
   { key: 'rose', label: '로즈골드', color: '#c47a7f', shop: true },
-  // 레어 · 전설 테마는 배너가 여러 색으로 흐른다(gradient). color는 글자 · 버튼 강조 색
+  // 레어, 전설 테마는 배너가 여러 색으로 흐른다(gradient). color는 글자, 버튼 강조 색
   { key: 'opal', label: '오팔', color: '#7c6cf0', shop: true, rarity: '레어', gradient: 'linear-gradient(120deg, #7bf1d6, #8fb8ff 35%, #c3a1ff 65%, #ffb3de)' },
   { key: 'nebula', label: '성운', color: '#6d4aff', shop: true, rarity: '전설', gradient: 'linear-gradient(120deg, #0b1033, #3b1f7a 30%, #b0308f 60%, #f6a33b 90%)' },
 ];

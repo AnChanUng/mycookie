@@ -15,7 +15,7 @@ const ICQA = 'https://www.icqa.or.kr/cn/board/notice/646';
 
 const event = (cert, kind, title, start, href, end = start) => ({ cert, kind, title, start, end, href });
 
-// AICE Associate 2027: 온라인 응시 기준(2 · 3회의 오프라인 접수는 한 주 먼저 마감)
+// AICE Associate 2027: 온라인 응시 기준(2, 3회의 오프라인 접수는 한 주 먼저 마감)
 const AICE_ROUNDS_2027 = [
   [1, ['2027-03-01', '2027-03-19'], ['2027-03-26', '2027-03-27']],
   [2, ['2027-05-31', '2027-06-18'], ['2027-06-25', '2027-06-26']],
@@ -43,7 +43,7 @@ export const EVENTS = [
 // 2027년 일정이 아직 확인되지 않은 곳
 export const PENDING = [
   { name: '정보처리기사', href: 'https://www.q-net.or.kr/' },
-  { name: '빅데이터분석기사 · SQLD · ADsP', href: DATAQ },
+  { name: '빅데이터분석기사, SQLD, ADsP', href: DATAQ },
   { name: '정보보안기사', href: 'https://www.cq.or.kr/' },
   { name: '리눅스마스터 2급', href: KAIT },
   { name: '네트워크관리사 2급', href: 'https://www.icqa.or.kr/cn/index.php' },
