@@ -1,28 +1,15 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { COMPANIES, EXAM_CATEGORIES, SOURCE_KINDS, allQuestions, companyPath } from '../data/examQuestions';
-import { HubCard, HubHeader, HubSection } from '../components/Hub';
-
-const CATEGORY_ICONS = { finance: '🏦', public: '🏢' };
-
-function summary(company) {
-  try {
-    const raw = localStorage.getItem(`exam-progress:${company.key}`);
-    if (!raw) return null;
-    const d = JSON.parse(raw);
-    const wrong = allQuestions(company).filter(q => d.stats?.[q.id]?.last === 'w').length;
-    return { attempts: (d.history || []).length, wrong };
-  } catch {
-    return null;
-  }
-}
+import { Navigate, useParams } from 'react-router-dom';
+import { COMPANIES, EXAM_CATEGORIES, SOURCE_KINDS, companyPath } from '../data/examQuestions';
+import { BankHeader, BankTable, ContinueStrip } from '../components/BankTable';
+import { touched } from '../bankRecords';
 
 const NOTE = (
-  <p className="exam-note">
-    풀이 기록과 오답은 이 브라우저에 저장됩니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에는 위에서 JSON으로 내려받아 두세요.
+  <p className="bt-note">
+    풀이 기록과 오답은 이 브라우저에 저장됩니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에는 문제집 화면에서 JSON으로 내려받아 두세요.
   </p>
 );
 
-// /exam 은 분류(금융공기업 / 공기업)와 컴퓨터일반 선택, /exam/category/:category 는 그 분류의 기업 목록
+// /exam 은 분류(금융공기업 / 공기업)와 과목 연습, /exam/category/:category 는 그 분류의 기업 문제집 표
 export default function ExamListPage() {
   const { category: key } = useParams();
   if (!key) return <CategoryPicker />;
@@ -32,54 +19,51 @@ export default function ExamListPage() {
   return <CompanyList category={category} />;
 }
 
+const go = (label, to) => [{ label, to, primary: true }];
+
 function CategoryPicker() {
   const categories = EXAM_CATEGORIES.filter(cat => !cat.hub && cat.key !== 'tech');
+  const banks = COMPANIES.filter(c => c.ready && categories.some(cat => cat.key === c.category));
+  const groups = [
+    {
+      title: '기업별 기출문제',
+      note: '기업을 고르면 회차와 영역을 골라 풀어요',
+      rows: categories.map(cat => ({
+        key: cat.key, title: cat.name, sub: cat.desc,
+        count: `${COMPANIES.filter(c => c.category === cat.key).length}곳`, actions: go('기업 고르기', `/exam/category/${cat.key}`),
+      })),
+    },
+    {
+      // 문제 수는 문제은행 데이터를 다 읽어야 나오므로 과목 수와 종류로 적는다
+      title: '과목으로 연습하기',
+      note: '기업 구분 없이 과목별로 풀어요',
+      rows: [
+        { key: 'topics', title: '주제별 통합', sub: '기업 구분 없이 과목별로 20문제씩 모아 풀어요', count: '8과목', actions: go('과목 고르기', '/topics') },
+        { key: 'calc', title: '계산 무한 연습', topics: ['스케줄링', '페이지 교체', '서브넷'], count: '19종', actions: go('연습하기', '/calc') },
+      ],
+    },
+    {
+      // 예전 첫 화면의 "더 많은 연습" 바로가기를 전공필기로 옮겼다
+      title: '더 많은 연습',
+      rows: [
+        { key: 'notes', title: '전공노트', sub: '운영체제, 네트워크, DB 개념을 읽고 문제로 확인해요', count: '', actions: [{ label: '노트 열기', to: '/notes' }] },
+        { key: 'duel', title: '친구와 CS 대결', sub: '같은 10문제로 1:1 실시간 대결을 하거나 혼자 풀어요', count: '10문제', actions: [{ label: '대결하기', to: '/duel' }] },
+        { key: 'quests', title: '오늘의 퀘스트', sub: '하루 5, 15, 30문제를 풀고 포인트를 받아요', count: '', actions: [{ label: '퀘스트 보기', to: '/quests' }] },
+        { key: 'bug', title: '버그 찾기', sub: '코드를 읽고 버그의 원인을 찾아요', count: '', actions: [{ label: '찾으러 가기', to: '/bug-hunt' }] },
+      ],
+    },
+  ];
+  const stats = [
+    { value: banks.length, label: '기업 문제집' },
+    { value: banks.reduce((s, c) => s + c.questions.length, 0), label: '문항' },
+    { value: banks.filter(c => touched(c.key)).length, label: '풀어 본 문제집' },
+  ];
   return (
     <div className="fade-in">
-      <HubHeader art="exam" tone="var(--tone-exam)" eyebrow="전공필기" title="기업별 기출문제" desc="공기업 IT직무 전공필기 문제집을 즉시 채점, 오답노트, 북마크와 함께 풀어요." />
-      <HubSection title="분류별로 고르기">
-        {categories.map(cat => (
-          <HubCard key={cat.key} to={`/exam/category/${cat.key}`} icon={CATEGORY_ICONS[cat.key] || '📚'}
-            badge={`${COMPANIES.filter(c => c.category === cat.key).length}개 ${cat.unit || '기업'}`} title={cat.name} desc={cat.desc} go="기업 고르기" />
-        ))}
-      </HubSection>
-      {/* 문제 수는 문제은행 데이터를 다 읽어야 나오므로 여기서는 세지 않는다 */}
-      <HubSection title="과목으로 연습하기">
-        <HubCard to="/topics" icon="🧩" badge="8개 과목" title="주제별 통합" desc="기업 구분 없이 과목별로 20문제씩 모아 풀어요." go="과목 고르기" />
-        <HubCard to="/calc" icon="🧮" badge="19종" title="계산 무한 연습" topics="스케줄링, 페이지 교체, 서브넷" desc="숫자가 매번 바뀌는 계산 문제를 그림 해설과 함께 풀어요." go="연습하기" />
-      </HubSection>
-      {/* 예전 첫 화면의 "더 많은 연습" 바로가기를 전공필기로 옮겼다 */}
-      <HubSection title="더 많은 연습">
-        <HubCard to="/notes" icon="📒" title="전공노트" desc="운영체제, 네트워크, DB 개념을 읽고 문제로 확인해요." go="노트 열기" />
-        <HubCard to="/duel" icon="⚔️" title="친구와 CS 대결" desc="같은 10문제로 1:1 실시간 대결을 하거나 혼자 풀어요." go="대결하기" />
-        <HubCard to="/quests" icon="🎯" title="오늘의 퀘스트" desc="하루 5, 15, 30문제를 풀고 포인트를 받아요." go="퀘스트 보기" />
-        <HubCard to="/bug-hunt" icon="🐞" title="버그 찾기" desc="코드를 읽고 버그의 원인을 찾아요." go="찾으러 가기" />
-      </HubSection>
+      <BankHeader tone="var(--tone-exam)" eyebrow="전공필기" title="전공필기 문제집" stats={stats} />
+      <ContinueStrip within={['/exam/']} />
+      <BankTable groups={groups} label="문제집과 연습" />
     </div>
-  );
-}
-
-export function CompanyCard({ company }) {
-  const s = company.ready ? summary(company) : null;
-  const recall = company.source?.kind === 'recall';
-  const inner = (
-    <>
-      <span className="exam-company-abbr">{company.abbr}</span>
-      <span className="exam-company-name">{company.name}</span>
-      {recall && <span className="exam-company-source">{company.source.label}</span>}
-      <span className="exam-company-meta">{company.meta}</span>
-      {/* 아직 안 푼 곳은 표시를 생략해 타일을 작게 유지한다 */}
-      {(!company.ready || s?.attempts > 0) && (
-        <span className={`exam-tag ${company.ready ? '' : 'soon'}`}>
-          {!company.ready ? '준비 중' : `응시 ${s.attempts}회, 오답 ${s.wrong}문제`}
-        </span>
-      )}
-    </>
-  );
-  return company.ready ? (
-    <Link to={companyPath(company)} className="exam-company-card">{inner}</Link>
-  ) : (
-    <div className="exam-company-card disabled">{inner}</div>
   );
 }
 
@@ -87,23 +71,27 @@ export function CompanyCard({ company }) {
 function CompanyList({ category }) {
   const list = COMPANIES.filter(c => c.category === category.key);
   const groups = ['recall', 'predicted']
-    .map(kind => ({ kind, ...SOURCE_KINDS[kind], items: list.filter(c => (c.source?.kind || 'predicted') === kind) }))
-    .filter(g => g.items.length);
+    .map(kind => ({
+      title: SOURCE_KINDS[kind].group,
+      note: SOURCE_KINDS[kind].short,
+      rows: list.filter(c => (c.source?.kind || 'predicted') === kind).map(c => ({
+        bank: c.key, to: companyPath(c), title: c.name, sub: c.meta, count: `${c.questions.length}문항`,
+        sets: !!c.sets?.length, disabled: !c.ready,
+      })),
+    }))
+    .filter(g => g.rows.length);
+  const ready = list.filter(c => c.ready);
+  const stats = [
+    { value: ready.length, label: '기업' },
+    { value: ready.reduce((s, c) => s + c.questions.length, 0), label: '문항' },
+    { value: ready.filter(c => touched(c.key)).length, label: '풀어 본 문제집' },
+  ];
 
   return (
     <div className="fade-in">
-      <HubHeader back={{ to: '/exam', label: '기업별 기출문제' }} eyebrow="전공필기" title={category.name} desc={category.desc} />
-
-      {groups.map(g => (
-        <section key={g.kind} className="exam-group">
-          <div className="section-title">{g.icon} {g.group} <span className="exam-group-count">{g.items.length}곳</span></div>
-          {g.short && <p className="exam-lede">{g.short}</p>}
-          <div className="exam-company-grid compact">
-            {g.items.map(c => <CompanyCard key={c.key} company={c} />)}
-          </div>
-        </section>
-      ))}
-
+      <BankHeader back={{ to: '/exam', label: '전공필기' }} tone="var(--tone-exam)" eyebrow="전공필기" title={`${category.name} 문제집`} stats={stats} />
+      <ContinueStrip within={list.map(c => companyPath(c))} />
+      <BankTable groups={groups} label="기업" />
       {NOTE}
     </div>
   );

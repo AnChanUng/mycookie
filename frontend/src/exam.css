@@ -2153,3 +2153,20 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 .exam-explanation-list li { line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
 .exam-explanation-list li b { display: block; font-weight: 600; }
 .exam-explanation h4:not(:first-child) { margin-top: 14px; }
+
+/* CBT처럼: 글자 크기 고르기, 답안 표기란의 북마크 점과 범례, 안 푼 문제로 가기 */
+.exam-fs { display: inline-flex; margin-left: auto; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
+.exam-fs button { min-height: 30px; padding: 0 10px; border: 0; background: var(--bg-primary); color: var(--text-secondary); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.exam-fs button + button { border-left: 1px solid var(--border-color); }
+.exam-fs button[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
+.exam-qcard.fs-s :is(.exam-qtext, .exam-ctx, .exam-opts, .exam-written) { zoom: 0.92; }
+.exam-qcard.fs-l :is(.exam-qtext, .exam-ctx, .exam-opts, .exam-written) { zoom: 1.15; }
+.exam-gridnav .gn { position: relative; }
+.exam-gridnav .gn.mk::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #e0a800; }
+.exam-quiz-side .exam-gridnav { margin-bottom: 12px; }
+.exam-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.72rem; color: var(--text-tertiary); }
+.exam-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border: 1px solid var(--border-color); border-radius: 3px; background: var(--bg-primary); vertical-align: -1px; }
+.exam-legend i.r { background: var(--accent-green-light); border-color: var(--accent-green); }
+.exam-legend i.w { background: var(--accent-red-light); border-color: var(--accent-red); }
+.exam-legend i.mk { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #e0a800; }
+.exam-jump { width: 100%; margin-top: 10px; }
