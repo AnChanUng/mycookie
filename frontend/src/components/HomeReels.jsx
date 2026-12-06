@@ -8,15 +8,19 @@ import './HomeReels.css';
 // 게시된 편은 카드 자리에 인스타그램 공식 재생기(iframe)를 그대로 띄워, 누르면 그 자리에서 재생된다(영상은 인스타그램 재생기 안에서 재생).
 // 재생기는 화면 가까이 왔을 때만 불러와(loading="lazy") 첫 화면 무게를 그대로 둔다. 주소가 아직 없는 편은 썸네일 카드로 프로필 릴스 목록을 연다.
 // 서버가 인스타그램에서 10분마다 읽어 둔 새 릴스(GET /reels)를 저장소 목록과 합쳐, 올리기만 하면 주소를 적지 않아도 맨 왼쪽에 뜬다.
-// 서버가 꺼져 있거나 늦으면 저장소 목록만으로 그린다
-let sharedLive = null;
+// 서버가 꺼져 있거나 늦으면 저장소 목록만으로 그린다. 동시에 그려진 곳끼리는 진행 중인 요청 하나만 나눠 쓰고, 끝나면 비워
+// 홈에 다시 들어올 때마다 새로 묻는다(실패나 시간 초과가 굳어 버리지 않게)
+let inFlight = null;
+const fetchLive = () => (inFlight ||= api.get('/reels', { timeout: 8000 })
+  .then(({ data }) => data?.items || [])
+  .catch(() => [])
+  .finally(() => { inFlight = null; }));
 export default function HomeReels() {
   const [list, setList] = useState(() => mergeReels());
   const [reels, setReels] = useState(() => publishedReels(Date.now(), list));
   useEffect(() => {
     let alive = true;
-    sharedLive ||= api.get('/reels', { timeout: 8000 }).then(({ data }) => data?.items || []).catch(() => []);
-    sharedLive.then(items => {
+    fetchLive().then(items => {
       if (!alive || !items.length) return;
       const merged = mergeReels(items);
       setList(merged);

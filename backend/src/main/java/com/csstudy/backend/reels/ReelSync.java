@@ -28,13 +28,15 @@ import java.util.regex.Pattern;
 
 // 인스타그램 API(Instagram Login 방식)로 내 계정의 최근 게시물을 읽어 릴스만 저장한다.
 // 토큰은 홈서버 .env의 INSTAGRAM_ACCESS_TOKEN으로 시작하고, 일주일마다 새 장기 토큰으로 바꿔 DB에 둔다(60일 만료를 넘기지 않게).
-// 요청 주소에 토큰이 들어가므로 실패해도 예외 이름만 남기고 주소나 메시지는 로그에 남기지 않는다
+// 요청 주소에 토큰이 들어가므로 실패해도 정해 둔 문구만 남기고 주소, 메시지, 예외 이름은 로그에 남기지 않는다
 @Slf4j
 @Service
 public class ReelSync {
 
     static final String API = "https://graph.instagram.com";
     static final Duration REFRESH_EVERY = Duration.ofDays(7);
+    // .env로 새로 넣은 토큰의 첫 갱신까지 기다리는 시간
+    static final Duration FIRST_REFRESH_AFTER = Duration.ofDays(1);
     // 한 번에 읽는 최근 게시물 수. 10분마다 읽으므로 첫 쪽이면 충분하다
     static final int PAGE = 50;
     private static final Pattern PERMALINK = Pattern.compile("^https://www\\.instagram\\.com/(reel|p)/([A-Za-z0-9_-]{5,40})/?");
@@ -82,18 +84,21 @@ public class ReelSync {
             if (saved > 0) log.info("인스타그램 릴스 {}편을 새로 저장했습니다", saved);
             return saved;
         } catch (Exception e) {
-            log.warn("인스타그램 릴스를 읽지 못했습니다: {}", e.getClass().getSimpleName());
+            log.warn("인스타그램 릴스를 읽지 못했습니다. 다음 차례에 다시 시도합니다");
             return 0;
         }
     }
 
-    // DB의 토큰을 쓰되, .env 값이 바뀌었으면(토큰을 새로 발급해 넣었으면) 그 값으로 다시 시작한다
+    // DB의 토큰을 쓰되, .env 값이 바뀌었으면(토큰을 새로 발급해 넣었으면) 그 값으로 다시 시작한다.
+    // .env 토큰을 비우면 DB에 남은 토큰이 있어도 요청하지 않는다(끄는 방법을 하나로 둔다).
+    // .env 토큰은 언제 발급했는지 알 수 없어, 하루 뒤(발급 직후 24시간은 갱신이 안 된다) 첫 갱신을 하도록 기준 시각을 앞당겨 둔다
     Optional<String> currentToken() {
+        if (seedToken.isEmpty()) return Optional.empty();
         Optional<InstagramToken> stored = tokens.findById(InstagramToken.SINGLE_ROW);
-        if (seedToken.isEmpty()) return stored.map(InstagramToken::getAccessToken);
         String hash = sha256(seedToken);
         if (stored.isPresent() && stored.get().getSeedHash().equals(hash)) return Optional.of(stored.get().getAccessToken());
-        tokens.save(InstagramToken.builder().id(InstagramToken.SINGLE_ROW).accessToken(seedToken).seedHash(hash).refreshedAt(clock.instant()).build());
+        Instant firstRefreshBase = clock.instant().minus(REFRESH_EVERY).plus(FIRST_REFRESH_AFTER);
+        tokens.save(InstagramToken.builder().id(InstagramToken.SINGLE_ROW).accessToken(seedToken).seedHash(hash).refreshedAt(firstRefreshBase).build());
         return Optional.of(seedToken);
     }
 
@@ -114,7 +119,7 @@ public class ReelSync {
             log.info("인스타그램 토큰을 새로 받았습니다");
             return fresh;
         } catch (Exception e) {
-            log.warn("인스타그램 토큰을 새로 받지 못했습니다: {}", e.getClass().getSimpleName());
+            log.warn("인스타그램 토큰을 새로 받지 못했습니다. 지금 토큰을 계속 씁니다");
             return access;
         }
     }

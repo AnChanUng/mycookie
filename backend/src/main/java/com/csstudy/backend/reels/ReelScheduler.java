@@ -20,7 +20,7 @@ public class ReelScheduler {
         try {
             sync.sync();
         } catch (Exception e) {
-            log.warn("인스타그램 릴스 동기화가 멈췄습니다: {}", e.getClass().getSimpleName());
+            log.warn("인스타그램 릴스 동기화가 멈췄습니다. 다음 차례에 다시 시도합니다");
         }
     }
 }
