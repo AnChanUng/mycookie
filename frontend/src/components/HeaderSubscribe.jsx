@@ -15,7 +15,7 @@ const inBody = node => (typeof document !== 'undefined' && document.body ? creat
 // 받는 메일 미리보기(첫 화면 휴대폰 알림 카드와 같은 모양)
 const PREVIEW = [
   { tag: '실무형 문제', text: '코드와 상황이 있는 4지선다 1개', tone: 'var(--tone-web)' },
-  { tag: '기술블로그', text: '문제와 이어지는 기업의 실제 글', tone: 'var(--tone-news)' },
+  { tag: '읽을거리', text: '문제와 이어지는 기업 기술블로그와 공식 문서', tone: 'var(--tone-news)' },
   { tag: '정답과 해설', text: '메일 맨 아래에서 바로 확인', tone: 'var(--tone-exam)' },
 ];
 

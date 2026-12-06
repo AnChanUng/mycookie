@@ -2,6 +2,8 @@ package com.csstudy.backend;
 
 import com.csstudy.backend.service.NewsletterDailySets;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,7 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// 학습 메일의 "오늘 주제 5문제 더 풀기" 연습 문제: 30세트마다 5문제, 공개 API, 정답이 길이로 짐작되지 않게 출제했는지 검사
+// 학습 메일의 "오늘 주제 5문제 더 풀기" 연습 문제: 각 세트마다 5문제, 공개 API, 정답이 길이로 짐작되지 않게 출제했는지 검사
 @SpringBootTest(properties = "app.admin-key=test-admin-key-0123456789abcdef-xyz")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -34,8 +36,9 @@ class DailyPracticeTest {
         int[] positions = new int[4];
         int longest = 0, shortest = 0, total = 0;
         Set<String> prompts = new HashSet<>();
-        for (int day = 1; day <= 30; day++) {
+        for (int day = 1; day <= 60; day++) {
             NewsletterDailySets.DailySet set = sets.find(day).orElseThrow(() -> new AssertionError("세트 없음"));
+            assertThat(prompts.add(set.question().prompt())).isTrue();
             List<NewsletterDailySets.Question> practice = set.practice();
             assertThat(practice).as("%d번 세트 연습 문제", day).hasSize(5);
             for (NewsletterDailySets.Question q : practice) {
@@ -53,22 +56,27 @@ class DailyPracticeTest {
                 if (answerLength == min) shortest++;
             }
         }
-        assertThat(total).isEqualTo(150);
+        assertThat(total).isEqualTo(300);
         // 정답 위치는 고르게, 정답이 가장 길거나 가장 짧은 보기인 문제는 소수만
-        for (int count : positions) assertThat(count).isBetween(30, 45);
-        assertThat(longest).as("정답이 가장 긴 보기").isLessThanOrEqualTo(30);
-        assertThat(shortest).as("정답이 가장 짧은 보기").isLessThanOrEqualTo(60);
+        for (int count : positions) assertThat(count).isBetween(60, 90);
+        assertThat(longest).as("정답이 가장 긴 보기").isLessThanOrEqualTo(60);
+        assertThat(shortest).as("정답이 가장 짧은 보기").isLessThanOrEqualTo(120);
     }
 
-    @Test
-    void practiceIsPublicAndUnknownDaysAreNotFound() throws Exception {
-        mvc.perform(get("/api/v1/daily/1")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.day").value(1))
+    @ParameterizedTest
+    @ValueSource(ints = {1, 31, 60})
+    void practiceIsPublic(int day) throws Exception {
+        mvc.perform(get("/api/v1/daily/{day}", day)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.day").value(day))
                 .andExpect(jsonPath("$.theme").isNotEmpty())
                 .andExpect(jsonPath("$.practice.length()").value(5))
                 .andExpect(jsonPath("$.practice[0].options.length()").value(4))
                 .andExpect(jsonPath("$.practice[0].answer").isNumber())
                 .andExpect(jsonPath("$.blog.url").isNotEmpty());
+    }
+
+    @Test
+    void unknownDaysAreNotFound() throws Exception {
         mvc.perform(get("/api/v1/daily/999")).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/daily/0")).andExpect(status().isNotFound());
     }
