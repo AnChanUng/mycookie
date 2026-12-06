@@ -6,7 +6,7 @@ import QuestionExplanation from './QuestionExplanation';
 
 const CIRC = ['①', '②', '③', '④', '⑤'];
 // 통합 문제집 문항은 원래 주제(base)에 출처가 붙어 있어 원래 주제로 같은 주제를 묶는다
-const baseTopic = (q) => (q.base || q.topic || '').split(' · ')[0];
+const baseTopic = (q) => q.base || q.topic || '';
 
 // 같은 이론 글에 걸리거나 주제 이름이 같은 문제를 다른 문제집에서 찾는다
 function candidatesFor(q) {

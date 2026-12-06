@@ -2,33 +2,33 @@
 // 정답이 눈에 띄게 길지 않도록 보기 길이를 맞췄고(scripts/check-spring-practice.mjs가 확인), 정답 위치를 고르게 나눴다.
 export const SPRING_PRACTICE_SECTIONS = {
   "core": {
-    "name": "Spring 핵심·IoC/DI",
+    "name": "Spring 핵심, IoC/DI",
     "short": "Spring 핵심",
-    "sub": "Spring 핵심·IoC/DI",
+    "sub": "Spring 핵심, IoC/DI",
     "count": 11
   },
   "boot": {
-    "name": "Boot·로깅·테스트",
+    "name": "Boot, 로깅, 테스트",
     "short": "Boot",
-    "sub": "Boot·로깅·테스트",
+    "sub": "Boot, 로깅, 테스트",
     "count": 7
   },
   "aop": {
-    "name": "AOP·트랜잭션",
+    "name": "AOP, 트랜잭션",
     "short": "AOP",
-    "sub": "AOP·트랜잭션",
+    "sub": "AOP, 트랜잭션",
     "count": 10
   },
   "mvc": {
-    "name": "MVC·웹 계층",
+    "name": "MVC, 웹 계층",
     "short": "MVC",
-    "sub": "MVC·웹 계층",
+    "sub": "MVC, 웹 계층",
     "count": 13
   },
   "mybatis": {
-    "name": "MyBatis·동적 SQL",
+    "name": "MyBatis, 동적 SQL",
     "short": "MyBatis",
-    "sub": "MyBatis·동적 SQL",
+    "sub": "MyBatis, 동적 SQL",
     "count": 6
   },
   "security": {
@@ -564,13 +564,13 @@ export const SPRING_PRACTICE_QUESTIONS = [
     "topic": "Filter와 Interceptor 비교(역할)",
     "q": "Filter와 HandlerInterceptor의 대표적인 용도가 알맞게 짝지어진 것은?",
     "o": [
-      "Filter는 인코딩·보안 처리, Interceptor는 로그인 확인·핸들러 정보를 쓰는 권한 확인",
+      "Filter는 인코딩, 보안 처리, Interceptor는 로그인 확인, 핸들러 정보를 쓰는 권한 확인",
       "Filter는 핸들러 메서드 어노테이션을 읽는 권한 확인, Interceptor는 문자 인코딩 설정",
       "Filter와 Interceptor 모두 서비스 계층의 트랜잭션 경계를 설정하고 롤백 여부를 결정한다",
       "Filter는 뷰 렌더링 결과 가공 전용, Interceptor는 서블릿 컨테이너 시작 설정 전용"
     ],
     "a": 0,
-    "e": "Filter는 서블릿 요청/응답 전반(인코딩, CORS, 보안 필터 등)을, Interceptor는 어떤 핸들러가 호출되는지 알 수 있어 로그인·권한 확인에 많이 씁니다."
+    "e": "Filter는 서블릿 요청/응답 전반(인코딩, CORS, 보안 필터 등)을, Interceptor는 어떤 핸들러가 호출되는지 알 수 있어 로그인, 권한 확인에 많이 씁니다."
   },
   {
     "id": "spq39",

@@ -1,8 +1,8 @@
 export const JAVA_SECTIONS = {
-  basics: { name: '언어 기초', short: '기초', sub: '자료형 · 연산 · 제어문 · 배열', count: 8 },
-  objects: { name: '클래스와 객체', short: '객체', sub: '생성자 · 상속 · 메서드 · record', count: 10 },
-  collections: { name: '컬렉션과 제네릭', short: '컬렉션', sub: 'List · Set · Map · 타입 경계', count: 10 },
-  apis: { name: '예외와 표준 API', short: '표준 API', sub: '자원 정리 · 람다 · 스트림 · 동시성', count: 10 },
+  basics: { name: '언어 기초', short: '기초', sub: '자료형, 연산, 제어문, 배열', count: 8 },
+  objects: { name: '클래스와 객체', short: '객체', sub: '생성자, 상속, 메서드, record', count: 10 },
+  collections: { name: '컬렉션과 제네릭', short: '컬렉션', sub: 'List, Set, Map, 타입 경계', count: 10 },
+  apis: { name: '예외와 표준 API', short: '표준 API', sub: '자원 정리, 람다, 스트림, 동시성', count: 10 },
 };
 
 export const JAVA_QUESTIONS = [

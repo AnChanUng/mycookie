@@ -7,7 +7,7 @@ export const SSAFY_DB_QUESTIONS = [
     "topic": "생명주기",
     "q": "서블릿 생명주기에 대한 설명으로 옳은 것은?",
     "a": 0,
-    "e": "init은 인스턴스 초기화 시 한 번, service는 요청 처리 시, destroy는 서비스에서 제거할 때 호출한다. HttpServlet의 service는 doGet·doPost 등으로 분기한다.",
+    "e": "init은 인스턴스 초기화 시 한 번, service는 요청 처리 시, destroy는 서비스에서 제거할 때 호출한다. HttpServlet의 service는 doGet, doPost 등으로 분기한다.",
     "o": [
       "init은 인스턴스 초기화 때, service는 요청 처리 때 호출된다.",
       "init은 요청마다 호출된다.",
@@ -307,7 +307,7 @@ export const SSAFY_DB_QUESTIONS = [
     "topic": "서브쿼리",
     "q": "한 열을 반환하는 스칼라 서브쿼리가 두 행을 반환할 때 옳은 것은?",
     "a": 0,
-    "e": "스칼라 서브쿼리는 한 열·최대 한 행이어야 하므로 오류다. 0행이면 NULL이다. 다중 행 비교는 IN, ANY, ALL 등을 사용한다.",
+    "e": "스칼라 서브쿼리는 한 열, 최대 한 행이어야 하므로 오류다. 0행이면 NULL이다. 다중 행 비교는 IN, ANY, ALL 등을 사용한다.",
     "o": [
       "오류가 발생한다.",
       "첫 행을 자동 선택한다.",
@@ -352,7 +352,7 @@ export const SSAFY_DB_QUESTIONS = [
     "topic": "View",
     "q": "MySQL 뷰에 대한 설명으로 옳은 것은?",
     "a": 1,
-    "e": "일반 뷰는 저장된 조회 정의에 기반한다. GROUP BY·집계 함수가 있는 MySQL 뷰는 갱신할 수 없다. 단순 뷰도 갱신 가능 조건을 만족해야 한다.",
+    "e": "일반 뷰는 저장된 조회 정의에 기반한다. GROUP BY, 집계 함수가 있는 MySQL 뷰는 갱신할 수 없다. 단순 뷰도 갱신 가능 조건을 만족해야 한다.",
     "o": [
       "뷰를 생성하면 원본 테이블은 자동 삭제된다.",
       "GROUP BY와 SUM을 포함한 뷰는 일반적인 UPDATE 대상이 될 수 없다.",
@@ -427,9 +427,9 @@ export const SSAFY_DB_QUESTIONS = [
     "topic": "forward 비교",
     "q": "단일 이동을 가정할 때 forward와 sendRedirect 비교로 옳은 것은?",
     "a": 0,
-    "e": "forward는 최초 요청 내 내부 이동이므로 요청·응답 1회, URL 유지, request 속성 공유이다. redirect는 브라우저의 새 요청이 필요하므로 총 2회, URL 변경, 기존 request 속성 미공유이다.",
+    "e": "forward는 최초 요청 내 내부 이동이므로 요청, 응답 1회, URL 유지, request 속성 공유이다. redirect는 브라우저의 새 요청이 필요하므로 총 2회, URL 변경, 기존 request 속성 미공유이다.",
     "o": [
-      "forward는 왕복 1회·URL 유지·request 공유, redirect는 총 2회·URL 변경·request 미공유이다.",
+      "forward는 왕복 1회, URL 유지, request 공유, redirect는 총 2회, URL 변경, request 미공유이다.",
       "둘 다 왕복 1회이며 request를 공유한다.",
       "forward는 URL이 변경되고 redirect는 유지된다.",
       "redirect는 기존 request 속성을 새 요청에 자동 복사한다."

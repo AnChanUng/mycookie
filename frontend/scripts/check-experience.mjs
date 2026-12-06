@@ -14,7 +14,7 @@ try{
  assert.equal(new Set(all.map(e=>e.id)).size,all.length);
  for(const e of all){assert.ok(cats.includes(e.category));assert.ok(e.actions.length&&e.sources.length&&e.check.length);assert.equal(e.questions.length,3);}
  assert.ok(filterExperiences('전체','세마포어','전체').some(e=>e.id==='batch'));
- assert.ok(filterExperiences('AI·데이터','Spring AI','StarRoad').length>0);
+ assert.ok(filterExperiences('AI, 데이터','Spring AI','StarRoad').length>0);
  assert.equal(filterExperiences('보안','Spring AI','StarRoad').length,0);
  await act(async()=>{view=Renderer.create(React.createElement(MemoryRouter,null,React.createElement(Page)));});
  assert.equal(view.root.findAllByType('article').length,25);

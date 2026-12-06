@@ -1,10 +1,10 @@
-export const EXPERIENCE_CATEGORIES = ["AI·데이터","성능·장애","보안","협업·고객","주도성·성장"];
+export const EXPERIENCE_CATEGORIES = ["AI, 데이터","성능, 장애","보안","협업, 고객","주도성, 성장"];
 export const EXPERIENCES = [
   {
     "id": "rag",
     "title": "근거가 없으면 답하지 않는 정책 챗봇",
     "org": "StarRoad",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "RAG",
       "Spring AI",
@@ -15,15 +15,15 @@ export const EXPERIENCES = [
       "근거 주입",
       "인용 검증"
     ],
-    "situation": "금융 정책의 금액·기간을 잘못 안내하면 사용자 판단에 영향을 줄 수 있었습니다.",
-    "role": "청년정책·상품 자료를 활용하는 RAG 챗봇 개발",
+    "situation": "금융 정책의 금액, 기간을 잘못 안내하면 사용자 판단에 영향을 줄 수 있었습니다.",
+    "role": "청년정책, 상품 자료를 활용하는 RAG 챗봇 개발",
     "why": "모델 지식만으로 답하지 않고, 검색한 근거가 충분한지 먼저 판단하기 위해서입니다.",
     "actions": [
-      "정책·상품 문서를 임베딩해 VectorStore에 저장했습니다.",
+      "정책, 상품 문서를 임베딩해 VectorStore에 저장했습니다.",
       "유사도 기준을 넘는 검색 결과가 없으면 LLM 호출을 생략하도록 구성했습니다.",
       "자료를 프롬프트에 넣고 인용번호와 원본 수치를 사용자가 확인하도록 구성했습니다."
     ],
-    "result": "현재 코드에서 검색 게이트와 근거 주입을 확인했습니다. README에는 인용 검증·출처 카드와 평가 테스트가 기록되어 있습니다.",
+    "result": "현재 코드에서 검색 게이트와 근거 주입을 확인했습니다. README에는 인용 검증, 출처 카드와 평가 테스트가 기록되어 있습니다.",
     "lesson": "RAG를 붙이는 것과 답변의 신뢰성을 검증하는 것은 별개의 과제입니다.",
     "questions": [
       "자료가 없을 때 왜 LLM을 호출하지 않나요?",
@@ -31,16 +31,16 @@ export const EXPERIENCES = [
       "출처가 있어도 잘못된 답변이 나올 수 있나요?"
     ],
     "check": [
-      "본인이 직접 설계·구현한 범위와 이후 보완된 기능을 구분해 설명하기.",
+      "본인이 직접 설계, 구현한 범위와 이후 보완된 기능을 구분해 설명하기.",
       "현재 코드의 기능을 최초 프로젝트 당시부터 구현한 것으로 섞어 말하지 않기."
     ],
     "sources": [
       {
-        "label": "GitHub · StarRoad",
+        "label": "GitHub, StarRoad",
         "url": "https://github.com/AnChanUng/StarRoad"
       },
       {
-        "label": "GitHub · 검색 게이트",
+        "label": "GitHub, 검색 게이트",
         "url": "https://github.com/AnChanUng/StarRoad/blob/master/src/main/java/com/kb04/starroad/Ai/RagRetrievalAdvisor.java"
       }
     ]
@@ -49,27 +49,27 @@ export const EXPERIENCES = [
     "id": "rag-eval",
     "title": "검색 임계값을 평가셋으로 조정",
     "org": "StarRoad",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "평가",
       "유사도",
       "실험"
     ],
     "core": [
-      "정답·무관 질문 비교",
+      "정답, 무관 질문 비교",
       "0.85",
       "회귀 평가"
     ],
     "situation": "임계값이 낮으면 무관한 자료를 사용하고, 높으면 답할 수 있는 질문도 거부합니다.",
     "role": "검색 품질과 거부 기준 점검",
-    "why": "유사도 점수를 답변 정확도와 혼동하지 않고 검색 성공·오거부를 함께 보기 위해서입니다.",
+    "why": "유사도 점수를 답변 정확도와 혼동하지 않고 검색 성공, 오거부를 함께 보기 위해서입니다.",
     "actions": [
-      "README에 기록된 33문항 평가셋과 top-k·임계값 조합 비교를 확인했습니다.",
+      "README에 기록된 33문항 평가셋과 top-k, 임계값 조합 비교를 확인했습니다.",
       "정답 자료 최저점 0.8727과 무관 질문 최고점 0.8242 사이의 0.85를 기준으로 둔 기록이 있습니다.",
       "검색 평가와 LLM 답변 평가를 분리해 확인합니다."
     ],
     "result": "현재 검색 코드의 기본 임계값은 0.85입니다. 수치는 저장소 기록이며 이번 작업에서 모델 평가를 재실행한 결과는 아닙니다.",
-    "lesson": "한 평가셋에 맞춘 임계값이 새 데이터·다른 저장소에서도 그대로 적합하다고 단정할 수 없습니다.",
+    "lesson": "한 평가셋에 맞춘 임계값이 새 데이터, 다른 저장소에서도 그대로 적합하다고 단정할 수 없습니다.",
     "questions": [
       "0.85는 어떻게 정했나요?",
       "임계값을 높이면 어떤 단점이 있나요?",
@@ -81,15 +81,15 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "GitHub · StarRoad",
+        "label": "GitHub, StarRoad",
         "url": "https://github.com/AnChanUng/StarRoad"
       },
       {
-        "label": "GitHub · 검색 게이트",
+        "label": "GitHub, 검색 게이트",
         "url": "https://github.com/AnChanUng/StarRoad/blob/master/src/main/java/com/kb04/starroad/Ai/RagRetrievalAdvisor.java"
       },
       {
-        "label": "GitHub · 저장소 선택",
+        "label": "GitHub, 저장소 선택",
         "url": "https://github.com/AnChanUng/StarRoad/blob/master/docs/VECTOR_STORES.md"
       }
     ]
@@ -98,7 +98,7 @@ export const EXPERIENCES = [
     "id": "spring-migration",
     "title": "FastAPI 분리 구조를 Spring AI로 통합",
     "org": "StarRoad",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "설계 선택",
       "Spring AI",
@@ -111,13 +111,13 @@ export const EXPERIENCES = [
     ],
     "situation": "처음에는 Spring과 FastAPI를 별도로 두고 ChromaDB를 사용했습니다.",
     "role": "AI 기능의 서버 구성 변경",
-    "why": "두 애플리케이션을 따로 배포·관리하는 번거로움을 줄이고 싶었습니다.",
+    "why": "두 애플리케이션을 따로 배포, 관리하는 번거로움을 줄이고 싶었습니다.",
     "actions": [
-      "기존 Spring 애플리케이션에서 Spring AI로 검색·LLM 호출 흐름을 구성했습니다.",
+      "기존 Spring 애플리케이션에서 Spring AI로 검색, LLM 호출 흐름을 구성했습니다.",
       "현재 저장소는 VectorStore 인터페이스를 사용하고, SimpleVectorStore 또는 Chroma를 설정으로 선택합니다."
     ],
     "result": "현재 저장소에서 메모리/Chroma 선택 구조를 확인했습니다. 서버 통합에 따른 성능 개선 수치는 확인되지 않았습니다.",
-    "lesson": "기술 선택 이유는 성능만이 아니라 실제 배포·운영 부담일 수도 있습니다.",
+    "lesson": "기술 선택 이유는 성능만이 아니라 실제 배포, 운영 부담일 수도 있습니다.",
     "questions": [
       "FastAPI를 없앤 이유가 무엇인가요?",
       "현재 벡터 저장소는 무엇인가요?",
@@ -129,20 +129,20 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "기존 면접 답변 · 본인 설명",
+        "label": "기존 면접 답변, 본인 설명",
         "url": "/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9"
       },
       {
-        "label": "GitHub · 저장소 선택",
+        "label": "GitHub, 저장소 선택",
         "url": "https://github.com/AnChanUng/StarRoad/blob/master/docs/VECTOR_STORES.md"
       }
     ]
   },
   {
     "id": "log-ai",
-    "title": "LLM으로 로그 원인 분석·요약",
+    "title": "LLM으로 로그 원인 분석, 요약",
     "org": "데이터스트림즈",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "LLM",
       "자동화",
@@ -161,7 +161,7 @@ export const EXPERIENCES = [
       "오류 원인을 분석하고 핵심 내용을 요약해서 제공하도록 구성했습니다."
     ],
     "result": "기존 자기소개에는 환경 재현 시스템과 함께 유지보수 시간 50% 단축으로 기재되어 있습니다. 개별 기능의 효과는 분리 확인이 필요합니다.",
-    "lesson": "LLM의 분석은 원인 후보이며 실제 로그·재현 결과로 확인하는 설명이 필요합니다.",
+    "lesson": "LLM의 분석은 원인 후보이며 실제 로그, 재현 결과로 확인하는 설명이 필요합니다.",
     "questions": [
       "어떤 로그를 골라 전달했나요?",
       "LLM이 잘못 분석하면 어떻게 확인했나요?",
@@ -169,11 +169,11 @@ export const EXPERIENCES = [
     ],
     "check": [
       "사용 모델, 입력 범위, 민감정보 처리, 결과 검증 방법을 실제 구현 기준으로 보완하세요.",
-      "50%의 측정 기간·대상·기준 시간을 준비하세요."
+      "50%의 측정 기간, 대상, 기준 시간을 준비하세요."
     ],
     "sources": [
       {
-        "label": "기존 면접 답변 · 본인 설명",
+        "label": "기존 면접 답변, 본인 설명",
         "url": "/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9"
       }
     ]
@@ -182,7 +182,7 @@ export const EXPERIENCES = [
     "id": "environment",
     "title": "고객사 환경 자동 재현",
     "org": "데이터스트림즈",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "자동화",
       "Docker",
@@ -208,21 +208,21 @@ export const EXPERIENCES = [
       "환경 구축이 실패하면 어떻게 처리했나요?"
     ],
     "check": [
-      "지원 OS·DB 조합과 자동화 범위, 기존 서버 활용 방식 확인.",
+      "지원 OS, DB 조합과 자동화 범위, 기존 서버 활용 방식 확인.",
       "모든 OS를 Docker로 구현했다고 설명하지 않기."
     ],
     "sources": [
       {
-        "label": "기존 면접 답변 · 본인 설명",
+        "label": "기존 면접 답변, 본인 설명",
         "url": "/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9"
       }
     ]
   },
   {
     "id": "batch",
-    "title": "DB·OS 병목을 찾아 배치 시간 단축",
+    "title": "DB, OS 병목을 찾아 배치 시간 단축",
     "org": "데이터스트림즈",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "성능 개선",
       "Linux",
@@ -238,7 +238,7 @@ export const EXPERIENCES = [
     "why": "코드에 원인이 없더라도 DB와 OS 자원 한도가 대기를 만들 수 있기 때문입니다.",
     "actions": [
       "DB 세션 현황을 확인해 최대 세션 50에 도달한 상태를 파악했습니다.",
-      "2GB 데이터 부하 테스트에서 동시 실행 수·세션 상한을 나눠 조정하고 완료 시간을 비교했습니다.",
+      "2GB 데이터 부하 테스트에서 동시 실행 수, 세션 상한을 나눠 조정하고 완료 시간을 비교했습니다.",
       "세션 150 적용 후 남은 대기를 점검해 SEMMNI 128→1024로 조정했습니다."
     ],
     "result": "제출 자료와 마스터자소서의 주된 수치는 동일 조건에서 처리 시간 30% 단축입니다.",
@@ -254,11 +254,11 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
@@ -267,7 +267,7 @@ export const EXPERIENCES = [
     "id": "cron",
     "title": "CRON 반복 파싱을 사전 파싱으로 변경",
     "org": "데이터스트림즈",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "최적화",
       "공유 메모리",
@@ -291,18 +291,18 @@ export const EXPERIENCES = [
     "questions": [
       "왜 공유 메모리를 사용했나요?",
       "예약이 변경되면 값은 어떻게 갱신하나요?",
-      "동시 접근·초기화는 어떻게 처리했나요?"
+      "동시 접근, 초기화는 어떻게 처리했나요?"
     ],
     "check": [
-      "2분→50초는 시간 약 58% 감소입니다. 평균 60%의 측정 대상·반복 횟수를 준비하세요."
+      "2분→50초는 시간 약 58% 감소입니다. 평균 60%의 측정 대상, 반복 횟수를 준비하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       },
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       }
     ]
@@ -311,7 +311,7 @@ export const EXPERIENCES = [
     "id": "dsn",
     "title": "Windows ODBC 접속 오류 재현",
     "org": "데이터스트림즈",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "ODBC",
       "환경 차이",
@@ -322,7 +322,7 @@ export const EXPERIENCES = [
       "자격증명",
       "재현"
     ],
-    "situation": "특정 계정·환경에서 DB 연결이 간헐적으로 실패했습니다.",
+    "situation": "특정 계정, 환경에서 DB 연결이 간헐적으로 실패했습니다.",
     "role": "ODBC 연결 오류 원인 분석",
     "why": "같은 DSN 이름이어도 비트 수와 등록 범위에 따라 실제 설정이 다를 수 있기 때문입니다.",
     "actions": [
@@ -330,7 +330,7 @@ export const EXPERIENCES = [
       "저장된 자격증명과 실제 연결에 사용되는 설정을 대조했습니다.",
       "잘못된 자격증명이 적용되는 원인을 해결했습니다."
     ],
-    "result": "제출 자료에 DSN 캐싱·중복으로 인한 자격증명 오류 해결이 기록되어 있습니다.",
+    "result": "제출 자료에 DSN 캐싱, 중복으로 인한 자격증명 오류 해결이 기록되어 있습니다.",
     "lesson": "사용자가 입력한 설정과 시스템이 실제 읽은 설정을 구분해야 합니다.",
     "questions": [
       "DSN이 무엇인가요?",
@@ -342,11 +342,11 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
@@ -355,7 +355,7 @@ export const EXPERIENCES = [
     "id": "timestamp",
     "title": "OS별 TIMESTAMP 정합성 오류 해결",
     "org": "데이터스트림즈",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "정합성",
       "AIX",
@@ -368,11 +368,11 @@ export const EXPERIENCES = [
     ],
     "situation": "Linux에서는 정상인데 AIX 등 다른 환경에서 TIMESTAMP 값이 어긋났습니다.",
     "role": "DB 드라이버와 애플리케이션 타입 호환성 분석",
-    "why": "같은 타입 이름이라도 플랫폼별 크기·구조체 배치가 다를 수 있기 때문입니다.",
+    "why": "같은 타입 이름이라도 플랫폼별 크기, 구조체 배치가 다를 수 있기 때문입니다.",
     "actions": [
       "Tibero ODBC 기본 타입과 CLI 타입의 구조 차이를 확인했습니다.",
-      "long 크기와 fraction 필드를 점검하고 재정의·분기 처리를 추가했습니다.",
-      "남은 AIX·HP-UX 호환성 문제는 공급사에 개선을 요청했습니다."
+      "long 크기와 fraction 필드를 점검하고 재정의, 분기 처리를 추가했습니다.",
+      "남은 AIX, HP-UX 호환성 문제는 공급사에 개선을 요청했습니다."
     ],
     "result": "제출 자료에 데이터 정합성 오류 해결, 마스터자소서에 공급사 개선 요청이 기록되어 있습니다.",
     "lesson": "내 코드로 해결한 범위와 외부 드라이버의 수정이 필요한 범위를 나눠야 합니다.",
@@ -386,11 +386,11 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
@@ -407,15 +407,15 @@ export const EXPERIENCES = [
     ],
     "core": [
       "평문 노출",
-      "계정·버전 판별",
+      "계정, 버전 판별",
       "검증"
     ],
     "situation": "DB 접속 비밀번호가 실행 명령에 노출되고 계정별 암호화 파일은 수동 생성했습니다.",
-    "role": "자동 암호화 배치 설계·개발",
+    "role": "자동 암호화 배치 설계, 개발",
     "why": "보안 요구를 반복 가능한 자동 처리로 적용하기 위해서입니다.",
     "actions": [
       "계정과 DB 버전을 자동 판별하도록 구성했습니다.",
-      "환경에 맞는 암호화 모듈·파일 생성 과정을 배치로 구성했습니다.",
+      "환경에 맞는 암호화 모듈, 파일 생성 과정을 배치로 구성했습니다.",
       "정합성 검증 로직을 추가했습니다."
     ],
     "result": "제출 자료와 마스터자소서에 금융감독원 보안 점검 통과가 기록되어 있습니다.",
@@ -427,15 +427,15 @@ export const EXPERIENCES = [
     ],
     "check": [
       "직접 만든 알고리즘인지 기존 암호화 모듈 연동인지 정확히 구분하세요.",
-      "키 관리·권한·로그 마스킹을 구현했다고 임의로 덧붙이지 않기."
+      "키 관리, 권한, 로그 마스킹을 구현했다고 임의로 덧붙이지 않기."
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
@@ -444,7 +444,7 @@ export const EXPERIENCES = [
     "id": "tcp",
     "title": "도로 이벤트 TCP 전송 모듈",
     "org": "에스앤디",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "TCP",
       "C",
@@ -460,7 +460,7 @@ export const EXPERIENCES = [
     "why": "서로 다른 시스템의 데이터를 합의된 인터페이스로 연결하기 위해서입니다.",
     "actions": [
       "DB 이벤트를 조회하고 인터페이스 규격에 맞는 바이너리 패킷으로 구성했습니다.",
-      "TCP로 전송하고 ACK 수신·타임아웃을 처리하는 구조를 만들었습니다.",
+      "TCP로 전송하고 ACK 수신, 타임아웃을 처리하는 구조를 만들었습니다.",
       "현재 저장소에는 마지막 시퀀스 기록과 다음 주기 재시도가 설명되어 있습니다."
     ],
     "result": "Notion 경력기술서와 GitHub에서 전송 모듈 구현을 확인했습니다.",
@@ -468,7 +468,7 @@ export const EXPERIENCES = [
     "questions": [
       "TCP인데 ACK를 별도로 받는 이유는 무엇인가요?",
       "연결이 끊기면 어떻게 재시도하나요?",
-      "재시도 중 중복·유실은 어떻게 확인하나요?"
+      "재시도 중 중복, 유실은 어떻게 확인하나요?"
     ],
     "check": [
       "정확히 한 번 처리를 보장한다고 단정하지 않기.",
@@ -476,20 +476,20 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "GitHub · 전송 모듈",
+        "label": "GitHub, 전송 모듈",
         "url": "https://github.com/AnChanUng/autonomous-driving"
       }
     ]
   },
   {
     "id": "ops",
-    "title": "장애 알림·로그 정리 자동화",
+    "title": "장애 알림, 로그 정리 자동화",
     "org": "에스앤디",
-    "category": "성능·장애",
+    "category": "성능, 장애",
     "tags": [
       "운영",
       "자동화",
@@ -501,30 +501,30 @@ export const EXPERIENCES = [
       "반복 작업 감소"
     ],
     "situation": "관제 플랫폼에서 장비 장애와 누적 로그를 지속적으로 관리해야 했습니다.",
-    "role": "서버 운영 및 알림·정리 기능 개발",
+    "role": "서버 운영 및 알림, 정리 기능 개발",
     "why": "장애를 빨리 인지하고 디스크 사용량 증가에 대응하기 위해서입니다.",
     "actions": [
       "통신 장애 발생 시 담당자에게 문자로 알리는 기능을 개발했습니다.",
       "Linux 서버의 로그가 임계치를 넘으면 정리하는 스케줄러를 개발했습니다."
     ],
     "result": "제출 자료에 128개 Linux 서버 대상 로그 정리 기능과 문자 알림 개발이 기록되어 있습니다.",
-    "lesson": "자동 삭제에서는 정리 대상·보존 기간·실패 기록을 설명할 수 있어야 합니다.",
+    "lesson": "자동 삭제에서는 정리 대상, 보존 기간, 실패 기록을 설명할 수 있어야 합니다.",
     "questions": [
       "장애라고 판단하는 기준은 무엇인가요?",
       "알림이 반복되면 어떻게 하나요?",
       "삭제하면 안 되는 로그는 어떻게 구분했나요?"
     ],
     "check": [
-      "128개 서버와 83개 솔루션·협력사를 혼동하지 않기.",
+      "128개 서버와 83개 솔루션, 협력사를 혼동하지 않기.",
       "임계치 70%의 분모와 보존 정책을 실제 기준으로 확인하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "기존 면접 답변 · 본인 설명",
+        "label": "기존 면접 답변, 본인 설명",
         "url": "/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9"
       }
     ]
@@ -533,7 +533,7 @@ export const EXPERIENCES = [
     "id": "vendor",
     "title": "장애 책임 공방을 로그로 해결",
     "org": "에스앤디",
-    "category": "협업·고객",
+    "category": "협업, 고객",
     "tags": [
       "협업",
       "갈등 해결",
@@ -550,7 +550,7 @@ export const EXPERIENCES = [
     "actions": [
       "입력부터 최종 저장까지 데이터 흐름을 구간으로 나눴습니다.",
       "각 구간의 로그와 DB 값을 대조했습니다.",
-      "발생 시각·요청·누락 값을 정리해 업체에 전달했습니다."
+      "발생 시각, 요청, 누락 값을 정리해 업체에 전달했습니다."
     ],
     "result": "마스터자소서에는 근거를 공유한 뒤 상대 업체가 로그를 함께 확인한 경험이 기록되어 있습니다.",
     "lesson": "협업에서는 상대를 설득할 주장보다 함께 확인할 증거가 중요합니다.",
@@ -561,15 +561,15 @@ export const EXPERIENCES = [
     ],
     "check": [
       "자료에 83개가 협력사/솔루션으로 혼용됩니다. 단위를 확인하세요.",
-      "구체적인 한 사건의 원인·조치·완료 결과를 추가하세요."
+      "구체적인 한 사건의 원인, 조치, 완료 결과를 추가하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       },
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       }
     ]
@@ -578,7 +578,7 @@ export const EXPERIENCES = [
     "id": "customer-db",
     "title": "고객과 서로 다른 DB 전제를 확인",
     "org": "데이터스트림즈",
-    "category": "협업·고객",
+    "category": "협업, 고객",
     "tags": [
       "소통",
       "고객 대응",
@@ -605,11 +605,11 @@ export const EXPERIENCES = [
       "현장 방문 전에 무엇을 준비했나요?"
     ],
     "check": [
-      "고객사 식별 정보 대신 환경·증상·근거 중심으로 말하세요."
+      "고객사 식별 정보 대신 환경, 증상, 근거 중심으로 말하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
@@ -618,7 +618,7 @@ export const EXPERIENCES = [
     "id": "bank",
     "title": "고객이 직접 해결하도록 디지털 사용 안내",
     "org": "시중은행",
-    "category": "협업·고객",
+    "category": "협업, 고객",
     "tags": [
       "고객 중심",
       "AI 활용",
@@ -646,19 +646,19 @@ export const EXPERIENCES = [
     ],
     "check": [
       "실제 안내 대화 한 가지를 준비하세요.",
-      "혼잡도의 정의·비교 기간·본인 기여 범위를 확인하세요."
+      "혼잡도의 정의, 비교 기간, 본인 기여 범위를 확인하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       },
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "기존 면접 답변 · 본인 설명",
+        "label": "기존 면접 답변, 본인 설명",
         "url": "/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9"
       }
     ]
@@ -667,7 +667,7 @@ export const EXPERIENCES = [
     "id": "bank-conflict",
     "title": "팀장과 안내 방식의 차이를 조율",
     "org": "시중은행",
-    "category": "협업·고객",
+    "category": "협업, 고객",
     "tags": [
       "갈등 해결",
       "피드백 수용",
@@ -683,7 +683,7 @@ export const EXPERIENCES = [
     "why": "팀장님의 목적이 권유 자체가 아니라 창구 대기 감소라는 점을 이해했습니다.",
     "actions": [
       "모든 고객에게 먼저 안내하되 원하지 않으면 물러나는 방식으로 바꿨습니다.",
-      "앱뿐 아니라 ATM·STM 이용 방법도 안내했습니다."
+      "앱뿐 아니라 ATM, STM 이용 방법도 안내했습니다."
     ],
     "result": "처음 거절했다가 사용법을 배우겠다는 고객도 생겼다고 기록되어 있습니다. 혼잡도 20%는 같은 영업점 경험의 성과입니다.",
     "lesson": "방식이 다를 때 상대가 지키려는 목적을 먼저 확인합니다.",
@@ -697,7 +697,7 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
@@ -706,7 +706,7 @@ export const EXPERIENCES = [
     "id": "priority",
     "title": "접수 순서에서 고객 영향도로 우선순위 변경",
     "org": "데이터스트림즈",
-    "category": "주도성·성장",
+    "category": "주도성, 성장",
     "tags": [
       "책임감",
       "일정",
@@ -722,11 +722,11 @@ export const EXPERIENCES = [
     "why": "접수 순서대로 처리하자 운영에 중요한 장애가 뒤로 밀렸습니다.",
     "actions": [
       "고객 영향도와 배포 일정을 기준으로 순서를 다시 정했습니다.",
-      "여유가 있는 개발·개선 업무는 담당자와 처리 시점을 합의했습니다.",
+      "여유가 있는 개발, 개선 업무는 담당자와 처리 시점을 합의했습니다.",
       "남은 업무 상태를 계속 확인해 누락을 막았습니다."
     ],
     "result": "마스터자소서에는 긴급 건과 지급 일정을 지키고 남은 업무도 합의한 시점에 마무리했다고 기록되어 있습니다.",
-    "lesson": "책임감은 모든 요청을 즉시 수용하는 것이 아니라 순서·기한·결과를 관리하는 것입니다.",
+    "lesson": "책임감은 모든 요청을 즉시 수용하는 것이 아니라 순서, 기한, 결과를 관리하는 것입니다.",
     "questions": [
       "우선순위 판단 기준은 무엇이었나요?",
       "미뤄진 고객은 어떻게 설득했나요?",
@@ -737,16 +737,16 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
   },
   {
     "id": "homepage",
-    "title": "기업 홈페이지 제안·개발과 범위 조정",
+    "title": "기업 홈페이지 제안, 개발과 범위 조정",
     "org": "에스앤디",
-    "category": "주도성·성장",
+    "category": "주도성, 성장",
     "tags": [
       "주도성",
       "풀스택",
@@ -757,12 +757,12 @@ export const EXPERIENCES = [
       "MVP",
       "운영 비용"
     ],
-    "situation": "기존 홈페이지의 기능·구조를 확장하기 어려웠고, 새 개발에서는 완성도 고민으로 일정이 빠듯해졌습니다.",
-    "role": "기획·프론트엔드·백엔드 개발",
+    "situation": "기존 홈페이지의 기능, 구조를 확장하기 어려웠고, 새 개발에서는 완성도 고민으로 일정이 빠듯해졌습니다.",
+    "role": "기획, 프론트엔드, 백엔드 개발",
     "why": "필요한 기능을 자유롭게 구현하면서 장기 운영 비용을 낮추기 위해 제안했습니다.",
     "actions": [
       "대표에게 직접 개발을 제안하고 승인받았습니다.",
-      "React·Spring 기반 홈페이지를 개발했습니다.",
+      "React, Spring 기반 홈페이지를 개발했습니다.",
       "필수 범위를 먼저 합의하고 핵심 기능부터 배포하는 방식으로 조정했습니다."
     ],
     "result": "마스터자소서에 연간 운영 비용 20% 절감이 기록되어 있고 GitHub에서 홈페이지 구조를 확인했습니다.",
@@ -770,18 +770,18 @@ export const EXPERIENCES = [
     "questions": [
       "왜 기존 솔루션을 유지하지 않았나요?",
       "어떤 기능을 뒤로 미뤘나요?",
-      "개발·유지보수 시간까지 포함해 비용을 계산했나요?"
+      "개발, 유지보수 시간까지 포함해 비용을 계산했나요?"
     ],
     "check": [
       "20%의 비교 항목과 계산 기간 확인. 무료 요금제를 영구 무비용으로 설명하지 않기."
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       },
       {
-        "label": "GitHub · 기업 홈페이지",
+        "label": "GitHub, 기업 홈페이지",
         "url": "https://github.com/AnChanUng/snd_server"
       }
     ]
@@ -790,7 +790,7 @@ export const EXPERIENCES = [
     "id": "club",
     "title": "졸업 후에도 이어지는 개발 동아리 설립",
     "org": "대학교",
-    "category": "주도성·성장",
+    "category": "주도성, 성장",
     "tags": [
       "리더십",
       "도전",
@@ -802,12 +802,12 @@ export const EXPERIENCES = [
       "운영 체계"
     ],
     "situation": "교수님 은퇴와 선배 졸업으로 연구실의 학습 활동을 유지하기 어려운 상황이었습니다.",
-    "role": "동아리 대표로 조직·운영 기반 마련",
+    "role": "동아리 대표로 조직, 운영 기반 마련",
     "why": "제가 떠난 뒤에도 후배들이 계속 공부할 수 있는 조직을 남기고 싶었습니다.",
     "actions": [
       "학교와 협의해 공간을 확보하고 기자재를 옮겼습니다.",
-      "프론트엔드·백엔드 파트 리더를 정하고 학습 자료·과제를 공유했습니다.",
-      "후배에게 세미나 운영을 넘기고 모집·운영 방식을 정리했습니다."
+      "프론트엔드, 백엔드 파트 리더를 정하고 학습 자료, 과제를 공유했습니다.",
+      "후배에게 세미나 운영을 넘기고 모집, 운영 방식을 정리했습니다."
     ],
     "result": "마스터자소서에 첫 모집 60명 지원과 졸업 후 운영 지속이 기록되어 있습니다.",
     "lesson": "리더십은 내가 다 하는 것보다 다음 사람이 이어갈 수 있게 만드는 것입니다.",
@@ -817,20 +817,20 @@ export const EXPERIENCES = [
       "졸업 후 유지되는지 어떻게 확인했나요?"
     ],
     "check": [
-      "동아리명·설립 시점·지원자와 실제 참여자 수를 구분해 준비하세요."
+      "동아리명, 설립 시점, 지원자와 실제 참여자 수를 구분해 준비하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
   },
   {
     "id": "lab",
-    "title": "학부연구생 온보딩·세미나 운영",
+    "title": "학부연구생 온보딩, 세미나 운영",
     "org": "대학교",
-    "category": "협업·고객",
+    "category": "협업, 고객",
     "tags": [
       "리더십",
       "지식 공유",
@@ -843,10 +843,10 @@ export const EXPERIENCES = [
     ],
     "situation": "학부연구생들이 연구 주제와 실습을 익히며 함께 활동해야 했습니다.",
     "role": "시스템 소프트웨어 연구실 랩장",
-    "why": "구성원이 연구에 참여할 수 있도록 학습·운영 기반을 마련하는 역할이었습니다.",
+    "why": "구성원이 연구에 참여할 수 있도록 학습, 운영 기반을 마련하는 역할이었습니다.",
     "actions": [
       "학부연구생 10명을 대상으로 온보딩과 과제 배분을 맡았습니다.",
-      "논문 읽기 세미나·연구 주제 토의를 진행했습니다.",
+      "논문 읽기 세미나, 연구 주제 토의를 진행했습니다.",
       "프로젝트 일정과 실습 지도를 관리했습니다."
     ],
     "result": "제출 자료에 담당 역할이 기록되어 있습니다. 구체적인 개선 결과는 추가 정리가 필요합니다.",
@@ -857,20 +857,20 @@ export const EXPERIENCES = [
       "운영 방식이 바뀐 결과는 무엇인가요?"
     ],
     "check": [
-      "실제로 어려웠던 한 장면과 대응·결과를 추가하세요."
+      "실제로 어려웠던 한 장면과 대응, 결과를 추가하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       }
     ]
   },
   {
     "id": "volunteer",
-    "title": "장애 학우의 이동·대학생활 지원",
+    "title": "장애 학우의 이동, 대학생활 지원",
     "org": "대학교",
-    "category": "협업·고객",
+    "category": "협업, 고객",
     "tags": [
       "배려",
       "봉사",
@@ -900,20 +900,20 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "Notion · 마스터자소서",
+        "label": "Notion, 마스터자소서",
         "url": "https://www.notion.so/34bc64f682038012b7ebf4afb7aa50b6"
       }
     ]
   },
   {
     "id": "wekids",
-    "title": "WeKids 카드 디자인·금융 API 연동",
+    "title": "WeKids 카드 디자인, 금융 API 연동",
     "org": "WeKids",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "백엔드",
       "금융 API",
@@ -928,8 +928,8 @@ export const EXPERIENCES = [
     "role": "카드 디자인 API 담당",
     "why": "자녀가 직접 카드를 꾸미고 금융 서비스에 참여하도록 하기 위해서입니다.",
     "actions": [
-      "카드 커스텀·디자인 관련 API를 담당했습니다.",
-      "팀 서비스는 자체 BaaS와 연동해 카드·계좌 기능을 제공했습니다."
+      "카드 커스텀, 디자인 관련 API를 담당했습니다.",
+      "팀 서비스는 자체 BaaS와 연동해 카드, 계좌 기능을 제공했습니다."
     ],
     "result": "GitHub 기여자 표에서 카드 디자인 API 담당을 확인했습니다. 제출 자료에는 우리FIS 우수 수료생 선정이 기록되어 있습니다.",
     "lesson": "서비스 전체 기능과 본인이 맡은 기능을 분리해서 설명해야 합니다.",
@@ -940,24 +940,24 @@ export const EXPERIENCES = [
     ],
     "check": [
       "Notion에는 계좌 이체 개발도 기재되어 있지만 GitHub 역할 표는 카드 디자인입니다. 이체 구현 기여 범위를 확인하세요.",
-      "팀원이 담당한 암호화·인프라를 본인 성과로 말하지 않기."
+      "팀원이 담당한 암호화, 인프라를 본인 성과로 말하지 않기."
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "GitHub · WeKids 역할·기능",
+        "label": "GitHub, WeKids 역할, 기능",
         "url": "https://github.com/AnChanUng/WeKids-BE"
       }
     ]
   },
   {
     "id": "recommend",
-    "title": "청년 예적금 추천·최우수상",
+    "title": "청년 예적금 추천, 최우수상",
     "org": "StarRoad",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "추천 로직",
       "금융",
@@ -968,14 +968,14 @@ export const EXPERIENCES = [
       "만기 금액",
       "고객 문제"
     ],
-    "situation": "청년이 자신의 자산과 조건에 맞는 상품·정책을 찾기 어려웠습니다.",
-    "role": "추천 로직·서버 설계·발표 참여",
+    "situation": "청년이 자신의 자산과 조건에 맞는 상품, 정책을 찾기 어려웠습니다.",
+    "role": "추천 로직, 서버 설계, 발표 참여",
     "why": "최고 금리만 보여 주는 것보다 사용자 조건에서 받을 금액을 비교하도록 하기 위해서입니다.",
     "actions": [
-      "우대 조건과 월 수입·저축 목표를 반영해 만기 예상 금액을 계산했습니다.",
+      "우대 조건과 월 수입, 저축 목표를 반영해 만기 예상 금액을 계산했습니다.",
       "금융 상품 추천 기능을 구현하고 프로젝트 발표에 참여했습니다."
     ],
-    "result": "제출 자료에 KB IT’s Your Life 최종 프로젝트 1위·최우수상이 기록되어 있습니다.",
+    "result": "제출 자료에 KB IT’s Your Life 최종 프로젝트 1위, 최우수상이 기록되어 있습니다.",
     "lesson": "추천 이유를 사용자 조건과 계산 기준으로 설명할 수 있어야 합니다.",
     "questions": [
       "추천 순위는 어떤 기준으로 정했나요?",
@@ -987,20 +987,20 @@ export const EXPERIENCES = [
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "GitHub · StarRoad",
+        "label": "GitHub, StarRoad",
         "url": "https://github.com/AnChanUng/StarRoad"
       }
     ]
   },
   {
     "id": "youth-policy",
-    "title": "Python 청년정책 RAG의 검색·검증 기록",
+    "title": "Python 청년정책 RAG의 검색, 검증 기록",
     "org": "청년정책 RAG",
-    "category": "AI·데이터",
+    "category": "AI, 데이터",
     "tags": [
       "Python",
       "Chroma",
@@ -1011,11 +1011,11 @@ export const EXPERIENCES = [
       "검색 비교",
       "검증 한계"
     ],
-    "situation": "청년정책 검색과 상담에서 근거 자료를 찾고 조건·서류를 정확히 안내해야 합니다.",
+    "situation": "청년정책 검색과 상담에서 근거 자료를 찾고 조건, 서류를 정확히 안내해야 합니다.",
     "role": "저장소 기반 프로젝트 설명 준비",
     "why": "검색 개선과 실제 답변의 정확성을 구분해서 설명할 수 있는 사례입니다.",
     "actions": [
-      "공식 정책 자료와 문서를 수집·청킹·임베딩한 파이프라인이 기록되어 있습니다.",
+      "공식 정책 자료와 문서를 수집, 청킹, 임베딩한 파이프라인이 기록되어 있습니다.",
       "dense 검색과 혼합 검색을 같은 개발 질문으로 비교한 기록이 있습니다.",
       "자동 테스트와 실제 모델 응답 검증, 미통과 사례를 구분했습니다."
     ],
@@ -1027,21 +1027,21 @@ export const EXPERIENCES = [
       "평가셋을 어떻게 분리해야 하나요?"
     ],
     "check": [
-      "본인이 직접 수행·설명할 수 있는 구현 범위를 먼저 확인하세요.",
+      "본인이 직접 수행, 설명할 수 있는 구현 범위를 먼저 확인하세요.",
       "StarRoad와 별도 프로젝트입니다. 6문항 결과를 전체 정확도로 말하지 않기."
     ],
     "sources": [
       {
-        "label": "GitHub · 청년정책 RAG 검증",
+        "label": "GitHub, 청년정책 RAG 검증",
         "url": "https://github.com/AnChanUng/RAG_Youth-Policy/blob/main/youth_policy/docs/VALIDATION.md"
       }
     ]
   },
   {
     "id": "growth",
-    "title": "교육·스터디로 전공 역량 보완",
-    "org": "SSAFY·대학교",
-    "category": "주도성·성장",
+    "title": "교육, 스터디로 전공 역량 보완",
+    "org": "SSAFY, 대학교",
+    "category": "주도성, 성장",
     "tags": [
       "학습",
       "성장",
@@ -1049,11 +1049,11 @@ export const EXPERIENCES = [
     ],
     "core": [
       "부족함 인정",
-      "실무·학습 연결",
+      "실무, 학습 연결",
       "지속 학습"
     ],
     "situation": "학업에 충분히 집중하지 못한 시기가 있었고 이후 전공 역량을 보완해 왔습니다.",
-    "role": "연구실·인턴십·교육·스터디 참여",
+    "role": "연구실, 인턴십, 교육, 스터디 참여",
     "why": "실무에서 AI를 활용하며 이론적 이해도 함께 필요하다고 느꼈습니다.",
     "actions": [
       "연구실과 알고리즘 스터디에서 학습을 이어갔습니다.",
@@ -1069,15 +1069,15 @@ export const EXPERIENCES = [
     ],
     "check": [
       "활동 우수장학금을 학업 성적 장학금으로 혼동하지 않기. 별도 성적 장학금은 증빙 확인.",
-      "재직 기간·퇴사사유는 제출 자료의 서로 다른 기재를 확인해 통일하세요."
+      "재직 기간, 퇴사사유는 제출 자료의 서로 다른 기재를 확인해 통일하세요."
     ],
     "sources": [
       {
-        "label": "Notion · 제출 자료",
+        "label": "Notion, 제출 자료",
         "url": "https://www.notion.so/105c64f6820380ecb84bea62daf404e9"
       },
       {
-        "label": "기존 면접 답변 · 본인 설명",
+        "label": "기존 면접 답변, 본인 설명",
         "url": "/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9"
       }
     ]

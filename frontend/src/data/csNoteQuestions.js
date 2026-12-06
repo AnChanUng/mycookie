@@ -1,5 +1,5 @@
 // 전공노트(CS 노트) 기반 문제. 노트마다 객관식 1문제와, 답이 용어 하나로 정해지면 단답형 1문제를 둔다.
-// 단답형은 허용 답안(acc)과 글자가 같을 때만 정답이다(띄어쓰기·대소문자·괄호·점은 무시).
+// 단답형은 허용 답안(acc)과 글자가 같을 때만 정답이다(띄어쓰기, 대소문자, 괄호, 점은 무시).
 import { CS_NOTES } from './csNotes';
 import { CS_NOTE_PART1 } from './csNoteQuestions1';
 import { CS_NOTE_PART2 } from './csNoteQuestions2';
@@ -32,13 +32,13 @@ export const CS_NOTE_SECTIONS = {
   network: { name: '네트워크', short: '네트워크' },
   os: { name: '운영체제', short: 'OS' },
   db: { name: '데이터베이스', short: 'DB' },
-  algo: { name: '자료구조 · 알고리즘', short: '자료구조' },
-  security: { name: '암호학 · 보안', short: '보안' },
+  algo: { name: '자료구조, 알고리즘', short: '자료구조' },
+  security: { name: '암호학, 보안', short: '보안' },
   java: { name: 'Java', short: 'Java' },
-  spring: { name: 'Spring · JPA', short: 'Spring' },
-  lang: { name: 'Python · Node.js', short: '언어' },
-  eng: { name: '설계 · 테스트', short: '설계' },
-  infra: { name: '인프라 · DevOps', short: '인프라' },
+  spring: { name: 'Spring, JPA', short: 'Spring' },
+  lang: { name: 'Python, Node.js', short: '언어' },
+  eng: { name: '설계, 테스트', short: '설계' },
+  infra: { name: '인프라, DevOps', short: '인프라' },
   bigdata: { name: '빅데이터', short: '빅데이터' },
 };
 

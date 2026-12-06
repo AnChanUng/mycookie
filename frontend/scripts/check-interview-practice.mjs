@@ -68,9 +68,9 @@ try {
   assert.notEqual(text(view.root.findByProps({'data-testid':'interview-prompt'})), question);
   assert.equal(view.root.findAllByProps({'aria-label':'구술형 모범답안'}).length, 0, '다음 질문의 답안은 다시 접힌다');
   await change('노트 선택','web');
-  assert.ok(text(view.toJSON()).includes('웹 ·'));
+  assert.ok(text(view.toJSON()).includes('웹,'));
   await change('질문 카테고리','web:보안');
-  assert.ok(text(view.toJSON()).includes('웹 · 보안'));
+  assert.ok(text(view.toJSON()).includes('웹, 보안'));
   await act(() => button('인성면접').props.onClick());
   await change('질문 카테고리','기본 질문');
   assert.ok(text(view.toJSON()).includes('기본 질문'));
