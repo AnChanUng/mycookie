@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+// Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
+const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+try {
+  const { mergeReels, publishedReels, reelEmbedUrl } = await server.ssrLoadModule('/src/data/interviewReels.js');
+  const list = [
+    { id: 'a', no: 1, category: 'Spring', categoryNo: null, title: '첫 편', cover: '/a.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/AAAAA1/' },
+    { id: 'b', no: 2, category: 'DB', categoryNo: 1, title: '예약 편', cover: '/b.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
+    { id: 'c', no: 3, category: 'OS', categoryNo: 1, title: '먼 예약 편', cover: '/c.webp', publishAt: '2026-12-20T18:00:00+09:00', url: '' },
+  ];
+
+  // 서버가 비어 있으면 저장소 목록 그대로
+  assert.deepEqual(mergeReels([], list), list);
+
+  const merged = mergeReels([
+    // 이미 아는 편은 그대로
+    { url: 'https://www.instagram.com/reel/AAAAA1/', publishedAt: '2026-12-03T09:00:00Z' },
+    // 예약 편보다 7분 늦게 올라간 릴스는 그 예약 편 주소로 채운다
+    { url: 'https://www.instagram.com/reel/BBBBB2/', publishedAt: '2026-12-07T09:07:00Z' },
+    // 저장소에 없는 새 릴스는 재생기 카드로 더한다
+    { url: 'https://www.instagram.com/reel/CCCCC3/', publishedAt: '2026-12-08T03:00:00Z' },
+    // 모양이 다른 주소는 버린다
+    { url: 'https://example.com/reel/x/', publishedAt: '2026-12-08T03:00:00Z' },
+  ], list);
+  assert.equal(merged.find(r => r.id === 'a').url, 'https://www.instagram.com/reel/AAAAA1/');
+  assert.equal(merged.find(r => r.id === 'b').url, 'https://www.instagram.com/reel/BBBBB2/');
+  assert.equal(merged.find(r => r.id === 'b').title, '예약 편');
+  assert.equal(merged.find(r => r.id === 'c').url, '');
+  const extra = merged.find(r => r.id === 'ig-CCCCC3');
+  assert.ok(extra);
+  assert.equal(reelEmbedUrl(extra), 'https://www.instagram.com/reel/CCCCC3/embed/');
+  assert.equal(merged.length, 4);
+  assert.equal(list[1].url, '', '저장소 목록은 바꾸지 않는다');
+
+  // 최신 편이 맨 앞(맨 왼쪽)
+  const shown = publishedReels(Date.parse('2026-12-08T12:00:00Z'), merged).map(r => r.id);
+  assert.deepEqual(shown, ['ig-CCCCC3', 'b', 'a']);
+  console.log('Reels merge passed');
+} finally {
+  await server.close();
+}

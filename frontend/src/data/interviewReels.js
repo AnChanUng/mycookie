@@ -1,4 +1,4 @@
-// 홈 화면 "6시 면접 퀴즈" 띠에 흐르는 인스타그램 릴스 목록. 신입 백엔드 면접 퀴즈만 적는다.
+// 홈 화면 Shorts 줄의 인스타그램 릴스 목록. 신입 백엔드 면접 퀴즈만 적는다(자세한 흐름은 docs/shorts.md).
 // 항목마다
 //   id: 영어 소문자 이름(화면 키)
 //   no: 전체 연재 번호(번외는 null)
@@ -7,9 +7,9 @@
 //   title: 카드에 보일 짧은 제목
 //   cover: public/reels/ 아래 세로 썸네일(216x384 webp, 동영상은 넣지 않는다)
 //   publishAt: 인스타그램 게시(예약) 시각, 한국 시간
-//   url: 게시된 릴스 주소. 아직 모르면 비워 둔다
+//   url: 게시된 릴스 주소. 비워 두면 서버가 인스타그램에서 읽은 같은 시각 무렵의 릴스 주소로 화면이 채운다
 // 예약해 둔 편은 미리 적어 두면 된다. 게시 시각 전에는 화면에 나오지 않고, 시각이 되면 새로고침 없이 바로 띠에 뜬다.
-// 시각이 지났는데 url이 비어 있으면 카드는 프로필 릴스 목록으로 연결된다. 게시 뒤 릴스 주소를 url에 채우면 그 릴스로 바로 간다
+// 시각이 지났는데 주소를 아직 못 찾았으면 썸네일 카드가 프로필 릴스 목록으로 연결되고, 주소가 생기면 그 자리에 인스타그램 재생기가 뜬다
 export const REELS_PROFILE = 'https://www.instagram.com/mycookie.dev/reels/';
 
 export const INTERVIEW_REELS = [
@@ -69,6 +69,32 @@ export const INTERVIEW_REELS = [
     cover: '/reels/quiz-27-exception-translation.webp', publishAt: '2026-12-31T18:00:00+09:00', url: '' },
 ];
 
+const codeOf = url => /instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/.exec(url || '')?.[1] || null;
+// 서버가 읽은 게시 시각과 미리 적어 둔 예약 시각이 이만큼 안에 있으면 같은 편으로 본다(예약 시각보다 조금 늦게 올라가도 맞춘다)
+const SAME_POST_MS = 6 * 3600_000;
+
+/** 서버가 인스타그램에서 읽어 온 릴스(items: { url, publishedAt })를 저장소 목록과 합친다.
+ *  - 주소가 같은 편은 저장소의 제목과 썸네일을 그대로 쓴다
+ *  - 주소를 아직 안 적은 예약 편은 게시 시각이 가까운 릴스 주소를 채운다
+ *  - 저장소에 없는 새 릴스는 재생기만 보이는 카드로 더한다
+ *  서버가 꺼져 있거나 실패하면 items가 비어 저장소 목록 그대로다 */
+export function mergeReels(items = [], list = INTERVIEW_REELS) {
+  const merged = list.map(r => ({ ...r }));
+  const known = new Set(merged.map(r => codeOf(r.url)).filter(Boolean));
+  const fresh = items
+    .filter(it => codeOf(it?.url) && Number.isFinite(Date.parse(it.publishedAt)) && !known.has(codeOf(it.url)))
+    .sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
+  for (const it of fresh) {
+    const t = Date.parse(it.publishedAt);
+    const slot = merged
+      .filter(r => !r.url && Math.abs(Date.parse(r.publishAt) - t) <= SAME_POST_MS)
+      .sort((a, b) => Math.abs(Date.parse(a.publishAt) - t) - Math.abs(Date.parse(b.publishAt) - t))[0];
+    if (slot) slot.url = it.url;
+    else merged.push({ id: `ig-${codeOf(it.url)}`, no: null, category: null, categoryNo: null, title: '', cover: null, publishAt: it.publishedAt, url: it.url });
+  }
+  return merged;
+}
+
 /** 사이트 안에서 재생할 인스타그램 공식 재생기 주소. 릴스 주소가 없거나 모양이 다르면 null
  *  영상 파일을 저장소에 따로 두지 않고 인스타그램 재생기로 튼다(재생이 인스타그램 쪽에서 일어난다) */
 export function reelEmbedUrl(reel) {
@@ -77,8 +103,8 @@ export function reelEmbedUrl(reel) {
 }
 
 /** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
-export function nextReelAt(now = Date.now()) {
-  const times = INTERVIEW_REELS.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
+export function nextReelAt(now = Date.now(), list = INTERVIEW_REELS) {
+  const times = list.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
   return times.length ? Math.min(...times) : null;
 }
 
@@ -89,8 +115,8 @@ export function reelLabel(reel) {
 }
 
 /** 지금 보여 줄 릴스: 게시 시각이 지난 것만, 최신 편이 앞에 오게 */
-export function publishedReels(now = Date.now()) {
-  return INTERVIEW_REELS
+export function publishedReels(now = Date.now(), list = INTERVIEW_REELS) {
+  return list
     .filter(r => r.url || Date.parse(r.publishAt) <= now)
     .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
 }
