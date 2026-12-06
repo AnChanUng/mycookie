@@ -163,7 +163,7 @@ function Onboarding() {
           <ul className="ob-tool-list">
             <li><a href="https://redis.io/docs/latest/develop/tools/insight/" target="_blank" rel="noopener noreferrer"><b>Redis Insight</b></a> — Redis 키·값·만료 시간을 확인할 때 설치합니다.</li>
             <li><a href="https://ui.docs.kafbat.io/" target="_blank" rel="noopener noreferrer"><b>Kafbat UI</b></a> — Kafka 토픽·메시지·소비자 상태 조회가 필요할 때 운영 담당자와 실행·접속 방법을 정합니다.</li>
-            <li><b>Grafana</b> — 홈서버의 로그·지표를 브라우저로 조회합니다. 팀원 계정과 접속 방법은 <a href={doc('docs/monitoring.md')}>모니터링 운영 안내</a>에서 확인합니다.</li>
+            <li><b>Grafana</b> — 홈서버의 로그·지표를 브라우저로 조회합니다. 팀원 계정은 저장소 관리자에게 요청하고, 구성과 로그 보는 법은 <a href={doc('docs/monitoring.md')}>모니터링 운영 안내</a>에서 확인합니다.</li>
             <li><b>Mattermost</b> — SSAFY 팀 초대를 받아 웹이나 데스크톱 앱으로 접속합니다. 장애·제보 운영 알림을 확인할 때 사용합니다.</li>
           </ul>
         </div>
@@ -396,7 +396,7 @@ git push origin v0.24.0`}</pre>
 
       <Section id="docs" no="14" title="더 읽을 문서">
         <div className="ob-links">
-          {[['CONTRIBUTING.md', '브랜치, 커밋, PR, 리뷰 규칙'], ['docs/homeserver.md', '홈서버 구축, 배포, 백업과 복구'], ['docs/monitoring.md', '로그, 서버 상태 보기 (Grafana)'], ['docs/design-system.md', '디자인 시스템'], ['docs/security.md', '보안 설계'],
+          {[['CONTRIBUTING.md', '브랜치, 커밋, PR, 리뷰 규칙'], ['docs/homeserver.md', '홈서버 운영 개요'], ['docs/monitoring.md', '로그, 서버 상태 보기 (Grafana)'], ['docs/design-system.md', '디자인 시스템'], ['docs/security.md', '보안 설계'],
             ['docs/seo.md', '검색 노출'], ['docs/staging.md', '스테이징과 운영 환경'], ['docs/membership.md', '등급과 승급'], ['docs/question-authoring.md', '문제 출제 원칙(공식 문서 기반)']]
             .map(([path, label]) => <a key={path} href={doc(path)}><b>{label}</b><small>{path}</small></a>)}
         </div>

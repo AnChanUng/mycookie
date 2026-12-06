@@ -8,8 +8,8 @@ const CIRC = ['①', '②', '③', '④', '⑤'];
 export default function QuestionExplanation({ q }) {
   // 기업별 문제집 해설은 처음 펼칠 때 불러온다. 다 오면 다시 그려 보기별 이유를 보여 준다
   const [, setLoaded] = useState(moreDetailsLoaded());
+  // 그리는 사이에 다른 문항이 먼저 다 불러왔어도 여기서 한 번 더 그리도록 늘 기다린다(이미 불러왔으면 바로 끝난다)
   useEffect(() => {
-    if (moreDetailsLoaded()) return;
     let alive = true;
     loadMoreDetails().then(() => alive && setLoaded(true)).catch(() => {});
     return () => { alive = false; };
