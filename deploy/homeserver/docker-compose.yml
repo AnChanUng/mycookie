@@ -67,6 +67,11 @@ x-backend: &backend
     NEWS_PICKS_CRON: ${NEWS_PICKS_CRON:-0 30 7 * * *}
     NEWS_PICKS_MODEL: ${NEWS_PICKS_MODEL:-gemini-flash-lite-latest}
     BLOG_KEYWORDS: ${BLOG_KEYWORDS:-나의쿠키,홈서버}
+    # 인스타그램에 새 릴스가 올라오면 10분 안에 첫 화면 Shorts 줄에 뜬다. 꺼져 있거나 토큰이 비면(DB에 남은 토큰이 있어도) 외부 요청을 하지 않는다
+    INSTAGRAM_ENABLED: ${INSTAGRAM_ENABLED:-false}
+    INSTAGRAM_ACCESS_TOKEN: ${INSTAGRAM_ACCESS_TOKEN:-}
+    INSTAGRAM_API_VERSION: ${INSTAGRAM_API_VERSION:-v23.0}
+    INSTAGRAM_SYNC_DELAY_MS: ${INSTAGRAM_SYNC_DELAY_MS:-600000}
     # 문제 검색(PostgreSQL pg_trgm). false면 화면이 브라우저 검색으로 대신한다
     SEARCH_ENABLED: ${SEARCH_ENABLED:-true}
     # 의미 검색(pgvector + Gemini 임베딩). DB에 pgvector가 없거나 GEMINI_API_KEY가 비면 저절로 글자 검색만 한다
