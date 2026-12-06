@@ -104,6 +104,8 @@ app:
     # 이번 주 읽을거리: 매일 이 시각에 이번 주 추천이 없을 때만 Gemini로 고른다(보통 월요일 한 번). GEMINI_API_KEY가 없으면 최신 글을 보여 준다
     picks-cron: ${NEWS_PICKS_CRON:0 30 7 * * *}
     picks-model: ${NEWS_PICKS_MODEL:gemini-flash-lite-latest}
+    # 원문 회사가 내려 달라고 한 기술블로그: 소스 키, 회사 이름, 글 주소를 쉼표로. 목록, 이번 주 읽을거리, 학습 메일에서 빠지고 다시 모으지 않는다
+    hidden: ${NEWS_HIDDEN:}
   # 첫 화면 Shorts 줄: 인스타그램 API로 내 계정의 새 릴스를 10분마다 읽어 둔다. 토큰이 없거나 꺼져 있으면 외부 요청을 하지 않고 화면은 저장소 목록을 쓴다
   instagram:
     enabled: ${INSTAGRAM_ENABLED:false}

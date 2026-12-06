@@ -3,6 +3,7 @@ package com.csstudy.backend.service;
 import com.csstudy.backend.entity.NewsletterSubscriber;
 import com.csstudy.backend.news.NewsArticle;
 import com.csstudy.backend.news.NewsArticleRepository;
+import com.csstudy.backend.news.NewsHidden;
 import com.csstudy.backend.entity.NewsletterSubscriber.Status;
 import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
@@ -49,6 +50,7 @@ public class NewsletterService {
     private final NewsletterDailySets dailySets;
     private final NewsletterConcepts concepts;
     private final NewsArticleRepository articles;
+    private final NewsHidden hidden;
     private final MailService mail;
     private final TransactionTemplate tx;
     private final String baseUrl;
@@ -56,11 +58,12 @@ public class NewsletterService {
     private final int maxSubscribers;
 
     public NewsletterService(NewsletterSubscriberRepository subscribers, NewsletterLetter letters, NewsletterDailySets dailySets, NewsletterConcepts concepts, NewsArticleRepository articles, MailService mail,
-                             TransactionTemplate tx,
+                             TransactionTemplate tx, NewsHidden hidden,
                              @Value("${app.base-url:http://localhost:3000}") String baseUrl,
                              @Value("${app.newsletter.daily-limit:400}") int dailyLimit,
                              @Value("${app.newsletter.max-subscribers:400}") int maxSubscribers) {
         this.subscribers = subscribers;
+        this.hidden = hidden;
         this.letters = letters;
         this.dailySets = dailySets;
         this.concepts = concepts;
@@ -284,8 +287,13 @@ public class NewsletterService {
         String unsubscribeUrl = baseUrl + "/newsletter/unsubscribe?key=" + s.getUnsubscribeKey();
         int sent = s.getSetsSent() == null ? 0 : s.getSetsSent();
         NewsletterLetter.Letter letter = dailySets.find(sent + 1)
-                .map(set -> {
+                .map(found -> {
                     s.setSetsSent(sent + 1);
+                    // 세트에 정해 둔 글을 숨겼으면(NEWS_HIDDEN) 없는 것으로 보고 수집 글에서 고른다
+                    NewsletterDailySets.Blog fixed = found.blog();
+                    NewsletterDailySets.DailySet set = fixed != null && hidden.hides(null, fixed.company(), fixed.url())
+                            ? new NewsletterDailySets.DailySet(found.day(), found.theme(), found.question(), found.cs(), null, found.practice(), found.concepts())
+                            : found;
                     // 세트에 문제와 이어지는 글이 정해져 있으면 그것을 쓰고, 없을 때만 수집 글에서 고른다
                     NewsArticle blog = set.blog() == null ? nextBlog(s) : null;
                     if (blog != null) s.setLastBlogArticleId(blog.getId());
@@ -302,9 +310,16 @@ public class NewsletterService {
     }
 
     // 크롤링해 둔 기업 블로그 글 중 이 구독자가 받은 글 다음에 수집된 최근 글. 새 글이 없으면 보내지 않는다(같은 글 되풀이 금지)
+    // 숨긴 글(NEWS_HIDDEN)은 건너뛰고 다음 글을 본다
     private NewsArticle nextBlog(NewsletterSubscriber s) {
         long after = s.getLastBlogArticleId() == null ? 0 : s.getLastBlogArticleId();
-        return articles.findFirstByIdGreaterThanAndPublishedAtAfterOrderByIdAsc(after, Instant.now().minus(BLOG_WINDOW)).orElse(null);
+        Instant since = Instant.now().minus(BLOG_WINDOW);
+        for (int i = 0; i < 50; i++) {
+            NewsArticle a = articles.findFirstByIdGreaterThanAndPublishedAtAfterOrderByIdAsc(after, since).orElse(null);
+            if (a == null || !hidden.hides(a)) return a;
+            after = a.getId();
+        }
+        return null;
     }
 
     private static String random() {

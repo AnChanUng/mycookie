@@ -43,9 +43,11 @@ public class WeeklyReads {
     private final ReadsCurator curator;
     private final MattermostService mattermost;
     private final TransactionTemplate tx;
+    private final NewsHidden hidden;
 
     public WeeklyReads(NewsArticleRepository articles, WeeklyPickRepository picks, ReadsCurator curator,
-                       MattermostService mattermost, TransactionTemplate tx) {
+                       MattermostService mattermost, TransactionTemplate tx, NewsHidden hidden) {
+        this.hidden = hidden;
         this.articles = articles;
         this.picks = picks;
         this.curator = curator;
@@ -128,7 +130,8 @@ public class WeeklyReads {
         List<Item> items = new ArrayList<>();
         for (WeeklyPick p : rows) {
             NewsArticle a = found.get(p.getArticleId());
-            if (a == null) continue;
+            // 고른 뒤에 숨긴 글(NEWS_HIDDEN)은 이번 주 읽을거리에서도 뺀다
+            if (a == null || hidden.hides(a)) continue;
             List<String> topics = p.getTopics() == null || p.getTopics().isBlank() ? List.of() : Arrays.asList(p.getTopics().split(",\\s*"));
             items.add(new Item(a.getId(), a.getCompany(), a.getSourceName(), a.getTitle(), a.getUrl(), a.getSummary(), a.getPublishedAt(),
                     a.getImageUrl(), p.getReason(), topics));
@@ -142,7 +145,7 @@ public class WeeklyReads {
     private List<NewsArticle> recent(Instant now, Duration window) {
         List<String> keys = NewsSources.keys(NewsSources.Kind.TECH);
         Instant since = now.minus(window);
-        Specification<NewsArticle> where = (root, q, cb) -> cb.and(root.get("sourceKey").in(keys), cb.greaterThanOrEqualTo(root.get("publishedAt"), since));
+        Specification<NewsArticle> where = hidden.visible().and((root, q, cb) -> cb.and(root.get("sourceKey").in(keys), cb.greaterThanOrEqualTo(root.get("publishedAt"), since)));
         return articles.findAll(where, PageRequest.of(0, MAX_CANDIDATES, Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id")))).getContent();
     }
 

@@ -42,16 +42,22 @@ public class NewsCollector {
     private final NewsArticleRepository articles;
     private final RestTemplate http;
     private final Clock clock;
+    private final NewsHidden hidden;
 
     @Autowired
-    public NewsCollector(NewsArticleRepository articles) {
-        this(articles, defaultHttp(), Clock.systemUTC());
+    public NewsCollector(NewsArticleRepository articles, NewsHidden hidden) {
+        this(articles, defaultHttp(), Clock.systemUTC(), hidden);
     }
 
     NewsCollector(NewsArticleRepository articles, RestTemplate http, Clock clock) {
+        this(articles, http, clock, new NewsHidden(""));
+    }
+
+    NewsCollector(NewsArticleRepository articles, RestTemplate http, Clock clock, NewsHidden hidden) {
         this.articles = articles;
         this.http = http;
         this.clock = clock;
+        this.hidden = hidden;
     }
 
     private static RestTemplate defaultHttp() {
@@ -70,6 +76,8 @@ public class NewsCollector {
     public int collect(List<NewsSources.Source> sources) {
         int saved = 0;
         for (NewsSources.Source source : sources) {
+            // 원문 회사가 내려 달라고 한 회사(NEWS_HIDDEN)는 피드를 읽지 않는다
+            if (hidden.hidesSource(source)) continue;
             try {
                 saved += collect(source);
             } catch (Exception e) {
@@ -97,6 +105,7 @@ public class NewsCollector {
         Instant now = clock.instant();
         int saved = 0;
         for (NewsFeedParser.Item item : NewsFeedParser.parse(body, source.feedUrl())) {
+            if (hidden.hides(null, null, item.url())) continue;
             String hash = NewsFeedParser.hash(item.url());
             Optional<NewsArticle> existing = articles.findByUrlHash(hash);
             if (existing.isPresent()) {

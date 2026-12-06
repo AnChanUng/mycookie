@@ -107,11 +107,11 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_trgm ON search_documents USING g
 
 - **색인 범위**: `search-bank.json`에 문제(question) 말고도 전공노트(note, `CS_NOTES`)와 웹노트(web, `WEB_ESSENTIALS`)를 넣는다. 노트 행에는 화면의 그 문답으로 가는 링크(`/notes#번호`, `/web-essentials#번호`)를 단다. 본문은 질문과 모범답안이고 3000자로 자른다.
 - **테이블**: `search_documents`에 `kind`(question, note, web)와 `url` 열을 더했다. 이미 있는 행이 있어도 열을 더할 수 있게 둘 다 비어 있을 수 있고, 비어 있는 `kind`는 question으로 본다.
-- **기술블로그**: 매일 모으는 `news_articles`를 따로 복사하지 않고 바로 찾는다(기술 출처만, 제목과 요약). 인덱스와 쿼리가 같은 식을 써야 GIN 인덱스를 타므로 `LOWER(title || ' ' || COALESCE(summary, ''))`에 trigram 인덱스(`idx_news_articles_search_trgm`)를 건다.
-- **API**: `GET /api/v1/search?q=&kind=all|question|note|web|tech`. 응답에 `kind`, 종류별 맞는 수 `counts`, 항목마다 `kind`와 `url`이 붙는다. 예전 필드(`bank`, `id`, `title`, `snippet`)는 그대로라 예전 화면도 깨지지 않는다. 잘못된 `kind`는 `INVALID_REQUEST`.
-- **순서**: all이면 문서 쿼리(제목 일치, 유사도 순)와 기술블로그 쿼리(제목 일치, 최신순)를 합쳐 제목에 든 단어 수로 다시 정렬한다(같으면 각 쿼리 순서 유지).
+- **기술블로그**: 2026-12-06부터 검색에서 뺐다. 남의 글을 사이트 검색 결과로 보여 주지 않고, 기술블로그 화면에서만 원문 링크로 소개한다. 원문 회사가 내려 달라고 하면 홈서버 `.env`의 `NEWS_HIDDEN`에 소스 키, 회사 이름, 글 주소를 적는다(목록, 이번 주 읽을거리, 학습 메일에서 빠지고 다시 모으지 않는다). 예전에 건 trigram 인덱스(`idx_news_articles_search_trgm`)는 남아 있다.
+- **API**: `GET /api/v1/search?q=&kind=all|question|note|web`. 응답에 `kind`, 종류별 맞는 수 `counts`, 항목마다 `kind`와 `url`이 붙는다. 예전 필드(`bank`, `id`, `title`, `snippet`)는 그대로라 예전 화면도 깨지지 않는다. 잘못된 `kind`는 `INVALID_REQUEST`.
+- **순서**: 제목에 든 단어 수로 정렬하고, 같으면 유사도 순서를 지킨다.
 - **바뀐 때만 다시 넣기**: 파일의 SHA-256을 `search_index_state`에 적어 두고, 같으면서 행이 있으면 넣지 않는다. 재시작이 잦아도 2500여 행을 매번 지우고 넣지 않는다.
-- **화면**: 종류 탭(전체, 문제, 전공노트, 웹노트, 기술블로그)에 맞는 수를 붙인다. 문제는 예전처럼 해설까지 펼쳐 보이고, 노트와 기술블로그는 제목, 미리보기, 링크 카드다. 서버가 실패하면 브라우저 검색으로 문제만 찾는다(`check:search-page`).
+- **화면**: 종류 탭(전체, 문제, 전공노트, 웹노트)에 맞는 수를 붙인다. 문제는 예전처럼 해설까지 펼쳐 보이고, 노트는 제목, 미리보기, 링크 카드다. 서버가 실패하면 브라우저 검색으로 문제만 찾는다(`check:search-page`).
 
 ## 3단계: 의미 검색(pgvector, 하이브리드)
 
@@ -119,7 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_trgm ON search_documents USING g
 
 - **확장**: PostgreSQL `vector` 확장(pgvector 0.8). 홈서버 DB를 공식 `postgres:18-alpine`에 pgvector만 더한 이미지(`deploy/homeserver/postgres/Dockerfile`)로 바꾼다. 같은 Alpine(musl)이라 문자열 정렬 규칙이 그대로여서 기존 데이터와 인덱스를 다시 만들 필요가 없다.
 - **임베딩**: Gemini 임베딩(쿠키 도우미와 같은 `gemini-embedding-001`, 768차원, 길이 1로 맞춤). 글은 RETRIEVAL_DOCUMENT, 검색어는 RETRIEVAL_QUERY. 바꿔 끼울 수 있게 `SearchEmbedder`로 감쌌다(시험은 가짜).
-- **저장**: `search_vectors(kind, ref, content_hash, embedding vector(768))`와 HNSW 인덱스(`vector_cosine_ops`). 글 해시가 같으면 다시 만들지 않아 서버를 다시 켜도 임베딩 요청이 없다. 처음 한 번 2500여 건을 50건씩 나눠 채우고(약 1분), 새 기술블로그 글은 6시간마다 채운다. 없어진 글의 벡터는 지운다.
+- **저장**: `search_vectors(kind, ref, content_hash, embedding vector(768))`와 HNSW 인덱스(`vector_cosine_ops`). 글 해시가 같으면 다시 만들지 않아 서버를 다시 켜도 임베딩 요청이 없다. 처음 한 번 2500여 건을 50건씩 나눠 채우고(약 1분), 6시간마다 바뀐 글을 채운다. 없어진 글의 벡터는 지운다.
 - **검색**: 검색어를 임베딩해(최근 500개 기억, 하루 `SEARCH_SEMANTIC_DAILY_LIMIT`개까지) 코사인 거리 `<=>`로 가까운 30개를 고르고, 거리가 `SEARCH_SEMANTIC_MAX_DISTANCE`(기본 0.5) 넘는 글은 뺀다.
 - **합치기(RRF)**: 글자 검색 순위와 의미 검색 순위에서 각각 `1/(60 + 순위)`를 더해 다시 줄 세운다. 양쪽에서 찾은 글이 가장 위로 오고, 의미 검색이 없으면 글자 검색 순서가 그대로다. 항목마다 `match`(keyword, meaning, both)를 붙이고 화면은 meaning에 "뜻이 비슷함" 표시를 단다.
 - **꺼짐**: vector 확장이 없거나(공식 이미지, 시험용 H2), `GEMINI_API_KEY`가 없거나, `SEARCH_SEMANTIC_ENABLED=false`, 하루 상한을 넘거나, 임베딩 요청이 실패하면 글자 검색만 한다. 그래서 DB 이미지를 바꾸기 전에 배포해도 지금과 똑같이 돈다.
