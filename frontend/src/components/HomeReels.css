@@ -3,6 +3,8 @@
 .rl-item { display: flex; flex: none; flex-direction: column; gap: 8px; scroll-snap-align: start; }
 /* 영상 아래 "이 문제 풀어 보기": 같은 내용의 사이트 문제 검색으로 간다 */
 .rl-practice { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); color: var(--ds-brand); font-size: 14px; font-weight: 700; text-decoration: none; }
+/* 영상 아래 작은 조회수(서버가 인스타그램에서 받아 둔 숫자) */
+.rl-views { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--ds-text-3); font-size: 12px; font-weight: 600; }
 .rl-practice:hover { background: color-mix(in srgb, var(--ds-brand) 8%, var(--ds-surface)); }
 /* 재생기 위쪽(계정 줄)과 영상만 보이게 높이를 잘라 둔다 */
 .rl-embed { width: 326px; height: 560px; overflow: hidden; border: 1px solid var(--ds-line); border-radius: 16px; background: #fff; }

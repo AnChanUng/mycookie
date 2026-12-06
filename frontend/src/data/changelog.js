@@ -6,8 +6,9 @@ export const CHANGELOG = [
     year: 2026,
     months: [
       {
-        month: 12, version: '2.1.3', title: '첫 화면에서 보고 푸는 Shorts',
+        month: 12, version: '2.1.4', title: '첫 화면에서 보고 푸는 Shorts',
         items: [
+          '첫 화면 Shorts 줄의 릴스 아래에 인스타그램 조회수가 작게 보이고, 한 시간마다 새 숫자로 바뀌어요.',
           '첫 화면 맨 아래 Shorts 줄에서 신입 백엔드 면접 퀴즈 릴스를 인스타그램으로 넘어가지 않고 그 자리에서 바로 봐요.',
           '릴스 아래 이 문제 풀어 보기 버튼으로 같은 내용의 사이트 문제와 해설을 바로 풀어 봐요.',
         ],

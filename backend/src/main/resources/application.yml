@@ -106,10 +106,12 @@ app:
     picks-model: ${NEWS_PICKS_MODEL:gemini-flash-lite-latest}
     # 원문 회사가 내려 달라고 한 기술블로그: 소스 키, 회사 이름, 글 주소를 쉼표로. 목록, 이번 주 읽을거리, 학습 메일에서 빠지고 다시 모으지 않는다
     hidden: ${NEWS_HIDDEN:}
-  # 첫 화면 Shorts 줄: 인스타그램 API로 내 계정의 새 릴스를 10분마다 읽어 둔다. 토큰이 없거나 꺼져 있으면 외부 요청을 하지 않고 화면은 저장소 목록을 쓴다
+  # 첫 화면 Shorts 줄: 인스타그램 그래프 API로 내 계정의 새 릴스와 조회수를 10분마다 읽어 둔다. 토큰이 없거나 꺼져 있으면 외부 요청을 하지 않고 화면은 저장소 목록을 쓴다
   instagram:
     enabled: ${INSTAGRAM_ENABLED:false}
     access-token: ${INSTAGRAM_ACCESS_TOKEN:}
+    # 인스타그램 계정 번호. 비우면 토큰에 할당된 계정을 찾아 쓴다
+    user-id: ${INSTAGRAM_USER_ID:}
     api-version: ${INSTAGRAM_API_VERSION:v23.0}
     sync-delay-ms: ${INSTAGRAM_SYNC_DELAY_MS:600000}
   # 메일 링크(비밀번호 재설정, 이메일 인증)가 가리키는 사이트 주소
