@@ -19,7 +19,8 @@ try {
       if (d.wrong) assert.deepEqual(Object.keys(d.wrong).map(Number).sort(), q.o.map((_, i) => i).filter(i => i !== q.a), `${key}/${id} 오답 보기마다 이유`);
       assert.ok(d.tips?.length >= 1, `${key}/${id} 더 알아 둘 점`);
       assert.ok(![...Object.values(d.wrong || {}), ...d.tips].join(' ').includes('·'), `${key}/${id} 가운데점 금지`);
-      assert.equal(detailFor(q), d, `${key}/${id} 문장으로 찾기`);
+      // 같은 문항이 여러 문제집에 있으면 어느 쪽으로 찾아도 같은 해설이 나와야 한다
+      assert.deepEqual(detailFor(q), d, `${key}/${id} 문장으로 찾기`);
     }
     counts[key] = Object.keys(details).length;
   }
