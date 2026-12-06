@@ -31,6 +31,7 @@ public class NewsController {
 
     private final NewsArticleRepository articles;
     private final WeeklyReads weekly;
+    private final NewsHidden hidden;
 
     public record Row(Long id, String company, String source, String title, String url, String summary, Instant publishedAt, String imageUrl) {}
 
@@ -47,7 +48,9 @@ public class NewsController {
                                     @RequestParam(defaultValue = "0") int page,
                                     @RequestParam(defaultValue = "20") int size) {
         NewsSources.Kind sourceKind = parseKind(kind);
-        List<String> companies = sourceKind == null ? NewsSources.companies() : NewsSources.companies(sourceKind);
+        // 원문 회사가 내려 달라고 해 숨긴 회사(NEWS_HIDDEN)는 회사 목록에서도 뺀다
+        List<String> companies = (sourceKind == null ? NewsSources.companies() : NewsSources.companies(sourceKind)).stream()
+                .filter(c -> !hidden.hidesCompany(c)).toList();
         String companyName = company == null || company.isBlank() ? null : company.trim();
         if (companyName != null && !companies.contains(companyName)) {
             throw new CookieException(CookieErrorCode.INVALID_REQUEST);
@@ -57,7 +60,7 @@ public class NewsController {
             throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         }
 
-        Specification<NewsArticle> where = (root, cq, cb) -> cb.conjunction();
+        Specification<NewsArticle> where = hidden.visible();
         if (sourceKind != null) {
             List<String> keys = NewsSources.keys(sourceKind);
             where = where.and((root, cq, cb) -> root.get("sourceKey").in(keys));

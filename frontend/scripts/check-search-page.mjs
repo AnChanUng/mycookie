@@ -1,4 +1,4 @@
-// 검색 화면: 서버 결과를 종류 탭(숫자 포함)과 함께 보여 주고, 노트는 화면 안 문답으로, 기술블로그는 원문(새 탭)으로 잇는다.
+// 검색 화면: 서버 결과를 종류 탭(숫자 포함)과 함께 보여 주고, 노트는 화면 안 문답으로 잇는다. 기업 기술블로그 글은 보여 주지 않는다.
 // 서버가 실패하면 브라우저 검색으로 문제만 찾는다. 실제 네트워크는 쓰지 않는다.
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -48,18 +48,17 @@ try {
   await act(async () => { input().props.onChange({ target: { value: '멱등키' } }); });
   await act(async () => { await wait(400); });
   assert.deepEqual(calls.at(-1), { q: '멱등키', kind: 'all' });
-  assert.deepEqual(tabs().map(t => text(t)), ['전체3', '문제1', '전공노트1', '웹노트0', '기술블로그1'], '탭마다 맞는 수를 붙인다');
+  assert.deepEqual(tabs().map(t => text(t)), ['전체2', '문제1', '전공노트1', '웹노트0'], '탭마다 맞는 수를 붙이고 기술블로그 탭은 없다');
   const links = view.root.findAll(n => n.type === 'a' && String(n.props.className || '').includes('sr-card'));
-  assert.equal(links.length, 2, '노트와 기술블로그는 카드로');
-  const tech = view.root.find(n => n.type === 'a' && n.props.href === 'https://example.com/post');
-  assert.equal(tech.props.target, '_blank');
-  assert.ok(text(view.toJSON()).includes('기술블로그, 인프랩'));
+  assert.equal(links.length, 1, '노트는 카드로');
+  assert.equal(view.root.findAll(n => n.type === 'a' && n.props.href === 'https://example.com/post').length, 0, '예전 서버가 기술블로그 글을 보내도 보여 주지 않는다');
+  assert.ok(!text(view.toJSON()).includes('멱등키 설계 회고'));
   assert.ok(view.root.findAll(n => n.type === 'a' && n.props.href === '/notes#n1').length === 1, '노트는 화면 안 문답으로 잇는다');
 
-  // 기술블로그 탭을 고르면 kind=tech로 다시 묻는다
-  await act(async () => { tabs()[4].props.onClick(); });
+  // 웹노트 탭을 고르면 kind=web으로 다시 묻는다
+  await act(async () => { tabs()[3].props.onClick(); });
   await act(async () => { await wait(400); });
-  assert.deepEqual(calls.at(-1), { q: '멱등키', kind: 'tech' });
+  assert.deepEqual(calls.at(-1), { q: '멱등키', kind: 'web' });
 
   // 서버가 실패하면 브라우저 검색으로 문제만 찾는다
   fail = true;
@@ -68,7 +67,7 @@ try {
   await act(async () => { input().props.onChange({ target: { value: word } }); });
   await act(async () => { await wait(400); });
   assert.ok(text(view.toJSON()).includes('지금은 기본 검색으로 문제만 찾았습니다'), '서버 실패 안내');
-  console.log('Search page passed: kind tabs with counts, note and tech cards, kind re-query, browser fallback. No live network.');
+  console.log('Search page passed: kind tabs with counts, note cards without tech posts, kind re-query, browser fallback. No live network.');
 } finally {
   if (view) await act(() => view.unmount());
   console.error = originalError;
