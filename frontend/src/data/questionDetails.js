@@ -29,8 +29,21 @@ export const DETAIL_SOURCES = [
 // 문장만으로는 겹친다("다음 코드가 출력하는 값은?" 등). 코드와 보기까지 합쳐 문항을 구분한다
 const keyOf = q => [q.q, q.code || '', ...(q.o || [])].join('\n---\n');
 const byQuestion = new Map();
-for (const [, questions, details] of DETAIL_SOURCES)
-  for (const q of questions) if (details[q.id]) byQuestion.set(keyOf(q), details[q.id]);
+const addSources = sources => {
+  for (const [, questions, details] of sources)
+    for (const q of questions) if (details[q.id]) byQuestion.set(keyOf(q), details[q.id]);
+};
+addSources(DETAIL_SOURCES);
+
+// 기업별 문제집 해설은 양이 많아 따로 불러온다. 불러온 뒤에는 detailFor가 그 해설까지 찾는다
+let moreSources = null;
+let loading = null;
+export const moreDetailsLoaded = () => moreSources !== null;
+export const loadMoreDetails = () => (loading ||= import('./companyDetails').then(m => {
+  moreSources = m.COMPANY_DETAIL_SOURCES;
+  addSources(moreSources);
+  return moreSources;
+}));
 
 /** 문항(복사본 포함)에 맞는 풍부한 해설. 없으면 undefined */
 export const detailFor = q => (q?.q ? byQuestion.get(keyOf(q)) : undefined);

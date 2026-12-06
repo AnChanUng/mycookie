@@ -1,10 +1,19 @@
 import { explanationFor } from '../data/explanationLookup';
-import { detailFor } from '../data/questionDetails';
+import { useEffect, useState } from 'react';
+import { detailFor, loadMoreDetails, moreDetailsLoaded } from '../data/questionDetails';
 import Code from './Code';
 
-const CIRC = ['①', '②', '③', '④'];
+const CIRC = ['①', '②', '③', '④', '⑤'];
 
 export default function QuestionExplanation({ q }) {
+  // 기업별 문제집 해설은 처음 펼칠 때 불러온다. 다 오면 다시 그려 보기별 이유를 보여 준다
+  const [, setLoaded] = useState(moreDetailsLoaded());
+  useEffect(() => {
+    if (moreDetailsLoaded()) return;
+    let alive = true;
+    loadMoreDetails().then(() => alive && setLoaded(true)).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const story = explanationFor(q);
   const rich = detailFor(q);
   if (rich) return <DetailedExplanation q={q} detail={rich} story={story} />;

@@ -6,7 +6,9 @@ import { createServer } from 'vite';
 // 해설은 문제 문장으로 찾으므로, 같은 문장이 다른 문제집의 다른 문항에 붙지 않는지도 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { DETAIL_SOURCES, detailFor } = await server.ssrLoadModule('/src/data/questionDetails.js');
+  const { DETAIL_SOURCES: BASE_SOURCES, detailFor, loadMoreDetails } = await server.ssrLoadModule('/src/data/questionDetails.js');
+  // 기업별 문제집 해설은 따로 불러오는 묶음이라 불러온 뒤 함께 확인한다
+  const DETAIL_SOURCES = [...BASE_SOURCES, ...await loadMoreDetails()];
   const { BANKS, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.js');
   const counts = {};
   for (const [key, questions, details] of DETAIL_SOURCES) {
