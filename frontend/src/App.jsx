@@ -3,6 +3,7 @@ import { lazy, useEffect, useState } from 'react';
 import api from './api';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import PracticeEntry from './components/PracticeEntry';
+import ScrollToTop from './components/ScrollToTop';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Main from './pages/Main';
@@ -104,6 +105,7 @@ function NewsRedirect() {
 function App() {
   if (MAINTENANCE) return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="x/c7e19b4f2d" element={<RenewalShell />}>
           <Route index element={<PrivateChanungPage />} />
@@ -125,6 +127,7 @@ function App() {
   );
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
