@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { REELS_PROFILE, publishedReels, reelLabel } from '../data/interviewReels';
+import { useEffect, useState } from 'react';
+import { REELS_PROFILE, nextReelAt, publishedReels, reelLabel } from '../data/interviewReels';
 import LineIcon from './LineIcon';
 import './HomeReels.css';
 
@@ -9,7 +9,14 @@ import './HomeReels.css';
 const MIN_CARDS = 8; // 띠 절반을 채울 최소 카드 수. 편이 적으면 목록을 되풀이한다
 
 export default function HomeReels() {
-  const [reels] = useState(() => publishedReels());
+  const [reels, setReels] = useState(() => publishedReels());
+  // 다음 편 게시 시각이 되면 목록을 다시 골라, 화면을 띄워 둔 채로도 오후 6시에 새 카드가 나타난다
+  useEffect(() => {
+    const at = nextReelAt();
+    if (at === null) return undefined;
+    const id = setTimeout(() => setReels(publishedReels()), Math.min(at - Date.now() + 1000, 2 ** 31 - 1));
+    return () => clearTimeout(id);
+  }, [reels]);
   if (!reels.length) return null;
   const half = [];
   while (half.length < Math.max(MIN_CARDS, reels.length)) half.push(...reels);

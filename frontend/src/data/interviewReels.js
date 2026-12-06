@@ -8,8 +8,8 @@
 //   cover: public/reels/ 아래 세로 썸네일(216x384 webp, 동영상은 넣지 않는다)
 //   publishAt: 인스타그램 게시(예약) 시각, 한국 시간
 //   url: 게시된 릴스 주소. 아직 모르면 비워 둔다
-// 게시 시각 전인 항목은 화면에 나오지 않는다. 시각이 지났는데 url이 비어 있으면 카드는 프로필 릴스 목록으로 연결된다.
-// 새 편을 올리면 여기에 한 줄 추가하고, 게시 뒤 릴스 주소를 url에 채운다
+// 예약해 둔 편은 미리 적어 두면 된다. 게시 시각 전에는 화면에 나오지 않고, 시각이 되면 새로고침 없이 바로 띠에 뜬다.
+// 시각이 지났는데 url이 비어 있으면 카드는 프로필 릴스 목록으로 연결된다. 게시 뒤 릴스 주소를 url에 채우면 그 릴스로 바로 간다
 export const REELS_PROFILE = 'https://www.instagram.com/mycookie.dev/reels/';
 
 export const INTERVIEW_REELS = [
@@ -23,7 +23,17 @@ export const INTERVIEW_REELS = [
     cover: '/reels/quiz-03-spring-payorder.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
   { id: 'quiz-04-network-region', no: 4, category: '네트워크', categoryNo: 1, title: '특정 지역만 API가 안 된다',
     cover: '/reels/quiz-04-network-region.webp', publishAt: '2026-12-08T18:00:00+09:00', url: '' },
+  { id: 'quiz-05-os-oom', no: 5, category: '운영체제', categoryNo: 1, title: '새벽 정산 배치가 에러 로그 없이 사라졌다',
+    cover: '/reels/quiz-05-os-oom.webp', publishAt: '2026-12-09T18:00:00+09:00', url: '' },
+  { id: 'quiz-06-ai-llm-timeout', no: 6, category: 'AI', categoryNo: 1, title: 'LLM이 느려지자 주문 조회까지 밀렸다',
+    cover: '/reels/quiz-06-ai-llm-timeout.webp', publishAt: '2026-12-10T18:00:00+09:00', url: '' },
 ];
+
+/** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
+export function nextReelAt(now = Date.now()) {
+  const times = INTERVIEW_REELS.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
+  return times.length ? Math.min(...times) : null;
+}
 
 /** 카드 위 작은 머리글: "6시 면접 퀴즈 2편, DB 1편" */
 export function reelLabel(reel) {
