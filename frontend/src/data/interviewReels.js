@@ -69,6 +69,13 @@ export const INTERVIEW_REELS = [
     cover: '/reels/quiz-27-exception-translation.webp', publishAt: '2026-12-31T18:00:00+09:00', url: '' },
 ];
 
+/** 사이트 안에서 재생할 인스타그램 공식 재생기 주소. 릴스 주소가 없거나 모양이 다르면 null
+ *  영상 파일을 저장소에 따로 두지 않고 인스타그램 재생기로 튼다(재생이 인스타그램 쪽에서 일어난다) */
+export function reelEmbedUrl(reel) {
+  const m = /^https:\/\/www\.instagram\.com\/(reel|p)\/([A-Za-z0-9_-]+)\/?/.exec(reel?.url || '');
+  return m ? `https://www.instagram.com/${m[1]}/${m[2]}/embed/` : null;
+}
+
 /** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
 export function nextReelAt(now = Date.now()) {
   const times = INTERVIEW_REELS.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
