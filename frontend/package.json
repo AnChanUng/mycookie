@@ -69,7 +69,8 @@
     "check:web-menu": "node scripts/check-web-menu.mjs",
     "check:chanung-versions": "node scripts/check-chanung-versions.mjs",
     "check:direct-chat": "node scripts/check-direct-chat.mjs",
-    "check:search-page": "node --import ./scripts/extensionless-loader.mjs scripts/check-search-page.mjs"
+    "check:search-page": "node --import ./scripts/extensionless-loader.mjs scripts/check-search-page.mjs",
+    "check:reels": "node scripts/check-reels.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
