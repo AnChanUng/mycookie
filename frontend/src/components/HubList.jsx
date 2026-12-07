@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { continueTarget } from '../continueTarget';
 import '../styles/hub-list.css';
 
 // 메뉴 첫 화면(전공필기, 웹 개발, AI, 인적성)이 함께 쓰는 목록.
@@ -20,24 +18,6 @@ export function HubHead({ title, lede, stats, back }) {
         </ul>
       )}
     </header>
-  );
-}
-
-// within에 적은 주소 안에서 풀던 시험이 있으면 이어 풀기 줄을 보여 준다
-export function ContinueStrip({ within }) {
-  const [t] = useState(() => continueTarget(within));
-  if (!t) return null;
-  const pct = t.total ? Math.round(Math.min(t.done, t.total) / t.total * 100) : null;
-  return (
-    <Link to={t.to} className="eh-cont">
-      <span className="eh-cont-text">
-        <small>{t.kind}</small>
-        <b>{t.name}</b>
-        {t.total ? <small>{t.done} / {t.total} 답변</small> : null}
-      </span>
-      <span className="eh-btn primary">이어 풀기</span>
-      {pct !== null && <span className="eh-cont-bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>}
-    </Link>
   );
 }
 

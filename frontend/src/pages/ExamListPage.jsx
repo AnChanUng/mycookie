@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { COMPANIES, EXAM_CATEGORIES, companyPath } from '../data/examQuestions';
-import { ContinueStrip, HubHead, HubLinks, HubNote, HubSection } from '../components/HubList';
+import { HubHead, HubLinks, HubNote, HubSection } from '../components/HubList';
 import { readProgress, recentScore } from '../bankRecords';
 
 // 전공필기 첫 화면. 분류를 고르는 중간 화면 없이 기업을 바로 보여 주고, 줄의 회차나 모의고사 버튼 한 번으로 시험을 연다.
@@ -93,7 +93,6 @@ function ExamHub({ initial }) {
         <input className="eh-search" type="search" value={word} onChange={e => setWord(e.target.value)} placeholder="기업 이름으로 찾기" aria-label="기업 이름으로 찾기" />
       </div>
 
-      <ContinueStrip within={['/exam/']} />
 
       {!list.length && <p className="eh-empty">찾는 기업이 없어요</p>}
       <HubSection title="회차별 모의고사" note="회차를 누르면 바로 시작해요" rows={list.filter(hasSets).map(roundsRow)} />
