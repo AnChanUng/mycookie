@@ -9,7 +9,7 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.1.4', date: '2026-12-07', status: 'dev',
+    version: '2.1.4', date: '2026-12-07', status: 'released',
     title: '학습 메일 60회차와 Shorts 조회수',
     summary: '구독 메일에 신입 백엔드 학습 30회분이 추가되고 첫 화면 Shorts에 조회수가 표시됩니다.',
     items: [
