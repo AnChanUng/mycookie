@@ -1,4 +1,4 @@
-import { ContinueStrip, HubHead, HubSection } from '../components/HubList';
+import { HubHead, HubSection } from '../components/HubList';
 import { recentScore, touched } from '../bankRecords';
 import { WEB_ESSENTIALS } from '../data/webEssentials';
 import { WEB_NOTE_QUESTIONS } from '../data/webNoteQuestions';
@@ -32,7 +32,6 @@ export default function WebPage() {
   ];
   return <div className="fade-in">
     <HubHead title="웹 개발" lede="문제집을 골라 모의고사를 누르면 바로 시작해요." stats={stats} />
-    <ContinueStrip within={['/web/']} />
     <HubSection title="개념 읽기" note="먼저 읽고 이해해요" rows={[{
       key: 'essentials', title: '웹노트', meta: `${WEB_ESSENTIALS.items.length}문답, HTTP, 쿠키와 세션, CORS, 인증`,
       acts: [{ label: '읽기', to: '/web-essentials', look: 'line' }],

@@ -1,5 +1,5 @@
 import { COMPANIES, companyPath } from '../data/examQuestions';
-import { ContinueStrip, HubHead, HubNote, HubSection } from '../components/HubList';
+import { HubHead, HubNote, HubSection } from '../components/HubList';
 import { recentScore, touched } from '../bankRecords';
 
 // NCS와 인적성 첫 화면. 시험마다 한 줄, 버튼 한 번으로 바로 푼다.
@@ -28,7 +28,6 @@ export default function AptitudePage() {
   return (
     <div className="fade-in">
       <HubHead title="NCS와 인적성" lede="시험을 골라 누르면 바로 시작해요." stats={stats} />
-      <ContinueStrip within={['/aptitude/']} />
       <HubSection title="직업기초" note="PSAT형 직업기초능력 모의고사" rows={[{
         key: 'ncs', title: 'NCS 직업기초능력', meta: '의사소통, 수리, 문제해결',
         acts: [{ label: 'NCS 풀기', to: '/ncs', look: 'line' }],

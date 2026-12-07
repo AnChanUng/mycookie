@@ -76,21 +76,6 @@
   .eh-practice { grid-template-columns: 1fr 1fr; }
 }
 
-/* 이어 풀기 */
-.eh-cont {
-  position: relative; display: flex; align-items: center; gap: 14px;
-  margin: 0 0 6px; padding: 14px 16px 18px;
-  border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl);
-  background: color-mix(in srgb, var(--ds-brand) 6%, var(--ds-surface)); color: var(--ds-text); text-decoration: none; overflow: hidden;
-}
-.eh-cont:hover { border-color: var(--ds-brand); }
-.eh-cont:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
-.eh-cont-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
-.eh-cont-text b { font-size: 15px; font-weight: 800; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.eh-cont-text small { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
-.eh-cont .eh-btn { pointer-events: none; }
-.eh-cont-bar { position: absolute; left: 16px; right: 16px; bottom: 7px; height: 4px; border-radius: 99px; background: var(--ds-brand-soft); overflow: hidden; }
-.eh-cont-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-brand); }
 .eh-btn.primary { border-color: var(--ds-brand); background: var(--ds-brand); color: #fff; }
 .eh-note { margin: 16px 2px 0; font-size: var(--ds-fs-small); color: var(--ds-text-3); }
 .eh-btn.primary:hover { color: #fff; }
