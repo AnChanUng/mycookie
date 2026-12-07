@@ -60,7 +60,8 @@ function Row({ r }) {
   return (
     <div className="eh-row">
       <div className="eh-info">
-        <b>{r.title}</b>
+        {/* 휴대폰에서는 영역, 오답 링크를 숨기므로 이름을 눌러도 문제집 화면으로 간다 */}
+        {r.more ? <Link to={r.more} className="eh-name">{r.title}</Link> : <b>{r.title}</b>}
         {(r.meta || r.score) && <small>{r.meta}{r.meta && r.score && ', '}{r.score && <span className="eh-score">{r.score}</span>}</small>}
       </div>
       <div className="eh-acts">
