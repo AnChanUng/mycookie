@@ -158,9 +158,9 @@ export const EXAM_CATEGORIES = [
   { key: "aptitude", name: "인적성검사", desc: "기업별 인적성검사, 언어, 수리, 추리, 문제해결", hub: "aptitude" },
 ];
 
-// 문제은행 풀이 화면 주소. SSAFY처럼 따로 메뉴를 가진 분류는 그 메뉴 아래에 둔다
+// 문제은행 풀이 화면 주소. 따로 메뉴를 가진 분류는 그 메뉴 아래에 두고, slug가 있으면 키 대신 주소에 쓴다
 export const hubOf = (company) => EXAM_CATEGORIES.find(c => c.key === company.category)?.hub;
-export const companyPath = (company) => `/${hubOf(company) || 'exam'}/${company.key}`;
+export const companyPath = (company) => `/${hubOf(company) || 'exam'}/${company.slug || company.key}`;
 
 export const COMPANIES = [
   {
@@ -404,7 +404,8 @@ export const COMPANIES = [
     lede: "전공노트에서 읽은 개념을 객관식과 단답형으로 확인해요. 단답형은 용어를 직접 써 보고 바로 채점되며, 틀리면 해당 노트로 돌아가 다시 읽을 수 있어요.",
   },
   {
-    key: "ssafydb", category: "major", abbr: "SSAFY", name: "DB", meta: "객관식 30문제, 4지선다", ready: true,
+    // 저장 키(ssafydb)는 이 브라우저의 풀이 기록을 잇기 위해 그대로 두고, 주소만 웹 개발 아래 /web/db로 쓴다
+    key: "ssafydb", slug: "db", category: "stack", abbr: "DB", name: "DB와 Servlet", meta: "객관식 30문제, 4지선다", ready: true,
     source: { kind: "predicted", label: "요청 범위 기반 예상문제" },
     questions: SSAFY_DB_QUESTIONS,
     sections: { obj: { name: "객관식", short: "DB", sub: "Servlet, JSP, SQL", count: 30 } },
