@@ -64,7 +64,6 @@ const CalcPage = lazy(() => import('./pages/CalcPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
 const NcsPage = lazy(() => import('./pages/NcsPage'));
 const WeakPage = lazy(() => import('./pages/WeakPage'));
-const SsafyPage = lazy(() => import('./pages/SsafyPage'));
 const AptitudePage = lazy(() => import('./pages/AptitudePage'));
 const DailyPracticePage = lazy(() => import('./pages/DailyPracticePage'));
 const ConceptPage = lazy(() => import('./pages/ConceptPage'));
@@ -190,8 +189,9 @@ function App() {
           <Route path="exam" element={<ExamListPage />} />
           <Route path="exam/category/:category" element={<ExamListPage />} />
           <Route path="exam/:company" element={<ExamCompanyPage />} />
-          <Route path="ssafy" element={<SsafyPage />} />
-          <Route path="ssafy/:company" element={<ExamCompanyPage />} />
+          {/* 예전 SSAFY 메뉴. DB 문제집은 웹 개발 아래(/web/db)로 옮겼다 */}
+          <Route path="ssafy" element={<Navigate to="/web" replace />} />
+          <Route path="ssafy/*" element={<Navigate to="/web/db" replace />} />
           <Route path="aptitude" element={<AptitudePage />} />
           <Route path="aptitude/:company" element={<ExamCompanyPage />} />
           <Route path="computer-general" element={<Navigate to="/private/chanung" replace />} />
