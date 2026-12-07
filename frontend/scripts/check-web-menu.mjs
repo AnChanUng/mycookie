@@ -11,9 +11,10 @@ try {
   const render = C => renderToStaticMarkup(React.createElement(MemoryRouter, null, React.createElement(C)));
   const { default: Web } = await server.ssrLoadModule('/src/pages/WebPage.jsx');
   const web = render(Web);
-  // 메뉴 첫 화면 표: 줄마다 모의고사 바로 시작과 영역 고르기
+  // 메뉴 첫 화면 목록: 줄마다 모의고사 바로 시작과 영역, 오답으로 가는 문제집 화면 링크
   assert.ok(web.includes('href="/web/spring?start=exam"'));
-  assert.ok(web.includes('영역 고르기'));
+  assert.ok(web.includes('href="/web/spring"'));
+  assert.ok(web.includes('영역, 오답'));
   // 무엇을 하는 곳인지로 나눈 세 묶음과 실무형 문제 링크
   for (const title of ['개념 읽기', '개념 문제', '실무형 문제']) assert.ok(web.includes(title), title);
   assert.ok(web.includes('href="/web/practical?start=exam"'));
