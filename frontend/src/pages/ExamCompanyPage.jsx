@@ -62,7 +62,7 @@ const Kind = ({ kind }) => (KINDS[kind] ? <span className={`exam-kind ${kind}`}>
 
 export default function ExamCompanyPage() {
   const { company: key } = useParams();
-  const company = COMPANIES.find(c => c.key === key);
+  const company = COMPANIES.find(c => c.slug === key || c.key === key);
   if (!company || !company.ready) return <Navigate to="/exam" replace />;
   const category = EXAM_CATEGORIES.find(c => c.key === company.category);
   const back = category?.hub ? { to: `/${category.hub}`, label: `← ${HUB_NAMES[category.hub] || category.name}` }
@@ -118,9 +118,15 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
       shuffle(Q.filter(q => q.sec === sec)).sort((x, y) => rank(x) - rank(y)).slice(0, n).map(q => q.id));
   };
   // 메뉴 첫 화면 표의 바로가기: ?start=exam은 모의고사를(회차가 있는 은행은 회차를 골라야 하므로 제외),
-  // ?secs=영역,영역은 고른 영역 연습을 연다. &wrong=1이면 마지막에 틀린 문제만, &order=1이면 섞지 않는다
+  // ?secs=영역,영역은 고른 영역 연습을 연다. &wrong=1이면 마지막에 틀린 문제만, &order=1이면 섞지 않는다.
+  // ?set=회차키는 전공필기 첫 화면의 회차 버튼에서 그 회차 시험을 바로 연다
   const linked = () => {
     const params = new URLSearchParams(window.location.search);
+    const set = params.get('set');
+    if (set && SETS.some(x => x.key === set)) {
+      const ids = Q.filter(q => q.set === set).map(q => q.id);
+      if (ids.length) return { name: 'quiz', mode: 'set', sec: set, ids };
+    }
     const one = params.get('q');
     if (one && byId[one]) return { name: 'quiz', mode: 'practice', sec: byId[one].sec, ids: [one] };
     const sec = params.get('sec');
@@ -143,10 +149,10 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
     : linked() || (saved && new URLSearchParams(window.location.search).has('resume')
     ? { name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }
     : { name: 'home' }));
-  // 표의 바로가기 주소(start, secs, wrong, order)는 한 번 쓰고 지운다. 새로고침 때 같은 시험이 다시 열리지 않게
+  // 표의 바로가기 주소(set, start, secs, wrong, order)는 한 번 쓰고 지운다. 새로고침 때 같은 시험이 다시 열리지 않게
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const once = ['start', 'secs', 'wrong', 'order'].filter(k => params.has(k));
+    const once = ['set', 'start', 'secs', 'wrong', 'order'].filter(k => params.has(k));
     if (!once.length) return;
     once.forEach(k => params.delete(k));
     const rest = params.toString();
