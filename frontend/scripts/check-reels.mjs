@@ -37,6 +37,10 @@ try {
   // 최신 편이 맨 앞(맨 왼쪽)
   const shown = publishedReels(Date.parse('2026-12-08T12:00:00Z'), merged).map(r => r.id);
   assert.deepEqual(shown, ['ig-CCCCC3', 'b', 'a']);
+  // 서버가 답했으면 주소를 아직 못 받은 편(c)은 공개 시각이 지나도 숨긴다
+  const waiting = publishedReels(Date.parse('2026-12-21T12:00:00Z'), merged, { needUrl: true }).map(r => r.id);
+  assert.ok(!waiting.includes('c'));
+  assert.ok(publishedReels(Date.parse('2026-12-21T12:00:00Z'), merged).some(r => r.id === 'c'), '서버가 꺼져 있으면 썸네일 카드로 보인다');
   // 서버가 준 조회수는 같은 주소의 편에 붙고, 숫자가 아니면 붙지 않는다
   const counted = mergeReels([
     { url: 'https://www.instagram.com/reel/AAAAA1/', publishedAt: '2026-12-03T09:00:00Z', views: 12345 },
@@ -50,7 +54,7 @@ try {
   assert.equal(viewLabel(812), '조회수 812회');
   assert.equal(viewLabel(1299), '조회수 1.2천회');
   assert.equal(viewLabel(12345), '조회수 1.2만회');
-  assert.equal(viewLabel(0), '조회수 0회');
+  assert.equal(viewLabel(0), null);
   assert.equal(viewLabel(undefined), null);
   assert.equal(viewLabel(-1), null);
   console.log('Reels merge passed');

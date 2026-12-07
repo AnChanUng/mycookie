@@ -9,33 +9,40 @@ import './HomeReels.css';
 // 게시된 편은 카드 자리에 인스타그램 공식 재생기(iframe)를 그대로 띄워, 누르면 그 자리에서 재생된다(영상은 인스타그램 재생기 안에서 재생).
 // 재생기는 화면 가까이 왔을 때만 불러와(loading="lazy") 첫 화면 무게를 그대로 둔다. 주소가 아직 없는 편은 썸네일 카드로 프로필 릴스 목록을 연다.
 // 서버가 인스타그램에서 10분마다 읽어 둔 새 릴스(GET /reels)를 저장소 목록과 합쳐, 올리기만 하면 주소를 적지 않아도 맨 왼쪽에 뜬다.
-// 서버가 꺼져 있거나 늦으면 저장소 목록만으로 그린다. 동시에 그려진 곳끼리는 진행 중인 요청 하나만 나눠 쓰고, 끝나면 비워
-// 홈에 다시 들어올 때마다 새로 묻는다(실패나 시간 초과가 굳어 버리지 않게)
+// 서버가 꺼져 있거나 늦으면 저장소 목록만으로 그린다(실패는 null). 동시에 그려진 곳끼리는 진행 중인 요청 하나만 나눠 쓰고,
+// 끝나면 비워 홈에 다시 들어올 때마다 새로 묻는다(실패나 시간 초과가 굳어 버리지 않게)
 let inFlight = null;
 const fetchLive = () => (inFlight ||= api.get('/reels', { timeout: 8000 })
   .then(({ data }) => data?.items || [])
-  .catch(() => [])
+  .catch(() => null)
   .finally(() => { inFlight = null; }));
 export default function HomeReels() {
-  const [list, setList] = useState(() => mergeReels());
-  const [reels, setReels] = useState(() => publishedReels(Date.now(), list));
+  // 주소가 아직 없는 편(썸네일 카드)은 서버가 실패했을 때(down)만 보여 준다. 서버를 기다리는 동안과 서버가 답한 뒤에는
+  // 주소가 생긴 편만 재생기로 보여, 오후 6시 공개 직후 카드 하나만 재생기들 사이에 섞여 보이지 않게 한다
+  const [live, setLive] = useState(() => ({ list: mergeReels(), down: false }));
+  const [now, setNow] = useState(Date.now);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
     fetchLive().then(items => {
-      if (!alive || !items.length) return;
-      const merged = mergeReels(items);
-      setList(merged);
-      setReels(publishedReels(Date.now(), merged));
+      if (!alive) return;
+      setLive(prev => (items === null ? { ...prev, down: true } : { list: mergeReels(items), down: false }));
+      setNow(Date.now());
     });
     return () => { alive = false; };
-  }, []);
-  // 다음 편 게시 시각이 되면 목록을 다시 골라, 화면을 띄워 둔 채로도 오후 6시에 새 카드가 나타난다
+  }, [tick]);
+  // 화면을 띄워 둔 채로도 새 편이 나타나게 다시 묻는다: 다음 편 공개 시각이 되면, 그리고 막 공개됐는데
+  // 서버가 아직 주소를 못 받은 편이 있으면 5분 뒤에(서버는 10분마다 인스타그램을 읽는다)
   useEffect(() => {
-    const at = nextReelAt(Date.now(), list);
-    if (at === null) return undefined;
-    const id = setTimeout(() => setReels(publishedReels(Date.now(), list)), Math.min(at - Date.now() + 1000, 2 ** 31 - 1));
+    const recent = r => !r.url && Date.parse(r.publishAt) <= now && now - Date.parse(r.publishAt) < 3600_000;
+    const waiting = !live.down && live.list.some(recent);
+    const at = nextReelAt(now, live.list);
+    const delays = [waiting ? 5 * 60_000 : null, at === null ? null : at - now + 1000].filter(v => v !== null);
+    if (!delays.length) return undefined;
+    const id = setTimeout(() => setTick(t => t + 1), Math.min(Math.max(Math.min(...delays), 1000), 2 ** 31 - 1));
     return () => clearTimeout(id);
-  }, [reels, list]);
+  }, [now, live]);
+  const reels = publishedReels(now, live.list, { needUrl: !live.down });
   if (!reels.length) return null;
 
   return <section className="mn-section rl" aria-labelledby="rl-title">
