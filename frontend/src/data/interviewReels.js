@@ -121,7 +121,8 @@ export function reelLabel(reel) {
 
 /** 조회수 표시: 812회, 1.2천회, 3.4만회. 숫자가 아니면 null */
 export function viewLabel(n) {
-  if (!Number.isFinite(n) || n < 0) return null;
+  // 막 올라와 아직 0회인 편은 숫자를 숨긴다
+  if (!Number.isFinite(n) || n <= 0) return null;
   const short = (v, unit) => `${(Math.floor(v * 10) / 10).toLocaleString('ko-KR')}${unit}`;
   if (n >= 1e8) return `조회수 ${short(n / 1e8, '억')}회`;
   if (n >= 1e4) return `조회수 ${short(n / 1e4, '만')}회`;
@@ -129,9 +130,11 @@ export function viewLabel(n) {
   return `조회수 ${n}회`;
 }
 
-/** 지금 보여 줄 릴스: 게시 시각이 지난 것만, 최신 편이 앞에 오게 */
-export function publishedReels(now = Date.now(), list = INTERVIEW_REELS) {
+/** 지금 보여 줄 릴스: 게시 시각이 지난 것만, 최신 편이 앞에 오게.
+ *  needUrl이면 주소가 아직 없는 편은 뺀다. 게시 시각이 막 지났어도 서버가 인스타그램 주소를 받기 전(최대 10분)에는
+ *  썸네일 카드 하나만 재생기들 사이에 섞여 보이지 않게, 주소가 생긴 뒤에 나타난다 */
+export function publishedReels(now = Date.now(), list = INTERVIEW_REELS, { needUrl = false } = {}) {
   return list
-    .filter(r => r.url || Date.parse(r.publishAt) <= now)
+    .filter(r => r.url || (!needUrl && Date.parse(r.publishAt) <= now))
     .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
 }
