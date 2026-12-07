@@ -1,5 +1,5 @@
 import { AI_SECTIONS, AI_QUESTIONS } from '../data/aiQuestions';
-import { ContinueStrip, HubHead, HubSection } from '../components/HubList';
+import { HubHead, HubSection } from '../components/HubList';
 import { recentScore } from '../bankRecords';
 
 // AI 첫 화면. 전체 모의고사나 과목 하나를 버튼 한 번으로 바로 푼다.
@@ -24,7 +24,6 @@ export default function AiPage() {
   }));
   return <div className="fade-in">
     <HubHead title="AI" lede="전체 모의고사나 과목 하나를 누르면 바로 시작해요." stats={stats} />
-    <ContinueStrip within={['/ai/']} />
     <HubSection title="전체 문제집" note="세 과목을 섞어 실전처럼 풀어요" rows={[whole]} />
     <HubSection title="과목별로 풀기" note="한 과목에 집중해요" rows={subjects} />
   </div>;
