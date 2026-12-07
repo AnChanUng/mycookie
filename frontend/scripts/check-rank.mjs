@@ -31,7 +31,7 @@ try {
  await act(()=>view.unmount());
  const {default:Aptitude}=await server.ssrLoadModule('/src/pages/AptitudePage.jsx');
  await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Aptitude)));});
- const cards=view.root.findAllByType('a').filter(a=>(a.props.className||'').includes('bt-btn'));
+ const cards=view.root.findAllByType('a').filter(a=>(a.props.className||'').includes('eh-btn'));
  const skct=cards.find(c=>c.props.href==='https://cbt.linkareer.com/exam/detail/1231?tab=COMMUNITY');assert.ok(skct,'SKCT card');
  assert.equal(skct.props.target,'_blank');
  assert.ok(!view.root.findAllByType('a').some(a=>text(a).includes('다우')));
