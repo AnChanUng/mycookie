@@ -62,7 +62,7 @@ const Kind = ({ kind }) => (KINDS[kind] ? <span className={`exam-kind ${kind}`}>
 
 export default function ExamCompanyPage() {
   const { company: key } = useParams();
-  const company = COMPANIES.find(c => c.key === key);
+  const company = COMPANIES.find(c => c.slug === key || c.key === key);
   if (!company || !company.ready) return <Navigate to="/exam" replace />;
   const category = EXAM_CATEGORIES.find(c => c.key === company.category);
   const back = category?.hub ? { to: `/${category.hub}`, label: `← ${HUB_NAMES[category.hub] || category.name}` }
