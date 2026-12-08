@@ -1,12 +1,8 @@
 /* 면접 준비(소유자 전용) 한 화면 정리 */
 .ih-page { max-width: 1140px; margin: 0 auto; padding-bottom: 64px; }
-/* 머리말: 왼쪽 제목, 오른쪽 위 기술 블로그 패널 */
-.ih-head { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; padding: 24px 28px; border-radius: var(--radius-xl, 20px);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-blue) 14%, var(--bg-primary)), var(--bg-primary) 70%); border: 1px solid var(--border-color); }
-.ih-head h1 { margin: 10px 0 8px; font-size: 30px; letter-spacing: -0.02em; }
-.ih-head p { margin: 0; color: var(--text-secondary); line-height: 1.65; word-break: keep-all; }
-.ih-head-main { min-width: 0; }
-@media (max-width: 960px) { .ih-head { grid-template-columns: minmax(0, 1fr); padding: 20px; } }
+.ih-head { display: grid; gap: 8px; padding: 16px 0 12px; border-bottom: 1px solid var(--border-color); }
+.ih-head > a { justify-self: start; }
+.ih-head h1 { margin: 0; font-size: clamp(24px, 4vw, 30px); letter-spacing: -0.02em; }
 
 /* Depth 1 개념과 동작 원리, Depth 2 선택 이유, Depth 3 한계와 검증 */
 .ih-depth { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-full); font-size: 12px; font-weight: 700; white-space: nowrap;
