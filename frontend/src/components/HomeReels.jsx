@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { REELS_PROFILE, mergeReels, nextReelAt, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
@@ -43,6 +43,34 @@ export default function HomeReels() {
     return () => clearTimeout(id);
   }, [now, live]);
   const reels = publishedReels(now, live.list, { needUrl: !live.down });
+  const shelf = useRef(null);
+  const [edges, setEdges] = useState({ previous: false, next: false });
+  useEffect(() => {
+    const list = shelf.current;
+    if (!list) return undefined;
+    const measure = () => setEdges({
+      previous: list.scrollLeft > 1,
+      next: list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
+    });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    list.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      list.removeEventListener('scroll', measure);
+    };
+  }, [reels.length]);
+
+  function moveShelf(direction) {
+    const list = shelf.current;
+    const cards = list.children;
+    if (cards.length < 2) return;
+    const step = cards[1].offsetLeft - cards[0].offsetLeft;
+    const visible = Math.max(1, Math.floor(list.clientWidth / step));
+    list.scrollBy({ left: direction * visible * step });
+  }
+
   if (!reels.length) return null;
 
   return <section className="mn-section rl" aria-labelledby="rl-title">
@@ -51,13 +79,19 @@ export default function HomeReels() {
       <span className="mn-note">신입 백엔드 면접</span>
       <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer" className="mn-section-more">인스타그램에서 보기 <LineIcon name="chevron" size={14} /></a>
     </div>
-    <ul className="rl-shelf">
+    <div className="rl-carousel">
+    <ul ref={shelf} className="rl-shelf">
       {reels.map(r => <li key={r.id} className="rl-item">
         {reelEmbedUrl(r) ? <ReelEmbed reel={r} /> : <ReelCard reel={r} />}
         {viewLabel(r.views) && <span className="rl-views"><LineIcon name="play" size={12} />{viewLabel(r.views)}</span>}
         {r.practice && <Link className="rl-practice" to={`/search?q=${encodeURIComponent(r.practice)}`}>이 문제 풀어 보기 <LineIcon name="chevron" size={14} /></Link>}
       </li>)}
     </ul>
+    {edges.previous && <button type="button" className="rl-arrow rl-arrow--previous"
+      aria-label="이전 Shorts 보기" onClick={() => moveShelf(-1)}><LineIcon name="chevron" size={22} /></button>}
+    {edges.next && <button type="button" className="rl-arrow rl-arrow--next"
+      aria-label="다음 Shorts 보기" onClick={() => moveShelf(1)}><LineIcon name="chevron" size={22} /></button>}
+    </div>
   </section>;
 }
 
