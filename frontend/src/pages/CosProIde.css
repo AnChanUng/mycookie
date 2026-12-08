@@ -137,3 +137,48 @@
   .cos-ide-cases li { grid-template-columns: auto 1fr; }
   .cos-ide-cases dl { grid-column: 1 / -1; }
 }
+
+.cos-ide-menu {
+  border: 1px solid var(--border-color); border-radius: 999px; padding: 7px 12px;
+  color: var(--text-primary); background: var(--bg-secondary); cursor: pointer;
+}
+.cos-ide-menu span { margin-inline-end: 4px; }
+.cos-ide-drawer {
+  box-sizing: border-box; position: fixed; inset: 12px auto 12px 12px;
+  margin: 0; width: min(500px, calc(100vw - 24px)); max-width: none; max-height: none;
+  padding: 0; border: 1px solid #33465f; border-radius: 20px;
+  color: #edf4ff; background: #142236;
+}
+.cos-ide-drawer::backdrop { background: rgb(5 12 24 / 68%); }
+.cos-ide-drawer header {
+  position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; padding: 16px 20px; background: #142236; z-index: 1;
+}
+.cos-ide-drawer h2 { margin: 0; font-size: 17px; }
+.cos-ide-drawer header button {
+  width: 36px; height: 36px; border: 1px solid #5d7290; border-radius: 50%;
+  background: transparent; color: inherit; font-size: 22px; cursor: pointer;
+}
+.cos-ide-drawer nav { padding: 0 12px 16px; }
+.cos-ide-drawer details { border: 1px solid #33465f; border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+.cos-ide-drawer summary { padding: 14px; background: #20324b; cursor: pointer; }
+.cos-ide-drawer summary span { float: right; color: #c0d0e5; font-size: 13px; }
+.cos-ide-drawer ol { list-style: none; margin: 0; padding: 5px; }
+.cos-ide-drawer a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 12px; min-height: 50px; padding: 8px 12px; border-radius: 8px;
+  color: inherit; text-decoration: none;
+}
+.cos-ide-drawer a:hover, .cos-ide-drawer a:focus-visible { background: #253a58; }
+.cos-ide-drawer a[aria-current="page"] { background: #344271; box-shadow: inset 3px 0 #b5aaff; }
+.cos-drawer-number { color: #c0c9ff; font-variant-numeric: tabular-nums; }
+.cos-drawer-status { color: #d5e1f4; font-size: 12px; }
+.cos-drawer-status[data-passed="true"] { color: #a6ebcb; }
+.cos-ide-harness { background: var(--bg-secondary); border-top: 1px solid var(--border-color); }
+.cos-ide-harness summary { padding: 8px 12px; cursor: pointer; }
+.cos-ide-harness pre { max-height: 100px; overflow: auto; margin: 0; padding: 8px 12px; }
+
+.cos-ide-blank {
+  color: #291e56; background: #dcd1ff; border-radius: 4px;
+  box-shadow: 0 0 0 1px #9b84ed;
+}

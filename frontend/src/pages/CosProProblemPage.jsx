@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { basicSetup } from 'codemirror';
 import { EditorState } from '@codemirror/state';
-import { EditorView, keymap } from '@codemirror/view';
+import { Decoration, EditorView, MatchDecorator, ViewPlugin, keymap } from '@codemirror/view';
 import { java } from '@codemirror/lang-java';
 import { indentWithTab } from '@codemirror/commands';
 import { javaPracticeFile } from '../data/javaPracticeFile';
 import { parseJavaOutput } from '../data/javaRunOutput';
+import { COS_PRO_SETS } from '../data/cosProPractice';
 import { cosProblemLink, readCosResult, saveCosResult } from '../data/cosProProgress';
 import './CosProIde.css';
 
@@ -21,6 +22,16 @@ const storage = {
 const codeKey = (set, problem) => `cos-pro-java:${set}:${problem}`;
 const timerKey = set => `cos-pro-java:timer:${set}`;
 const literal = value => JSON.stringify(value);
+
+const blankMatcher = new MatchDecorator({
+  regexp: /\b____\b/g,
+  decoration: Decoration.mark({ class: 'cos-ide-blank' }),
+});
+const highlightBlanks = ViewPlugin.fromClass(class {
+  constructor(view) { this.decorations = blankMatcher.createDeco(view); }
+  update(update) { this.decorations = blankMatcher.updateDeco(update, this.decorations); }
+}, { decorations: plugin => plugin.decorations });
+
 
 function useExamTimer(setIndex) {
   const [startedAt, setStartedAt] = useState(() => {
@@ -69,6 +80,52 @@ const STATUS_TEXT = {
   empty: '',
 };
 
+function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result }) {
+  const [opened, setOpened] = useState(false);
+  const dialog = useRef(null);
+  return <>
+    <button type="button" className="cos-ide-menu" aria-haspopup="dialog" onClick={() => { setOpened(true); dialog.current.showModal(); }}>
+      <span aria-hidden="true">☰</span> 회차별 문제
+    </button>
+    <dialog ref={dialog} className="cos-ide-drawer" aria-labelledby="cos-drawer-title"
+      onClick={event => { if (event.target === event.currentTarget) dialog.current.close(); }}>
+      <div className="cos-ide-drawer-content">
+        <header>
+          <h2 id="cos-drawer-title">{retry ? '오답 다시 풀기' : '우리FIS · COS Pro Java'}</h2>
+          <button type="button" onClick={() => dialog.current.close()} aria-label="문제 메뉴 닫기">×</button>
+        </header>
+        <nav aria-label="회차별 문제 목록">
+          {opened && COS_PRO_SETS.map((set, row) => {
+            const entries = set.problems.map((item, index) => ({ item, index })).filter(({ index }) =>
+              !retry || (row === setIndex && index === problemIndex) ||
+              candidates.some(candidate => candidate.setIndex === row && candidate.problemIndex === index));
+            if (!entries.length) return null;
+            return <details key={set.title} open={row === setIndex}>
+              <summary>{set.title}<span>{entries.length}문제</span></summary>
+              <ol>
+                {entries.map(({ item, index }) => {
+                  const current = row === setIndex && index === problemIndex;
+                  const verdict = current ? result : readCosResult(row, index);
+                  const status = verdict?.status === 'passed' ? '통과'
+                    : verdict ? '다시 풀기' : storage.get(codeKey(row, index)) ? '풀이 중' : '';
+                  return <li key={item.title}>
+                    <Link to={cosProblemLink(row, index, retry)} aria-current={current ? 'page' : undefined}
+                      onClick={() => dialog.current.close()}>
+                      <span className="cos-drawer-number">{String(index + 1).padStart(2, '0')}</span>
+                      <strong>{item.title}</strong>
+                      {status && <span className="cos-drawer-status" data-passed={status === '통과'}>{status}</span>}
+                    </Link>
+                  </li>;
+                })}
+              </ol>
+            </details>;
+          })}
+        </nav>
+      </div>
+    </dialog>
+  </>;
+}
+
 export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, retryProblems }) {
   const storageKey = codeKey(setIndex, problemIndex);
   const editor = useRef(null);
@@ -77,6 +134,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   const [output, setOutput] = useState('');
   const [result, setResult] = useState(() => readCosResult(setIndex, problemIndex));
   const [downloaded, setDownloaded] = useState(false);
+  const [saved, setSaved] = useState(false);
   const caseCount = problem.samples.length;
 
   useEffect(() => {
@@ -87,10 +145,14 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
         extensions: [
           basicSetup,
           java(),
+          highlightBlanks,
           keymap.of([indentWithTab]),
           EditorView.contentAttributes.of({ 'aria-label': 'Java 소스 코드', spellcheck: 'false' }),
           EditorView.updateListener.of(update => {
-            if (update.docChanged) storage.set(storageKey, update.state.doc.toString());
+            if (update.docChanged) {
+              storage.set(storageKey, update.state.doc.toString());
+              setSaved(false);
+            }
           }),
         ],
       }),
@@ -119,7 +181,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
     const next = parseJavaOutput(output, caseCount);
     setResult(next);
     saveCosResult(setIndex, problemIndex, next);
-    setTab('cases');
+    setTab('submission');
   }
 
   function reset() {
@@ -133,7 +195,8 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   const passedCount = result?.cases?.filter(item => item.passed).length ?? 0;
 
   const retry = Boolean(retryProblems);
-  const candidates = retryProblems ?? problems.map((_, index) => ({ setIndex, problemIndex: index }));
+  const candidates = retryProblems ?? COS_PRO_SETS.flatMap((set, row) =>
+    set.problems.map((_, index) => ({ setIndex: row, problemIndex: index })));
   const compareToCurrent = item => item.setIndex - setIndex || item.problemIndex - problemIndex;
   const previous = candidates.findLast(item => compareToCurrent(item) < 0);
   const next = candidates.find(item => compareToCurrent(item) > 0);
@@ -146,6 +209,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   return (
     <div className="cos-ide fade-in">
       <header className="cos-ide-top">
+        <ProblemDrawer {...{ setIndex, problemIndex, retry, candidates, result }} />
         <Link to={{ search: retry ? '?retry=1' : '' }} className="cos-ide-back">{retry ? '← 오답 목록' : '← 문제 목록'}</Link>
         <strong className="cos-ide-set">{setTitle}{retry && ' · 오답 다시 풀기'}</strong>
         <nav className="cos-ide-numbers" aria-label="문제 번호">
@@ -196,6 +260,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
           </div>
           <nav className="cos-ide-step" aria-label="이전 다음 문제">
             {previous ? <Link to={cosProblemLink(previous.setIndex, previous.problemIndex, retry)}>{retry ? '← 이전 오답' : '← 이전 문제'}</Link> : <span />}
+            <span>{problemIndex + 1} / {problems.length}</span>
             {next && <Link to={cosProblemLink(next.setIndex, next.problemIndex, retry)}>{retry ? '다음 오답 →' : '다음 문제 →'}</Link>}
           </nav>
         </section>
@@ -211,8 +276,17 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
               </label>
               <span className="cos-ide-file">Solution.java</span>
               <button type="button" onClick={reset}>초기화</button>
+              <button type="button" onClick={() => {
+                storage.set(storageKey, editor.current.state.doc.toString());
+                setSaved(true);
+              }}>{saved ? '저장됨' : '저장'}</button>
+              <button type="button" onClick={run}>Main.java 받기</button>
             </div>
             <div className="cos-ide-editor-host" ref={host} />
+            <details className="cos-ide-harness">
+              <summary>읽기 전용 · Java 실행 코드</summary>
+              <pre><code>{javaPracticeFile(problem, '').trimStart()}</code></pre>
+            </details>
           </section>
 
           <section className="cos-ide-pane cos-ide-console" aria-label="실행 결과와 채점">
@@ -220,26 +294,34 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
               <div className="cos-ide-tabs" role="tablist" aria-label="결과 패널">
                 <button type="button" role="tab" id="cos-tab-run" aria-controls="cos-panel-run"
                   aria-selected={tab === 'run'} onClick={() => setTab('run')}>실행 결과</button>
+                <button type="button" role="tab" id="cos-tab-submission" aria-controls="cos-panel-submission"
+                  aria-selected={tab === 'submission'} onClick={() => setTab('submission')}>제출 결과</button>
                 <button type="button" role="tab" id="cos-tab-cases" aria-controls="cos-panel-cases"
                   aria-selected={tab === 'cases'} onClick={() => setTab('cases')}>
                   테스트 케이스{result && result.status !== 'empty' ? ` ${passedCount}/${caseCount}` : ''}
                 </button>
               </div>
               <div className="cos-ide-actions">
-                <button type="button" onClick={run}>실행</button>
-                <button type="button" className="is-primary" onClick={grade} disabled={!output.trim()}>채점</button>
+                <button type="button" className="is-primary" onClick={grade} disabled={!output.trim()}>출력 채점</button>
               </div>
             </div>
 
             <div className="cos-ide-console-body" role="tabpanel" id="cos-panel-run" aria-labelledby="cos-tab-run" hidden={tab !== 'run'}>
               <ol className="cos-ide-steps">
-                <li>실행을 누르면 지금 코드와 테스트가 담긴 <code>Main.java</code>를 받아요.{downloaded && <strong role="status"> 받았어요.</strong>}</li>
+                <li>Main.java 받기를 누르면 지금 코드와 테스트가 담긴 <code>Main.java</code>를 받아요.{downloaded && <strong role="status"> 받았어요.</strong>}</li>
                 <li>Java 17 이상에서 <code>javac -encoding UTF-8 Main.java</code> 다음 <code>java Main</code>을 실행해요.</li>
-                <li>나온 출력을 아래에 붙여 넣고 채점을 눌러요.</li>
+                <li>나온 출력을 아래에 붙여 넣고 출력 채점을 눌러요.</li>
               </ol>
               <label className="sr-only" htmlFor="cos-ide-output">실행 출력</label>
               <textarea id="cos-ide-output" className="cos-ide-output" value={output} spellCheck="false"
                 onChange={event => setOutput(event.target.value)} placeholder={'Case 1: PASS\nCase 2: FAIL\n  Expected: ...\n  Actual:   ...'} />
+            </div>
+
+            <div className="cos-ide-console-body" role="tabpanel" id="cos-panel-submission"
+              aria-labelledby="cos-tab-submission" hidden={tab !== 'submission'}>
+              <p role="status">{result ? STATUS_TEXT[result.status] || '읽을 수 있는 출력이 없어요.' : '아직 제출한 출력이 없어요.'}</p>
+              {result?.cases?.length > 0 && <p>{passedCount} / {caseCount} 통과 <button type="button" onClick={() => setTab('cases')}>테스트별 결과</button></p>}
+              {result?.message && <pre className="cos-ide-error"><code>{result.message}</code></pre>}
             </div>
 
             <div className="cos-ide-console-body" role="tabpanel" id="cos-panel-cases" aria-labelledby="cos-tab-cases" hidden={tab !== 'cases'}>
