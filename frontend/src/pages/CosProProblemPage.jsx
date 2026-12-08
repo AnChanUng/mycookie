@@ -82,7 +82,7 @@ const STATUS_TEXT = {
   empty: '',
 };
 
-function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result }) {
+function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result, isComplete }) {
   const [opened, setOpened] = useState(false);
   const dialog = useRef(null);
   return <>
@@ -108,14 +108,15 @@ function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result }) {
                 {entries.map(({ item, index }) => {
                   const current = row === setIndex && index === problemIndex;
                   const verdict = current ? result : readCosResult(row, index);
-                  const status = verdict?.status === 'passed' ? '통과'
+                  const done = isComplete(row, index, verdict);
+                  const status = done ? '✓ 풀이 완료' : verdict?.status === 'passed' ? '통과'
                     : verdict ? '다시 풀기' : storage.get(codeKey(row, index)) ? '풀이 중' : '';
                   return <li key={item.title}>
                     <Link to={cosProblemLink(row, index, retry)} aria-current={current ? 'page' : undefined}
                       onClick={() => dialog.current.close()}>
                       <span className="cos-drawer-number">{String(index + 1).padStart(2, '0')}</span>
                       <strong>{item.title}</strong>
-                      {status && <span className="cos-drawer-status" data-passed={status === '통과'}>{status}</span>}
+                      {status && <span className="cos-drawer-status" data-passed={done}>{status}</span>}
                     </Link>
                   </li>;
                 })}
@@ -128,7 +129,7 @@ function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result }) {
   </>;
 }
 
-export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, retryProblems }) {
+export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, retryProblems, isComplete, toggleComplete }) {
   const storageKey = codeKey(setIndex, problemIndex);
   const editor = useRef(null);
   const theme = useRef(new Compartment());
@@ -214,22 +215,27 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   return (
     <div className="cos-ide fade-in" data-theme={dark ? "dark" : "light"}>
       <header className="cos-ide-top">
-        <ProblemDrawer {...{ setIndex, problemIndex, retry, candidates, result }} />
+        <ProblemDrawer {...{ setIndex, problemIndex, retry, candidates, result, isComplete }} />
         <Link to={{ search: retry ? '?retry=1' : '' }} className="cos-ide-back">{retry ? '← 오답 목록' : '← 문제 목록'}</Link>
         <strong className="cos-ide-set">{setTitle}{retry && ' · 오답 다시 풀기'}</strong>
         <nav className="cos-ide-numbers" aria-label="문제 번호">
           {visibleProblems.map(({ item, index }) => {
-            const verdict = index === problemIndex ? result : readCosResult(setIndex, index);
-            const done = verdict?.status === 'passed';
+            const done = isComplete(setIndex, index, index === problemIndex ? result : undefined);
             return (
               <Link key={item.title} to={cosProblemLink(setIndex, index, retry)} title={item.title}
                 className={`${index === problemIndex ? 'is-current' : ''}${done ? ' is-passed' : ''}`}
                 aria-current={index === problemIndex ? 'page' : undefined}>
-                {index + 1}<span className="sr-only">{done ? '번, 통과' : '번'}</span>
+                <span>{index + 1}{done && <span className="cos-ide-done-mark" aria-hidden="true">✓</span>}</span>
+                <span className="sr-only">{done ? '번, 풀이 완료' : '번'}</span>
               </Link>
             );
           })}
         </nav>
+        <label className="cos-completion-check cos-ide-completion">
+          <input type="checkbox" checked={isComplete(setIndex, problemIndex, result)}
+            onChange={event => toggleComplete(setIndex, problemIndex, event.target.checked)} />
+          풀이 완료
+        </label>
         <button type="button" className="cos-ide-menu" aria-pressed={dark} onClick={() => {
           const nextDark = !dark;
           storage.set(themeKey, nextDark ? 'dark' : 'light');
