@@ -1,7 +1,10 @@
 package com.csstudy.backend.service;
 
 import com.csstudy.backend.entity.User;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.repository.UserRepository;
+import com.csstudy.backend.security.LoginAttemptLimiter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -15,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class CredentialService {
 
     private final UserRepository userRepository;
+    private final LoginAttemptLimiter attempts;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public String encode(String password) {
@@ -51,19 +55,29 @@ public class CredentialService {
         }
         User user = userRepository.findByNicknameForUpdate(nickname)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "존재하지 않는 닉네임입니다."));
-        if (isHashed(user.getPassword())) {
-            if (!passwordEncoder.matches(password, user.getPassword())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 틀렸습니다.");
-            }
-        } else {
+        // 계정별 실패 제한: 잠겨 있으면 비밀번호가 맞아도 들여보내지 않는다(IP를 바꿔 가며 넣어 보는 것을 막는다)
+        rejectIfLocked(user);
+        boolean hashed = isHashed(user.getPassword());
+        boolean matches = hashed ? passwordEncoder.matches(password, user.getPassword()) : password.equals(user.getPassword());
+        if (!matches) {
+            if (attempts.fail(user.getId())) rejectIfLocked(user);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 틀렸습니다.");
+        }
+        attempts.succeed(user.getId());
+        if (!hashed) {
             // 암호화 도입 전에 가입한 계정: 평문 비교 후 해시로 교체
-            if (!user.getPassword().equals(password)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 틀렸습니다.");
-            }
             user.setPassword(passwordEncoder.encode(password));
             userRepository.save(user);
         }
         return user;
+    }
+
+    private void rejectIfLocked(User user) {
+        java.time.Duration left = attempts.lockedFor(user.getId());
+        if (left.isZero()) return;
+        long minutes = Math.max(1, (left.toSeconds() + 59) / 60);
+        throw new CookieException(CookieErrorCode.LOGIN_LOCKED,
+                "비밀번호를 " + attempts.maxFailures() + "번 틀려서 잠시 로그인을 막았어요. " + minutes + "분 뒤에 다시 시도해 주세요.");
     }
 
     private static boolean isHashed(String stored) {
