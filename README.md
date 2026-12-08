@@ -10,7 +10,7 @@
 
 ![CI](https://github.com/AnChanUng/mycookie/actions/workflows/ci.yml/badge.svg)
 
-[![나의쿠키 첫 화면, 검색, 웹 개발, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
+[![나의쿠키 첫 화면, 숏츠, 검색, 채팅과 친구 추가, 프로필 꾸미기, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
 
 </div>
 
