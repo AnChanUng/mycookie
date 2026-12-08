@@ -60,7 +60,8 @@ function Hub({ docs }) {
   const ids = useMemo(() => allCards.map(c => c.id), [allCards]);
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
   const [params, setParams] = useSearchParams();
-  const tab = params.get('c') || 'all';
+  // 지운 카테고리처럼 모르는 주소로 들어오면 기술 전체를 연다
+  const tab = [...TABS, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
   const [focus, setFocus] = useState(null);
