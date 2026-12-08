@@ -157,7 +157,7 @@ jobs:
           gh pr edit "$PR" --repo "$REPO" --add-label "사후 리뷰" >/dev/null
 
       # 낮음, 그리고 저장소 주인이 올린 PR(중간, 높음)은 자동 병합을 켠다(CI 등 필수 검사가 모두 통과하는 순간 GitHub이 병합).
-      # 작업 브랜치 → dev는 커밋을 하나로 합친다(squash). 다른 사람의 중간, 높음과 master는 사람이 병합 버튼을 누른다
+      # 작업 브랜치 → dev는 커밋을 하나로 합친다(squash, master를 품은 동기화 PR만 병합 커밋). 다른 사람의 중간, 높음과 master는 사람이 병합 버튼을 누른다
       - name: 자동 병합 켜기
         if: >-
           steps.gate.outputs.ok == 'true' && env.BASE == 'dev' &&
@@ -173,5 +173,13 @@ jobs:
               exit 0
             fi
           fi
-          gh pr merge "$PR" --repo "$REPO" --auto --squash \
+          # master 최신 커밋을 품은 동기화 PR(운영 배포 PR 충돌 해결)은 병합 커밋으로 합친다.
+          # squash로 합치면 master 쪽 부모가 빠져 운영 배포 PR의 충돌이 그대로 남는다.
+          method=--squash
+          status=$(gh api "repos/$REPO/compare/master...$HEAD_SHA" --jq '.status' 2>/dev/null || true)
+          if [ "$status" = ahead ] || [ "$status" = identical ]; then
+            method=--merge
+            echo "master를 품은 동기화 PR이라 병합 커밋으로 합쳐요."
+          fi
+          gh pr merge "$PR" --repo "$REPO" --auto "$method" \
             --match-head-commit "$HEAD_SHA"
