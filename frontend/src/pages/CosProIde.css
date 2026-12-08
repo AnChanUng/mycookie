@@ -21,6 +21,8 @@
 .cos-ide-numbers a:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
 .cos-ide-numbers a.is-passed { border-color: var(--accent-green); color: var(--accent-green); background: var(--accent-green-light); }
 .cos-ide-numbers a.is-current { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; font-weight: 700; }
+.cos-ide-done-mark { margin-inline-start: 4px; }
+.cos-ide-completion { min-height: 32px; box-sizing: border-box; }
 
 .cos-ide-timer {
   display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px;

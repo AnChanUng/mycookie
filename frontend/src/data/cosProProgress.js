@@ -1,4 +1,19 @@
 const resultKey = (set, problem) => `cos-pro-java:result:${set}:${problem}`;
+export const cosCompletionKey = (set, problem) => `cos-pro-java:done:${set}:${problem}`;
+
+export function readCosCompletion(set, problem, result = readCosResult(set, problem)) {
+  try {
+    const checked = localStorage.getItem(cosCompletionKey(set, problem));
+    if (checked === 'true' || checked === 'false') return checked === 'true';
+  } catch { /* storage unavailable */ }
+  return result?.status === 'passed';
+}
+
+export function saveCosCompletion(set, problem, checked) {
+  try {
+    localStorage.setItem(cosCompletionKey(set, problem), String(checked));
+  } catch { /* storage unavailable */ }
+}
 
 export function readCosResult(set, problem) {
   try {

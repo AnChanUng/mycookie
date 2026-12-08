@@ -1,8 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { privatePath } from '../privatePath';
 import { COS_PRO_SETS } from '../data/cosProPractice';
-import { cosProblemLink, needsCosRetry, readCosResult } from '../data/cosProProgress';
+import {
+  cosCompletionKey, cosProblemLink, needsCosRetry, readCosCompletion, readCosResult, saveCosCompletion,
+} from '../data/cosProProgress';
 
 const Practice = lazy(() => import('./CosProProblemPage'));
 
@@ -21,6 +23,13 @@ function reviewProblems() {
 
 export default function CosProPracticePage() {
   const [params] = useSearchParams();
+  const [completion, setCompletion] = useState({});
+  const isComplete = (set, problem, result) =>
+    completion[cosCompletionKey(set, problem)] ?? readCosCompletion(set, problem, result);
+  const toggleComplete = (set, problem, checked) => {
+    saveCosCompletion(set, problem, checked);
+    setCompletion(previous => ({ ...previous, [cosCompletionKey(set, problem)]: checked }));
+  };
   const retry = params.get('retry') === '1';
   const setIndex = Number(params.get('set')) - 1;
   const problemIndex = Number(params.get('problem')) - 1;
@@ -30,7 +39,7 @@ export default function CosProPracticePage() {
     const retryProblems = retry ? reviewProblems() : undefined;
     return <Suspense fallback={<p role="status">코딩 화면을 불러오는 중…</p>}><Practice key={`${setIndex}-${problemIndex}`} problem={problem}
       setTitle={set.title} problems={set.problems} setIndex={setIndex} problemIndex={problemIndex}
-      retryProblems={retryProblems} /></Suspense>;
+      retryProblems={retryProblems} isComplete={isComplete} toggleComplete={toggleComplete} /></Suspense>;
   }
 
   const wrong = reviewProblems();
@@ -57,20 +66,26 @@ export default function CosProPracticePage() {
         const indexes = retry
           ? wrong.filter(item => item.setIndex === examIndex).map(item => item.problemIndex)
           : exam.problems.map((_, index) => index);
+        const done = indexes.filter(index => isComplete(examIndex, index)).length;
         return indexes.length > 0 && (
           <section key={exam.title} className="career-prep-set" aria-label={exam.title}>
-            <h2>{exam.title}</h2>
+            <h2>{exam.title} <small className="career-prep-completion-count">완료 {done}/{indexes.length}</small></h2>
             <ol className="career-prep-problems">
               {indexes.map(index => {
                 const item = exam.problems[index];
                 return (
-                  <li key={item.title}>
+                  <li key={item.title} className="career-prep-problem-row">
                     <Link className="career-prep-problem-link" to={cosProblemLink(examIndex, index, retry)}>
                       <span className="career-prep-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                       <strong>{item.title}</strong>
                       <span className="career-prep-type">{item.type}, {item.topic}</span>
                       <span className="career-prep-arrow" aria-hidden="true">→</span>
                     </Link>
+                    <label className="cos-completion-check">
+                      <input type="checkbox" aria-label={`${item.title} 풀이 완료`} checked={isComplete(examIndex, index)}
+                        onChange={event => toggleComplete(examIndex, index, event.target.checked)} />
+                      풀이 완료
+                    </label>
                   </li>
                 );
               })}
