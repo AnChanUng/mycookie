@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { read, questions, documents, indexed, retrieve, packet } from './packet.mjs';
-import { grade, gradingInput } from './grade.mjs';
+import { submit } from './submission.mjs';
+import { gradingInput } from './grade.mjs';
 function check() {
   const tests = read('retrieval-tests.json');
   const evaluation = read('evaluation.json');
@@ -23,6 +24,19 @@ function check() {
     assert.equal(packet(e.questionId,e.answer,false).references.length,0);
     for(const d of packet(e.questionId,e.answer,true).references) assert.equal(d.questionId,e.questionId);
   }
+  const contrast = read('contrast-set.json');
+  const known = new Set([...evaluation,...holdout,...paired].map(row => row.answer));
+  for (const doc of documents) known.add(doc.text);
+  for (const pair of contrast) {
+    assert(questions.some(q => q.id === pair.id));
+    assert.equal(pair.variants.length,2);
+    for (const variant of pair.variants) {
+      assert(!known.has(variant.answer));
+      known.add(variant.answer);
+      assert.equal(variant.expected.length,4);
+      assert(variant.expected.every(x => x === 0 || x === 1));
+    }
+  }
   let global = 0, scoped = 0, extraChars = 0;
   const misses = [];
   for(const t of tests) {
@@ -41,6 +55,14 @@ function check() {
 const [action,id,option] = process.argv.slice(2);
 if(action === 'test') check();
 else if(action === 'question' && questions.some(q=>q.id===id)) console.log(JSON.stringify(questions.find(q=>q.id===id),null,2));
-else if(action === 'grade' && [undefined,'--example'].includes(option)) console.log(JSON.stringify(await grade(id,readFileSync(0,'utf8'),option === '--example'),null,2));
+else if (action === 'grade') {
+  const args = process.argv.slice(4);
+  const modeFlag = args[0];
+  const mode = modeFlag === '--example' ? 'example' : modeFlag === '--selective' ? 'selective' : 'direct';
+  if (mode !== 'direct') args.shift();
+  if (args.length && (args.length !== 2 || args[0] !== '--submission')) throw Error('사용법: grade <id> [--example|--selective] [--submission ID]');
+  const result = await submit({ id, answer:readFileSync(0,'utf8'), mode, submissionId:args[1] });
+  console.log(JSON.stringify(result,null,2));
+}
 else if(action === 'packet' && [undefined,'--example'].includes(option)) console.log(JSON.stringify(gradingInput(id,readFileSync(0,'utf8'),option === '--example'),null,2));
-else {console.error('사용법: node prototype.mjs test | question <id> | grade <id> [--example] | packet <id> [--example] (표준 입력: 학생 답안)');process.exitCode=1;}
+else {console.error('사용법: node prototype.mjs test | question <id> | grade <id> [--example|--selective] [--submission ID] | packet <id> [--example] (표준 입력: 학생 답안)');process.exitCode=1;}
