@@ -1,0 +1,62 @@
+[
+  {
+    "questionId": "purchase",
+    "answer": "같은 주문 행의 상태를 잠가 영수증을 재사용",
+    "expected": "purchase-2"
+  },
+  {
+    "questionId": "purchase",
+    "answer": "유일성 제약으로 구매 의도 키 충돌을 처리",
+    "expected": "purchase-1"
+  },
+  {
+    "questionId": "cache",
+    "answer": "불변 가격 키와 버전 포인터",
+    "expected": "cache-2"
+  },
+  {
+    "questionId": "cache",
+    "answer": "캐시 만료 기준은 원본 조회 시작",
+    "expected": "cache-1"
+  },
+  {
+    "questionId": "jobs",
+    "answer": "작업 큐에서 SKIP LOCKED로 워커가 선점",
+    "expected": "jobs-1"
+  },
+  {
+    "questionId": "jobs",
+    "answer": "실행 슬롯이 비면 접수 직후 실행",
+    "expected": "jobs-2"
+  },
+  {
+    "questionId": "retrieval",
+    "answer": "단일 DB 공개 행 조건으로 후보 조회",
+    "expected": "retrieval-2"
+  },
+  {
+    "questionId": "retrieval",
+    "answer": "별도 공개 전용 색인과 세대 번호",
+    "expected": "retrieval-1"
+  },
+  {
+    "questionId": "alerts",
+    "answer": "다른 위치에서 합성 요청으로 상태 확인",
+    "expected": "alerts-1"
+  },
+  {
+    "questionId": "alerts",
+    "answer": "핵심 API의 읽기 전용 흐름 점검",
+    "expected": "alerts-2"
+  },
+  {
+    "questionId": "rollout",
+    "answer": "호환 릴리스가 두 컬럼에 함께 쓴다",
+    "expected": "rollout-2"
+  },
+  {
+    "questionId": "rollout",
+    "answer": "트리거가 기존 컬럼을 기준으로 복제",
+    "expected": "rollout-1"
+  }
+]
