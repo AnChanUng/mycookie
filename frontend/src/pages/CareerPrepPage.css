@@ -24,6 +24,18 @@
 .career-prep-set { margin-top: 28px; }
 .career-prep-set h2 { margin: 0 0 10px; font-size: 20px; }
 .career-prep-problems { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
+.career-prep-problem-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch;
+}
+.career-prep-completion-count { margin-inline-start: 8px; color: var(--text-secondary); font-weight: 500; }
+.cos-completion-check {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md);
+  background: var(--bg-primary); color: var(--text-primary); font-size: 13px;
+  white-space: nowrap; cursor: pointer;
+}
+.cos-completion-check input { margin: 0; accent-color: var(--accent-green); }
+.cos-completion-check:has(input:checked) { background: var(--accent-green-light); color: var(--accent-green); }
 .career-prep-problem-link {
   display: grid; grid-template-columns: 2ch minmax(0, 1fr) auto 1ch; gap: 10px; align-items: center;
   padding: 14px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-lg);
@@ -37,6 +49,8 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 24px; font-size: 14px;
 }
 @media (max-width: 560px) {
+  .career-prep-problem-row { grid-template-columns: 1fr; gap: 4px; }
+  .career-prep-problem-row .cos-completion-check { justify-self: end; }
   .career-prep-problem-link { grid-template-columns: 2ch minmax(0, 1fr) 1ch; gap: 4px 8px; }
   .career-prep-type { grid-area: 2 / 2; }
   .career-prep-arrow { grid-area: 1 / 3; }

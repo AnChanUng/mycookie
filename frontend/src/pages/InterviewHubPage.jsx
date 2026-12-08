@@ -39,11 +39,8 @@ export default function InterviewHubPage({ back, extras = null }) {
 
   return <div className="ih-page fade-in">
     <header className="ih-head">
-      <div className="ih-head-main">
-        <Link to={back.to} className="back-link">{back.label}</Link>
-        <h1>면접 준비</h1>
-        <p>Depth 1은 개념과 동작 원리, Depth 2는 기술을 선택한 이유, Depth 3은 한계와 검증을 묻습니다.</p>
-      </div>
+      <Link to={back.to} className="back-link">{back.label}</Link>
+      <h1>면접 준비</h1>
       {extras}
     </header>
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}

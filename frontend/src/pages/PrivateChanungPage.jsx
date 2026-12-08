@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import api from '../api';
 import { DEPTHS, depthName } from '../data/interviewHub';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
@@ -121,43 +120,20 @@ function PrepLink({ id, title, description }) {
   );
 }
 
-// 면접 준비 첫 화면 오른쪽 위: 기술 블로그 새 글과 다른 자료 바로가기
-// 블로그 글은 서버가 티스토리 RSS를 읽어 둔 목록(/api/v1/blog/posts)을 받는다
 function PrivateExtras() {
-  const [blog, setBlog] = useState({ status: 'loading', posts: [] });
-  useEffect(() => {
-    let alive = true;
-    api.get('/blog/posts', { timeout: 15000 })
-      .then(({ data }) => { if (alive) setBlog({ status: 'ready', posts: Array.isArray(data?.posts) ? data.posts.slice(0, 6) : [] }); })
-      .catch(() => { if (alive) setBlog({ status: 'error', posts: [] }); });
-    return () => { alive = false; };
-  }, []);
   return (
-    <aside className="private-extras" aria-label="다른 자료">
-      <div className="private-extras-head">
-        <strong>기술 블로그</strong>
-        <a href="https://cookie.tistory.com" target="_blank" rel="noopener noreferrer">전체 보기 ↗</a>
-      </div>
-      {blog.status === 'loading' && <p className="private-extras-note" role="status">새 글을 불러오는 중…</p>}
-      {blog.status !== 'loading' && !blog.posts.length && <p className="private-extras-note">새 글을 불러오지 못했어요.</p>}
-      {blog.posts.length > 0 && <ul className="private-extras-posts">
-        {blog.posts.map(post => <li key={post.url}>
-          <a href={post.url} target="_blank" rel="noopener noreferrer">
-            <span className="private-post-title">{post.title}</span>
-            <span className="private-post-meta">{[post.category, post.publishedAt?.slice(0, 10).replace(/-/g, '.')].filter(Boolean).join(', ')}</span>
-          </a>
-        </li>)}
-      </ul>}
-      <div className="private-extras-pins">
-        <span>이력서에 건 글</span>
-        {RESUME_BLOG_LINKS.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
-      </div>
-      <nav className="private-extras-links" aria-label="다른 자료 바로가기">
-        <Link to={privatePath('woorifis')}>우리FIS</Link>
-        <Link to={privatePath('banks')}>비공개 문제집</Link>
-        <Link to={privatePath('interviews')}>다른 사람 면접</Link>
-      </nav>
-    </aside>
+    <nav className="private-extras-links" aria-label="다른 자료 바로가기">
+      <Link to={privatePath('woorifis')}>우리FIS</Link>
+      <Link to={privatePath('banks')}>비공개 문제집</Link>
+      <Link to={privatePath('interviews')}>면접 후기</Link>
+      <details className="private-extras-blog">
+        <summary>기술 블로그</summary>
+        <ul>
+          {RESUME_BLOG_LINKS.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
+          <li><a href="https://cookie.tistory.com" target="_blank" rel="noopener noreferrer">블로그 전체 보기 ↗</a></li>
+        </ul>
+      </details>
+    </nav>
   );
 }
 
