@@ -112,3 +112,25 @@
   .ih-focus-hint { display: none; }
   .ih-focus-stage { padding: 20px 16px; }
 }
+
+/* Match the larger reading layout on desktop without changing browser zoom. */
+@media (min-width: 1200px) {
+  main.container:has(.ih-page) { max-width: 1473px; }
+  .ih-page { max-width: 1425px; }
+  .ih-head h1 { font-size: 36px; }
+  .ih-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 35px; margin-top: 24px; }
+  .ih-tabs { padding: 15px; max-height: calc(100dvh - 96px); overflow-y: auto; }
+  .ih-side-label { font-size: 14px; }
+  .ih-tab { padding: 10px 12px; font-size: 17px; }
+  .ih-tab small, .ih-tag, .ih-num, .ih-depth { font-size: 15px; }
+  .ih-toolbar input[type='search'], .ih-focus-btn { font-size: 17px; }
+  .ih-check, .ih-done, .ih-progress { font-size: 16px; }
+  .ih-section h2 { font-size: 22px; }
+  .ih-card { margin-bottom: 16px; padding: 22px 25px 22px 28px; }
+  .ih-card-top, .ih-card-actions, .ih-depth-preview { gap: 8px; }
+  .ih-tag, .ih-depth { padding: 3px 10px; }
+  .ih-question { margin: 13px 0 15px; font-size: 21px; }
+  .ih-card-actions button { padding: 8px 15px; font-size: 16px; }
+  .ih-card .ih-answer { padding: 17px 20px; font-size: 19px; }
+  .ih-follow-q { font-size: 18px; }
+}
