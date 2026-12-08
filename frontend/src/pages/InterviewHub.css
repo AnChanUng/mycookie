@@ -8,13 +8,12 @@
 .ih-head-main { min-width: 0; }
 @media (max-width: 960px) { .ih-head { grid-template-columns: minmax(0, 1fr); padding: 20px; } }
 
-/* 꼬리질문 단계 표시: 1 동작 원리, 2 선택 이유, 3 한계와 검증, 4 대규모 상황 */
+/* Depth 1 개념과 동작 원리, Depth 2 선택 이유, Depth 3 한계와 검증 */
 .ih-depth { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--radius-full); font-size: 12px; font-weight: 700; white-space: nowrap;
   color: var(--ih-d, var(--accent-blue)); background: color-mix(in srgb, var(--ih-d, var(--accent-blue)) 13%, transparent); }
 .ih-depth--1 { --ih-d: #2563EB; }
 .ih-depth--2 { --ih-d: #7C3AED; }
 .ih-depth--3 { --ih-d: #D97706; }
-.ih-depth--4 { --ih-d: #DC2626; }
 .ih-depth-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 
 /* 왼쪽 카테고리 탭 + 오른쪽 질문 목록 */
@@ -79,7 +78,6 @@
 .ih-follow--1 { --ih-d: #2563EB; }
 .ih-follow--2 { --ih-d: #7C3AED; }
 .ih-follow--3 { --ih-d: #D97706; }
-.ih-follow--4 { --ih-d: #DC2626; }
 .ih-follow-q { margin: 6px 0 4px; font-weight: 600; line-height: 1.5; word-break: keep-all; }
 .ih-follow .ih-answer { background: var(--bg-primary); }
 

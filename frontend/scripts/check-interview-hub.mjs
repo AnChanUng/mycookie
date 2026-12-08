@@ -49,7 +49,9 @@ try {
     }
   }
   for (const c of hub.TECH_CATEGORIES) assert.ok(BACKEND_TOPICS.some(t => t.category === c.id), `${c.name} 질문이 있다`);
-  assert.equal(hub.depthName(2), '2단계 선택 이유와 트레이드오프');
+  assert.equal(hub.depthName(2), 'Depth 2 · 선택 이유와 트레이드오프');
+  assert.equal(hub.depthName(4), '');
+  assert.equal(hub.depthName(5), '');
   assert.equal(hub.depthName(9), '');
 
   // 공식 질문은 인성만 남긴다(AI 개념, 자소서 꼬리질문은 넣지 않는다). 편집 문서의 수정, 삭제, 직접 추가를 반영한다
@@ -72,7 +74,11 @@ try {
     { id: 'enc', title: 'DB 접속정보 자동 암호화와 배치 성능 개선', levels: [{ depth: 2, questions: [{ q: '왜 비동기로?' }] }, { depth: 1, questions: [{ q: '무엇을 만들었나요?', answer: '결론\n근거' }] }] },
     { id: 'gc', title: 'GC 튜닝', levels: [{ depth: 1, questions: [{ q: 'GC는 언제 도나요?' }] }] },
   ];
-  const deck = [{ id: 's3', title: 'S3 적재', source: '경력', levels: [{ depth: 1, questions: [{ q: 'S3 적재는 어떻게 동작하나요?' }] }, { depth: 4, questions: [{ q: '파일이 100배로 늘면?' }] }] }, { bad: true }];
+  const deck = [{ id: 's3', title: 'S3 적재', source: '경력', levels: [
+    { depth: 1, questions: [{ q: 'S3 적재는 어떻게 동작하나요?' }] },
+    { depth: 4, questions: [{ q: '파일이 100배로 늘면?' }] },
+    { depth: 5, questions: [{ q: '심화 질문은 다음에 연습해요' }] },
+  ] }, { bad: true }];
   const before = hub.buildCards({ questions: CHANUNG_QUESTIONS, techTopics, docs: { 'tech-interview': old } });
   const enc = before.find(c => c.id === 'tech-interview:enc-1-0');
   assert.equal(enc.category, 'resume');
@@ -84,6 +90,10 @@ try {
   assert.deepEqual(resume.map(c => c.id), ['resume-deck:s3-1-0'], '새 자료가 있으면 그것만');
   assert.equal(resume[0].source, '경력');
   assert.equal(resume[0].followups[0].depth, 4);
+  const activeResume = hub.practiceCards(resume);
+  assert.equal(activeResume[0].id, resume[0].id, '기존 완료 기록과 같은 ID');
+  assert.deepEqual(activeResume[0].followups, []);
+  assert.equal(hub.filterCards(activeResume, { tab: 'resume', query: '100배' }).length, 0);
   assert.equal(cards.find(c => c.id === 'tech:redis-1-0').category, 'db');
   assert.equal(new Set(cards.map(c => c.id)).size, cards.length, '카드 id는 겹치지 않는다');
 
@@ -142,20 +152,37 @@ try {
   const dialog = () => view.root.find(n => n.props.role === 'dialog');
   const q = () => text(dialog().find(n => n.props.className === 'ih-focus-q'));
   assert.equal(q(), '인덱스는 어떻게 조회를 빠르게 하나요?');
-  assert.ok(text(dialog()).includes('1단계 동작 원리'));
+  assert.ok(text(dialog()).includes('Depth 1 · 개념과 동작 원리'));
   await act(async () => dialog().find(n => n.props.className === 'ih-focus-reveal').props.onClick());
   assert.ok(text(dialog()).includes('B+Tree'), '답변이 크게 보인다');
   await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
   assert.equal(q(), '인덱스를 많이 만들면 무엇을 잃나요?');
-  assert.ok(text(dialog()).includes('2단계 선택 이유와 트레이드오프'));
+  assert.ok(text(dialog()).includes('Depth 2 · 선택 이유와 트레이드오프'));
   assert.equal(dialog().findAll(n => n.props.className === 'ih-focus-reveal').length, 1, '넘기면 답변은 다시 가린다');
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props.role === 'dialog').length, 0);
 
-  // 이력서/포트폴리오: 새 자료의 질문만, 꼬리질문 단계가 보인다
+  // 이력서/포트폴리오: 기술별 3단계 문답과 개인 경험을 같은 탭에서 연습한다
   await act(async () => tabs.find(t => text(t).startsWith('이력서')).props.onClick());
-  assert.deepEqual(questions(), ['S3 적재는 어떻게 동작하나요?']);
-  assert.ok(view.root.findAll(n => n.props.className === 'ih-depth ih-depth--4').length > 0, '4단계 표시');
+  assert.ok(questions().includes('S3 적재는 어떻게 동작하나요?'));
+  const { PORTFOLIO_TECH_TOPICS } = await server.ssrLoadModule('/src/data/portfolioTechQuestions.js');
+  assert.equal(questions().length, PORTFOLIO_TECH_TOPICS.length + 1);
+  assert.equal(new Set(PORTFOLIO_TECH_TOPICS.map(topic => topic.id)).size, PORTFOLIO_TECH_TOPICS.length);
+  for (const topic of PORTFOLIO_TECH_TOPICS) {
+    assert.deepEqual(topic.levels.map(level => level.depth), [1, 2, 3], topic.id);
+    for (const { questions: [item] } of topic.levels) assert.ok(item.q.trim() && item.answer.trim(), topic.id);
+  }
+  assert.equal(view.root.findAll(n => /ih-depth--[45]/.test(n.props.className || '')).length, 0);
+  const k8s = view.root.find(n => n.type === 'article' && n.props.id === 'ih-portfolio-tech:kubernetes-1-0');
+  await act(async () => k8s.find(n => n.type === 'button' && text(n) === '꼬리질문 2').props.onClick());
+  assert.ok(text(k8s).includes('Depth 1') && text(k8s).includes('Depth 2') && text(k8s).includes('Depth 3'));
+  await act(async () => k8s.find(n => n.type === 'button' && text(n) === '여기서부터 하나씩').props.onClick());
+  for (const depth of [1, 2, 3]) {
+    assert.ok(text(dialog()).includes(`Depth ${depth}`));
+    assert.equal(q(), PORTFOLIO_TECH_TOPICS.find(topic => topic.id === 'kubernetes').levels[depth - 1].questions[0].q);
+    if (depth < 3) await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
+  }
+  await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
 
   // 서버 문서를 못 받으면 목록을 열지 않는다(학습 완료 기록에서 질문이 빠지지 않게)
   view.unmount();
