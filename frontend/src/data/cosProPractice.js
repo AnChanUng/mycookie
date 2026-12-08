@@ -19,12 +19,17 @@ class Solution {
         Map<Integer, Integer> counts = new HashMap<>();
         List<Integer> result = new ArrayList<>();
         for (int id : ids) {
-            int count = counts.merge(id, 1, Integer::sum);
+            int count = counts.getOrDefault(id, 0) + 1;
+            counts.put(id, count);
             if (____) {
                 result.add(id);
             }
         }
-        return result.stream().mapToInt(Integer::intValue).toArray();
+        int[] answer = new int[result.size()];
+        for (int i = 0; i < result.size(); i++) {
+            answer[i] = result.get(i);
+        }
+        return answer;
     }
 }`,
         solution: `import java.util.*;
@@ -34,12 +39,17 @@ class Solution {
         Map<Integer, Integer> counts = new HashMap<>();
         List<Integer> result = new ArrayList<>();
         for (int id : ids) {
-            int count = counts.merge(id, 1, Integer::sum);
+            int count = counts.getOrDefault(id, 0) + 1;
+            counts.put(id, count);
             if (count == 2) {
                 result.add(id);
             }
         }
-        return result.stream().mapToInt(Integer::intValue).toArray();
+        int[] answer = new int[result.size()];
+        for (int i = 0; i < result.size(); i++) {
+            answer[i] = result.get(i);
+        }
+        return answer;
     }
 }`,
         explanation: "현재 빈도가 정확히 2일 때만 추가하면 중복 알림은 번호당 한 번만 생성됩니다. 평균 시간 O(n), 공간 O(n).",
@@ -125,7 +135,7 @@ class Solution {
         for (int change : changes) {
             prefix += change;
             answer += counts.getOrDefault(prefix - target, 0);
-            counts.merge(prefix, 1, Integer::sum);
+            counts.put(prefix, counts.getOrDefault(prefix, 0) + 1);
         }
         return answer;
     }
@@ -146,7 +156,11 @@ class Solution {
 class Solution {
     public int[][] solution(int[][] intervals) {
         int[][] sorted = intervals.clone();
-        Arrays.sort(sorted, Comparator.comparingInt(range -> range[0]));
+        Arrays.sort(sorted, new Comparator<int[]>() {
+            public int compare(int[] first, int[] second) {
+                return Integer.compare(first[0], second[0]);
+            }
+        });
         List<int[]> merged = new ArrayList<>();
         for (int[] range : sorted) {
             int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
@@ -164,7 +178,11 @@ class Solution {
 class Solution {
     public int[][] solution(int[][] intervals) {
         int[][] sorted = intervals.clone();
-        Arrays.sort(sorted, Comparator.comparingInt(range -> range[0]));
+        Arrays.sort(sorted, new Comparator<int[]>() {
+            public int compare(int[] first, int[] second) {
+                return Integer.compare(first[0], second[0]);
+            }
+        });
         List<int[]> merged = new ArrayList<>();
         for (int[] range : sorted) {
             int[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
@@ -247,8 +265,12 @@ class Solution {
 
 class Solution {
     public long solution(int[] durations, int slots) {
-        long low = Arrays.stream(durations).max().orElseThrow();
-        long high = Arrays.stream(durations).asLongStream().sum();
+        long low = 0;
+        long high = 0;
+        for (int duration : durations) {
+            low = Math.max(low, duration);
+            high += duration;
+        }
         while (low < high) {
             long limit = low + (high - low) / 2;
             int groups = 1;
@@ -273,8 +295,12 @@ class Solution {
 
 class Solution {
     public long solution(int[] durations, int slots) {
-        long low = Arrays.stream(durations).max().orElseThrow();
-        long high = Arrays.stream(durations).asLongStream().sum();
+        long low = 0;
+        long high = 0;
+        for (int duration : durations) {
+            low = Math.max(low, duration);
+            high += duration;
+        }
         while (low < high) {
             long limit = low + (high - low) / 2;
             int groups = 1;
@@ -627,7 +653,12 @@ class Solution {
             events[i * 2] = new int[]{intervals[i][0], 1};
             events[i * 2 + 1] = new int[]{intervals[i][1], -1};
         }
-        Arrays.sort(events, Comparator.comparingInt((int[] e) -> e[0]).thenComparingInt(e -> e[1]));
+        Arrays.sort(events, new Comparator<int[]>() {
+            public int compare(int[] first, int[] second) {
+                int byTime = Integer.compare(first[0], second[0]);
+                return byTime == 0 ? Integer.compare(first[1], second[1]) : byTime;
+            }
+        });
         int active = 0;
         int best = 0;
         for (int[] event : events) {
@@ -848,7 +879,11 @@ class Solution {
 class Solution {
     public long solution(int n, int[][] links) {
         int[][] sorted = links.clone();
-        Arrays.sort(sorted, Comparator.comparingInt(edge -> edge[2]));
+        Arrays.sort(sorted, new Comparator<int[]>() {
+            public int compare(int[] first, int[] second) {
+                return Integer.compare(first[2], second[2]);
+            }
+        });
         int[] parent = new int[n];
         int[] size = new int[n];
         for (int i = 0; i < n; i++) {
@@ -1004,7 +1039,11 @@ class Solution {
 class Solution {
     public int solution(int[][] tasks) {
         int[][] sorted = tasks.clone();
-        Arrays.sort(sorted, Comparator.comparingInt(task -> task[1]));
+        Arrays.sort(sorted, new Comparator<int[]>() {
+            public int compare(int[] first, int[] second) {
+                return Integer.compare(first[1], second[1]);
+            }
+        });
         PriorityQueue<Integer> chosen = new PriorityQueue<>(Comparator.reverseOrder());
         long total = 0;
         for (int[] task : sorted) {
@@ -1022,4 +1061,308 @@ class Solution {
       },
     ],
   },
+  {
+    "title": "코드 읽기와 구현 · 추가 연습",
+    "problems": [
+      {
+        "title": "할인 적용 순서",
+        "type": "빈칸 채우기",
+        "topic": "헬퍼 함수, 조건",
+        "prompt": "정가의 10%를 정수 내림해 할인합니다. 할인 후 금액에서 쿠폰을 적용하되 0원보다 작아지지 않게 하세요. 기존 헬퍼 두 개의 역할을 읽고 solution의 두 빈칸을 채우세요.",
+        "limits": "price와 coupon은 0~1,000,000.",
+        "parameters": [
+          "int",
+          "int"
+        ],
+        "returns": "int",
+        "samples": [
+          [
+            [
+              101,
+              20
+            ],
+            71
+          ],
+          [
+            [
+              99,
+              100
+            ],
+            0
+          ],
+          [
+            [
+              9,
+              0
+            ],
+            9
+          ]
+        ],
+        "starter": "class Solution {\n    private int afterDiscount(int price) {\n        return price - price / 10;\n    }\n\n    private int afterCoupon(int price, int coupon) {\n        return Math.max(0, price - coupon);\n    }\n\n    public int solution(int price, int coupon) {\n        int discounted = ____;\n        return ____;\n    }\n}",
+        "solution": "class Solution {\n    private int afterDiscount(int price) {\n        return price - price / 10;\n    }\n\n    private int afterCoupon(int price, int coupon) {\n        return Math.max(0, price - coupon);\n    }\n\n    public int solution(int price, int coupon) {\n        int discounted = afterDiscount(price);\n        return afterCoupon(discounted, coupon);\n    }\n}",
+        "explanation": "할인액 자체를 내림하므로 price * 9 / 10으로 계산하면 101원 같은 경우 결과가 달라집니다. 할인된 금액을 쿠폰 함수로 전달합니다."
+      },
+      {
+        "title": "배송 묶음 교체",
+        "type": "한 줄 수정",
+        "topic": "반복문, 경계값",
+        "prompt": "물품을 주어진 순서 그대로 상자에 담습니다. 다음 물품이 현재 상자의 용량을 넘기면 새 상자에 담으세요. 상자 개수를 반환하는 코드에서 잘못된 한 줄을 고치세요.",
+        "limits": "weights의 길이 0~100,000. 각 무게는 1~capacity, capacity는 1~1,000,000.",
+        "parameters": [
+          "int[]",
+          "int"
+        ],
+        "returns": "int",
+        "samples": [
+          [
+            [
+              [
+                2,
+                3,
+                1
+              ],
+              5
+            ],
+            2
+          ],
+          [
+            [
+              [
+                5,
+                5,
+                5
+              ],
+              5
+            ],
+            3
+          ],
+          [
+            [
+              [],
+              4
+            ],
+            0
+          ],
+          [
+            [
+              [
+                1,
+                1
+              ],
+              4
+            ],
+            1
+          ]
+        ],
+        "starter": "class Solution {\n    public int solution(int[] weights, int capacity) {\n        if (weights.length == 0) return 0;\n        int boxes = 1;\n        int used = 0;\n        for (int weight : weights) {\n            if (used + weight >= capacity) {\n                boxes++;\n                used = 0;\n            }\n            used += weight;\n        }\n        return boxes;\n    }\n}",
+        "solution": "class Solution {\n    public int solution(int[] weights, int capacity) {\n        if (weights.length == 0) return 0;\n        int boxes = 1;\n        int used = 0;\n        for (int weight : weights) {\n            if (used + weight > capacity) {\n                boxes++;\n                used = 0;\n            }\n            used += weight;\n        }\n        return boxes;\n    }\n}",
+        "explanation": "정확히 용량을 채우는 물품은 현재 상자에 들어갑니다. 용량을 초과할 때만 새 상자를 열어야 하며, 빈 목록은 상자 0개입니다."
+      },
+      {
+        "title": "장애 감지 창",
+        "type": "빈칸 채우기",
+        "topic": "슬라이딩 윈도우",
+        "prompt": "errors는 분마다 발생한 오류 수입니다. 연속 width분의 오류 합이 threshold 이상인 첫 번째 구간의 시작 인덱스를 반환하세요. 해당 구간이 없으면 -1입니다. 합계 갱신 코드의 두 빈칸을 채우세요.",
+        "limits": "길이 1~100,000. width는 1~errors.length. 오류 수와 threshold는 0~1,000,000,000.",
+        "parameters": [
+          "int[]",
+          "int",
+          "int"
+        ],
+        "returns": "int",
+        "samples": [
+          [
+            [
+              [
+                1,
+                3,
+                2,
+                5
+              ],
+              2,
+              7
+            ],
+            2
+          ],
+          [
+            [
+              [
+                4,
+                1
+              ],
+              1,
+              4
+            ],
+            0
+          ],
+          [
+            [
+              [
+                1,
+                2,
+                3
+              ],
+              2,
+              9
+            ],
+            -1
+          ],
+          [
+            [
+              [
+                1000000000,
+                1000000000,
+                1000000000
+              ],
+              3,
+              1000000000
+            ],
+            0
+          ]
+        ],
+        "starter": "class Solution {\n    public int solution(int[] errors, int width, int threshold) {\n        long sum = 0;\n        for (int end = 0; end < errors.length; end++) {\n            sum += errors[end];\n            if (end >= width) sum -= ____;\n            if (end + 1 >= width && sum >= threshold) return ____;\n        }\n        return -1;\n    }\n}",
+        "solution": "class Solution {\n    public int solution(int[] errors, int width, int threshold) {\n        long sum = 0;\n        for (int end = 0; end < errors.length; end++) {\n            sum += errors[end];\n            if (end >= width) sum -= errors[end - width];\n            if (end + 1 >= width && sum >= threshold) return end - width + 1;\n        }\n        return -1;\n    }\n}",
+        "explanation": "새 분을 더하고 창을 벗어난 분을 빼면 매번 width개의 합을 다시 계산할 필요가 없습니다. 배열 인덱스는 0부터 시작하고 큰 합을 위해 long을 씁니다. 시간 O(n)."
+      },
+      {
+        "title": "상담 대기열 재현",
+        "type": "함수 작성",
+        "topic": "큐, 이벤트 처리",
+        "prompt": "commands를 순서대로 처리하세요. 양수는 상담 번호 추가, 0은 대기열 맨 앞 번호의 상담 완료, 음수 -x는 대기열에 있는 x의 취소입니다. 대기열이 비었거나 없는 번호를 취소하면 건너뜁니다. 완료된 번호만 서비스 순서대로 반환하세요.",
+        "limits": "commands 길이 0~100,000. 번호는 1~1,000,000. 각 양수 번호는 한 번만 등장합니다.",
+        "parameters": [
+          "int[]"
+        ],
+        "returns": "int[]",
+        "samples": [
+          [
+            [
+              [
+                10,
+                20,
+                -10,
+                0,
+                30,
+                0
+              ]
+            ],
+            [
+              20,
+              30
+            ]
+          ],
+          [
+            [
+              [
+                0,
+                -7,
+                7,
+                8,
+                0,
+                -7,
+                0,
+                0
+              ]
+            ],
+            [
+              7,
+              8
+            ]
+          ],
+          [
+            [
+              [
+                4,
+                -4,
+                0
+              ]
+            ],
+            []
+          ]
+        ],
+        "starter": "import java.util.*;\n\nclass Solution {\n    public int[] solution(int[] commands) {\n        throw new UnsupportedOperationException(\"미작성\");\n    }\n}",
+        "solution": "import java.util.*;\n\nclass Solution {\n    public int[] solution(int[] commands) {\n        Set<Integer> waiting = new LinkedHashSet<>();\n        int[] served = new int[commands.length];\n        int count = 0;\n        for (int command : commands) {\n            if (command > 0) {\n                waiting.add(command);\n            } else if (command < 0) {\n                waiting.remove(-command);\n            } else if (!waiting.isEmpty()) {\n                Iterator<Integer> next = waiting.iterator();\n                served[count++] = next.next();\n                next.remove();\n            }\n        }\n        return Arrays.copyOf(served, count);\n    }\n}",
+        "explanation": "삽입 순서를 보존하는 집합은 번호로 취소하면서도 가장 먼저 삽입된 고객을 꺼낼 수 있습니다. 취소는 결과에 넣지 않습니다. 평균 시간 O(n), 공간 O(n)."
+      },
+      {
+        "title": "센서 온라인 시간",
+        "type": "함수 작성",
+        "topic": "정렬, 구간 병합",
+        "prompt": "여러 관측 구간 [start, end)가 주어집니다. 한 센서라도 온라인이었던 총시간을 반환하세요. 겹치는 시간은 한 번만 세고 입력 순서는 보장되지 않습니다.",
+        "limits": "intervals의 길이 0~100,000. 각 구간은 정확히 두 정수, 0 ≤ start < end ≤ 1,000,000,000.",
+        "parameters": [
+          "int[][]"
+        ],
+        "returns": "int",
+        "samples": [
+          [
+            [
+              [
+                [
+                  6,
+                  9
+                ],
+                [
+                  1,
+                  5
+                ],
+                [
+                  3,
+                  7
+                ]
+              ]
+            ],
+            8
+          ],
+          [
+            [
+              [
+                [
+                  1,
+                  10
+                ],
+                [
+                  2,
+                  4
+                ],
+                [
+                  10,
+                  12
+                ],
+                [
+                  20,
+                  21
+                ]
+              ]
+            ],
+            12
+          ],
+          [
+            [
+              []
+            ],
+            0
+          ],
+          [
+            [
+              [
+                [
+                  0,
+                  2
+                ],
+                [
+                  4,
+                  6
+                ]
+              ]
+            ],
+            4
+          ]
+        ],
+        "starter": "import java.util.*;\n\nclass Solution {\n    public int solution(int[][] intervals) {\n        throw new UnsupportedOperationException(\"미작성\");\n    }\n}",
+        "solution": "import java.util.*;\n\nclass Solution {\n    public int solution(int[][] intervals) {\n        if (intervals.length == 0) return 0;\n        int[][] sorted = intervals.clone();\n        Arrays.sort(sorted, new Comparator<int[]>() {\n            public int compare(int[] first, int[] second) {\n                return Integer.compare(first[0], second[0]);\n            }\n        });\n        int start = sorted[0][0];\n        int end = sorted[0][1];\n        int total = 0;\n        for (int i = 1; i < sorted.length; i++) {\n            int[] range = sorted[i];\n            if (range[0] > end) {\n                total += end - start;\n                start = range[0];\n                end = range[1];\n            } else {\n                end = Math.max(end, range[1]);\n            }\n        }\n        return total + end - start;\n    }\n}",
+        "explanation": "시작 시각순으로 정렬한 뒤 현재 구간의 끝을 늘립니다. 안쪽에 포함된 구간이 나와도 끝이 줄어들면 안 됩니다. 중간에 빈 시간이 나오면 직전 구간을 확정합니다. 시간 O(n log n)."
+      }
+    ]
+  }
 ];

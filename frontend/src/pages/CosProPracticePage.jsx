@@ -7,7 +7,6 @@ import { cosProblemLink, needsCosRetry, readCosResult } from '../data/cosProProg
 const Practice = lazy(() => import('./CosProProblemPage'));
 
 const references = [
-  ['YBM 공개 샘플', 'https://www.ybmit.com/cos_pro/cos_pro_r_test.jsp'],
   ['프로그래머스 Java 모의고사', 'https://school.programmers.co.kr/learn/courses/11132'],
   ['구름EDU Java 문제', 'https://edu.goorm.io/lecture/17301/cos-pro-1'],
 ];
@@ -40,10 +39,14 @@ export default function CosProPracticePage() {
     <div className="career-prep fade-in">
       <Link to={privatePath('woorifis')} className="back-link">← 우리FIS</Link>
       <h1>COS Pro 1급</h1>
-      <p className="career-prep-intro">Java 연습 문제 {total}개, 모의 2회</p>
+      <p className="career-prep-intro">Java 연습 문제 {total}개 · 모의 2회와 추가 연습</p>
       <p className="career-prep-note">
-        회차마다 <strong>90분</strong>을 기준으로 함수 작성 3문제와 부분 완성형 7문제를 풀어보세요.
-        문제는 공개 샘플의 유형을 참고해 새로 만들었어요.
+        모의고사는 회차마다 <strong>90분</strong>을 기준으로 함수 작성 3문제와 부분 완성형 7문제를 풀어보세요.
+        추가 연습에서는 주어진 코드를 읽는 3문제와 직접 구현하는 2문제를 풀 수 있어요.
+      </p>
+      <p className="career-prep-note">
+        <a href="https://www.ybmit.com/cos_pro/cos_pro_r_test.jsp" target="_blank" rel="noreferrer">YBM 공식 1급 Java 샘플 받기 ↗</a>
+        {' '}공식 페이지의 1급 Java에서 문제 PDF와 기본·정답 코드를 받을 수 있어요.
       </p>
       <nav className="career-prep-review" aria-label="문제 목록 보기">
         <Link to={{ search: '' }} aria-current={retry ? undefined : 'page'}>전체 문제 {total}</Link>
