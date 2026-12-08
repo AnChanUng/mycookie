@@ -29,11 +29,11 @@ try {
     ['JVM 메모리 구조', 'java'], ['Spring 트랜잭션 전파', 'spring'], ['JPA N+1 문제', 'spring'],
     ['인덱스와 실행 계획', 'db'], ['Redis 캐시 전략', 'db'], ['TCP 3-way handshake', 'network'],
     ['CORS와 쿠키', 'network'], ['프로세스와 스레드', 'os'], ['데드락', 'os'], ['Docker 컨테이너', 'infra'],
-    ['Kafka 이벤트', 'infra'], ['도메인 설계', 'backend'],
+    ['Kafka 이벤트', 'infra'], ['도메인 설계', null],
   ];
   for (const [title, expected] of cases) assert.equal(hub.classify(title), expected, title);
   assert.equal(hub.classify('주제 A', 'HashMap은 어떻게 동작하나요?'), 'java', '제목으로 못 정하면 질문 글을 본다');
-  assert.equal(hub.classify('detail', 'email failed'), 'backend', '영어 단어 속 ai는 AI로 보지 않는다');
+  assert.equal(hub.classify('detail', 'email failed'), null, '영어 단어 속 ai는 AI로 보지 않는다');
   assert.equal(hub.classify('', '', 'personal'), 'personal');
 
   // 기술 질문(화면 코드): 주제마다 4단계, 질문과 답이 모두 있고 가운뎃점을 쓰지 않는다

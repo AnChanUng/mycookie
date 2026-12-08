@@ -12,15 +12,10 @@ export const TECH_CATEGORIES = [
   { id: 'infra', name: '인프라/클라우드' },
   { id: 'algorithm', name: '자료구조/알고리즘' },
   { id: 'security', name: '보안' },
-  { id: 'language', name: '언어 기초' },
-  { id: 'node', name: 'Node.js' },
-  { id: 'python', name: 'Python' },
-  { id: 'patterns', name: '디자인 패턴' },
   { id: 'testing', name: '테스트' },
   { id: 'container', name: '컨테이너' },
   { id: 'devops', name: 'DevOps' },
   { id: 'troubleshooting', name: '장애 대응' },
-  { id: 'backend', name: '기타 백엔드' },
 ];
 export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오' };
 export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
@@ -44,8 +39,8 @@ const RULES = [
   ['infra', /docker|도커|컨테이너|container|ci\/cd|\bci\b|\bcd\b|배포|deploy|홈서버|온프레미스|nginx|kafka|카프카|모니터링|monitoring|grafana|prometheus|loki|백업|backup|\baws\b|클라우드|cloud|\bs3\b|k8s|쿠버네티스|kubernetes|linux|리눅스|github actions|장애 알림|로그 수집/i],
 ];
 
-/** 제목을 먼저 보고, 못 정하면 질문 글로 다시 본다. 둘 다 아니면 fallback(기본: 기타 백엔드) */
-export function classify(title = '', text = '', fallback = 'backend') {
+/** 제목을 먼저 보고, 못 정하면 질문 글로 다시 본다. 둘 다 아니면 fallback(기본: null, 카드에서 뺀다) */
+export function classify(title = '', text = '', fallback = null) {
   for (const source of [title, text]) {
     const hit = RULES.find(([, re]) => re.test(source));
     if (hit) return hit[0];

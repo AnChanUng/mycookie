@@ -138,9 +138,8 @@ const PRACTICE_TOPICS = [
 const sectionCategories = {
   '네트워크': 'network', '운영체제': 'os', '데이터베이스': 'db',
   '자료구조/알고리즘': 'algorithm', '암호학/보안(간단한 정도)': 'security',
-  '컴파일러': 'language', Java: 'java', Spring: 'spring', JPA: 'jpa',
-  nodeJS: 'node', Python: 'python', '트러블 슈팅': 'troubleshooting',
-  '디자인 패턴': 'patterns', '테스트': 'testing', '인프라/클라우드': 'infra',
+  Java: 'java', Spring: 'spring', JPA: 'jpa', '트러블 슈팅': 'troubleshooting',
+  '테스트': 'testing', '인프라/클라우드': 'infra',
   '컨테이너': 'container', DevOps: 'devops',
 };
 
@@ -158,13 +157,12 @@ const existingTopics = {
 
 // 구현 내부나 표기 암기가 중심인 질문은 기본 연습에서 제외한다.
 const excluded = new Set([
-  'ksundong-705b9e1ef0091660', // Python MRO
   'ksundong-ad11f81288056423', // 문자열 접두사 암기
   'ksundong-012a985adc19dc81', // 원시 타입별 바이트 암기
-  'ksundong-f46215983b20ffc2', // 브리지 패턴 세부 구현
 ]);
 
-const referenceTopics = INTERVIEW_NOTES.flatMap(section =>
+// 면접 준비에서 다루지 않는 분야(컴파일러, Node.js, Python, 디자인 패턴)는 위 표에 없어 빠진다
+const referenceTopics = INTERVIEW_NOTES.filter(section => sectionCategories[section.title]).flatMap(section =>
   section.items.filter(item => !existingTopics[item.id] && !excluded.has(item.id)).map(item => ({
     id: item.id,
     category: sectionCategories[section.title],
@@ -178,8 +176,6 @@ const referenceTopics = INTERVIEW_NOTES.flatMap(section =>
 );
 
 const additionalTopics = [
-  ['clean-code', 'backend', '코드 품질', '코드 리뷰에서 읽기 쉬운 코드인지를 어떻게 판단하나요?', '호출하는 쪽에서 이름만 보고 동작을 예측할 수 있는지, 한 가지 요구사항을 바꿀 때 몇 곳을 고쳐야 하는지 봅니다. 예외 처리와 테스트가 실제 경계 조건을 드러내는지도 확인합니다.'],
-  ['protobuf', 'backend', '직렬화', '서비스 간 메시지를 JSON에서 Protocol Buffers로 바꾸면 무엇이 달라지나요?', '필드 번호와 타입을 스키마로 합의하고 바이너리로 인코딩합니다. 메시지가 작아질 수 있지만 스키마 호환성을 관리해야 하고 사람이 원문을 읽기는 어려워집니다.'],
   ['rpc', 'network', 'RPC', 'gRPC로 다른 서버의 함수를 호출할 때 로컬 함수 호출과 무엇이 다른가요?', '서비스와 메시지 타입을 정의하고 생성된 클라이언트로 원격 메서드를 호출합니다. 네트워크 단절이나 시간 초과가 발생할 수 있어 호출 기한을 정하고 재시도 시 중복 처리 가능성을 고려해야 합니다.'],
   ['kubernetes', 'container', 'Kubernetes', '여러 서버에 컨테이너를 배포할 때 Kubernetes는 어떤 일을 맡나요?', '원하는 복제본 수와 이미지를 선언하면 스케줄러가 Pod를 배치하고 컨트롤러가 실제 상태를 원하는 상태에 맞춥니다. 작은 서비스에서는 이 자동화로 얻는 이점과 클러스터 관리 비용을 함께 비교합니다.'],
 ].map(([id, category, title, q, answer]) => ({ id, category, title, levels: L([q, answer]) }));
