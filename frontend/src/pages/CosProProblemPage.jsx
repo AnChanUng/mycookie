@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { basicSetup } from 'codemirror';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import { Decoration, EditorView, MatchDecorator, ViewPlugin, keymap } from '@codemirror/view';
 import { java } from '@codemirror/lang-java';
 import { indentWithTab } from '@codemirror/commands';
@@ -21,6 +21,8 @@ const storage = {
 };
 const codeKey = (set, problem) => `cos-pro-java:${set}:${problem}`;
 const timerKey = set => `cos-pro-java:timer:${set}`;
+const themeKey = 'cos-pro-java:theme';
+const ideTheme = EditorView.theme({}, { dark: true });
 const literal = value => JSON.stringify(value);
 
 const blankMatcher = new MatchDecorator({
@@ -129,6 +131,8 @@ function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result }) {
 export default function Practice({ problem, setTitle, problems, setIndex, problemIndex, retryProblems }) {
   const storageKey = codeKey(setIndex, problemIndex);
   const editor = useRef(null);
+  const theme = useRef(new Compartment());
+  const [dark, setDark] = useState(() => storage.get(themeKey) === 'dark');
   const host = useRef(null);
   const [tab, setTab] = useState('run');
   const [output, setOutput] = useState('');
@@ -146,6 +150,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
           basicSetup,
           java(),
           highlightBlanks,
+          theme.current.of(storage.get(themeKey) === 'dark' ? ideTheme : []),
           keymap.of([indentWithTab]),
           EditorView.contentAttributes.of({ 'aria-label': 'Java 소스 코드', spellcheck: 'false' }),
           EditorView.updateListener.of(update => {
@@ -207,7 +212,7 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   );
 
   return (
-    <div className="cos-ide fade-in">
+    <div className="cos-ide fade-in" data-theme={dark ? "dark" : "light"}>
       <header className="cos-ide-top">
         <ProblemDrawer {...{ setIndex, problemIndex, retry, candidates, result }} />
         <Link to={{ search: retry ? '?retry=1' : '' }} className="cos-ide-back">{retry ? '← 오답 목록' : '← 문제 목록'}</Link>
@@ -225,7 +230,13 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
             );
           })}
         </nav>
-        {!retry && <Timer setIndex={setIndex} />}
+        <button type="button" className="cos-ide-menu" aria-pressed={dark} onClick={() => {
+          const nextDark = !dark;
+          storage.set(themeKey, nextDark ? 'dark' : 'light');
+          editor.current?.dispatch({ effects: theme.current.reconfigure(nextDark ? ideTheme : []) });
+          setDark(nextDark);
+        }}>다크 모드</button>
+        {!retry && COS_PRO_SETS[setIndex].problems.length === 10 && <Timer setIndex={setIndex} />}
       </header>
 
       <div className="cos-ide-body">
