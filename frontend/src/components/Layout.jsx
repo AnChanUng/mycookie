@@ -28,7 +28,7 @@ const FOOTER_PATHS = [/^\/$/, /^\/(intro|changelog|terms|privacy|feedback)(\/|$)
 
 // 주 메뉴. 하위 화면에 있어도 해당 메뉴가 켜져 보이게 경로 묶음으로 판단한다
 const startsWithAny = (p, list) => list.some(x => p === x || p.startsWith(x + '/'));
-// 메뉴는 여섯 개만 가운데에 둔다. 인적성, 자격증, 코테, 면접, 기업 소식, AI 학습 코치는 "취업 준비"를 누르면 펼쳐지고,
+// 가운데 메뉴는 공부 분야만 둔다(내 학습은 오른쪽 위 내 계정 메뉴에서 들어간다). 인적성, 자격증, 코테, 면접, 기업 소식, AI 학습 코치는 "취업 준비"를 누르면 펼쳐지고,
 // 서비스 소개, 패치노트, 건의는 푸터에 있다
 const NAV = [
   { to: '/', label: '홈', match: p => p === '/' },
@@ -37,7 +37,6 @@ const NAV = [
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
   { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs', '/news']) },
   { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/study-coach']) },
-  { to: '/stats', label: '내 학습', match: p => startsWithAny(p, ['/stats', '/weak', '/account', '/all', '/rank', '/shop', '/quests']) },
 ];
 
 // "취업 준비"를 누르면 펼쳐지는 나의쿠키 안 화면. 성격별로 세 묶음으로 나누고, 칸마다 분야 색과 선 아이콘을 둔다

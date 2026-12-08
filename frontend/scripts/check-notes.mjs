@@ -189,7 +189,7 @@ try {
   await login('alice');await mount(Account,'/account');
   // 풀이 기록 목록은 '내 학습'으로 옮겼다. 내 계정에는 기록 대신 바로가기만 둔다
   assert.ok(!text(view.toJSON()).includes(q.q),'Account page no longer lists every solved question');
-  assert.ok(view.root.findAllByType('a').some(a=>a.props.href==='/stats'),'Account links to the learning dashboard');
+  assert.ok(view.root.findAllByType('a').some(a=>a.props.href==='/account#records'),'Account links to my learning');
   await login('bob');assert.ok(!text(view.toJSON()).includes(q.q),'Dashboard resets on account switch');
   assert.equal(errors.length,0,errors.join('\n'));
   console.log('PASS: Web essentials levels cover every answer; Basic keyword questions visible by default; answers hidden until explicit reveal, sidebar/deep links stay collapsed; completion hides/restores across reload; account isolation, save retries, dashboard and in-flight switching.');

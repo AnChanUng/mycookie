@@ -357,3 +357,43 @@ body .account-page.mypage { max-width: 1120px; }
   .mypage-customize .profile-editor > fieldset { padding: var(--ds-s4); }
 }
 .mypage .ds-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+
+/* 내 학습(예전 /stats): 내 계정의 카드와 줄 모양을 그대로 쓰고, 위에 등급과 숫자 요약을 둔다 */
+.mylearn-summary { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); overflow: hidden; }
+.mylearn-tier { display: grid; align-content: center; gap: var(--ds-s2); padding: var(--ds-s5); background: var(--ds-brand-soft); }
+.mylearn-tier-top { display: grid; gap: var(--ds-s1); }
+.mylearn-label, .mylearn-stats dt { font-size: var(--ds-fs-caption); font-weight: 700; color: var(--ds-text-2); }
+.mylearn-tier b { display: flex; align-items: center; gap: var(--ds-s2); font-size: var(--ds-fs-title); font-weight: 800; letter-spacing: var(--ds-tracking-tight); color: var(--ds-text); }
+.mylearn-tier b.is-muted { font-size: var(--ds-fs-body); font-weight: 600; color: var(--ds-text-3); }
+.mylearn-tier small { font-size: var(--ds-fs-small); color: var(--ds-text-2); }
+.mylearn-bar { display: block; height: 8px; border-radius: var(--ds-r-full); background: var(--ds-surface-3); overflow: hidden; }
+.mylearn-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-brand); }
+.mylearn-bar i[data-low] { background: var(--ds-red, #f04452); }
+.mylearn-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.mylearn-stats > div { display: grid; align-content: center; gap: var(--ds-s1); padding: var(--ds-s5); }
+.mylearn-stats > div + div { border-left: 1px solid var(--ds-line); }
+.mylearn-stats dd { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: var(--ds-tracking-tight); color: var(--ds-text); }
+.mylearn-stats dd em { margin-left: 2px; font-size: var(--ds-fs-small); font-style: normal; font-weight: 700; color: var(--ds-text-2); }
+.mylearn-body { padding: var(--ds-s4) var(--ds-s5); }
+.mylearn-meter { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 44px; align-items: center; gap: var(--ds-s3); min-height: 40px; font-size: var(--ds-fs-small); color: var(--ds-text); }
+.mylearn-meter > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.mylearn-meter b { text-align: right; }
+.mylearn-empty { margin: 0; font-size: var(--ds-fs-small); line-height: 1.6; color: var(--ds-text-2); }
+.mylearn-empty-cta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ds-s3); }
+.account-page .mylearn-empty-cta .ds-btn { color: #fff; }
+.mylearn-recent .mypage-row-line { grid-template-columns: 10px minmax(0, 1fr) auto; }
+.mylearn-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ds-red, #f04452); }
+.mylearn-dot.ok { background: var(--ds-green); }
+.mylearn-recent-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-fs-small); font-weight: 600; color: var(--ds-text); }
+.mylearn-recent small { font-size: var(--ds-fs-caption); color: var(--ds-text-3); white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .mylearn-summary { grid-template-columns: 1fr; }
+  .mylearn-stats > div { padding: var(--ds-s4); }
+  .mylearn-stats dd { font-size: 24px; }
+}
+@media (max-width: 480px) {
+  .mylearn-meter { grid-template-columns: minmax(0, 88px) minmax(0, 1fr) 40px; }
+  .mylearn-recent .mypage-row-line { grid-template-columns: 10px minmax(0, 1fr); padding: var(--ds-s2) 0; }
+  .mylearn-recent small { grid-column: 2; }
+}

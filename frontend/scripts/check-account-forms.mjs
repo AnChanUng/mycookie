@@ -53,7 +53,7 @@ try {
   // 로그인 상태 첫 화면은 한눈에 보기 목록이고, 계정과 보안(#settings)의 비밀번호 줄을 펼쳐야 입력 칸이 나온다
   await mount('/account');
   assert.equal(view.root.findAllByProps({ 'aria-label': '현재 비밀번호' }).length, 0);
-  assert.ok(view.root.findAllByType('a').some(a => a.props.href === '/stats'), 'Overview links to the learning dashboard');
+  assert.ok(view.root.findAllByType('a').some(a => a.props.href === '/account#records'), 'Overview links to my learning');
   await act(() => view.unmount());
   await mount('/account#settings');
   const toggle = view.root.findByProps({ 'aria-controls': 'settings-password' });
