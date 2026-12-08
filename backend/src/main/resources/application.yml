@@ -177,6 +177,8 @@ app:
     github:
       token: ${FEEDBACK_GITHUB_TOKEN:}
       repo: ${FEEDBACK_GITHUB_REPO:AnChanUng/mycookie}
+    # 못 끝낸 제보(이슈, 알림)를 다시 처리하는 간격(FeedbackSweeper)
+    sweep-delay-ms: 300000
   # 접속자 수, 채팅 참여자, 요청 제한을 Redis에 둔다. 운영과 스테이징은 키 앞머리로 나눈다
   redis:
     enabled: ${REDIS_ENABLED:false}

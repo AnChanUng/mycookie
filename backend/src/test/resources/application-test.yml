@@ -13,6 +13,9 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
 app:
+  # 재처리기는 시험 안에서 직접 부른다(예약 실행이 시험 데이터를 건드리지 않게)
+  feedback:
+    sweep-delay-ms: 86400000
   # 시험은 닉네임 · 비밀번호로 계정을 만들어 쓴다(운영은 소셜 가입만)
   auth:
     password-signup-enabled: true
