@@ -6,15 +6,16 @@ import { account } from '../sync';
 import { privatePath } from '../privatePath';
 import { CHANUNG_QUESTIONS } from '../data/chanung';
 import { BACKEND_TOPICS } from '../data/backendQuestions';
+import { PORTFOLIO_TECH_TOPICS } from '../data/portfolioTechQuestions';
 import { coreMarkdown, coreParts } from '../data/answerCores';
 import {
   TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY, categoryName, depthName,
-  buildCards, countByCategory, filterCards, focusDeck,
+  buildCards, practiceCards, countByCategory, filterCards, focusDeck,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import './InterviewHub.css';
 
-// 면접 준비(소유자 전용). 기술 질문, 이력서 꼬리질문, 인성 질문을 한 화면에 모은다. 질문마다 1~4단계로 깊어진다.
+// 면접 준비(소유자 전용). 기술 질문, 이력서 꼬리질문, 인성 질문을 한 화면에 모은다.
 // 서버 자료는 소유자 권한으로만 받는다(화면 코드에 넣지 않는다). 권한 확인은 감싸는 RoleGate와 서버가 맡는다
 const DOCS = ['resume-deck', 'tech-interview', 'official-interview-edits'];
 const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
@@ -41,7 +42,7 @@ export default function InterviewHubPage({ back, extras = null }) {
       <div className="ih-head-main">
         <Link to={back.to} className="back-link">{back.label}</Link>
         <h1>면접 준비</h1>
-        <p>질문마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 꼬리질문이 이어져요. 하나씩 보기로 한 장씩 넘겨 보세요.</p>
+        <p>Depth 1은 개념과 동작 원리, Depth 2는 기술을 선택한 이유, Depth 3은 한계와 검증을 묻습니다.</p>
       </div>
       {extras}
     </header>
@@ -53,12 +54,13 @@ export default function InterviewHubPage({ back, extras = null }) {
 }
 
 function Hub({ docs }) {
-  const cards = useMemo(() => buildCards({
+  const allCards = useMemo(() => buildCards({
     questions: CHANUNG_QUESTIONS, techTopics: BACKEND_TOPICS,
-    edits: docs['official-interview-edits'], docs,
+    portfolioTopics: PORTFOLIO_TECH_TOPICS, edits: docs['official-interview-edits'], docs,
   }), [docs]);
   const user = account();
-  const ids = useMemo(() => cards.map(c => c.id), [cards]);
+  const cards = useMemo(() => practiceCards(allCards), [allCards]);
+  const ids = useMemo(() => allCards.map(c => c.id), [allCards]);
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
   const [params, setParams] = useSearchParams();
   const tab = params.get('c') || 'all';
@@ -76,10 +78,13 @@ function Hub({ docs }) {
     if (!deck.length) return;
     setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === startCardId && d.followupIndex === 0)) });
   };
-  // 기술 전체는 카테고리로, 이력서와 인성은 주제로 묶어 보여 준다
-  const sections = tab === 'all'
-    ? TECH_CATEGORIES.map(c => [c.name, visible.filter(card => card.category === c.id)])
-    : [...new Set(visible.map(c => c.topic))].map(topic => [topic, visible.filter(card => card.topic === topic)]);
+  const sections = tab === RESUME_CATEGORY.id
+    ? [
+      ['포트폴리오 기술', visible.filter(card => card.id.startsWith('portfolio-tech:'))],
+      ['이력서 경험', visible.filter(card => !card.id.startsWith('portfolio-tech:'))],
+    ]
+    : TECH_CATEGORIES.map(c => [c.name, visible.filter(card => card.category === c.id)]);
+  if (tab === PERSONAL_CATEGORY.id) sections.push([PERSONAL_CATEGORY.name, visible]);
 
   // 왼쪽에 카테고리 탭, 오른쪽에 질문 목록(좁은 화면에서는 탭이 위로 올라간다)
   return <div className="ih-layout">
@@ -116,8 +121,8 @@ function Hub({ docs }) {
       expired: '로그인이 만료됐어요. 다시 로그인하면 기록을 불러와요.',
     })[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>
 
-    {tab === RESUME_CATEGORY.id && <p className="ih-intro">이력서와 포트폴리오에 적은 경험만 모았어요. 대표 질문에 답한 뒤 꼬리질문을 1단계부터 4단계까지 차례로 펼쳐 보세요.
-      {!hasDeck && <> 새 꼬리질문 자료가 아직 없어 예전 이력서 면접 자료를 보여 주고 있어요. <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에 자료를 올리면 바뀌어요.</>}</p>}
+    {tab === RESUME_CATEGORY.id && <p className="ih-intro">포트폴리오 기술마다 Depth 1, 2, 3 순서로 답해 보세요.
+      {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
     {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요.</p>}
 
     {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>

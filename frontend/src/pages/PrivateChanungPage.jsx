@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import api from '../api';
-import { DEPTHS } from '../data/interviewHub';
+import { DEPTHS, depthName } from '../data/interviewHub';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
 import { CompanyExam } from './ExamCompanyPage';
@@ -14,6 +14,7 @@ const OthersInterviews = lazy(() => import('./TechnicalInterviewPage'));
 // 이력서 면접: 이력서·포트폴리오에서 뽑은 주제별 1~4단계 꼬리질문과 모범답안. 질문은 서버(OWNER 권한)에만 저장한다
 // 예전 포트폴리오 면접은 이 화면으로 합쳤다(옛 주소로 들어오면 이 화면을 연다)
 const TechInterview = lazy(() => import('./TechInterviewPage'));
+const interviewDepthNames = Object.fromEntries(Object.keys(DEPTHS).map(depth => [depth, depthName(depth)]));
 // 면접 준비: 흩어진 질문을 기술 카테고리 위주로 한 화면에 모은다
 const InterviewHub = lazy(() => import('./InterviewHubPage'));
 const CosProPracticePage = lazy(() => import('./CosProPracticePage'));
@@ -73,10 +74,11 @@ function PrivateChanung({ id }) {
   if (cosPro) return <Suspense fallback={<p role="status">문제를 불러오는 중…</p>}><CosProPracticePage /></Suspense>;
   if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
-    intro="이력서에 기재한 경력과 프로젝트를 바탕으로 기본 질문부터 4단계 꼬리질문까지 연습해요." /></Suspense>;
+    depthNames={interviewDepthNames} maxDepth={3}
+    intro="이력서에 적은 경험을 Depth 1 개념, Depth 2 선택 이유, Depth 3 한계와 검증 순서로 연습해요." /></Suspense>;
   if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
-    depthNames={Object.fromEntries(Object.entries(DEPTHS).map(([d, name]) => [d, `${d}단계 ${name}`]))}
-    intro="이력서와 포트폴리오에 적은 경험마다 동작 원리, 선택 이유, 한계와 검증, 대규모 상황 순으로 깊어지는 꼬리질문이에요. 자료는 아래 질문 등록에 붙여 넣어 서버에 저장해요." /></Suspense>;
+    depthNames={interviewDepthNames} maxDepth={3}
+    intro="이력서와 포트폴리오 경험에서 개념, 선택 이유, 한계와 검증을 Depth 1~3으로 연습해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
   if (webnoteInterview) return <Suspense fallback={<p role="status">웹노트 질문지를 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} doc="webnote-interview" title="웹노트 질문지"
     depthNames={{ 1: 'Lv.1 · 기초', 2: 'Lv.2 · 실무', 3: 'Lv.3 · 심화' }}

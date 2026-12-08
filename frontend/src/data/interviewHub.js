@@ -19,12 +19,11 @@ export const categoryName = id => ALL_CATEGORIES.find(c => c.id === id)?.name ||
 
 // 꼬리질문 단계. 대표 질문(1단계)에서 시작해 한 단계씩 깊어진다
 export const DEPTHS = {
-  1: '동작 원리',
+  1: '개념과 동작 원리',
   2: '선택 이유와 트레이드오프',
   3: '한계와 검증',
-  4: '대규모 트래픽, 특정 상황',
 };
-export const depthName = depth => (DEPTHS[depth] ? `${depth}단계 ${DEPTHS[depth]}` : '');
+export const depthName = depth => (DEPTHS[depth] ? `Depth ${depth} · ${DEPTHS[depth]}` : '');
 
 const RULES = [
   ['ai', /\bllm|\brag\b|임베딩|embedding|프롬프트|prompt|벡터|vector|환각|트랜스포머|transformer|어텐션|토크나이|파인튜닝|fine-?tun|\bai\b|인공지능|에이전트|agent/i],
@@ -119,13 +118,25 @@ export function topicCards(doc, topics, place) {
  * techTopics: 화면 코드의 기술 질문(카테고리를 주제마다 적어 둔다)
  * docs['resume-deck']: 이력서와 포트폴리오 기준 꼬리질문(서버). 없으면 예전 자료(tech-interview)의 이력서 주제를 쓴다
  */
-export function buildCards({ questions = [], edits = [], docs = {}, techTopics = [] }) {
+export function buildCards({ questions = [], edits = [], docs = {}, techTopics = [], portfolioTopics = [] }) {
   const deck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length ? docs['resume-deck'] : null;
   const resume = deck
     ? topicCards('resume-deck', deck, () => 'resume')
     : topicCards('tech-interview', docs['tech-interview'], t => (RESUME_TOPICS.has(t.title.trim()) ? 'resume' : null));
   const tech = topicCards('tech', techTopics, t => (TECH_CATEGORIES.some(c => c.id === t.category) ? t.category : classify(t.title)));
-  return [...tech, ...resume, ...chanungCards(questions, edits)];
+  const portfolioTech = topicCards('portfolio-tech', portfolioTopics, () => 'resume');
+  return [...tech, ...portfolioTech, ...resume, ...chanungCards(questions, edits)];
+}
+
+// 학습 기록 조회에는 원래 카드 ID를 유지하고, 연습 화면에는 Depth 1~3만 표시한다.
+export function practiceCards(cards) {
+  return cards
+    .filter(card => card.depth == null || depthName(card.depth))
+    .map(card => ({
+      ...card,
+      depth: card.depth ?? (card.category === 'personal' ? undefined : 1),
+      followups: card.followups.filter(question => depthName(question.depth)),
+    }));
 }
 
 /** 카테고리별 카드 수 */
