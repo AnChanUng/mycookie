@@ -16,7 +16,7 @@ const subscribe = listener => {
 };
 
 const LINKS = [
-  { to: '/stats', label: '내 학습 자세히 보기' },
+  { to: '/account#records', label: '내 학습' },
   { to: '/weak', label: '오답노트' },
   { to: '/account#settings', label: '계정 설정' },
 ];

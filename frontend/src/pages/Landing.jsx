@@ -201,14 +201,14 @@ const MORE = [
   ['실시간 대결', '같은 10문제로 1:1, 단체전', '/duel'],
   ['오답노트', '틀린 문제만 모아 다시', '/weak'],
   ['통합 검색', '문제, 노트, 블로그를 한 번에', '/search'],
-  ['내 학습', '연속 학습, 약한 주제, 티어', '/stats'],
+  ['내 학습', '연속 학습, 약한 주제, 티어', '/account#records'],
 ];
 
 export default function Landing() {
   const ref = useScenes();
   const [paused, setPaused] = useState(reduceMotion);
   const signedIn = !!account()?.token;
-  const start = signedIn ? '/stats' : '/';
+  const start = signedIn ? '/account#records' : '/';
   return (
     <div className={`lp${paused ? ' is-paused' : ''}`} ref={ref}>
       <section className="lp-hero">

@@ -33,7 +33,6 @@ const CategoryPage = lazy(() => import('./pages/CategoryPage'));
 const QuestionPage = lazy(() => import('./pages/QuestionPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AccountRetryPage = lazy(() => import('./pages/AccountRetryPage'));
-const StatsPage = lazy(() => import('./pages/StatsPage'));
 const CsHubPage = lazy(() => import('./pages/CsHubPage'));
 const InterviewPracticePage = lazy(() => import('./pages/InterviewPracticePage'));
 const CsNotesPage = lazy(() => import('./pages/CsNotesPage'));
@@ -144,7 +143,8 @@ function App() {
           <Route path="auth/reset-password" element={<ResetPasswordPage />} />
           <Route path="newsletter/confirm" element={<NewsletterConfirmPage />} />
           <Route path="newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
-          <Route path="stats" element={<StatsPage />} />
+          {/* 내 학습은 내 계정 안으로 옮겼다. 예전 주소는 그 메뉴로 보낸다 */}
+          <Route path="stats" element={<Navigate to="/account#records" replace />} />
           <Route path="cs" element={<CsHubPage />} />
           <Route path="cs/:company" element={<ExamCompanyPage />} />
           <Route path="interview" element={<InterviewPracticePage />} />
