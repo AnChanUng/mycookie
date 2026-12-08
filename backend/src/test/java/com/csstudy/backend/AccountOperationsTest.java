@@ -70,4 +70,27 @@ class AccountOperationsTest {
             .content("{\"nickname\":\"가입규칙검사\",\"password\":\"long-enough-password\"}"))
             .andExpect(status().isOk());
     }
+
+    // 같은 계정에서 비밀번호를 10번 틀리면 맞는 비밀번호도 잠시 받지 않는다. 다른 계정은 그대로 로그인된다
+    @Test void accountLocksAfterTenWrongPasswords() throws Exception {
+        for (String name : new String[]{"잠금검사계정", "잠금옆계정"}) {
+            mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("nickname", name, "password", "right-password-1"))))
+                .andExpect(status().isOk());
+        }
+        String wrong = json.writeValueAsString(Map.of("identifier", "잠금검사계정", "password", "wrong-password"));
+        for (int i = 1; i < 10; i++) {
+            mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+                .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
+            .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("LOGIN_LOCKED"))
+            .andExpect(jsonPath("$.error", containsString("15분")));
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("identifier", "잠금검사계정", "password", "right-password-1"))))
+            .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("LOGIN_LOCKED"));
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("identifier", "잠금옆계정", "password", "right-password-1"))))
+            .andExpect(status().isOk());
+    }
 }

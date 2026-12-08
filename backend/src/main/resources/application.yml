@@ -147,6 +147,13 @@ app:
       threshold: ${SECURITY_BAN_THRESHOLD:10}
       window-minutes: ${SECURITY_BAN_WINDOW_MINUTES:10}
       minutes: ${SECURITY_BAN_MINUTES:60}
+    # 같은 계정에서 window-minutes 안에 비밀번호를 max-failures번 틀리면 minutes 동안 그 계정 로그인을 막는다
+    # (IP와 상관없이 계정별로 센다. Redis TTL, 꺼져 있으면 메모리. 로그인에 성공하면 횟수를 지운다)
+    login-lock:
+      enabled: true
+      max-failures: 10
+      window-minutes: 15
+      minutes: 15
     # 차단 · 로그인 과다 · 질문 대량 조회 Mattermost 알림을 같은 IP · 사유마다 몇 분에 한 번 보낼지
     alert-cooldown-minutes: ${SECURITY_ALERT_COOLDOWN_MINUTES:60}
     # 로그인 토큰 유효 기간(일). 지나면 다시 로그인해야 한다
