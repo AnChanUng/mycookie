@@ -136,6 +136,7 @@ function Hub({ docs }) {
         <li><Link to="/chanung/deloitte">공식 질문 편집, 녹음 연습</Link></li>
         <li><Link to={privatePath('resume-deck')}>이력서 꼬리질문 자료</Link></li>
         <li><Link to={privatePath('tech-interview')}>예전 이력서 면접 자료</Link></li>
+        <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처 · ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
         <li><Link to={privatePath('webnote-interview')}>웹노트 질문지 자료</Link></li>
       </ul>
     </details>
