@@ -33,7 +33,7 @@ const safeRefs = refs => (Array.isArray(refs) ? refs : []).filter(r => r && type
 const readJson = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 
 // doc: 서버에 저장된 질문 모음 키(소유자 전용). title, intro: 화면 제목과 한 줄 소개. recording: 녹음 연습을 보일지. draftOpen: 직접 적어보기 칸을 접지 않고 바로 보일지
-export default function TechInterviewPage({ back, embedded = false, doc = 'tech-interview', recording = true, draftOpen = false, resumeOnly = false, depthNames = DEPTH_NAME, title = '기술면접', intro = '이력서의 경험마다 기본 질문에서 시작해 꼬리질문을 4단계까지 이어서 연습해요.' }) {
+export default function TechInterviewPage({ back, embedded = false, doc = 'tech-interview', recording = true, draftOpen = false, resumeOnly = false, depthNames = DEPTH_NAME, maxDepth = Infinity, title = '기술면접', intro = '이력서의 경험마다 기본 질문에서 시작해 꼬리질문을 4단계까지 이어서 연습해요.' }) {
   const DOC = `/private/docs/${doc}`;
   const [state, setState] = useState({ status: 'loading', topics: [] });
   const [draft, setDraft] = useState('');
@@ -87,7 +87,7 @@ export default function TechInterviewPage({ back, embedded = false, doc = 'tech-
   const topics = useMemo(() => resumeOnly
     ? state.topics.filter(topic => RESUME_TOPICS.has(topic.title.trim()))
     : state.topics, [resumeOnly, state.topics]);
-  const questions = useMemo(() => flatten(topics), [topics]);
+  const questions = useMemo(() => flatten(topics).filter(q => q.depth <= maxDepth), [topics, maxDepth]);
 
   return (
     <div className={embedded ? "ti-page official-interview-content" : "cs-notes chanung-page ti-page fade-in"}>
