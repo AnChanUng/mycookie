@@ -22,7 +22,7 @@ export const INTERVIEW_REELS = [
   { id: 'quiz-03-spring-payorder', no: 3, category: 'Spring', categoryNo: 1, title: '결제는 됐는데 주문이 없다',
     cover: '/reels/quiz-03-spring-payorder.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '', practice: '트랜잭션 전파' },
   { id: 'quiz-04-spring-nplus1', no: 4, category: 'Spring', categoryNo: 2, title: '쿼리 1번이 101번 나간다?',
-    cover: '/reels/quiz-04-spring-nplus1.webp', publishAt: '2026-12-08T18:00:00+09:00', url: '', practice: 'N+1' },
+    cover: '/reels/quiz-04-spring-nplus1.webp', publishAt: '2026-12-08T18:00:00+09:00', url: 'https://www.instagram.com/reel/DgrodxGhWVx/', practice: 'N+1' },
   { id: 'quiz-05-network-region', no: 5, category: '네트워크', categoryNo: 1, title: '특정 지역만 API가 안 된다?',
     cover: '/reels/quiz-05-network-region.webp', publishAt: '2026-12-09T18:00:00+09:00', url: '', practice: 'dns 캐시' },
   { id: 'quiz-06-os-oom', no: 6, category: 'OS와 Java', categoryNo: 1, title: '에러 로그 없이 사라졌다?',
