@@ -23,11 +23,6 @@ const CosProPracticePage = lazy(() => import('./CosProPracticePage'));
 // 화면 안 링크는 알아보기 어려운 주소로 만든다(privatePath.js)
 const BASE = privatePath();
 
-// 이력서에 링크로 건 블로그 글. 이력서가 바뀌면 여기도 같이 맞춘다
-const RESUME_BLOG_LINKS = [
-  ['개발 워크플로 자동화와 장애 알림', 'https://cookie.tistory.com/247'],
-  ['홈서버 구축과 DB 이전', 'https://cookie.tistory.com/258'],
-];
 
 export default function PrivateChanungPage() {
   // 화면 안 주소는 privatePath.js에 정의된 형식을 사용한다
@@ -71,7 +66,7 @@ function PrivateChanung({ id }) {
   if (prep) return <Navigate to={{ pathname: BASE, search, hash }} replace />;
   if (woorifis) return <WooriFisPrep />;
   if (cosPro) return <Suspense fallback={<p role="status">문제를 불러오는 중…</p>}><CosProPracticePage /></Suspense>;
-  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} extras={<PrivateExtras />} /></Suspense>;
+  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     depthNames={interviewDepthNames} maxDepth={3}
     intro="이력서에 적은 경험을 Depth 1 개념, Depth 2 선택 이유, Depth 3 한계와 검증 순서로 연습해요." /></Suspense>;
@@ -120,22 +115,6 @@ function PrepLink({ id, title, description }) {
   );
 }
 
-function PrivateExtras() {
-  return (
-    <nav className="private-extras-links" aria-label="다른 자료 바로가기">
-      <Link to={privatePath('woorifis')}>우리FIS</Link>
-      <Link to={privatePath('banks')}>비공개 문제집</Link>
-      <Link to={privatePath('interviews')}>면접 후기</Link>
-      <details className="private-extras-blog">
-        <summary>기술 블로그</summary>
-        <ul>
-          {RESUME_BLOG_LINKS.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
-          <li><a href="https://cookie.tistory.com" target="_blank" rel="noopener noreferrer">블로그 전체 보기 ↗</a></li>
-        </ul>
-      </details>
-    </nav>
-  );
-}
 
 // 비공개 문제집 목록(첫 화면의 카드 한 칸에서 들어온다)
 function PrivateBanks({ data }) {

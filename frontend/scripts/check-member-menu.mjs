@@ -122,14 +122,15 @@ try {
     localStorage.setItem('sync:account', JSON.stringify({ id: 1, token: 'test-account', nickname: '회원닉네임' }));
     window.dispatchEvent(new Event('sync:change'));
   });
-  assert.ok(view.root.findAllByType('h2').some(heading => text(heading) === '로그인 설정'));
-  const profile = view.root.findByProps({ 'aria-label': '내 프로필' });
+  // 로그인하면 왼쪽에 프로필 요약과 메뉴, 오른쪽에 한눈에 보기 목록이 나온다
+  assert.ok(view.root.findAllByType('h2').some(heading => text(heading) === '한눈에 보기'));
+  const profile = view.root.findByProps({ 'aria-label': '내 프로필 요약' });
   assert.ok(text(profile).includes('프로필 꾸미기'));
   assert.ok(!text(profile).includes('근황 공유'), '설정을 켜기 전에는 로그인 상태에서도 근황 공유를 숨긴다');
-  assert.ok(/누적 문제\s*125/.test(text(view.toJSON())), '내 계정에 누적 문제 수가 보인다');
-  assert.ok(text(view.root.findByProps({ 'aria-label': '내 교육생 배지' })).includes('16기 대전 4반'));
+  assert.ok(/누적 125문제/.test(text(view.toJSON())), '내 계정에 누적 문제 수가 보인다');
+  assert.ok(text(view.toJSON()).includes('16기 대전 4반'), '교육생 배지가 보인다');
   // 풀이 기록과 전공노트 진도는 '내 학습'으로 옮겼고, 내 계정에는 바로가기만 둔다
-  for (const label of ['내 학습', '포인트 상점']) assert.ok(text(view.toJSON()).includes(label), label);
+  for (const label of ['내 학습', '오답노트', '계정과 보안']) assert.ok(text(view.toJSON()).includes(label), label);
   await unmount();
   const { default: Gate } = await server.ssrLoadModule('/src/components/RoleGate.jsx');
   for (const [nickname, token, allowed] of [['소유자', 'cookie-owner', true], ['다른이름', 'cookie-owner', true], ['일반', 'ordinary-user', false], ['일반2', 'other-user', false]]) {

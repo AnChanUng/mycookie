@@ -33,7 +33,7 @@ try {
     }
     return { data, status: 200, statusText: 'OK', headers: {}, config };
   };
-  const mount = async () => act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); });
+  const mount = async (entry = '/account') => act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [entry] }, React.createElement(Page))); });
   const button = label => view.root.findAllByType('button').find(n => text(n) === label);
   const field = label => view.root.findByProps({ 'aria-label': label });
   const fill = async (label, value) => act(() => field(label).props.onChange({ target: { value } }));
@@ -50,7 +50,16 @@ try {
   await act(() => view.unmount());
   localStorage.removeItem('sync:account');
   localStorage.setItem('sync:account', JSON.stringify({ id: 1, nickname: '테스트', token: 'team-token' }));
-  await mount();
+  // 로그인 상태 첫 화면은 한눈에 보기 목록이고, 계정과 보안(#settings)의 비밀번호 줄을 펼쳐야 입력 칸이 나온다
+  await mount('/account');
+  assert.equal(view.root.findAllByProps({ 'aria-label': '현재 비밀번호' }).length, 0);
+  assert.ok(view.root.findAllByType('a').some(a => a.props.href === '/stats'), 'Overview links to the learning dashboard');
+  await act(() => view.unmount());
+  await mount('/account#settings');
+  const toggle = view.root.findByProps({ 'aria-controls': 'settings-password' });
+  assert.equal(toggle.props['aria-expanded'], false);
+  await act(() => toggle.props.onClick());
+  assert.equal(view.root.findByProps({ 'aria-controls': 'settings-password' }).props['aria-expanded'], true);
   await fill('현재 비밀번호', 'existing');
   // 새 비밀번호는 8자 이상이어야 바꿀 수 있다
   await fill('새 비밀번호', 'short7!');
@@ -66,7 +75,7 @@ try {
   await act(async () => field('새 비밀번호 확인').parent.props.onSubmit({ preventDefault() {} }));
   assert.deepEqual(changed, { currentPassword: 'existing', newPassword: 'next-password' });
   assert.equal(field('새 비밀번호 확인').props.value, '');
-  console.log('Account forms passed: no password signup, nickname-or-email login payload, 8-character new passwords, confirmation gating, password-change payload and field clearing.');
+  console.log('Account forms passed: no password signup, nickname-or-email login payload, overview first then expandable password row, 8-character new passwords, confirmation gating, password-change payload and field clearing.');
 } finally {
   if (view) await act(() => view.unmount());
   await server.close();
