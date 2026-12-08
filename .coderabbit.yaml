@@ -11,6 +11,10 @@ reviews:
   high_level_summary_in_walkthrough: true
   poem: false
   review_status: true
+  # 리뷰가 늦거나 PR이 먼저 머지되면 CodeRabbit 체크가 실패나 취소로 남아 PR이 빨갛게 보인다.
+  # 머지 조건이 아니므로 체크는 만들지 않고 댓글로만 남긴다.
+  commit_status: false
+  fail_commit_status: false
   collapse_walkthrough: true
   auto_approvals:
     enabled: false
