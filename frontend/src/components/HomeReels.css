@@ -1,5 +1,15 @@
 /* 홈 "Shorts" 줄: 인스타그램 릴스 재생기를 옆으로 늘어놓고 넘겨 본다 */
-.rl-shelf { display: flex; gap: 16px; margin: 0; padding: 4px 2px 12px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.rl-carousel { position: relative; }
+.rl-shelf { display: flex; gap: 16px; margin: 0; padding: 4px 2px 12px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rl-shelf::-webkit-scrollbar { display: none; }
+.rl-arrow { position: absolute; z-index: 1; top: 46%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ds-line); border-radius: 50%; background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 3px 12px #0003; cursor: pointer; }
+.rl-arrow:hover { color: var(--ds-brand); }
+.rl-arrow--previous { left: 10px; }
+.rl-arrow--previous svg { transform: rotate(180deg); }
+.rl-arrow--next { right: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rl-shelf { scroll-behavior: smooth; }
+}
 .rl-item { display: flex; flex: none; flex-direction: column; gap: 8px; scroll-snap-align: start; }
 /* 영상 아래 "이 문제 풀어 보기": 같은 내용의 사이트 문제 검색으로 간다 */
 .rl-practice { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); color: var(--ds-brand); font-size: 14px; font-weight: 700; text-decoration: none; }
