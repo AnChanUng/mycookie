@@ -37,6 +37,12 @@ try {
   const button = label => view.root.findAllByType('button').find(n => text(n) === label);
   const field = label => view.root.findByProps({ 'aria-label': label });
   const fill = async (label, value) => act(() => field(label).props.onChange({ target: { value } }));
+  // 로그인하지 않아도 내 학습(예전 /stats)은 이 브라우저 기록으로 열린다
+  await mount('/account#records');
+  assert.ok(text(view.toJSON()).includes('내 학습'), 'guest learning view');
+  assert.equal(view.root.findAllByProps({ 'aria-label': '로그인 비밀번호' }).length, 0, 'guest learning is not the login form');
+  await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+  await act(() => view.unmount());
   await mount();
   // 새 가입은 간편 로그인으로만: 닉네임 · 비밀번호 가입 화면이 없다. 로그인은 닉네임 또는 이메일 + 비밀번호(짧은 기존 비밀번호도 보낼 수 있다)
   assert.equal(button('새 계정 만들기'), undefined);

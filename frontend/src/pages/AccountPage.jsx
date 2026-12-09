@@ -41,6 +41,7 @@ export default function AccountPage() {
 
 function AccountDashboard({ user, openForgot }) {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [form, setForm] = useState({ identifier: '', password: '' });
   const [forgot, setForgot] = useState({ open: openForgot, email: '' });
   const [authBusy, setAuthBusy] = useState(false);
@@ -60,6 +61,8 @@ function AccountDashboard({ user, openForgot }) {
     finally { setAuthBusy(false); }
   }
   if (user) return <MyPage user={user} />;
+  // 로그인하지 않아도 이 브라우저에 쌓인 학습 기록은 볼 수 있다(예전 /stats도 여기로 온다)
+  if (hash === '#records') return <GuestLearning />;
   return <div className="account-page fade-in">
     <section className="account-auth" id="settings" tabIndex={-1}>
       <div className="auth-card">
@@ -206,6 +209,21 @@ function MyPage({ user }) {
       {view.key === 'settings' && <AccountSettings key={location.key} user={user} initialRow={location.state?.row}
         hasPassword={hasPassword} emailInfo={emailInfo} />}
       {view.key === 'records' && <MyLearning user={user} m={m} tierName={tierName} tierError={tierStatus?.error} retryCount={retryCount} loading={loading} />}
+    </div>
+  </div>;
+}
+
+function GuestLearning() {
+  const { membership, error } = useMembership(0) || {};
+  const tierName = membership ? (membership.tierName || TIER_NAMES[membership.tier]) : null;
+  return <div className="account-page mylearn-guest fade-in">
+    <div className="mypage-main">
+      <h1 className="mypage-title">내 학습</h1>
+      <section className="mypage-card mylearn-login">
+        <p>지금은 이 브라우저에만 저장돼요. 로그인하면 여러 기기에서 이어져요.</p>
+        <Link className="ds-btn ds-btn--primary ds-btn--sm" to="/account">로그인</Link>
+      </section>
+      <MyLearning user={null} m={membership} tierName={tierName} tierError={error} retryCount={0} loading={false} />
     </div>
   </div>;
 }

@@ -43,7 +43,7 @@ public class FeedbackSweeper {
         if (!issues && !notices) return 0;
         Instant from = now.minus(GIVE_UP);
         Instant to = now.minus(SETTLE);
-        List<Feedback> pending = feedbacks.findUnfinished(from, to, PageRequest.of(0, BATCH));
+        List<Feedback> pending = feedbacks.findUnfinished(from, to, issues, notices, PageRequest.of(0, BATCH));
         int done = 0;
         for (Feedback f : pending) {
             boolean needsWork = (issues && f.getIssueNumber() == null) || (notices && f.getNotifiedAt() == null);

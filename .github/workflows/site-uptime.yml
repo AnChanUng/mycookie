@@ -1,0 +1,103 @@
+# 사이트 바깥 감시: 홈서버 밖(GitHub)에서 5분마다 운영 사이트를 확인하고, 내려가거나 살아나면 Mattermost로 알린다.
+# 홈서버 안의 긴급 알림(healthcheck.py, 오류 알림)은 노트북이 통째로 멈추면 함께 멈추므로 이 감시가 따로 필요하다.
+#   - 화면(/)과 백엔드(/api/v1/categories)를 확인한다. 순간 끊김에 울리지 않게 20초 간격으로 세 번 실패해야 다운으로 본다
+#   - 다운이면 바로 알리고, 계속 내려가 있으면 30분마다 다시 알린다. 살아나면 내려가 있던 시간과 함께 복구를 알린다
+#   - 직전 상태는 Actions 캐시에 남긴다(캐시가 없으면 정상이었던 것으로 본다)
+# GitHub 예약 실행은 바쁠 때 몇 분 늦어질 수 있다. 웹훅은 MATTERMOST_WEBHOOK_URL 시크릿을 쓰고, 없으면 알리지 않는다
+name: 사이트 감시
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # 상태 캐시 저장
+
+concurrency:
+  group: site-uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://mycookie.dev
+      REMIND_SECONDS: "1800"
+    steps:
+      - name: 직전 상태 불러오기
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .uptime
+          key: site-uptime-${{ github.run_id }}
+          restore-keys: site-uptime-
+
+      - name: 사이트 확인
+        id: probe
+        run: |
+          check() {
+            local url=$1 code
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+              [ "$code" = 200 ] && { echo 200; return 0; }
+              [ "$i" -lt 3 ] && sleep 20
+            done
+            echo "${code:-000}"
+            return 1
+          }
+          problems=""
+          front=$(check "$SITE/") || problems="화면 응답 $front"
+          api=$(check "$SITE/api/v1/categories") || problems="${problems:+$problems, }백엔드 응답 $api"
+          if [ -z "$problems" ]; then echo "up=true" >> "$GITHUB_OUTPUT"; else echo "up=false" >> "$GITHUB_OUTPUT"; fi
+          echo "problems=$problems" >> "$GITHUB_OUTPUT"
+          echo "화면 $front, 백엔드 $api"
+
+      - name: 상태 비교와 알림
+        env:
+          UP: ${{ steps.probe.outputs.up }}
+          PROBLEMS: ${{ steps.probe.outputs.problems }}
+          WEBHOOK: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
+        run: |
+          mkdir -p .uptime
+          now=$(date +%s)
+          # 상태 파일: "up" 또는 "down <내려간 시각> <마지막 알림 시각>"
+          state=up
+          if [ -f .uptime/state ]; then read -r state since alerted < .uptime/state || true; fi
+          kst() { TZ=Asia/Seoul date -d "@$1" '+%m월 %d일 %H:%M'; }
+          text=""
+          if [ "$UP" = true ]; then
+            if [ "$state" = down ]; then
+              minutes=$(( (now - since) / 60 ))
+              text=$(printf '#### :white_check_mark: 사이트 복구\n%s 이 다시 열립니다. 약 %d분 동안 내려가 있었습니다(%s부터).' "$SITE" "$minutes" "$(kst "$since")")
+            fi
+            echo up > .uptime/state
+          else
+            if [ "$state" != down ]; then
+              since=$now
+              text=$(printf '#### :rotating_light: 사이트 다운\n%s 이 열리지 않습니다: %s\n홈서버 노트북 전원, 절전, 네트워크를 먼저 확인해 주세요.' "$SITE" "$PROBLEMS")
+              alerted=$now
+            elif [ $(( now - alerted )) -ge "$REMIND_SECONDS" ]; then
+              minutes=$(( (now - since) / 60 ))
+              text=$(printf '#### :rotating_light: 사이트 아직 다운\n%d분째 열리지 않습니다(%s부터): %s' "$minutes" "$(kst "$since")" "$PROBLEMS")
+              alerted=$now
+            fi
+            echo "down $since $alerted" > .uptime/state
+          fi
+          cat .uptime/state
+          if [ -z "$text" ]; then exit 0; fi
+          echo "$text"
+          if [ -z "$WEBHOOK" ]; then
+            echo "::notice::MATTERMOST_WEBHOOK_URL 시크릿이 없어 보내지 않았습니다"
+            exit 0
+          fi
+          jq -n --arg text "$text" '{username: "사이트 감시", text: $text}' \
+            | curl -sS --fail-with-body --max-time 20 -H 'Content-Type: application/json' -d @- "$WEBHOOK"
+
+      - name: 상태 저장
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .uptime
+          key: site-uptime-${{ github.run_id }}

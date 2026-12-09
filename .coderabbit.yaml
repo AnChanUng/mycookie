@@ -13,6 +13,8 @@ reviews:
   review_status: true
   # 리뷰가 늦거나 PR이 먼저 머지되면 CodeRabbit 체크가 실패나 취소로 남아 PR이 빨갛게 보인다.
   # 머지 조건이 아니므로 체크는 만들지 않고 댓글로만 남긴다.
+  # GitHub에서는 review_progress(체크 실행)가 기본으로 켜져 있어 commit_status와 함께 꺼야 체크가 생기지 않는다.
+  review_progress: false
   commit_status: false
   fail_commit_status: false
   collapse_walkthrough: true
