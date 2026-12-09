@@ -7,7 +7,7 @@ import { java } from '@codemirror/lang-java';
 import { indentWithTab } from '@codemirror/commands';
 import { javaPracticeFile } from '../data/javaPracticeFile';
 import { parseJavaOutput } from '../data/javaRunOutput';
-import { COS_PRO_SETS } from '../data/cosProPractice';
+import { COS_PRO_SETS, COS_SET_ORDER } from '../data/cosProPractice';
 import { cosProblemLink, readCosResult, saveCosResult } from '../data/cosProProgress';
 import './CosProIde.css';
 
@@ -97,7 +97,8 @@ function ProblemDrawer({ setIndex, problemIndex, retry, candidates, result, isCo
           <button type="button" onClick={() => dialog.current.close()} aria-label="문제 메뉴 닫기">×</button>
         </header>
         <nav aria-label="회차별 문제 목록">
-          {opened && COS_PRO_SETS.map((set, row) => {
+          {opened && COS_SET_ORDER.map(row => {
+            const set = COS_PRO_SETS[row];
             const entries = set.problems.map((item, index) => ({ item, index })).filter(({ index }) =>
               !retry || (row === setIndex && index === problemIndex) ||
               candidates.some(candidate => candidate.setIndex === row && candidate.problemIndex === index));
@@ -201,9 +202,11 @@ export default function Practice({ problem, setTitle, problems, setIndex, proble
   const passedCount = result?.cases?.filter(item => item.passed).length ?? 0;
 
   const retry = Boolean(retryProblems);
-  const candidates = retryProblems ?? COS_PRO_SETS.flatMap((set, row) =>
-    set.problems.map((_, index) => ({ setIndex: row, problemIndex: index })));
-  const compareToCurrent = item => item.setIndex - setIndex || item.problemIndex - problemIndex;
+  // 이전·다음은 목록과 같은 회차 순서(COS_SET_ORDER)를 따른다
+  const candidates = retryProblems ?? COS_SET_ORDER.flatMap(row =>
+    COS_PRO_SETS[row].problems.map((_, index) => ({ setIndex: row, problemIndex: index })));
+  const rank = row => COS_SET_ORDER.indexOf(row);
+  const compareToCurrent = item => rank(item.setIndex) - rank(setIndex) || item.problemIndex - problemIndex;
   const previous = candidates.findLast(item => compareToCurrent(item) < 0);
   const next = candidates.find(item => compareToCurrent(item) > 0);
   const visibleProblems = problems.flatMap((item, index) =>

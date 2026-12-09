@@ -1849,3 +1849,10 @@ class Solution {
     ],
   },
 ];
+
+// 풀이 기록은 회차 위치(배열 순서)로 저장해 배열 순서를 바꿀 수 없다.
+// 목록, 회차 메뉴, 이전·다음 이동은 모의고사를 먼저 모은 이 순서를 따른다
+const isMock = set => set.title.startsWith('모의');
+export const COS_MOCK_COUNT = COS_PRO_SETS.filter(isMock).length;
+export const COS_SET_ORDER = COS_PRO_SETS.map((_, index) => index)
+  .sort((a, b) => Number(isMock(COS_PRO_SETS[b])) - Number(isMock(COS_PRO_SETS[a])) || a - b);
