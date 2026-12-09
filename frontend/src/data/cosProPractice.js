@@ -1364,5 +1364,488 @@ class Solution {
         "explanation": "시작 시각순으로 정렬한 뒤 현재 구간의 끝을 늘립니다. 안쪽에 포함된 구간이 나와도 끝이 줄어들면 안 됩니다. 중간에 빈 시간이 나오면 직전 구간을 확정합니다. 시간 O(n log n)."
       }
     ]
-  }
+  },
+  {
+    // 모의 3회는 목록 화면에서 모의고사끼리 모아 보여 준다. 풀이 기록이 회차 위치(배열 순서)로 저장되므로 맨 뒤에 붙인다
+    title: '모의 3회',
+    problems: [
+      {
+        title: "거래 코드 압축",
+        type: "빈칸 채우기",
+        topic: "문자열",
+        prompt: "대문자로 된 거래 코드 문자열 codes에서 같은 글자가 이어지는 구간을 \"글자+개수\"로 줄이세요. 개수가 1이면 글자만 씁니다. 예를 들어 AAABCC는 A3BC2가 됩니다.",
+        limits: "codes의 길이 0~100,000. 대문자 A~Z만 들어 있습니다.",
+        parameters: ["String"],
+        returns: "String",
+        samples: [[["AAABCC"],"A3BC2"],[["ABC"],"ABC"],[["ZZZZZZZZZZZZ"],"Z12"],[[""],""]],
+        starter: `class Solution {
+    public String solution(String codes) {
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        while (i < codes.length()) {
+            char c = codes.charAt(i);
+            int j = i;
+            while (j < codes.length() && ____) {
+                j++;
+            }
+            sb.append(c);
+            if (____) {
+                sb.append(j - i);
+            }
+            i = j;
+        }
+        return sb.toString();
+    }
+}`,
+        solution: `class Solution {
+    public String solution(String codes) {
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        while (i < codes.length()) {
+            char c = codes.charAt(i);
+            int j = i;
+            while (j < codes.length() && codes.charAt(j) == c) {
+                j++;
+            }
+            sb.append(c);
+            if (j - i > 1) {
+                sb.append(j - i);
+            }
+            i = j;
+        }
+        return sb.toString();
+    }
+}`,
+        explanation: "j를 같은 글자가 끝나는 곳까지 옮기면 구간 길이는 j - i입니다. 길이가 2 이상일 때만 숫자를 붙입니다. 개수가 10 이상이면 숫자가 두 자리 이상으로 붙습니다. 문자열을 +로 이어 붙이면 매번 새 문자열을 만들어 느려지므로 StringBuilder에 모읍니다. 시간 O(n).",
+      },
+      {
+        title: "금액 범위 안의 거래 건수",
+        type: "한 줄 수정",
+        topic: "이분 탐색",
+        prompt: "오름차순으로 정렬된 거래 금액 amounts에서 low 이상 high 이하인 거래가 몇 건인지 반환하세요. low가 high보다 크면 0입니다. 잘못된 한 줄을 고치세요.",
+        limits: "amounts의 길이 0~200,000. 금액, low, high는 1~10⁹. 같은 금액이 여러 번 나올 수 있습니다.",
+        parameters: ["int[]","int","int"],
+        returns: "int",
+        samples: [[[[1,3,3,5,8],3,5],3],[[[2,4],5,9],0],[[[7,7,7],7,7],3],[[[1,2,3],3,1],0]],
+        starter: `class Solution {
+    private int lowerBound(int[] values, int target) {
+        int left = 0;
+        int right = values.length;
+        while (left < right) {
+            int mid = (left + right) >>> 1;
+            if (values[mid] < target) {
+                left = mid + 1;
+            } else {
+                right = mid;
+            }
+        }
+        return left;
+    }
+
+    public int solution(int[] amounts, int low, int high) {
+        if (low > high) return 0;
+        return lowerBound(amounts, high) - lowerBound(amounts, low);
+    }
+}`,
+        solution: `class Solution {
+    private int lowerBound(int[] values, int target) {
+        int left = 0;
+        int right = values.length;
+        while (left < right) {
+            int mid = (left + right) >>> 1;
+            if (values[mid] < target) {
+                left = mid + 1;
+            } else {
+                right = mid;
+            }
+        }
+        return left;
+    }
+
+    public int solution(int[] amounts, int low, int high) {
+        if (low > high) return 0;
+        return lowerBound(amounts, high + 1) - lowerBound(amounts, low);
+    }
+}`,
+        explanation: "lowerBound(x)는 x 이상인 첫 위치입니다. high 이하인 마지막 원소의 다음 위치는 high보다 큰 첫 위치, 곧 lowerBound(high + 1)입니다. lowerBound(high)를 쓰면 high와 같은 금액이 빠집니다. high는 10⁹ 이하라 high + 1이 int 범위를 넘지 않습니다. mid를 (left + right) >>> 1로 구하면 합이 int 범위를 넘어도 올바른 중간값이 나옵니다. 시간 O(log n).",
+      },
+      {
+        title: "지점 간 최소 이송 시간",
+        type: "완성형",
+        topic: "다익스트라",
+        prompt: "지점 0~n-1과 양방향 도로 roads가 있습니다. roads[i] = {a, b, t}는 a와 b 사이를 t분에 오갈 수 있다는 뜻입니다. start 지점에서 각 지점까지 가장 짧은 이송 시간을 배열로 반환하세요. 갈 수 없는 지점은 -1입니다.",
+        limits: "n은 1~10,000. roads의 길이 0~50,000. t는 1~1,000. 같은 두 지점 사이에 도로가 여러 개 있을 수 있습니다.",
+        parameters: ["int","int[][]","int"],
+        returns: "int[]",
+        samples: [[[4,[[0,1,4],[0,2,1],[2,1,2],[1,3,5]],0],[0,3,1,8]],[[3,[[0,1,7]],2],[-1,-1,0]],[[2,[[0,1,9],[1,0,3]],1],[3,0]]],
+        starter: `import java.util.*;
+
+class Solution {
+    public int[] solution(int n, int[][] roads, int start) {
+        throw new UnsupportedOperationException("미작성");
+    }
+}`,
+        solution: `import java.util.*;
+
+class Solution {
+    public int[] solution(int n, int[][] roads, int start) {
+        List<List<int[]>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            graph.add(new ArrayList<int[]>());
+        }
+        for (int[] road : roads) {
+            graph.get(road[0]).add(new int[]{road[1], road[2]});
+            graph.get(road[1]).add(new int[]{road[0], road[2]});
+        }
+        int[] dist = new int[n];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[start] = 0;
+        PriorityQueue<int[]> queue = new PriorityQueue<>(new Comparator<int[]>() {
+            public int compare(int[] first, int[] second) {
+                return Integer.compare(first[1], second[1]);
+            }
+        });
+        queue.offer(new int[]{start, 0});
+        while (!queue.isEmpty()) {
+            int[] current = queue.poll();
+            int node = current[0];
+            if (current[1] > dist[node]) continue;
+            for (int[] edge : graph.get(node)) {
+                int next = dist[node] + edge[1];
+                if (next < dist[edge[0]]) {
+                    dist[edge[0]] = next;
+                    queue.offer(new int[]{edge[0], next});
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            if (dist[i] == Integer.MAX_VALUE) dist[i] = -1;
+        }
+        return dist;
+    }
+}`,
+        explanation: "가중치가 모두 양수이므로 다익스트라를 씁니다. 우선순위 큐에서 거리가 가장 짧은 지점을 꺼내 이웃의 거리를 줄입니다. 이미 더 짧은 거리로 확정된 지점의 오래된 항목은 건너뜁니다. 최대 거리는 1,000 × 9,999로 int 범위 안입니다. 시간 O((n + m) log m).",
+      },
+      {
+        title: "더 큰 거래가 나오기까지",
+        type: "빈칸 채우기",
+        topic: "단조 스택",
+        prompt: "하루에 한 건씩 기록된 거래 금액 amounts가 있습니다. 각 날짜마다 그날보다 금액이 큰 거래가 처음 나올 때까지 며칠을 기다려야 하는지 배열로 반환하세요. 끝까지 나오지 않으면 0입니다.",
+        limits: "amounts의 길이 0~200,000. 금액은 1~10⁹.",
+        parameters: ["int[]"],
+        returns: "int[]",
+        samples: [[[[3,1,4,1,5]],[2,1,2,1,0]],[[[5,5,5]],[0,0,0]],[[[1,2,3,2,1]],[1,1,0,0,0]]],
+        starter: `import java.util.*;
+
+class Solution {
+    public int[] solution(int[] amounts) {
+        int n = amounts.length;
+        int[] answer = new int[n];
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            while (!stack.isEmpty() && ____) {
+                int prev = stack.pop();
+                answer[prev] = ____;
+            }
+            stack.push(i);
+        }
+        return answer;
+    }
+}`,
+        solution: `import java.util.*;
+
+class Solution {
+    public int[] solution(int[] amounts) {
+        int n = amounts.length;
+        int[] answer = new int[n];
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            while (!stack.isEmpty() && amounts[stack.peek()] < amounts[i]) {
+                int prev = stack.pop();
+                answer[prev] = i - prev;
+            }
+            stack.push(i);
+        }
+        return answer;
+    }
+}`,
+        explanation: "스택에는 아직 더 큰 값을 만나지 못한 날짜를 쌓습니다. 스택 안의 금액은 위로 갈수록 작거나 같습니다. 오늘 금액이 맨 위 날짜보다 크면 그 날짜의 답이 정해지므로 꺼내면서 i - prev를 적습니다. 같은 금액은 \"큰 거래\"가 아니므로 <로 비교합니다. ArrayDeque의 push, pop, peek은 앞쪽(스택의 맨 위)을 다룹니다. 각 날짜는 한 번 들어가고 한 번 나오므로 시간 O(n).",
+      },
+      {
+        title: "가장 긴 대칭 일련번호",
+        type: "한 줄 수정",
+        topic: "문자열, 중심 확장",
+        prompt: "일련번호 문자열 s에서 앞뒤가 같은(회문) 연속 부분 문자열 중 가장 긴 것의 길이를 반환하세요. 잘못된 한 줄을 고치세요.",
+        limits: "s의 길이 0~3,000. 소문자와 숫자만 들어 있습니다.",
+        parameters: ["String"],
+        returns: "int",
+        samples: [[["abccba"],6],[["racecar"],7],[["ab12219"],4],[[""],0]],
+        starter: `class Solution {
+    private int expand(String s, int left, int right) {
+        while (left >= 0 && right < s.length() && s.charAt(left) == s.charAt(right)) {
+            left--;
+            right++;
+        }
+        return right - left - 1;
+    }
+
+    public int solution(String s) {
+        int best = 0;
+        for (int i = 0; i < s.length(); i++) {
+            best = Math.max(best, expand(s, i, i));
+            best = Math.max(best, expand(s, i, i));
+        }
+        return best;
+    }
+}`,
+        solution: `class Solution {
+    private int expand(String s, int left, int right) {
+        while (left >= 0 && right < s.length() && s.charAt(left) == s.charAt(right)) {
+            left--;
+            right++;
+        }
+        return right - left - 1;
+    }
+
+    public int solution(String s) {
+        int best = 0;
+        for (int i = 0; i < s.length(); i++) {
+            best = Math.max(best, expand(s, i, i));
+            best = Math.max(best, expand(s, i, i + 1));
+        }
+        return best;
+    }
+}`,
+        explanation: "회문의 중심은 글자 하나(홀수 길이)이거나 두 글자 사이(짝수 길이)입니다. 원래 코드는 홀수 중심만 두 번 확인해 abccba 같은 짝수 길이 회문을 놓칩니다. 두 번째 호출을 expand(s, i, i + 1)로 바꾸면 두 글자 사이를 중심으로 확장합니다. 시간 O(n²).",
+      },
+      {
+        title: "예산에 딱 맞는 상품 조합",
+        type: "빈칸 채우기",
+        topic: "비트마스크, 완전 탐색",
+        prompt: "상품 가격 prices 중 하나 이상을 골라 합이 정확히 budget이 되는 조합의 수를 반환하세요. 가격이 같아도 서로 다른 상품이면 다른 조합입니다.",
+        limits: "prices의 길이 1~20. 가격은 1~10⁹. budget은 1~2×10⁹.",
+        parameters: ["int[]","int"],
+        returns: "int",
+        samples: [[[[1,2,3,4],5],2],[[[5,5,5],10],3],[[[1000000000,1000000000,1000000000],2000000000],3],[[[7],3],0]],
+        starter: `class Solution {
+    public int solution(int[] prices, int budget) {
+        int n = prices.length;
+        int count = 0;
+        for (int mask = 1; mask < ____; mask++) {
+            long sum = 0;
+            for (int i = 0; i < n; i++) {
+                if (____) {
+                    sum += prices[i];
+                }
+            }
+            if (sum == budget) {
+                count++;
+            }
+        }
+        return count;
+    }
+}`,
+        solution: `class Solution {
+    public int solution(int[] prices, int budget) {
+        int n = prices.length;
+        int count = 0;
+        for (int mask = 1; mask < (1 << n); mask++) {
+            long sum = 0;
+            for (int i = 0; i < n; i++) {
+                if ((mask & (1 << i)) != 0) {
+                    sum += prices[i];
+                }
+            }
+            if (sum == budget) {
+                count++;
+            }
+        }
+        return count;
+    }
+}`,
+        explanation: "n개 상품을 고르는 모든 경우는 0부터 2ⁿ - 1까지의 정수(비트마스크)로 나타낼 수 있습니다. 빈 조합을 빼려고 mask는 1부터 셉니다. i번째 비트가 켜져 있으면 i번째 상품을 고른 것입니다. 10억짜리 상품 셋만 더해도 int 범위(약 21억)를 넘으므로 합은 long에 모읍니다. int로 더하면 넘친 값이 음수로 바뀌어 잘못 셀 수 있습니다. 시간 O(2ⁿ × n), n = 20이면 약 2천만 번입니다.",
+      },
+      {
+        title: "꾸준히 오른 실적 기간",
+        type: "완성형",
+        topic: "최장 증가 부분 수열, 이분 탐색",
+        prompt: "월별 실적 sales에서 순서를 유지한 채 몇 달을 골라, 고른 실적이 계속 커지도록(같으면 안 됨) 만들려고 합니다. 고를 수 있는 가장 많은 달의 수를 반환하세요.",
+        limits: "sales의 길이 0~100,000. 실적은 -10⁹~10⁹.",
+        parameters: ["int[]"],
+        returns: "int",
+        samples: [[[[10,9,2,5,3,7,101,18]],4],[[[3,3,3]],1],[[[-5,-1,0,4]],4],[[[]],0]],
+        starter: `class Solution {
+    public int solution(int[] sales) {
+        throw new UnsupportedOperationException("미작성");
+    }
+}`,
+        solution: `class Solution {
+    public int solution(int[] sales) {
+        int[] tails = new int[sales.length];
+        int size = 0;
+        for (int value : sales) {
+            int left = 0;
+            int right = size;
+            while (left < right) {
+                int mid = (left + right) >>> 1;
+                if (tails[mid] < value) {
+                    left = mid + 1;
+                } else {
+                    right = mid;
+                }
+            }
+            tails[left] = value;
+            if (left == size) {
+                size++;
+            }
+        }
+        return size;
+    }
+}`,
+        explanation: "tails[k]는 길이 k + 1인 증가 수열이 끝날 수 있는 가장 작은 값입니다. 새 값마다 value 이상인 첫 위치를 이분 탐색해 그 자리를 바꿉니다. 끝에 붙으면 길이가 1 늘어납니다. 같은 값은 증가가 아니므로 value 이상(lower bound) 위치를 찾습니다. 모든 쌍을 비교하는 O(n²) 풀이는 n = 100,000에서 너무 느립니다. 시간 O(n log n).",
+      },
+      {
+        title: "구간별 최대 접속자 수",
+        type: "빈칸 채우기",
+        topic: "덱, 슬라이딩 윈도우 최댓값",
+        prompt: "분 단위 접속자 수 users와 구간 길이 k가 있습니다. 길이 k인 연속 구간을 왼쪽부터 한 칸씩 옮기며 각 구간의 최대 접속자 수를 배열로 반환하세요.",
+        limits: "users의 길이 1~200,000. 1 ≤ k ≤ users의 길이. 접속자 수는 0~10⁹.",
+        parameters: ["int[]","int"],
+        returns: "int[]",
+        samples: [[[[1,3,1,2,0,5],3],[3,3,2,5]],[[[4,4,4],1],[4,4,4]],[[[9,8,7,6],4],[9]]],
+        starter: `import java.util.*;
+
+class Solution {
+    public int[] solution(int[] users, int k) {
+        int n = users.length;
+        int[] answer = new int[n - k + 1];
+        Deque<Integer> deque = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            if (!deque.isEmpty() && ____) {
+                deque.pollFirst();
+            }
+            while (!deque.isEmpty() && users[deque.peekLast()] <= users[i]) {
+                deque.pollLast();
+            }
+            deque.offerLast(i);
+            if (i >= k - 1) {
+                answer[i - k + 1] = ____;
+            }
+        }
+        return answer;
+    }
+}`,
+        solution: `import java.util.*;
+
+class Solution {
+    public int[] solution(int[] users, int k) {
+        int n = users.length;
+        int[] answer = new int[n - k + 1];
+        Deque<Integer> deque = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            if (!deque.isEmpty() && deque.peekFirst() <= i - k) {
+                deque.pollFirst();
+            }
+            while (!deque.isEmpty() && users[deque.peekLast()] <= users[i]) {
+                deque.pollLast();
+            }
+            deque.offerLast(i);
+            if (i >= k - 1) {
+                answer[i - k + 1] = users[deque.peekFirst()];
+            }
+        }
+        return answer;
+    }
+}`,
+        explanation: "덱에는 위치를 넣고, 앞에서 뒤로 갈수록 접속자 수가 작아지게 유지합니다. 새 값보다 작거나 같은 뒤쪽 위치는 다시 최댓값이 될 수 없어 버립니다. 맨 앞 위치가 구간 [i - k + 1, i]를 벗어나면(i - k 이하) 꺼냅니다. 그러면 맨 앞이 항상 현재 구간의 최댓값 위치입니다. 각 위치가 한 번씩 들어가고 나오므로 시간 O(n).",
+      },
+      {
+        title: "예산 안의 최대 효과 캠페인",
+        type: "한 줄 수정",
+        topic: "동적 계획법, 0/1 배낭",
+        prompt: "캠페인 i는 costs[i]만큼 비용이 들고 effects[i]만큼 효과가 납니다. 각 캠페인은 한 번만 실행할 수 있습니다. 총비용이 budget 이하가 되도록 골랐을 때 효과 합의 최댓값을 반환하세요. 잘못된 한 줄을 고치세요.",
+        limits: "캠페인 수 1~100. 비용은 1~10,000. 효과는 1~10,000. budget은 0~100,000.",
+        parameters: ["int[]","int[]","int"],
+        returns: "int",
+        samples: [[[[2],[3],4],3],[[[3,4,5],[4,5,6],9],11],[[[6,7],[10,20],5],0]],
+        starter: `class Solution {
+    public int solution(int[] costs, int[] effects, int budget) {
+        int[] dp = new int[budget + 1];
+        for (int i = 0; i < costs.length; i++) {
+            for (int b = costs[i]; b <= budget; b++) {
+                dp[b] = Math.max(dp[b], dp[b - costs[i]] + effects[i]);
+            }
+        }
+        return dp[budget];
+    }
+}`,
+        solution: `class Solution {
+    public int solution(int[] costs, int[] effects, int budget) {
+        int[] dp = new int[budget + 1];
+        for (int i = 0; i < costs.length; i++) {
+            for (int b = budget; b >= costs[i]; b--) {
+                dp[b] = Math.max(dp[b], dp[b - costs[i]] + effects[i]);
+            }
+        }
+        return dp[budget];
+    }
+}`,
+        explanation: "dp[b]는 비용 b 이하로 얻는 최대 효과입니다. 1차원 배열 하나로 풀 때 비용을 작은 쪽부터 갱신하면, 같은 캠페인으로 방금 갱신한 dp[b - cost]를 다시 써서 한 캠페인을 여러 번 고른 셈이 됩니다(첫 예시에서 6이 나옵니다). 큰 비용부터 거꾸로 돌면 dp[b - cost]가 아직 이번 캠페인을 반영하기 전 값이라 한 번씩만 고릅니다. 시간 O(캠페인 수 × budget).",
+      },
+      {
+        title: "사무실 최단 이동",
+        type: "완성형",
+        topic: "격자 BFS",
+        prompt: "사무실 지도 grid에서 S는 출발점, E는 도착점, #은 지나갈 수 없는 벽, .은 빈칸입니다. 상하좌우로 한 칸씩 움직일 때 S에서 E까지 가장 적은 이동 횟수를 반환하세요. 갈 수 없으면 -1입니다.",
+        limits: "grid의 행 수와 열 수 1~1,000. 모든 행의 길이가 같습니다. S와 E는 정확히 하나씩 있습니다.",
+        parameters: ["String[]"],
+        returns: "int",
+        samples: [[[["S.#","..#","#.E"]],4],[[["S#E"]],-1],[[["SE"]],1],[[["S....","####.","E...."]],10]],
+        starter: `import java.util.*;
+
+class Solution {
+    public int solution(String[] grid) {
+        throw new UnsupportedOperationException("미작성");
+    }
+}`,
+        solution: `import java.util.*;
+
+class Solution {
+    public int solution(String[] grid) {
+        int rows = grid.length;
+        int cols = grid[0].length();
+        int[][] dist = new int[rows][cols];
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        for (int r = 0; r < rows; r++) {
+            Arrays.fill(dist[r], -1);
+            for (int c = 0; c < cols; c++) {
+                if (grid[r].charAt(c) == 'S') {
+                    dist[r][c] = 0;
+                    queue.offer(new int[]{r, c});
+                }
+            }
+        }
+        int[] dr = {1, -1, 0, 0};
+        int[] dc = {0, 0, 1, -1};
+        while (!queue.isEmpty()) {
+            int[] cell = queue.poll();
+            if (grid[cell[0]].charAt(cell[1]) == 'E') {
+                return dist[cell[0]][cell[1]];
+            }
+            for (int d = 0; d < 4; d++) {
+                int nr = cell[0] + dr[d];
+                int nc = cell[1] + dc[d];
+                if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+                if (grid[nr].charAt(nc) == '#' || dist[nr][nc] != -1) continue;
+                dist[nr][nc] = dist[cell[0]][cell[1]] + 1;
+                queue.offer(new int[]{nr, nc});
+            }
+        }
+        return -1;
+    }
+}`,
+        explanation: "한 번 움직일 때 비용이 모두 1이므로 BFS로 가까운 칸부터 방문하면 처음 E에 닿은 거리가 최단 거리입니다. 큐에 넣을 때 거리를 적어 같은 칸을 두 번 넣지 않습니다. 재귀 DFS로 경로를 모두 찾으면 시간이 크게 늘고 100만 칸에서 스택이 넘칠 수 있습니다. 시간 O(행 × 열).",
+      },
+    ],
+  },
 ];
