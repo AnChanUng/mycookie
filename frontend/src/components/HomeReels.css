@@ -1,7 +1,13 @@
 /* 홈 "Shorts" 줄: 인스타그램 릴스 재생기를 옆으로 늘어놓고 넘겨 본다 */
-.rl-carousel { position: relative; }
-.rl-shelf { display: flex; gap: 16px; margin: 0; padding: 4px 2px 12px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rl-carousel { position: relative; container-type: inline-size; }
+.rl-shelf { display: flex; gap: var(--rl-gap); margin: 0; padding: 4px 2px 12px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
 .rl-shelf::-webkit-scrollbar { display: none; }
+/* 줄 너비에 들어가는 장수만큼 카드 너비를 나눠, 줄 끝 카드가 반쯤 잘려 보이지 않게 한다.
+   인스타그램 재생기는 326px보다 좁아지면 오른쪽이 잘리므로 카드는 326px 아래로 줄이지 않는다 */
+.rl-carousel { --rl-gap: 16px; --rl-cols: 1; }
+@container (min-width: 672px) { .rl-shelf { --rl-cols: 2; } }
+@container (min-width: 1014px) { .rl-shelf { --rl-cols: 3; } }
+@container (min-width: 1356px) { .rl-shelf { --rl-cols: 4; } }
 .rl-arrow { position: absolute; z-index: 1; top: 46%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ds-line); border-radius: 50%; background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 3px 12px #0003; cursor: pointer; }
 .rl-arrow:hover { color: var(--ds-brand); }
 .rl-arrow--previous { left: 10px; }
@@ -11,22 +17,22 @@
   .rl-shelf { scroll-behavior: smooth; }
 }
 .rl-item { display: flex; flex: none; flex-direction: column; gap: 8px; scroll-snap-align: start; }
+.rl-item:has(.rl-embed) { width: max(326px, calc((100cqw - 4px - (var(--rl-cols) - 1) * var(--rl-gap)) / var(--rl-cols))); }
 /* 영상 아래 "이 문제 풀어 보기": 같은 내용의 사이트 문제 검색으로 간다 */
 .rl-practice { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); color: var(--ds-brand); font-size: 14px; font-weight: 700; text-decoration: none; }
 /* 영상 아래 작은 조회수(서버가 인스타그램에서 받아 둔 숫자) */
 .rl-views { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--ds-text-3); font-size: 12px; font-weight: 600; }
 .rl-practice:hover { background: color-mix(in srgb, var(--ds-brand) 8%, var(--ds-surface)); }
-/* 재생기 위쪽(계정 줄)과 영상만 보이게 높이를 잘라 둔다 */
-.rl-embed { width: 326px; height: 560px; overflow: hidden; border: 1px solid var(--ds-line); border-radius: 16px; background: #fff; }
-.rl-embed iframe { display: block; width: 100%; height: 900px; border: 0; }
+/* 재생기 높이는 재생기가 알려 준 내용 높이를 따른다(HomeReels.jsx). 틀은 모서리만 둥글게 자른다 */
+.rl-embed { width: 100%; overflow: hidden; border: 1px solid var(--ds-line); border-radius: 16px; background: #fff; }
+.rl-embed iframe { display: block; width: 100%; border: 0; }
 .rl-card { display: flex; flex-direction: column; gap: 8px; width: 216px; height: 560px; padding: 10px; border: 1px solid var(--ds-line); border-radius: 16px; background: var(--ds-surface); color: var(--ds-text); text-decoration: none; }
 .rl-cover { display: block; width: 100%; height: 384px; border-radius: 12px; object-fit: cover; background: #1b1d3a; }
 .rl-label { align-self: flex-start; padding: 4px 10px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-brand) 12%, var(--ds-surface)); color: var(--ds-brand); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .rl-title { font-size: 16px; font-weight: 800; line-height: 1.45; letter-spacing: -0.03em; word-break: keep-all; }
 
 @media (max-width: 640px) {
-  .rl-shelf { gap: 12px; }
-  .rl-embed { width: 280px; height: 500px; }
+  .rl-carousel { --rl-gap: 12px; }
   .rl-card { width: 180px; height: 500px; }
   .rl-cover { height: 320px; }
 }
