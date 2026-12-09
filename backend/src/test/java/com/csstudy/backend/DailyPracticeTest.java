@@ -70,6 +70,10 @@ class DailyPracticeTest {
                 .andExpect(jsonPath("$.day").value(day))
                 .andExpect(jsonPath("$.theme").isNotEmpty())
                 .andExpect(jsonPath("$.practice.length()").value(5))
+                // 메일 보기 링크(?pick=)로 들어와 채점할 오늘의 문제도 함께 내려준다
+                .andExpect(jsonPath("$.question.options.length()").value(4))
+                .andExpect(jsonPath("$.question.answer").isNumber())
+                .andExpect(jsonPath("$.question.explanation").isArray())
                 .andExpect(jsonPath("$.practice[0].options.length()").value(4))
                 .andExpect(jsonPath("$.practice[0].answer").isNumber())
                 .andExpect(jsonPath("$.blog.url").isNotEmpty());

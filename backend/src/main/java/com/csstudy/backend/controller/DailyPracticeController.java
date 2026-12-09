@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// 학습 메일의 "오늘 주제 5문제 더 풀기"로 들어오는 화면이 쓰는 연습 문제. 메일 본문과 같은 공개 학습 자료라 로그인 없이 읽는다
+// 학습 메일의 보기 링크와 "정답 확인하고 5문제 더 풀기"로 들어오는 화면이 쓰는 오늘의 문제와 연습 문제. 메일 본문과 같은 공개 학습 자료라 로그인 없이 읽는다
 @RestController
 @RequestMapping("/api/v1/daily")
 @RequiredArgsConstructor
@@ -31,12 +31,14 @@ public class DailyPracticeController {
     @GetMapping("/{day}")
     public ResponseEntity<Map<String, Object>> practice(@PathVariable int day) {
         NewsletterDailySets.DailySet set = sets.find(day).orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND));
-        List<NewsletterDailySets.Question> practice = set.practice();
-        if (practice == null || practice.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
+        List<NewsletterDailySets.Question> practice = set.practice() == null ? List.of() : set.practice();
+        if (set.question() == null && practice.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("day", set.day());
         body.put("theme", set.theme());
         body.put("blog", set.blog());
+        // 메일 본문의 오늘의 문제. 메일에서 보기를 누르면 이 문제부터 채점하고, 정답과 해설은 이 화면에서 보여 준다
+        body.put("question", set.question());
         body.put("practice", practice);
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic()).body(body);
     }
