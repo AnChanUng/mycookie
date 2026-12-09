@@ -1,0 +1,91 @@
+package com.csstudy.backend.chatbot;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.UUID;
+import static org.springframework.http.HttpStatus.*;
+
+@Service
+class ArchitectureSubmissions {
+    record Receipt(String status, ArchitectureGrader.Result result) {}
+    private final JdbcTemplate db;
+    private final TransactionTemplate tx;
+    private final ArchitectureGrader grader;
+    private final ChatbotQuota quota;
+    private final ObjectMapper json;
+    private boolean initialized;
+
+    ArchitectureSubmissions(JdbcTemplate db, TransactionTemplate tx, ArchitectureGrader grader, ChatbotQuota quota, ObjectMapper json) {
+        this.db = db;
+        this.tx = tx;
+        this.grader = grader;
+        this.quota = quota;
+        this.json = json;
+    }
+
+    private synchronized void initialize() {
+        if (initialized) return;
+        db.execute("""
+            create table if not exists architecture_submissions (
+                user_id bigint not null references users(id) on delete cascade,
+                request_id uuid not null, question_id text not null, version integer not null,
+                answer_hash text not null, status text not null, result_json text,
+                created_at timestamp with time zone not null default current_timestamp,
+                primary key (user_id, request_id))
+            """);
+        initialized = true;
+    }
+
+    Receipt submit(long owner, UUID key, ArchitectureGrader.Question q, int version, String answer) throws Exception {
+        if (version != q.version()) throw new ResponseStatusException(CONFLICT, "문항이 변경됐어요. 새로고침해 주세요.");
+        initialize();
+        String hash = ChatbotIndex.hash(answer);
+        quota.initialize();
+        boolean claimed = Boolean.TRUE.equals(tx.execute(status -> {
+            int inserted = db.update("""
+                insert into architecture_submissions(user_id,request_id,question_id,version,answer_hash,status)
+                values (?,?,?,?,?,'pending') on conflict do nothing
+                """, owner, key, q.id(), version, hash);
+            if (inserted == 0) return false;
+            grader.requireConfigured();
+            quota.reserve("user:" + owner, true, true);
+            return true;
+        }));
+        if (!claimed) {
+            var saved = db.queryForMap("select * from architecture_submissions where user_id=? and request_id=?", owner, key);
+            if (!q.id().equals(saved.get("question_id")) || !hash.equals(saved.get("answer_hash")) ||
+                    !Integer.valueOf(version).equals(saved.get("version"))) {
+                throw new ResponseStatusException(CONFLICT, "같은 제출 번호에 다른 답안이 있어요.");
+            }
+            return receipt(owner, key);
+        }
+        ArchitectureGrader.Result result;
+        try {
+            result = grader.grade(q, answer);
+        } catch (Exception ex) {
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+            db.update("update architecture_submissions set status='failed' where user_id=? and request_id=?", owner, key);
+            return new Receipt("failed", null);
+        }
+        db.update("update architecture_submissions set status='complete', result_json=? where user_id=? and request_id=?",
+                json.writeValueAsString(result), owner, key);
+        return new Receipt("complete", result);
+    }
+
+    Receipt receipt(long owner, UUID key) throws Exception {
+        initialize();
+        var rows = db.queryForList("""
+            select case when status='pending' and created_at < current_timestamp - interval '2' minute
+                        then 'unconfirmed' else status end as state, result_json
+            from architecture_submissions where user_id=? and request_id=?
+            """, owner, key);
+        if (rows.isEmpty()) throw new ResponseStatusException(NOT_FOUND, "제출 기록을 찾을 수 없어요.");
+        var row = rows.get(0);
+        String value = (String) row.get("result_json");
+        return new Receipt((String) row.get("state"), value == null ? null : json.readValue(value, ArchitectureGrader.Result.class));
+    }
+}

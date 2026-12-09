@@ -37,6 +37,6 @@ export default function WebPage() {
       acts: [{ label: '읽기', to: '/web-essentials', look: 'line' }],
     }]} />
     <HubSection title="개념 문제" note="4지선다로 개념을 정확히 아는지 확인해요" rows={BANKS.map(row)} />
-    <HubSection title="실무형 문제" note="실제 코드를 읽고 무엇이 문제인지 찾아요" rows={[row(PRACTICAL)]} />
+    <HubSection title="실무형 문제" note="실제 코드를 읽고 무엇이 문제인지 찾아요" rows={[row(PRACTICAL), { key: 'architecture', title: '아키텍처 설계 주관식', meta: '설계안을 작성하고 평가 기준별 피드백을 받아요', acts: [{ label: '문제 풀기', to: '/web/practical/architecture', look: 'line' }] }]} />
   </div>;
 }

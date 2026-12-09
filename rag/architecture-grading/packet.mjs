@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 
 
-const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
+const shared = new Set(['questions.json','grading-notes.json','contract.json']);
+const read = name => JSON.parse(readFileSync(new URL(shared.has(name) ? '../../backend/src/main/resources/architecture-grading/' + name : name, import.meta.url), 'utf8'));
 const questions = read('questions.json');
 const documents = read('references.json');
 const version = 1;

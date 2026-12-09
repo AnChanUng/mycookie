@@ -47,6 +47,19 @@ public class GeminiClient {
         if(res.statusCode()!=200) throw new HttpFailure(res.statusCode());
         return json.readTree(res.body());
     }
+    JsonNode gradeDesign(String instruction, Object input, JsonNode schema) throws Exception {
+        JsonNode response = call("gemini-flash-lite-latest:generateContent", Map.of(
+                "systemInstruction", content(instruction),
+                "contents", List.of(content(json.writeValueAsString(input))),
+                "generationConfig", Map.of("temperature", 0, "maxOutputTokens", 1800,
+                        "responseMimeType", "application/json", "responseSchema", schema)));
+        StringBuilder text = new StringBuilder();
+        for (JsonNode part : response.path("candidates").path(0).path("content").path("parts")) {
+            if (!part.path("thought").asBoolean()) text.append(part.path("text").asText(""));
+        }
+        return json.readTree(text.toString());
+    }
+
     private Object content(String text) { return Map.of("parts",List.of(Map.of("text",text))); }
     float[] embed(String text,boolean query) throws Exception {
         JsonNode values=call(embedModel+":embedContent",Map.of("model","models/"+embedModel,"content",content(text),
