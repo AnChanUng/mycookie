@@ -106,7 +106,6 @@ export default function ArchitecturePractice() {
   const [reload, setReload] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setError(false);
     api.get(base + '/questions', { signal: controller.signal, timeout: 20000 })
       .then(({ data }) => setQuestions(data))
       .catch(() => { if (!controller.signal.aborted) setError(true); });
@@ -116,7 +115,7 @@ export default function ArchitecturePractice() {
   return <div className="architecture-practice fade-in">
     <Link to={id ? route : '/web/practical'}>← {id ? '설계 문제 목록' : '실무형 문제'}</Link>
     <h1>{question?.title || '아키텍처 설계 주관식'}</h1>
-    {error ? <p role="alert">문제를 불러오지 못했어요. <button className="exam-btn" onClick={() => setReload(n => n + 1)}>다시 불러오기</button></p>
+    {error ? <p role="alert">문제를 불러오지 못했어요. <button className="exam-btn" onClick={() => { setError(false); setReload(n => n + 1); }}>다시 불러오기</button></p>
       : !questions ? <p role="status">문제를 불러오는 중…</p>
       : !id ? <ul className="architecture-list">{questions.map(q => <li key={q.id}><Link to={route + '/' + q.id}>{q.title}</Link></li>)}</ul>
       : !question ? <p>해당 설계 문제를 찾을 수 없어요.</p>
