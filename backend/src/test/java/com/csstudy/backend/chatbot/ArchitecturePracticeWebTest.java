@@ -87,6 +87,31 @@ class ArchitecturePracticeWebTest {
         mvc.perform(get(BASE+"/submissions/"+key)).andExpect(status().isNotFound());
     }
 
+    @Test void historyIsOptionalPrivateAndCanBeDeletedWithoutRegrading() throws Exception {
+        var reply = json.createArrayNode();
+        for (int i=1; i<=4; i++) reply.addObject().put("number",i).put("met",false).put("quote","");
+        when(gemini.gradeDesign(anyString(),any(),any())).thenReturn(reply);
+        send(UUID.randomUUID(),"저장하지 않는 답안",200);
+        var key = UUID.randomUUID();
+        var body = json.writeValueAsString(Map.of("requestId",key,"version",1,"answer","내 첫 답안","keepAnswer",true));
+        mvc.perform(post(BASE+"/questions/purchase/submissions").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        mvc.perform(get(BASE+"/history")).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(key.toString())).andExpect(jsonPath("$[0].answer").doesNotExist());
+        mvc.perform(get(BASE+"/history/"+key)).andExpect(jsonPath("$.answer").value("내 첫 답안"))
+                .andExpect(jsonPath("$.result.items.length()").value(4));
+        when(owner.getId()).thenReturn(2L);
+        mvc.perform(get(BASE+"/history")).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(BASE+"/history/"+key)).andExpect(status().isNotFound());
+        mvc.perform(delete(BASE+"/history/"+key)).andExpect(status().isNotFound());
+        when(owner.getId()).thenReturn(1L);
+        mvc.perform(delete(BASE+"/history/"+key)).andExpect(status().isNoContent());
+        mvc.perform(get(BASE+"/history/"+key)).andExpect(status().isNotFound());
+        mvc.perform(post(BASE+"/questions/purchase/submissions").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(jsonPath("$.status").value("deleted")).andExpect(jsonPath("$.result").doesNotExist());
+        verify(gemini,times(2)).gradeDesign(anyString(),any(),any());
+    }
+
     @Test void invalidEvidenceReturnsNoScore() throws Exception {
         var reply = json.createArrayNode();
         for(int i=1;i<=4;i++) reply.addObject().put("number",i).put("met",true).put("quote","없는 근거");
