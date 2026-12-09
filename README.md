@@ -55,8 +55,8 @@ erDiagram
     social_accounts {
         bigint id PK
         bigint user_id FK
-        varchar provider UK "provider + provider_user_id 유일, user_id + provider 유일"
-        varchar provider_user_id UK
+        varchar provider "provider + provider_user_id 유일, user_id + provider 유일"
+        varchar provider_user_id
         varchar email
         timestamp created_at
     }
