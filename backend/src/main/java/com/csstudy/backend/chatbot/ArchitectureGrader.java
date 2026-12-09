@@ -14,7 +14,8 @@ import static org.springframework.http.HttpStatus.*;
 
 @Service
 class ArchitectureGrader {
-    record Question(String id, int version, String title, String scenario, List<String> answerFields, List<String> criteria) {}
+    record Question(String id, int version, String title, String scenario, List<String> answerFields, List<String> criteria,
+                    List<String> followUpQuestions) {}
     record Item(int number, boolean met, String quote) {}
     record Result(List<Item> items, int score, int outOf) {}
 

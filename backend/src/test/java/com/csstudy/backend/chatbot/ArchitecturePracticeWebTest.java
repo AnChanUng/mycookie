@@ -61,6 +61,16 @@ class ArchitecturePracticeWebTest {
         verifyNoInteractions(gemini,quota);
     }
 
+    @Test void eachCriterionHasAnAuthoredFollowUp() throws Exception {
+        var response = mvc.perform(get(BASE + "/questions")).andReturn().getResponse();
+        for (var question : json.readTree(response.getContentAsByteArray())) {
+            var hints = question.required("followUpQuestions");
+            assertEquals(question.required("criteria").size(), hints.size());
+            for (var hint : hints) assertFalse(hint.asText().isBlank());
+        }
+        verifyNoInteractions(gemini);
+    }
+
     @Test void scoreReplayConflictAndOwnerIsolation() throws Exception {
         var reply = json.createArrayNode();
         for(int i=1;i<=4;i++) reply.addObject().put("number",i).put("met",i==3).put("quote",i==3?"기존 영수증":"");

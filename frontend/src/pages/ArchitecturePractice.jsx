@@ -89,7 +89,9 @@ function AnswerForm({ question, token }) {
         <h2>채점 결과 · {receipt.result.score} / {receipt.result.outOf}점</h2>
         <ol>{receipt.result.items.map(item => <li key={item.number}>
           <strong>{item.met ? '충족' : '미충족'}</strong> · {question.criteria[item.number - 1]}
-          {item.met && <blockquote>{item.quote}</blockquote>}
+          {item.met ? <blockquote>{item.quote}</blockquote> : question.followUpQuestions?.[item.number - 1] && (
+            <p className="architecture-follow-up"><strong>다시 생각해 보기</strong> {question.followUpQuestions[item.number - 1]}</p>
+          )}
         </li>)}</ol>
       </section>}
     </> : <Link className="exam-btn primary" to="/account">로그인하고 답안 작성하기</Link>}
