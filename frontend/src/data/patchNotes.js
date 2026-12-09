@@ -9,6 +9,14 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.5', date: '2026-12-09', status: 'dev',
+    title: 'AI 문제집 새 과목',
+    summary: 'AI 문제집에 생성형 AI, 자연어 처리, 컴퓨터 비전, AI 신뢰성 과목이 더해졌습니다.',
+    items: [
+      { type: 'feature', text: 'AI 문제집에 생성형 AI와 LLM, 자연어 처리, 컴퓨터 비전, AI 신뢰성과 보안 과목이 생겨 과목마다 10문제씩 40문제를 더 풉니다. 문제마다 보기별로 틀린 이유와 더 알아 둘 점이 붙어 있습니다.' },
+    ],
+  },
+  {
     version: '2.1.4', date: '2026-12-07', status: 'released',
     title: '학습 메일 60회차와 Shorts 조회수',
     summary: '구독 메일에 신입 백엔드 학습 30회분이 추가되고 첫 화면 Shorts에 조회수가 표시됩니다.',

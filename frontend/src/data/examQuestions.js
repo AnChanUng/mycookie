@@ -413,10 +413,10 @@ export const COMPANIES = [
     lede: "Servlet 생명주기, 매핑, Filter, JSP, 세션, SQL, 트랜잭션, 서브쿼리, 정규화, 인덱스와 forward/redirect, WHERE/HAVING 비교를 다룹니다. SQL은 MySQL 8.4 / InnoDB 기준입니다. 4지선다 30문제와 정답, 해설을 제공합니다.",
   },
   {
-    key: "ai", category: "ai", abbr: "AI", name: "AI, 머신러닝", meta: "딥러닝 기초, 머신러닝, 빅데이터 AI 실무, 4~5지선다", ready: true,
-    source: { kind: "predicted", label: "자체 제작 문제", detail: "기업 전공필기 대비용으로 만든 문제집에서 AI, 머신러닝 문항만 모아 과목별로 다시 나눴습니다." },
-    questions: AI_QUESTIONS, sections: AI_SECTIONS, minutes: 60,
-    lede: "딥러닝 기초(역전파, 활성화 함수, 최적화, 트랜스포머), 머신러닝, 모델링(회귀, 분류, 군집, 앙상블, 평가 지표), 빅데이터, AI 실무(전처리, 모델 평가, 생성형 AI)를 다룹니다. 모든 문제에 정답과 해설이 있습니다.",
+    key: "ai", category: "ai", abbr: "AI", name: "AI, 머신러닝", meta: "딥러닝, 머신러닝, 실무, LLM, 자연어 처리, 컴퓨터 비전, 신뢰성, 4~5지선다", ready: true,
+    source: { kind: "predicted", label: "자체 제작 문제", detail: "기업 전공필기 대비용으로 만든 문제집의 AI, 머신러닝 문항에 AI 문제집용으로 새로 만든 LLM, 자연어 처리, 컴퓨터 비전, 신뢰성 문항을 더해 과목별로 나눴습니다." },
+    questions: AI_QUESTIONS, sections: AI_SECTIONS, minutes: 100,
+    lede: "딥러닝 기초(역전파, 활성화 함수, 최적화, 트랜스포머), 머신러닝, 모델링(회귀, 분류, 군집, 앙상블, 평가 지표), 빅데이터, AI 실무(전처리, 모델 평가), 생성형 AI와 LLM(디코딩, RAG, LoRA, RLHF), 자연어 처리, 컴퓨터 비전(합성곱 계산, IoU, 배치 정규화), AI 신뢰성과 보안(공정성, 설명 가능성, 드리프트, 적대적 공격)을 다룹니다. 모든 문제에 정답과 해설이 있습니다.",
   },
 ];
 
