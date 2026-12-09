@@ -9,11 +9,15 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 // 저장된 제보 하나를 처리한다: GitHub 이슈를 만들고 Mattermost로 알린다.
 // Kafka 소비자(FeedbackEventListener)나, Kafka가 꺼져 있을 때는 제보 요청 안에서 바로 불린다.
 // 같은 제보를 여러 번 처리해도 안전하다(이슈 번호, 알린 시각을 DB에 남겨 이미 끝난 단계는 건너뛴다).
-// 단계가 실패하면 예외를 던져 Kafka가 다시 시도하게 한다
+// 단계가 실패하면 예외를 던져 Kafka가 다시 시도하게 한다.
+// Kafka 소비자, 재처리기(FeedbackSweeper), 제보 요청이 같은 제보를 동시에 처리하면 둘 다 "아직 없음"을 읽고
+// 이슈나 알림을 두 번 보낼 수 있어, 제보 번호별 잠금 안에서 다시 읽고 보내고 저장한다.
+// 서비스는 홈서버 한 대(한 프로세스)에서 돌므로 프로세스 안 잠금으로 충분하다
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -25,16 +29,36 @@ public class FeedbackProcessor {
     private final GitHubIssueClient github;
     private final MattermostService mattermost;
 
+    // 제보 번호로 고르는 잠금 묶음. 개수가 정해져 있어 제보가 쌓여도 메모리가 늘지 않는다
+    private static final int STRIPES = 64;
+    private final Object[] locks = newLocks();
+
+    private static Object[] newLocks() {
+        Object[] l = new Object[STRIPES];
+        for (int i = 0; i < STRIPES; i++) l[i] = new Object();
+        return l;
+    }
+
+    private <T> T locked(long id, Supplier<T> work) {
+        synchronized (locks[(int) Math.floorMod(id, (long) STRIPES)]) {
+            return work.get();
+        }
+    }
+
     /** 처리한 뒤의 제보(이슈 번호가 들어 있을 수 있다). 없는 번호면 null. */
     public Feedback process(long id) {
-        Feedback f = ensureIssue(id);
-        return f == null ? null : notifyOnce(f);
+        return locked(id, () -> {
+            Feedback f = ensureIssueLocked(id);
+            return f == null ? null : notifyOnce(f);
+        });
     }
 
     /** 알림만 보낸다(이슈는 이미 시도했을 때). 제보 요청 안에서 Kafka가 꺼져 있을 때 쓴다. */
     public Feedback notifyOnce(long id) {
-        Feedback f = feedbacks.findById(id).orElse(null);
-        return f == null ? null : notifyOnce(f);
+        return locked(id, () -> {
+            Feedback f = feedbacks.findById(id).orElse(null);
+            return f == null ? null : notifyOnce(f);
+        });
     }
 
     private Feedback notifyOnce(Feedback f) {
@@ -51,6 +75,10 @@ public class FeedbackProcessor {
      * 제목은 "#순번 [라벨] 제목". 순번을 못 정하면 순번 없이 만들고, 이슈 번호 워크플로가 나중에 붙인다
      */
     public Feedback ensureIssue(long id) {
+        return locked(id, () -> ensureIssueLocked(id));
+    }
+
+    private Feedback ensureIssueLocked(long id) {
         Feedback f = feedbacks.findById(id).orElse(null);
         if (f == null) {
             log.warn("제보 #{}을 찾지 못해 건너뜁니다", id);

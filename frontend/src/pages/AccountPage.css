@@ -387,6 +387,11 @@ body .account-page.mypage { max-width: 1120px; }
 .mylearn-recent-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-fs-small); font-weight: 600; color: var(--ds-text); }
 .mylearn-recent small { font-size: var(--ds-fs-caption); color: var(--ds-text-3); white-space: nowrap; }
 
+.mylearn-guest { max-width: 880px; margin: 0 auto; }
+.mylearn-login { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ds-s3); padding: var(--ds-s4) var(--ds-s5); }
+.mylearn-login p { margin: 0; font-size: var(--ds-fs-small); line-height: 1.6; color: var(--ds-text-2); }
+.account-page .mylearn-login .ds-btn { color: #fff; }
+
 @media (max-width: 720px) {
   .mylearn-summary { grid-template-columns: 1fr; }
   .mylearn-stats > div { padding: var(--ds-s4); }
