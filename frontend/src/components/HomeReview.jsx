@@ -38,6 +38,7 @@ export default function HomeReview() {
         const q = row.question, choice = picked[row.id], answered = choice !== undefined;
         return <article key={row.id} className="ds-card hr-item">
           <p className="hr-theme">{row.theme}</p>
+          {q.code && <pre className="daily-code"><code>{q.code}</code></pre>}
           <p className="hr-prompt">{q.prompt}</p>
           <div className="hr-options">
             {q.options.map((option, i) => {

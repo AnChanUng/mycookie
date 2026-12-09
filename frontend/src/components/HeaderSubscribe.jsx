@@ -16,7 +16,7 @@ const inBody = node => (typeof document !== 'undefined' && document.body ? creat
 const PREVIEW = [
   { tag: '실무형 문제', text: '코드와 상황이 있는 4지선다 1개', tone: 'var(--tone-web)' },
   { tag: '읽을거리', text: '문제와 이어지는 기업 기술블로그와 공식 문서', tone: 'var(--tone-news)' },
-  { tag: '정답과 해설', text: '메일 맨 아래에서 바로 확인', tone: 'var(--tone-exam)' },
+  { tag: '정답과 해설', text: '보기를 누르면 바로 채점하고 내 학습에 기록', tone: 'var(--tone-exam)' },
 ];
 
 const FLOWS = {

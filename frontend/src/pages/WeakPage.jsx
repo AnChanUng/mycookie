@@ -236,11 +236,12 @@ function DailyWrongSection({ rows }) {
   return (
     <>
       <div className="section-title">학습 메일 연습 오답 ({rows.length}문제)</div>
-      <p className="exam-lede">메일의 "오늘 주제 5문제"에서 틀린 문제입니다. 다시 풀어 맞히면 이 목록에서 빠집니다.</p>
+      <p className="exam-lede">학습 메일의 오늘의 문제와 "5문제 더 풀기"에서 틀린 문제입니다. 다시 풀어 맞히면 이 목록에서 빠집니다.</p>
       <div className="weak-daily">
         {rows.map(r => (
           <details key={r.id} className="weak-daily-item">
             <summary>{r.question.title} <small>· {r.theme}</small></summary>
+            {r.question.code && <pre className="daily-code"><code>{r.question.code}</code></pre>}
             <p>{r.question.prompt}</p>
             <p><b>정답 {MARKS[r.question.answer]}</b> {r.question.options[r.question.answer]}</p>
             {r.question.explanation.map((line, i) => <p key={i}>{line}</p>)}
