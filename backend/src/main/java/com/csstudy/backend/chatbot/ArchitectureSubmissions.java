@@ -12,6 +12,8 @@ import static org.springframework.http.HttpStatus.*;
 @Service
 class ArchitectureSubmissions {
     record Receipt(String status, ArchitectureGrader.Result result) {}
+    record HistoryEntry(UUID id, String question, int version, java.time.Instant submittedAt) {}
+    record SavedAnswer(String question, int version, String answer, ArchitectureGrader.Result result) {}
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
     private final ArchitectureGrader grader;
@@ -37,10 +39,11 @@ class ArchitectureSubmissions {
                 created_at timestamp with time zone not null default current_timestamp,
                 primary key (user_id, request_id))
             """);
+        db.execute("alter table architecture_submissions add column if not exists saved_answer text");
         initialized = true;
     }
 
-    Receipt submit(long owner, UUID key, ArchitectureGrader.Question q, int version, String answer) throws Exception {
+    Receipt submit(long owner, UUID key, ArchitectureGrader.Question q, int version, String answer, boolean keepAnswer) throws Exception {
         if (version != q.version()) throw new ResponseStatusException(CONFLICT, "문항이 변경됐어요. 새로고침해 주세요.");
         initialize();
         String hash = ChatbotIndex.hash(answer);
@@ -71,9 +74,41 @@ class ArchitectureSubmissions {
             db.update("update architecture_submissions set status='failed' where user_id=? and request_id=?", owner, key);
             return new Receipt("failed", null);
         }
-        db.update("update architecture_submissions set status='complete', result_json=? where user_id=? and request_id=?",
-                json.writeValueAsString(result), owner, key);
+        db.update("update architecture_submissions set status='complete', result_json=?, saved_answer=? where user_id=? and request_id=?",
+                json.writeValueAsString(result), keepAnswer ? answer : null, owner, key);
         return new Receipt("complete", result);
+    }
+
+    java.util.List<HistoryEntry> history(long owner, int page) {
+        initialize();
+        if (page < 0) throw new ResponseStatusException(BAD_REQUEST);
+        return db.query("""
+                select request_id,question_id,version,created_at from architecture_submissions
+                where user_id=? and saved_answer is not null
+                order by created_at desc, request_id desc limit 20 offset ?
+                """, (rs,n) -> new HistoryEntry(rs.getObject(1,UUID.class), rs.getString(2),
+                        rs.getInt(3), rs.getTimestamp(4).toInstant()), owner, (long) page * 20);
+    }
+
+    SavedAnswer saved(long owner, UUID key) throws Exception {
+        initialize();
+        var rows = db.queryForList("""
+                select question_id,version,saved_answer,result_json from architecture_submissions
+                where user_id=? and request_id=? and saved_answer is not null
+                """, owner, key);
+        if (rows.isEmpty()) throw new ResponseStatusException(NOT_FOUND);
+        var row = rows.get(0);
+        return new SavedAnswer((String) row.get("question_id"), (Integer) row.get("version"),
+                (String) row.get("saved_answer"), json.readValue((String) row.get("result_json"), ArchitectureGrader.Result.class));
+    }
+
+    void forget(long owner, UUID key) {
+        initialize();
+        int changed = db.update("""
+                update architecture_submissions set saved_answer=null,result_json=null,status='deleted'
+                where user_id=? and request_id=? and saved_answer is not null
+                """, owner, key);
+        if (changed == 0) throw new ResponseStatusException(NOT_FOUND);
     }
 
     Receipt receipt(long owner, UUID key) throws Exception {

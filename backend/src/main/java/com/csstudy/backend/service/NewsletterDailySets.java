@@ -30,7 +30,7 @@ public class NewsletterDailySets {
     public record Cs(String title, List<String> body, List<String> points, FollowUp followUp) {}
     // 문제와 이어지는 기업 기술블로그 글(수집 대상 회사의 실제 글). 없으면 발송할 때 수집해 둔 글(news_articles)에서 고른다
     public record Blog(String company, String title, String url, String published, String note) {}
-    // cs(오늘의 CS)는 선택 항목이다. 지금 세트는 문제 → 관련 기술블로그 → 정답과 해설로 구성한다
+    // cs(오늘의 CS)는 선택 항목이다. 지금 세트는 문제 → 관련 기술블로그로 구성하고, 정답과 해설은 메일 보기 링크로 여는 사이트 채점 화면에서 보여 준다
     // practice: 메일의 "더 공부하기"로 들어와 푸는 그날 주제의 연습 문제(5개). 메일 문제와 같은 모양이다
     // concepts: 이 문제에 나온 개념의 slug(newsletter/concepts.json). 메일에는 한 줄 정리와 개념 페이지 링크로 들어간다
     public record DailySet(int day, String theme, Question question, Cs cs, Blog blog, List<Question> practice, List<String> concepts) {}

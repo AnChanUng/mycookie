@@ -107,6 +107,19 @@ export function reelEmbedUrl(reel) {
   return m ? `https://www.instagram.com/${m[1]}/${m[2]}/embed/` : null;
 }
 
+// 인스타그램 재생기 높이: 재생기가 부모 창에 보내는 높이 알림({type: 'MEASURE', details: {height}})을 읽고,
+// 알림 전에는 카드 너비로 어림한다(머리 줄 + 4:5 영상 + 아이콘·좋아요·댓글 줄)
+export const EMBED_ORIGIN = 'https://www.instagram.com';
+export const estimateEmbedHeight = width => Math.round(width * 1.25 + 230);
+export function embedHeightFrom(data) {
+  let message = data;
+  if (typeof message === 'string') {
+    try { message = JSON.parse(message); } catch { return null; }
+  }
+  const height = Number(message?.type === 'MEASURE' ? message.details?.height : NaN);
+  return Number.isFinite(height) && height >= 200 && height <= 3000 ? Math.ceil(height) : null;
+}
+
 /** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
 export function nextReelAt(now = Date.now(), list = INTERVIEW_REELS) {
   const times = list.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);

@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 // Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { mergeReels, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.js');
+  const { embedHeightFrom, estimateEmbedHeight, mergeReels, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.js');
   const list = [
     { id: 'a', no: 1, category: 'Spring', categoryNo: null, title: '첫 편', cover: '/a.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/AAAAA1/' },
     { id: 'b', no: 2, category: 'DB', categoryNo: 1, title: '예약 편', cover: '/b.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
@@ -57,6 +57,17 @@ try {
   assert.equal(viewLabel(0), null);
   assert.equal(viewLabel(undefined), null);
   assert.equal(viewLabel(-1), null);
+
+  // 재생기 높이 알림: 문자열이든 객체든 MEASURE만 읽고, 이상한 값은 버린다
+  assert.equal(embedHeightFrom(JSON.stringify({ type: 'MEASURE', details: { height: 712.4 } })), 713);
+  assert.equal(embedHeightFrom({ type: 'MEASURE', details: { height: 640 } }), 640);
+  assert.equal(embedHeightFrom({ type: 'MOUNTED' }), null);
+  assert.equal(embedHeightFrom('not json'), null);
+  assert.equal(embedHeightFrom({ type: 'MEASURE', details: { height: 50 } }), null);
+  assert.equal(embedHeightFrom({ type: 'MEASURE', details: { height: 99999 } }), null);
+  // 알림 전 어림 높이는 카드가 넓을수록 커진다
+  assert.ok(estimateEmbedHeight(326) >= 600);
+  assert.ok(estimateEmbedHeight(414) > estimateEmbedHeight(326));
   console.log('Reels merge passed');
 } finally {
   await server.close();

@@ -13,7 +13,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/practice/architecture")
 class ArchitecturePracticeController {
-    record Submission(@NotNull UUID requestId, @Positive int version, @NotBlank @Size(max=4000) String answer) {}
+    record Submission(@NotNull UUID requestId, @Positive int version, @NotBlank @Size(max=4000) String answer, boolean keepAnswer) {}
     private final ArchitectureGrader grader;
     private final ArchitectureSubmissions submissions;
     private final AuthService auth;
@@ -29,7 +29,23 @@ class ArchitecturePracticeController {
                                                           HttpServletRequest request) throws Exception {
         long owner = auth.requireUser(request).getId();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(
-                submissions.submit(owner, input.requestId(), grader.find(id), input.version(), input.answer()));
+                submissions.submit(owner, input.requestId(), grader.find(id), input.version(), input.answer(), input.keepAnswer()));
+    }
+
+    @GetMapping("/history")
+    ResponseEntity<List<ArchitectureSubmissions.HistoryEntry>> history(@RequestParam(defaultValue="0") int page, HttpServletRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(submissions.history(auth.requireUser(request).getId(), page));
+    }
+
+    @GetMapping("/history/{key}")
+    ResponseEntity<ArchitectureSubmissions.SavedAnswer> saved(@PathVariable UUID key, HttpServletRequest request) throws Exception {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(submissions.saved(auth.requireUser(request).getId(), key));
+    }
+
+    @DeleteMapping("/history/{key}")
+    ResponseEntity<Void> forget(@PathVariable UUID key, HttpServletRequest request) {
+        submissions.forget(auth.requireUser(request).getId(), key);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/submissions/{key}")

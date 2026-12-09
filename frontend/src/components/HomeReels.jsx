@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
-import { REELS_PROFILE, mergeReels, nextReelAt, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
+import { EMBED_ORIGIN, REELS_PROFILE, embedHeightFrom, estimateEmbedHeight, mergeReels, nextReelAt, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
 import LineIcon from './LineIcon';
 import './HomeReels.css';
 
@@ -95,10 +95,34 @@ export default function HomeReels() {
   </section>;
 }
 
-// 인스타그램 공식 재생기. 재생기 아래쪽 좋아요, 댓글 칸은 잘라 영상까지만 보이게 한다
+// 인스타그램 공식 재생기. 높이를 고정하면 내용(좋아요 줄)이 잘리거나 재생기 안에 스크롤 막대가 생겨,
+// 재생기가 부모 창에 보내는 높이 알림(MEASURE, 인스타그램 embed.js가 쓰는 것과 같은 메시지)에 맞춰 iframe 높이를 바꾼다.
+// 알림이 오기 전이나 오지 않을 때는 카드 너비로 어림한 높이를 쓴다(estimateEmbedHeight)
 function ReelEmbed({ reel }) {
-  return <div className="rl-embed">
-    <iframe src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width="326" height="900" loading="lazy"
+  const box = useRef(null);
+  const frame = useRef(null);
+  const [width, setWidth] = useState(326);
+  const [measured, setMeasured] = useState(null);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth || 326));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const onMessage = event => {
+      if (event.origin !== EMBED_ORIGIN || event.source !== frame.current?.contentWindow) return;
+      const height = embedHeightFrom(event.data);
+      if (height) setMeasured(height);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+  const height = measured ?? estimateEmbedHeight(width);
+  return <div ref={box} className="rl-embed">
+    <iframe ref={frame} src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width={width} height={height}
+      style={{ height }} scrolling="no" loading="lazy"
       allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
   </div>;
 }
