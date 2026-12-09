@@ -1,5 +1,5 @@
-// 구조도 SVG를 PNG로 만든다(README용, 2배 해상도). 이름을 빼면 architecture
-//   node docs/architecture/render.mjs <Pretendard woff2 폴더> [architecture | core-erd]
+// 구조도 SVG를 PNG로 만든다(README용, 2배 해상도). 이름을 빼면 architecture. ERD는 README의 Mermaid로 그린다
+//   node docs/architecture/render.mjs <Pretendard woff2 폴더> [architecture]
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
