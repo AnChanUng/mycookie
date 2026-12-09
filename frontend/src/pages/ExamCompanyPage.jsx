@@ -395,6 +395,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds })
   return (
     <div className="fade-in exam-home">
       {header(company.name)}
+      {company.key === 'practical' && <Link className="exam-btn" to="/web/practical/architecture">아키텍처 설계 주관식 풀기</Link>}
       <ul className="sp-areas exam-areas" aria-label="출제 영역">{Object.values(SECTIONS).filter(sec => !sec.extra && !sec.unit).map(sec => <li key={sec.name}>{sec.name}</li>)}</ul>
       {plan && (
         <div className="exam-plan">
