@@ -32,3 +32,14 @@ assert.deepEqual(pickReview(many, 5).map(r => r.id), ['a', 'b', 'c'], '한 바�
 assert.deepEqual(pickReview(many.slice(0, 2), 7).map(r => r.id), ['b', 'a'], '문제가 적으면 있는 만큼만');
 assert.deepEqual(pickReview([], 3), []);
 console.log('daily review pick ok');
+
+// '내 학습'이 읽는 문제집 기록(exam-progress:daily)에도 같은 풀이가 남는다
+import { DAILY_BANK, recordDailyStat } from '../src/dailyPracticeRecords.js';
+assert.equal(DAILY_BANK, 'daily');
+let stats = recordDailyStat(undefined, 7, 2, '네트워크', '문제 제목', false, 500);
+stats = recordDailyStat(stats, 7, 2, '네트워크', '문제 제목', true, 600);
+assert.deepEqual(stats['7.2'], { c: 1, w: 1, last: 'r', at: 600, theme: '네트워크', title: '문제 제목' }, '횟수와 마지막 결과, 제목, 주제');
+stats = recordDailyStat(stats, 7, 3, '네트워크', '다른 문제', false, 700);
+assert.equal(stats['7.3'].last, 'w');
+assert.equal(Object.keys(stats).length, 2, '다른 문항은 따로 센다');
+console.log('daily progress stats ok');
