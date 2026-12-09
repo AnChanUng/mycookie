@@ -1,8 +1,9 @@
 import { ACCOUNT_BANKS } from './accountRecords';
 import { allQuestions } from './data/examQuestions';
 import { CS_NOTES } from './data/csNotes';
+import { DAILY_BANK } from './dailyPracticeRecords';
 
-// 이 브라우저에 쌓인 학습 기록(문제은행 · 전공노트)을 한 번에 요약한다. 내 학습 · 메인 화면이 같이 쓴다.
+// 이 브라우저에 쌓인 학습 기록(문제은행 · 학습 메일 문제 · 전공노트)을 한 번에 요약한다. 내 학습 · 메인 화면이 같이 쓴다.
 // 저장 형식은 바꾸지 않고 읽기만 한다(이용자 데이터 보존)
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -18,26 +19,32 @@ export function collectLearning(user) {
   const recent = [];
   let attempts = 0, correct = 0, solved = 0, wrongOpen = 0, week = 0;
   const now = Date.now();
+  const add = (key, id, s, title, bankName, areaName) => {
+    const c = Math.max(0, Number(s?.c) || 0), w = Math.max(0, Number(s?.w) || 0);
+    if (!(c + w)) return;
+    solved++; attempts += c + w; correct += c;
+    if (s.last === 'w') wrongOpen++;
+    if (s.at) {
+      days.add(kstDay(s.at));
+      if (now - s.at < 7 * DAY) week++;
+      recent.push({ id: `${key}:${id}`, title, bank: bankName, ok: s.last !== 'w', at: s.at });
+    }
+    const a = areas.get(areaName) || { name: areaName, c: 0, w: 0 };
+    a.c += c; a.w += w;
+    areas.set(areaName, a);
+  };
   for (const bank of ACCOUNT_BANKS) {
     const stats = readJson(`exam-progress:${bank.key}`, {})?.stats || {};
     if (!Object.keys(stats).length) continue;
     const byId = new Map(allQuestions(bank).map(q => [String(q.id), q]));
     for (const [id, s] of Object.entries(stats)) {
-      const c = Math.max(0, Number(s?.c) || 0), w = Math.max(0, Number(s?.w) || 0);
-      if (!(c + w)) continue;
       const q = byId.get(id);
-      solved++; attempts += c + w; correct += c;
-      if (s.last === 'w') wrongOpen++;
-      if (s.at) {
-        days.add(kstDay(s.at));
-        if (now - s.at < 7 * DAY) week++;
-        recent.push({ id: `${bank.key}:${id}`, title: q?.q || `문항 ${id}`, bank: bank.name, ok: s.last !== 'w', at: s.at });
-      }
-      const name = bank.sections?.[q?.sec]?.name || q?.topic || '기타';
-      const a = areas.get(name) || { name, c: 0, w: 0 };
-      a.c += c; a.w += w;
-      areas.set(name, a);
+      add(bank.key, id, s, q?.q || `문항 ${id}`, bank.name, bank.sections?.[q?.sec]?.name || q?.topic || '기타');
     }
+  }
+  // 학습 메일 "오늘 주제 5문제"(/daily/:day)와 첫 화면 복습: 문제가 서버에 있어 기록에 적어 둔 제목과 주제를 쓴다
+  for (const [id, s] of Object.entries(readJson(`exam-progress:${DAILY_BANK}`, {})?.stats || {})) {
+    add(DAILY_BANK, id, s, s?.title || `학습 메일 문항 ${id}`, '학습 메일', s?.theme || '학습 메일');
   }
   // 오늘(또는 어제)까지 하루도 빠지지 않고 이어진 날 수
   let streak = 0;

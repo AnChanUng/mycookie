@@ -63,7 +63,6 @@ export default function SiteFooter() {
             <p>
               <span>나의쿠키</span>
               <span>대표: {OPERATOR}</span>
-              <span>개인정보 보호책임자: {OPERATOR}</span>
               <span>문의: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
             </p>
             <p className="sf-copy">© 2026 나의쿠키</p>

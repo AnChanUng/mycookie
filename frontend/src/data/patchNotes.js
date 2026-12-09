@@ -9,6 +9,16 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.5', date: '2026-12-09', status: 'dev',
+    title: 'AI 문제집 새 과목과 학습 메일 기록',
+    summary: 'AI 문제집에 새 과목 4개가 더해지고, 학습 메일에서 푼 문제가 내 학습 기록에 남습니다.',
+    items: [
+      { type: 'feature', text: 'AI 문제집에 생성형 AI와 LLM, 자연어 처리, 컴퓨터 비전, AI 신뢰성과 보안 과목이 생겨 과목마다 10문제씩 40문제를 더 풉니다. 문제마다 보기별로 틀린 이유와 더 알아 둘 점이 붙어 있습니다.' },
+      { type: 'improve', text: '학습 메일의 보기를 누르면 나의쿠키에서 바로 채점하고 정답과 해설을 보여 줍니다. 이어서 같은 주제 5문제를 더 풉니다.' },
+      { type: 'improve', text: '메일로 받은 문제와 5문제 더 풀기로 푼 문제가 내 학습(정답률, 약한 주제, 최근 푼 문제)에 남고, 로그인하면 다른 기기에서도 이어집니다.' },
+    ],
+  },
+  {
     version: '2.1.4', date: '2026-12-07', status: 'released',
     title: '학습 메일 60회차와 Shorts 조회수',
     summary: '구독 메일에 신입 백엔드 학습 30회분이 추가되고 첫 화면 Shorts에 조회수가 표시됩니다.',

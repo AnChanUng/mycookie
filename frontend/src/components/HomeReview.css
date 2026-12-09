@@ -13,3 +13,4 @@
 .hr-explain p { margin: 0; line-height: 1.55; word-break: keep-all; }
 .hr-done { margin-top: 12px; }
 @media (max-width: 1024px) { .hr-list { grid-template-columns: 1fr; gap: 10px; } }
+.hr-item .daily-code { margin: 0; padding: 10px 12px; border-radius: 8px; background: #0f172a; color: #e2e8f0; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-all; overflow-x: auto; }

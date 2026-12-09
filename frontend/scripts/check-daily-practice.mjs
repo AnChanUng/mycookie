@@ -32,3 +32,28 @@ assert.deepEqual(pickReview(many, 5).map(r => r.id), ['a', 'b', 'c'], '한 바�
 assert.deepEqual(pickReview(many.slice(0, 2), 7).map(r => r.id), ['b', 'a'], '문제가 적으면 있는 만큼만');
 assert.deepEqual(pickReview([], 3), []);
 console.log('daily review pick ok');
+
+// '내 학습'이 읽는 문제집 기록(exam-progress:daily)에도 같은 풀이가 남는다
+import { DAILY_BANK, recordDailyStat } from '../src/dailyPracticeRecords.js';
+assert.equal(DAILY_BANK, 'daily');
+let stats = recordDailyStat(undefined, 7, 2, '네트워크', '문제 제목', false, 500);
+stats = recordDailyStat(stats, 7, 2, '네트워크', '문제 제목', true, 600);
+assert.deepEqual(stats['7.2'], { c: 1, w: 1, last: 'r', at: 600, theme: '네트워크', title: '문제 제목' }, '횟수와 마지막 결과, 제목, 주제');
+stats = recordDailyStat(stats, 7, 3, '네트워크', '다른 문제', false, 700);
+assert.equal(stats['7.3'].last, 'w');
+assert.equal(Object.keys(stats).length, 2, '다른 문항은 따로 센다');
+console.log('daily progress stats ok');
+
+// 메일 보기 링크(?pick=)와 채점 화면 문제 목록: 오늘의 문제가 0번, 연습 문제가 1~5번
+import { dailyItems, mailPick } from '../src/dailyPracticeRecords.js';
+const main = { title: '메일 문제', options: ['a', 'b', 'c', 'd'], answer: 3 };
+const items = dailyItems({ question: main, practice: [q, q, q, q, q] });
+assert.deepEqual(items.map(i => [i.index, i.mail]), [[0, true], [1, false], [2, false], [3, false], [4, false], [5, false]]);
+assert.deepEqual(dailyItems({ practice: [q] }).map(i => i.index), [1], '예전 응답(오늘의 문제 없음)은 연습 문제만');
+assert.equal(mailPick('1', items[0]), 0);
+assert.equal(mailPick('4', items[0]), 3);
+for (const bad of [null, '', '0', '5', '9', 'x', '1.5', '-1', '12']) assert.equal(mailPick(bad, items[0]), null, `잘못된 pick ${bad}`);
+assert.equal(mailPick('1', items[1]), null, '연습 문제에는 메일 보기를 적용하지 않는다');
+recordDailyAnswer(9, 0, '주제', { ...main, code: 'int x;' }, false, 900, storage);
+assert.equal(JSON.parse(data['daily-practice:v1'])['9.0'].question.code, 'int x;', '오답노트에 코드도 남긴다');
+console.log('mail pick ok');

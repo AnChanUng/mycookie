@@ -127,9 +127,9 @@ public class NewsletterLetter {
     private static final java.time.format.DateTimeFormatter DATE = java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
     /**
-     * 오늘의 학습 세트 메일: 오늘의 문제 → (오늘의 CS, 있을 때만) → 문제와 이어지는 기술블로그 → 맨 아래 정답과 해설 → 더 공부하기.
+     * 오늘의 학습 세트 메일: 오늘의 문제(보기마다 사이트 채점 링크) → (오늘의 CS, 있을 때만) → 문제와 이어지는 기술블로그 → 개념 정리 → 정답 확인하고 더 풀기.
      * 기술블로그는 세트에 정해 둔 글을 쓰고, 없으면 발송할 때 고른 수집 글(crawled)을 쓴다. 둘 다 없으면 그 칸을 건너뛴다.
-     * 해설 뒤에는 문제에 나온 개념을 한 줄씩 정리하고, 개념마다 사이트의 자세한 설명 페이지(/concepts/{slug})로 가는 링크를 단다.
+     * 마지막에는 문제에 나온 개념을 한 줄씩 정리하고, 개념마다 사이트의 자세한 설명 페이지(/concepts/{slug})로 가는 링크를 단다.
      * 긴 설명은 메일에 넣지 않는다.
      */
     public Letter buildDaily(NewsletterDailySets.DailySet set, List<NewsletterConcepts.Concept> concepts, NewsArticle crawled, String baseUrl, String unsubscribeUrl) {
@@ -144,8 +144,11 @@ public class NewsletterLetter {
         if (q.context() != null && !q.context().isBlank()) doc.line(q.context());
         if (q.code() != null && !q.code().isBlank()) doc.code(q.code());
         doc.line("**Q. " + q.prompt() + "**");
-        for (int i = 0; i < q.options().size(); i++) doc.line(MARKS[i] + " " + q.options().get(i));
-        doc.note("먼저 답을 골라 보세요. 정답과 해설은 메일 맨 아래에 있어요.");
+        // 보기마다 사이트 채점 화면으로 가는 링크를 단다. 메일 안에서는 무엇을 골랐는지 알 수 없어서, 사이트에서 채점해야
+        // 로그인한 계정의 '내 학습'에 풀이가 남는다(메일 주소로 계정을 짐작해 연결하지 않는다)
+        String dailyUrl = baseUrl + "/daily/" + set.day();
+        for (int i = 0; i < q.options().size(); i++) doc.option(MARKS[i], q.options().get(i), dailyUrl + "?pick=" + (i + 1));
+        doc.note("보기를 누르면 나의쿠키에서 바로 채점하고 정답과 해설을 보여 줘요. 로그인해 두면 '내 학습'에 풀이가 남아요.");
 
         if (cs != null) {
             doc.heading(section++ + ". 오늘의 CS · " + cs.title());
@@ -173,19 +176,15 @@ public class NewsletterLetter {
             doc.note(crawled.getSourceName() + "에 올라온 글입니다. 전체 내용은 원문에서 읽어 주세요.");
         }
 
-        doc.heading("정답과 해설");
-        doc.line("**정답 " + MARKS[q.answer()] + "** " + q.options().get(q.answer()));
-        for (String paragraph : q.explanation()) doc.line(paragraph);
-
         if (concepts != null && !concepts.isEmpty()) {
             doc.heading("이 문제에 나온 개념 한 줄 정리");
             for (NewsletterConcepts.Concept c : concepts) doc.concept(c.term(), c.summary(), baseUrl + "/concepts/" + c.slug());
             doc.note("개념 이름을 누르면 나의쿠키에서 자세한 설명, 심화 학습 질문, 근거가 되는 공식 문서를 볼 수 있어요.");
         }
 
-        // 연습 문제가 있는 세트는 그날 주제의 문제 5개를 푸는 화면으로, 없으면 첫 화면으로 보낸다
+        // 정답과 해설은 메일에 싣지 않고 사이트 채점 화면에서 보여 준다. 그 화면은 오늘의 문제부터 시작해 같은 주제의 연습 문제 5개로 이어진다
         boolean hasPractice = set.practice() != null && !set.practice().isEmpty();
-        doc.button(hasPractice ? "나의쿠키에서 오늘 주제 5문제 더 풀기" : "나의쿠키에서 더 공부하기", hasPractice ? baseUrl + "/daily/" + set.day() : baseUrl + "/");
+        doc.button(hasPractice ? "나의쿠키에서 정답 확인하고 5문제 더 풀기" : "나의쿠키에서 정답 확인하기", dailyUrl);
         doc.footer("이 메일은 나의쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
                 "수신 거부", unsubscribeUrl);
         return new Letter("[나의쿠키] 오늘의 학습 #" + set.day() + " | " + set.theme(), doc.text.toString(), doc.html());
@@ -249,6 +248,14 @@ public class NewsletterLetter {
             html.append("<p style=\"margin:8px 0 8px 12px\">• <a href=\"").append(attr(url)).append("\" style=\"color:#4f46e5;font-weight:700\">")
                     .append(escape(plain(term))).append("</a> — ").append(inline(summary)).append(" <a href=\"").append(attr(url))
                     .append("\" style=\"color:#4f46e5;font-size:13px;white-space:nowrap\">자세히 보기 →</a></p>");
+        }
+
+        // 고를 수 있는 보기: 글자 본문은 "① 보기: 주소", HTML은 보기 전체를 누르는 상자
+        void option(String mark, String label, String url) {
+            text.append(mark).append(" ").append(plain(label)).append(": ").append(url).append("\n");
+            html.append("<p style=\"margin:6px 0\"><a href=\"").append(attr(url))
+                    .append("\" style=\"display:block;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;color:#1e293b;text-decoration:none\">")
+                    .append("<strong style=\"color:#4f46e5\">").append(escape(mark)).append("</strong> ").append(inline(label)).append("</a></p>");
         }
 
         void button(String label, String url) {

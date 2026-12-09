@@ -105,7 +105,7 @@ class NewsletterTest {
 
         // 다음 아침 발송(8시 30분)에 1번 세트가 간다
         newsletter.sendDue(LocalDate.now().plusDays(1));
-        verify(mail).send(eq("reader@example.com"), startsWith("[나의쿠키] 오늘의 학습 #1"), contains("정답과 해설"), contains("<a href"), contains("/newsletter/unsubscribe?key="));
+        verify(mail).send(eq("reader@example.com"), startsWith("[나의쿠키] 오늘의 학습 #1"), contains("/daily/1?pick=1"), contains("<a href"), contains("/newsletter/unsubscribe?key="));
         assertThat(subscriber("reader@example.com").getSetsSent()).isEqualTo(1);
         // 예전에 보낸 확인 링크가 잘못되면 거절한다
         postJson("confirm", Map.of("token", "nope")).andExpect(status().isBadRequest());
@@ -223,17 +223,25 @@ class NewsletterTest {
     }
 
     @Test
-    void dailySetLetterIsQuestionThenRelatedBlogThenAnswer() {
+    void dailySetLetterIsQuestionWithScoringLinksThenRelatedBlog() {
         NewsletterDailySets.DailySet set = dailySets.find(1).orElseThrow();
         NewsletterLetter.Letter letter = letters.buildDaily(set, concepts.findAll(set.concepts()), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
         String text = letter.text();
         assertThat(text).contains("[1. 오늘의 문제", "[2. 이 문제와 이어지는 읽을거리 · " + set.blog().company(), set.blog().url(),
-                "① ", "④ ", "[정답과 해설]", "나의쿠키에서 오늘 주제 5문제 더 풀기", "https://mycookie.dev/daily/1", "수신 거부");
+                "나의쿠키에서 정답 확인하고 5문제 더 풀기", "https://mycookie.dev/daily/1", "수신 거부");
         assertThat(text).doesNotContain("10분").doesNotContain("오늘의 CS");
-        // 문제 → 관련 기술블로그 → 정답과 해설 → 더 공부하기 순서
-        assertThat(text.indexOf("[2. 이 문제와 이어지는 읽을거리")).isGreaterThan(text.indexOf("[1. 오늘의 문제"));
-        assertThat(text.indexOf("[정답과 해설]")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 읽을거리"));
-        assertThat(text.indexOf("나의쿠키에서 오늘 주제 5문제 더 풀기")).isGreaterThan(text.indexOf("[정답과 해설]"));
+        // 보기마다 사이트 채점 화면으로 가는 링크가 붙어, 사이트에서 채점해야 로그인한 계정의 '내 학습'에 남는다
+        for (int i = 0; i < set.question().options().size(); i++) {
+            String url = "https://mycookie.dev/daily/1?pick=" + (i + 1);
+            assertThat(text).contains(new String[]{"①", "②", "③", "④"}[i] + " ", url);
+            assertThat(letter.html()).contains("href=\"" + url + "\"");
+        }
+        // 정답과 해설은 메일에 싣지 않는다(보기를 누르면 사이트에서 보여 준다)
+        assertThat(text).doesNotContain("[정답과 해설]").doesNotContain("정답 " + new String[]{"①", "②", "③", "④"}[set.question().answer()]);
+        for (String line : set.question().explanation()) assertThat(text).doesNotContain(line);
+        // 문제(보기 링크) → 관련 기술블로그 → 정답 확인하고 더 풀기 순서
+        assertThat(text.indexOf("[2. 이 문제와 이어지는 읽을거리")).isGreaterThan(text.indexOf("https://mycookie.dev/daily/1?pick=4"));
+        assertThat(text.indexOf("나의쿠키에서 정답 확인하고 5문제 더 풀기")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 읽을거리"));
         assertThat(letter.html()).contains("<pre").contains("href=\"" + set.blog().url() + "\"")
                 .doesNotContain("**").doesNotContain("<script");
 
@@ -244,7 +252,7 @@ class NewsletterTest {
         assertThat(letters.buildDaily(bare, java.util.List.of(), crawled, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text())
                 .contains("[2. 오늘의 기술블로그 · toss]", "샘플 글 (2026.11.20)", "요약 문장");
         assertThat(letters.buildDaily(bare, java.util.List.of(), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text())
-                .doesNotContain("기술블로그").contains("[정답과 해설]").doesNotContain("개념 한 줄 정리");
+                .doesNotContain("기술블로그").contains("https://mycookie.dev/daily/99?pick=1", "나의쿠키에서 정답 확인하기").doesNotContain("개념 한 줄 정리");
     }
 
     @Test
@@ -260,10 +268,10 @@ class NewsletterTest {
             // 자세한 설명은 메일에 넣지 않고 개념 페이지에서 보여 준다
             assertThat(text).doesNotContain(c.body().get(0));
         }
-        // 정답과 해설 → 개념 한 줄 정리 → 기존 더 공부하기 버튼 순서
+        // 보기 링크 → 개념 한 줄 정리 → 정답 확인하고 더 풀기 버튼 순서
         int section = text.indexOf("[이 문제에 나온 개념 한 줄 정리]");
-        assertThat(section).isGreaterThan(text.indexOf("[정답과 해설]"));
-        assertThat(text.indexOf("나의쿠키에서 오늘 주제 5문제 더 풀기")).isGreaterThan(section);
+        assertThat(section).isGreaterThan(text.indexOf("https://mycookie.dev/daily/1?pick=1"));
+        assertThat(text.indexOf("나의쿠키에서 정답 확인하고 5문제 더 풀기")).isGreaterThan(section);
         assertThat(text).contains("https://mycookie.dev/daily/1");
     }
 
