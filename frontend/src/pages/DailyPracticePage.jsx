@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api';
-import { recordDailyAnswer } from '../dailyPracticeRecords';
+import { DAILY_BANK, recordDailyAnswer, recordDailyStat } from '../dailyPracticeRecords';
+import { useExamProgress } from '../hooks/useExamProgress';
 import './DailyPracticePage.css';
 
 const MARKS = ['①', '②', '③', '④'];
@@ -35,6 +36,8 @@ function DailyPractice({ day }) {
   const [results, setResults] = useState({});
   const [done, setDone] = useState(false);
   const counted = useRef({ open: false, finish: false });
+  // 다른 문제집과 같은 기록에 남겨 '내 학습'에 보이고, 로그인해 있으면 계정에도 올라간다
+  const { save } = useExamProgress(DAILY_BANK);
 
 
   useEffect(() => {
@@ -61,6 +64,7 @@ function DailyPractice({ day }) {
     setPicked(i);
     setResults(prev => ({ ...prev, [current]: ok }));
     recordDailyAnswer(data.day, current + 1, data.theme, q, ok);
+    save(prev => ({ ...prev, stats: recordDailyStat(prev.stats, data.day, current + 1, data.theme, q.title, ok) }));
   };
   const next = () => { setStep(step + 1); setPicked(null); };
   const start = list => { setOrder(list); setStep(0); setPicked(null); setDone(false); if (list.length === total) setResults({}); };

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { dailyWrongRows, pickReview, recordDailyAnswer } from '../dailyPracticeRecords';
+import { DAILY_BANK, dailyWrongRows, pickReview, recordDailyAnswer, recordDailyStat } from '../dailyPracticeRecords';
+import { useExamProgress } from '../hooks/useExamProgress';
 import './HomeReview.css';
 
 const MARKS = ['①', '②', '③', '④'];
 
 // 첫 화면 "오늘의 복습": 학습 메일 연습 문제에서 틀린 문제를 하루 3개 다시 풀어 본다.
-// 맞히면 오답노트에서 빠지고, 기록은 이 브라우저에만 있다. 틀린 문제가 없으면 아무것도 그리지 않는다
+// 맞히면 오답노트에서 빠진다. 오답 본문은 이 브라우저에만 있고, 풀이 횟수는 '내 학습' 기록에도 남는다. 틀린 문제가 없으면 아무것도 그리지 않는다
 function dayNumber() {
   return Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
 }
@@ -14,12 +15,15 @@ function dayNumber() {
 export default function HomeReview() {
   const [rows] = useState(() => pickReview(dailyWrongRows(), dayNumber()));
   const [picked, setPicked] = useState({});
+  const { save } = useExamProgress(DAILY_BANK);
   if (!rows.length) return null;
 
   const choose = (row, i) => {
     if (picked[row.id] !== undefined) return;
     setPicked(prev => ({ ...prev, [row.id]: i }));
-    recordDailyAnswer(row.day, row.index, row.theme, row.question, i === row.question.answer);
+    const ok = i === row.question.answer;
+    recordDailyAnswer(row.day, row.index, row.theme, row.question, ok);
+    save(prev => ({ ...prev, stats: recordDailyStat(prev.stats, row.day, row.index, row.theme, row.question.title, ok) }));
   };
   const done = rows.every(r => picked[r.id] !== undefined);
 

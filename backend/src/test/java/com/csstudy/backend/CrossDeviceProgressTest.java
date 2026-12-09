@@ -50,6 +50,17 @@ class CrossDeviceProgressTest {
         assertEquals(2,result.path("history").size());
         assertEquals(200,result.path("updatedAt").asLong());
     }
+    // 학습 메일 "오늘 주제 5문제"(/daily/:day) 풀이는 daily 기록으로 올라간다. 다른 기기에서도 제목과 주제가 남아 '내 학습'에 보인다
+    @Test void dailyPracticeRecordsSyncWithTitleAndTheme() throws Exception {
+        String phone=token("register","daily-practice-sync"), pc=token("login","daily-practice-sync");
+        save(phone,"daily","{\"stats\":{\"3.1\":{\"c\":0,\"w\":1,\"last\":\"w\",\"at\":100,\"theme\":\"t\",\"title\":\"q-one\"}},\"updatedAt\":100}");
+        save(pc,"daily","{\"stats\":{\"3.2\":{\"c\":1,\"w\":0,\"last\":\"r\",\"at\":200,\"theme\":\"t\",\"title\":\"q-two\"}},\"updatedAt\":200}");
+        JsonNode result=read(phone,"daily");
+        assertEquals(2,result.path("stats").size());
+        assertEquals("q-one",result.at("/stats/3.1/title").asText());
+        assertEquals("t",result.at("/stats/3.2/theme").asText());
+        assertEquals("r",result.at("/stats/3.2/last").asText());
+    }
     @Test void notesFromBothDevicesKeepUncheckedTombstones() throws Exception {
         String phone=token("register","two-device-notes"),pc=token("login","two-device-notes");
         save(phone,"cs-notes-v1","{\"completed\":{\"db\":{\"done\":true,\"at\":10}}}");
