@@ -10,6 +10,7 @@ import { TIER_COLORS, TIER_FRAMES, TIER_THEMES, themeOf } from '../profileLook';
 import ProfileEditor from '../components/ProfileEditor';
 import FriendUpdateDialog from '../components/FriendUpdateDialog';
 import LineIcon from '../components/LineIcon';
+import TierBadge from '../components/TierBadge';
 import { membershipHeaders, TIER_NAMES, useMembership } from '../membership';
 import { isUnlocked } from '../data/profileOptions';
 import { useProfileData } from '../myProfileData';
@@ -24,7 +25,7 @@ const VIEWS = [
   { key: 'overview', hash: '', label: '한눈에 보기', icon: 'home' },
   { key: 'customize', hash: '#customize', label: '프로필 꾸미기', icon: 'palette' },
   { key: 'settings', hash: '#settings', label: '계정과 보안', icon: 'lock' },
-  { key: 'records', hash: '#records', label: '학습 기록', icon: 'chart' },
+  { key: 'records', hash: '#records', label: '내 학습', icon: 'chart' },
 ];
 const viewOf = hash => VIEWS.find(v => v.hash && v.hash === hash) || VIEWS[0];
 const toDraft = profile => ({ avatar: profile.avatar, bio: profile.bio || '', goal: profile.goal || '', interests: [...profile.interests], theme: profile.theme, frame: profile.frame });
@@ -204,28 +205,92 @@ function MyPage({ user }) {
       </div>}
       {view.key === 'settings' && <AccountSettings key={location.key} user={user} initialRow={location.state?.row}
         hasPassword={hasPassword} emailInfo={emailInfo} />}
-      {view.key === 'records' && <>
-        <ProfileCard user={user} profile={profile} tier={tierStatus} />
-        <MyPageSection title="바로가기">
-          <Row icon="chart" label="내 학습" value="풀이 기록과 전공노트 진도" action={<Link className="mypage-row-btn" to="/stats">보기</Link>} />
-          {retryCount > 0
-            ? <Row icon="retry" label="오답 다시 풀기" value={`계정에 남은 오답 ${retryCount}문제`} action={<Link className="mypage-row-btn" to="/account/retry">풀기</Link>} />
-            : <Row icon="retry" label="오답노트" value={loading ? '기록을 불러오는 중…' : '틀린 문제 모아 보기'} action={<Link className="mypage-row-btn" to="/weak">보기</Link>} />}
-          <Row icon="medal" label="포인트 상점" value="모은 포인트로 꾸미기 아이템 사기" action={<Link className="mypage-row-btn" to="/shop">보기</Link>} />
-        </MyPageSection>
-      </>}
+      {view.key === 'records' && <MyLearning user={user} m={m} tierName={tierName} tierError={tierStatus?.error} retryCount={retryCount} loading={loading} />}
     </div>
   </div>;
 }
 
-function MyPageSection({ title, to, children }) {
+function MyPageSection({ title, to, children, body }) {
   return <section className="mypage-card mypage-section">
     <header className="mypage-section-head">
       <h3>{title}</h3>
       {to && <Link to={to} aria-label={`${title} 자세히 보기`}><LineIcon name="chevron" size={18} /></Link>}
     </header>
-    <ul className="mypage-rows">{children}</ul>
+    {body || <ul className="mypage-rows">{children}</ul>}
   </section>;
+}
+
+const ago = t => {
+  const min = Math.round((Date.now() - t) / 60000);
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h}시간 전` : `${Math.round(h / 24)}일 전`;
+};
+
+// 내 학습: 예전 /stats 화면을 내 계정 안으로 옮겼다. 이 기기에 쌓인 풀이 기록을 읽어 요약, 약한 주제, 최근 푼 문제를 보여 준다.
+// 문제 데이터가 커서 이 메뉴를 열 때 불러온다
+function MyLearning({ user, m, tierName, tierError, retryCount, loading }) {
+  const [state, setState] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    import('../learningStats').then(mod => { if (alive) setState({ data: mod.collectLearning(user), notesTotal: mod.NOTES_TOTAL }); })
+      .catch(() => { if (alive) setState({ failed: true }); });
+    return () => { alive = false; };
+  }, [user]);
+  const data = state?.data;
+  const pct = m?.nextThreshold ? Math.min(100, Math.round(m.solvedCount / m.nextThreshold * 100)) : 100;
+  const notesPct = data && state.notesTotal ? Math.round(data.notesDone / state.notesTotal * 100) : 0;
+  return <>
+    <section className="mypage-card mylearn-summary" aria-label="학습 요약">
+      <div className="mylearn-tier">
+        <div className="mylearn-tier-top">
+          <span className="mylearn-label">내 등급</span>
+          {m ? <b><TierBadge tier={m.tier} division={m.division} /> {tierName}</b> : <b className="is-muted">{tierError ? '등급을 확인할 수 없어요' : '불러오는 중…'}</b>}
+        </div>
+        {m && <>
+          <span className="mylearn-bar" role="img" aria-label={`다음 등급까지 ${pct}%`}><i style={{ width: `${Math.max(pct, 2)}%` }} /></span>
+          <small>{m.nextThreshold == null ? '최고 등급이에요' : `${m.nextTierName || TIER_NAMES[m.nextTier] || '다음 등급'}까지 ${m.remaining.toLocaleString()}문제`}</small>
+        </>}
+      </div>
+      <dl className="mylearn-stats">
+        <div><dt>연속 학습</dt><dd>{data ? data.streak : '–'}<em>일</em></dd></div>
+        <div><dt>이번 주</dt><dd>{data ? data.week : '–'}<em>문제</em></dd></div>
+        <div><dt>정답률</dt><dd>{data?.rate ?? '–'}{data?.rate != null && <em>%</em>}</dd></div>
+      </dl>
+    </section>
+
+    <MyPageSection title="약한 주제" to="/weak" body={<div className="mylearn-body">
+      {!data ? <p className="mylearn-empty">{state?.failed ? '기록을 불러오지 못했어요' : '기록을 불러오는 중…'}</p>
+        : data.weak.length ? data.weak.map(a => <div key={a.name} className="mylearn-meter">
+          <span>{a.name}</span>
+          <span className="mylearn-bar" role="img" aria-label={`정답률 ${a.rate}%`}><i style={{ width: `${Math.max(a.rate, 3)}%` }} data-low={a.rate < 60 || undefined} /></span>
+          <b>{a.rate}%</b>
+        </div>)
+        : <p className="mylearn-empty">주제마다 3문제 이상 풀면 약한 주제를 알려 드려요.</p>}
+    </div>} />
+
+    <MyPageSection title="최근 푼 문제" body={data?.recent.length
+      ? <ul className="mypage-rows mylearn-recent">{data.recent.map(r => <li key={r.id} className="mypage-row">
+        <div className="mypage-row-line">
+          <span className={`mylearn-dot${r.ok ? ' ok' : ''}`} role="img" aria-label={r.ok ? '정답' : '오답'} />
+          <span className="mylearn-recent-title">{r.title}</span>
+          <small>{r.bank}, {ago(r.at)}</small>
+        </div>
+      </li>)}</ul>
+      : <div className="mylearn-body mylearn-empty-cta">
+        <p className="mylearn-empty">{data ? '아직 푼 문제가 없어요.' : '기록을 불러오는 중…'}</p>
+        {data && <Link className="ds-btn ds-btn--primary ds-btn--sm" to="/exam">문제 풀러 가기</Link>}
+      </div>} />
+
+    <MyPageSection title="이어서 하기">
+      {retryCount > 0
+        ? <Row icon="retry" label="오답 다시 풀기" value={`계정에 남은 오답 ${retryCount}문제`} action={<Link className="mypage-row-btn is-accent" to="/account/retry">풀기</Link>} />
+        : <Row icon="retry" label="오답노트" value={loading ? '기록을 불러오는 중…' : data?.wrongOpen ? `아직 못 맞힌 문제 ${data.wrongOpen}개` : '틀린 문제 모아 보기'} action={<Link className="mypage-row-btn" to="/weak">보기</Link>} />}
+      <Row icon="book" label="전공노트" value={data ? `${data.notesDone} / ${state.notesTotal}개 복습, ${notesPct}%` : '진도를 불러오는 중…'} action={<Link className="mypage-row-btn" to="/notes">복습</Link>} />
+      <Row icon="medal" label="포인트 상점" value="모은 포인트로 꾸미기 아이템 사기" action={<Link className="mypage-row-btn" to="/shop">보기</Link>} />
+    </MyPageSection>
+  </>;
 }
 
 function Row({ icon, label, value, action, children }) {
@@ -256,9 +321,9 @@ function Overview({ user, profile, m, tierName, badges, hasPassword, emailInfo, 
       <Row icon="mail" label="비밀번호 찾기 이메일" value={emailInfo.email || '등록 안 됨'} action={<Link className="mypage-row-btn" to={toSettings()} state={{ row: 'email' }}>{emailInfo.email ? '변경' : '등록'}</Link>} />
       <Row icon="link" label="간편 로그인" value="소셜 계정 연결" action={<Link className="mypage-row-btn" to={toSettings()} state={{ row: 'social' }}>관리</Link>} />
     </MyPageSection>
-    <MyPageSection title="학습 기록" to={{ hash: '#records' }}>
+    <MyPageSection title="내 학습" to={{ hash: '#records' }}>
       <Row icon="medal" label="등급" value={!m ? '등급을 불러오는 중…' : m.nextThreshold == null ? `${tierName}, 최고 등급` : `${tierName}, 다음 단계까지 ${m.remaining.toLocaleString()}문제`} action={<Link className="mypage-row-btn" to={{ hash: '#records' }}>보기</Link>} />
-      <Row icon="chart" label="내 학습" value={m ? `누적 ${m.solvedCount.toLocaleString()}문제` : '풀이 기록과 전공노트 진도'} action={<Link className="mypage-row-btn" to="/stats">보기</Link>} />
+      <Row icon="chart" label="풀이 기록" value={m ? `누적 ${m.solvedCount.toLocaleString()}문제` : '약한 주제와 최근 푼 문제'} action={<Link className="mypage-row-btn" to={{ hash: '#records' }}>보기</Link>} />
       {retryCount > 0
         ? <Row icon="retry" label="오답 다시 풀기" value={`계정에 남은 오답 ${retryCount}문제`} action={<Link className="mypage-row-btn" to="/account/retry">풀기</Link>} />
         : <Row icon="retry" label="오답노트" value={loading ? '기록을 불러오는 중…' : '틀린 문제 모아 보기'} action={<Link className="mypage-row-btn" to="/weak">보기</Link>} />}

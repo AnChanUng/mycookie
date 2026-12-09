@@ -59,7 +59,7 @@ try {
   await act(async () => menuButton().props.onClick());
   assert.equal(menuButton().props['aria-expanded'], true);
   assert.equal(menuLink('계정 설정')?.props.href, '/account#settings');
-  assert.equal(menuLink('내 학습 자세히 보기')?.props.href, '/stats');
+  assert.equal(menuLink('내 학습')?.props.href, '/account#records', '내 학습은 내 계정 안에 있고 계정 메뉴에서 들어간다');
   assert.equal(logoutButton().length, 1, '로그인한 계정은 메뉴 맨 아래에 로그아웃');
   assert.equal(view.root.findAllByType('a').filter(link => text(link) === '비밀번호 찾기').length, 0);
   await act(() => { localStorage.setItem('sync:account',JSON.stringify({ token: 'test-account', nickname: '회원닉네임' })); window.dispatchEvent(new Event('sync:change')); });
