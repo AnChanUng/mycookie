@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { privatePath } from '../privatePath';
-import { COS_PRO_SETS } from '../data/cosProPractice';
+import { COS_MOCK_COUNT, COS_PRO_SETS, COS_SET_ORDER } from '../data/cosProPractice';
 import {
   cosCompletionKey, cosProblemLink, needsCosRetry, readCosCompletion, readCosResult, saveCosCompletion,
 } from '../data/cosProProgress';
@@ -13,14 +13,9 @@ const references = [
   ['구름EDU Java 문제', 'https://edu.goorm.io/lecture/17301/cos-pro-1'],
 ];
 const total = COS_PRO_SETS.reduce((count, set) => count + set.problems.length, 0);
-// 풀이 기록은 회차 위치로 저장돼 배열 순서를 바꿀 수 없다. 화면에서는 모의고사를 먼저 모아 보여 준다
-const isMock = set => set.title.startsWith('모의');
-const mockCount = COS_PRO_SETS.filter(isMock).length;
-const DISPLAY_ORDER = COS_PRO_SETS.map((_, index) => index)
-  .sort((a, b) => Number(isMock(COS_PRO_SETS[b])) - Number(isMock(COS_PRO_SETS[a])) || a - b);
 function reviewProblems() {
-  return COS_PRO_SETS.flatMap((exam, setIndex) =>
-    exam.problems.flatMap((_, problemIndex) =>
+  return COS_SET_ORDER.flatMap(setIndex =>
+    COS_PRO_SETS[setIndex].problems.flatMap((_, problemIndex) =>
       needsCosRetry(readCosResult(setIndex, problemIndex)) ? [{ setIndex, problemIndex }] : []
     )
   );
@@ -53,7 +48,7 @@ export default function CosProPracticePage() {
     <div className="career-prep fade-in">
       <Link to={privatePath('woorifis')} className="back-link">← 우리FIS</Link>
       <h1>COS Pro 1급</h1>
-      <p className="career-prep-intro">Java 연습 문제 {total}개 · 모의 {mockCount}회와 추가 연습</p>
+      <p className="career-prep-intro">Java 연습 문제 {total}개, 모의 {COS_MOCK_COUNT}회와 추가 연습</p>
       <p className="career-prep-note">
         모의고사는 회차마다 <strong>90분</strong>을 기준으로 함수 작성 3문제와 부분 완성형 7문제를 풀어보세요.
         추가 연습에서는 주어진 코드를 읽는 3문제와 직접 구현하는 2문제를 풀 수 있어요.
@@ -67,7 +62,7 @@ export default function CosProPracticePage() {
         <Link to="?retry=1" aria-current={retry ? 'page' : undefined}>오답만 다시 풀기 {wrong.length}</Link>
       </nav>
       {retry && wrong.length === 0 && <p className="career-prep-note">다시 풀 오답이 없어요. 채점에서 실패한 문제가 여기에 표시됩니다.</p>}
-      {DISPLAY_ORDER.map(examIndex => {
+      {COS_SET_ORDER.map(examIndex => {
         const exam = COS_PRO_SETS[examIndex];
         const indexes = retry
           ? wrong.filter(item => item.setIndex === examIndex).map(item => item.problemIndex)
