@@ -9,7 +9,7 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.1.5', date: '2026-12-09', status: 'dev',
+    version: '2.1.5', date: '2026-12-09', status: 'released',
     title: 'AI 문제집 새 과목과 학습 메일 기록',
     summary: 'AI 문제집에 새 과목 4개가 더해지고, 학습 메일에서 푼 문제가 내 학습 기록에 남습니다.',
     items: [
