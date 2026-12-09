@@ -28,7 +28,7 @@ jobs:
       REMIND_SECONDS: "1800"
     steps:
       - name: 직전 상태 불러오기
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .uptime
           key: site-uptime-${{ github.run_id }}
@@ -97,7 +97,7 @@ jobs:
 
       - name: 상태 저장
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .uptime
           key: site-uptime-${{ github.run_id }}
