@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { loadNewsletterEnabled } from '../newsletterStatus';
 import { OPEN_SUBSCRIBE_EVENT } from './HeaderSubscribe';
+import { OPERATOR, CONTACT_EMAIL } from '../siteOperator';
 import './SiteFooter.css';
 
 const GITHUB = 'https://github.com/AnChanUng/mycookie';
@@ -58,7 +59,15 @@ export default function SiteFooter() {
           </nav>
         </div>
         <div className="sf-bottom">
-          <p className="sf-copy">© 2026 나의쿠키</p>
+          <div className="sf-info">
+            <p>
+              <span>나의쿠키</span>
+              <span>대표: {OPERATOR}</span>
+              <span>개인정보 보호책임자: {OPERATOR}</span>
+              <span>문의: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
+            </p>
+            <p className="sf-copy">© 2026 나의쿠키</p>
+          </div>
           <div className="sf-social">
             <a href={INSTAGRAM} target="_blank" rel="noreferrer" aria-label="나의쿠키 인스타그램 (새 창)" title="인스타그램 @mycookie.dev">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d={INSTAGRAM_ICON} fill="currentColor" /></svg>
