@@ -36,11 +36,16 @@ test('재전송·동시 요청은 한 번 과금되고 본문 변경은 충돌�
   const request={id:'purchase',answer,submissionId:'my-order',directory};
   const first=submit(request);
   await started;
+  const duplicates = Array.from({length: 19}, () => submit(request));
   try {
-    assert.equal((await submit(request)).status,'pending_confirmation');
     await assert.rejects(submit({...request,answer:'다른 답안'}),/동일 제출/);
   } finally {release();}
   assert.equal((await first).score,1);
+  for (const result of await Promise.all(duplicates)) {
+    assert.equal(result.score, 1);
+    assert.equal(result.reused, true);
+    assert.equal(result.callsThisRequest, 0);
+  }
   const repeated=await submit(request);
   assert.equal(repeated.reused,true);
   assert.equal(repeated.callsThisRequest,0);
