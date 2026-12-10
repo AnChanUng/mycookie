@@ -47,7 +47,7 @@ class ArchitecturePracticeWebTest {
     }
 
     private String send(UUID key, String answer, int expectedStatus) throws Exception {
-        String body = json.writeValueAsString(Map.of("requestId",key,"version",1,"answer",answer));
+        String body = json.writeValueAsString(Map.of("requestId",key,"version",2,"answer",answer));
         return mvc.perform(post(BASE + "/questions/purchase/submissions").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().is(expectedStatus)).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     }
@@ -93,7 +93,7 @@ class ArchitecturePracticeWebTest {
         when(gemini.gradeDesign(anyString(),any(),any())).thenReturn(reply);
         send(UUID.randomUUID(),"저장하지 않는 답안",200);
         var key = UUID.randomUUID();
-        var body = json.writeValueAsString(Map.of("requestId",key,"version",1,"answer","내 첫 답안","keepAnswer",true));
+        var body = json.writeValueAsString(Map.of("requestId",key,"version",2,"answer","내 첫 답안","keepAnswer",true));
         mvc.perform(post(BASE+"/questions/purchase/submissions").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
         mvc.perform(get(BASE+"/history")).andExpect(jsonPath("$.length()").value(1))

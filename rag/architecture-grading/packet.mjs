@@ -6,7 +6,7 @@ const shared = new Set(['questions.json','grading-notes.json','contract.json']);
 const read = name => JSON.parse(readFileSync(new URL(shared.has(name) ? '../../backend/src/main/resources/architecture-grading/' + name : name, import.meta.url), 'utf8'));
 const questions = read('questions.json');
 const documents = read('references.json');
-const version = 1;
+
 
 function terms(text) {
   const words = text.toLowerCase().match(/[가-힣]+|[a-z0-9]+/g) ?? [];
@@ -27,10 +27,10 @@ function retrieve(answer, candidates) {
 }
 
 function packet(id, answer, includeExample) {
-  const question = questions.find(q => q.id === id && q.version === version);
+  const question = questions.find(q => q.id === id);
   if (!question) throw Error('알 수 없는 문항 또는 버전');
   if (!answer.trim()) throw Error('학생 답안을 입력하세요.');
-  const candidates = indexed.filter(x => x.doc.questionId === id && x.doc.version === version);
+  const candidates = indexed.filter(x => x.doc.questionId === id && x.doc.version === question.version);
   const references = includeExample ? retrieve(answer, candidates).slice(0, 1).map(x => x.doc) : [];
   return {
     question, references, answer
