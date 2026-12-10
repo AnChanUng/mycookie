@@ -7,7 +7,6 @@ import LineIcon from '../components/LineIcon';
 import HeroShowcase from '../components/HeroShowcase';
 import { buildNotes } from '../heroNotes';
 import { continueTarget } from '../continueTarget';
-import HomeReview from '../components/HomeReview';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
 import HomeReels from '../components/HomeReels';
@@ -118,9 +117,6 @@ export default function Main() {
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
       <HomeTicker />
-
-      {/* 학습 메일 연습에서 틀린 문제가 있으면 하루 3개 복습(없으면 안 보인다) */}
-      <HomeReview />
 
       <Section id="mn-fields" title="분야별로 골라 풀기">
         <div className="mn-fields">
