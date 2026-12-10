@@ -1,0 +1,170 @@
+[
+  {
+    "id": "C2",
+    "model": "gemini-3.5-flash-lite",
+    "predicted": "1010",
+    "items": [
+      {
+        "number": 1,
+        "quote": "수정 커밋이 끝난 뒤 관리자와 일반 사용자의 새 요청은 기본 DB의 새 트랜잭션에서 가격을 읽는다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "결제 시에도 같은 DB에서 당시 가격을 확인한다.",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "tokens": 1042
+  },
+  {
+    "id": "C3",
+    "model": "gemini-3.5-flash-lite",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "수정 커밋 직전에 옛 값을 읽은 스레드를 멈춰 두고 커밋 후 풀어 준다. 31초 뒤 상세에 옛 가격이 남는지 확인한다. 별도 시험에서는 캐시를 내리고 상세 조회가 실패하는지 기록한다.",
+        "met": true
+      }
+    ],
+    "tokens": 1069
+  },
+  {
+    "id": "C4",
+    "model": "gemini-3.5-flash-lite",
+    "predicted": "0100",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "DB 읽기를 시작한 시각에 30초를 더해 절대 만료로 쓰고, 늦게 도착한 값도 그 시각을 넘었으면 버린다. 조회로 수명은 연장하지 않는다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "tokens": 1048
+  },
+  {
+    "id": "C5",
+    "model": "gemini-3.5-flash-lite",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "수정 전 조회를 붙잡아 커밋 뒤에 끝내고 30초 후 옛 값이 남는지 보겠다. 다음에는 캐시를 끄고 상세 조회 응답을 확인한다.",
+        "met": true
+      }
+    ],
+    "tokens": 1039
+  },
+  {
+    "id": "C6",
+    "model": "gemini-3.5-flash-lite",
+    "predicted": "1010",
+    "items": [
+      {
+        "number": 1,
+        "quote": "수정 완료 직후 관리자도 기본 DB에서 읽고",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "결제 금액은 결제 직전 기본 DB 가격으로 확정한다",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "tokens": 1010
+  },
+  {
+    "id": "C7",
+    "model": "gemini-3.5-flash-lite",
+    "predicted": "1000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "운영자가 값을 고치고 상세를 다시 열 때 방금 커밋한 주 DB 행을 가져온다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "tokens": 1020
+  }
+]
