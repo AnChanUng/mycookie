@@ -1,0 +1,226 @@
+[
+  {
+    "id": "J1",
+    "predicted": "1100",
+    "items": [
+      {
+        "number": 1,
+        "quote": "답안과 처리 상태를 제출자 ID와 함께 DB에 넣는다. 결과를 읽을 때 로그인한 사용자의 ID로 행을 제한한다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "DB에서 대기 행을 하나씩 독점 선점하는 작업자 두 개만 둔다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 629
+  },
+  {
+    "id": "J2",
+    "predicted": "1000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "답안과 상태를 DB에 저장하고",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 593
+  },
+  {
+    "id": "J3",
+    "predicted": "0110",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "한 작업이 끝나야 다음 작업을 꺼낸다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "외부 전송이 시작됐을 수 있는 작업은 재시작 후 정지 상태로 두고, 추가 결제 가능성을 알린 뒤 사용자가 선택할 때만 새 시도를 만든다.",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 641
+  },
+  {
+    "id": "J4",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 573
+  },
+  {
+    "id": "J5",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "전송 직전에 프로세스를 죽여 대기 작업의 복구를 확인하고, 전송 직후에는 죽였다 켜서 보류 상태인지 확인한다. 두 시나리오의 모델 호출 비용도 대조한다.",
+        "met": true
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 627
+  },
+  {
+    "id": "J6",
+    "predicted": "1010",
+    "items": [
+      {
+        "number": 1,
+        "quote": "답안과 진행 상태를 DB에 저장하고 본인 세션의 사용자만 결과를 연다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "재시작 후 이 표시가 있으면 이미 과금됐을 수 있으므로 결과 미확정으로 남기고 자동으로 다시 보내지 않는다.",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 650
+  },
+  {
+    "id": "J7",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "큐 대기시간 p95는 기록하지만",
+        "met": true
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 596
+  },
+  {
+    "id": "J8",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 567
+  }
+]
