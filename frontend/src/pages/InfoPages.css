@@ -88,3 +88,9 @@
 @media (max-width: 640px) {
   .changelog-month { grid-template-columns: 1fr; gap: 6px; padding: 22px 0; }
 }
+
+.legal-details { margin: 12px 0 0; }
+.legal-details > div { padding: 12px 0; }
+.legal-details > div + div { border-top: 1px solid var(--border-color); }
+.legal-details dt { color: var(--text-primary); font-weight: 700; }
+.legal-details dd { margin: 4px 0 0; color: var(--text-secondary); line-height: 1.75; }
