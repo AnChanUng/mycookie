@@ -10,6 +10,7 @@
 - `frontend/scripts/prerender-seo.mjs`: `npm run build` 마지막에 공개 화면마다 `dist/<경로>.html`을 만든다.
   제목, 설명과 함께 본문 글(웹 필수지식 전체 문답, 전공노트 전체)을 미리 넣어 자바스크립트를 실행하지 않는 검색 로봇도 읽게 한다.
   사람이 열면 React가 같은 자리를 다시 그린다
+- `frontend/nginx/default.conf.template`: Cloudflare의 CF-Visitor 헤더로 http 접속을 알아보고 https 주소로 301 이동시킨다(http, https 주소가 따로 색인되지 않게)
 - `frontend/vercel.json`: `cleanUrls`로 `/notes` 요청에 `notes.html`을 준다. `mycookie.dev`가 아닌 주소와 개인 페이지, 메일 링크에는 `X-Robots-Tag: noindex`
 - 검색어 목표: 컴퓨터공학(컴공) 전공 공부, 웹개발 공부, 백엔드 공부, CS 기술면접. 제목, 설명, 메인 소개 문장에 넣어 두었다
 
