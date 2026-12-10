@@ -2,7 +2,10 @@
 
 ## 사이트에 들어 있는 것
 - `frontend/index.html`: 기본 제목, 설명, 공유 미리보기(Open Graph), 구조화 데이터(WebSite)
-- `frontend/src/seo.js`: 화면을 옮길 때마다 제목, 설명, 정규 주소(canonical), robots를 바꾼다. 공개 화면 목록도 여기 있다
+- `frontend/src/seo.js`: 화면을 옮길 때마다 제목, 설명, 정규 주소(canonical), 공유 미리보기(Open Graph, 트위터 카드), robots를 바꾼다. 공개 화면 목록도 여기 있다
+- 화면 안에서 제목을 바꿀 때는 `usePageMeta({ title, description, path, noindex })`를 쓴다. Layout이 경로 기본값을 먼저 쓰고 이 훅이 덮어쓴다(기업 문제집, 개념 정리)
+- `RoleGate`로 막는 화면과 없는 주소는 `usePageMeta`로 noindex가 붙는다. 권한 화면은 PAGES와 사이트맵에 넣지 않는다
+- `frontend/index.html`: 기본 메타, theme-color, 구조화 데이터(WebSite, Organization)
 - `frontend/public/robots.txt`, `frontend/public/sitemap.xml`, `frontend/public/og-image.png`
 - `frontend/scripts/prerender-seo.mjs`: `npm run build` 마지막에 공개 화면마다 `dist/<경로>.html`을 만든다.
   제목, 설명과 함께 본문 글(웹 필수지식 전체 문답, 전공노트 전체)을 미리 넣어 자바스크립트를 실행하지 않는 검색 로봇도 읽게 한다.
@@ -10,7 +13,7 @@
 - `frontend/vercel.json`: `cleanUrls`로 `/notes` 요청에 `notes.html`을 준다. `mycookie.dev`가 아닌 주소와 개인 페이지, 메일 링크에는 `X-Robots-Tag: noindex`
 - 검색어 목표: 컴퓨터공학(컴공) 전공 공부, 웹개발 공부, 백엔드 공부, CS 기술면접. 제목, 설명, 메인 소개 문장에 넣어 두었다
 
-새 공개 화면을 만들면 `seo.js`의 PAGES와 `sitemap.xml`에 같이 추가한다.
+새 공개 화면을 만들면 `seo.js`의 PAGES에 추가하고 `npm run seo:sitemap`으로 `sitemap.xml`을 다시 만든다(기업 문제집 주소도 함께 들어간다). CI의 `check:sitemap`이 목록과 파일이 다르면 실패하고, `check:seo`가 화면별 head 변경과 noindex를 확인한다.
 
 ## 검색 엔진 등록 (운영자가 한 번 하는 일)
 1. 구글 서치 콘솔: 속성 추가(URL 접두어 `https://mycookie.dev`) → HTML 태그 방식의 값을 `index.html`의 `google-site-verification`에 넣고 배포 → 확인 → Sitemaps에 `sitemap.xml` 제출

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
+import { usePageMeta } from '../seo';
 import './NotFoundPage.css';
 
 // 없는 주소로 들어왔을 때. 예전에는 경로가 없어 빈 화면만 보였다
 export default function NotFoundPage() {
+  usePageMeta({ title: '페이지를 찾을 수 없어요', noindex: true });
   return <div className="nf fade-in">
     <header className="page-header">
       <h1>페이지를 찾을 수 없어요</h1>

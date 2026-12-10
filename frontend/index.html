@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 모바일 브라우저 주소창 색(밝은 화면, 어두운 화면) -->
+    <meta name="theme-color" content="#f7f8fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/brand-cookie.svg" />
     <title>나의쿠키 - 컴퓨터공학 전공 공부, 웹개발, 백엔드 공부 사이트</title>
     <meta name="description" content="컴퓨터공학(컴공) 전공 공부부터 웹개발 공부, 백엔드 공부, CS 기술면접, 코딩테스트까지 무료로 공부하는 개발자 학습 사이트." />
     <meta name="keywords" content="컴퓨터공학 공부, 컴공 전공 공부, 웹개발 공부, 백엔드 공부, CS 공부, 기술면접, 운영체제, 네트워크, 데이터베이스, Java, Spring, 코딩테스트" />
@@ -22,10 +26,14 @@
     <meta property="og:image" content="https://mycookie.dev/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="나의쿠키, 컴퓨터공학 전공 공부와 개발자 취업 준비 사이트" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- 검색 결과에 사이트 이름을 보여 주는 구조화 데이터(실행되는 스크립트가 아니다) -->
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"나의쿠키","alternateName":"mycookie","url":"https://mycookie.dev/","description":"컴퓨터공학 전공 공부, 웹개발, 백엔드 공부 사이트","inLanguage":"ko-KR"}</script>
-    <!-- 저장해 둔 화면 모드(화이트 · 크림 · 민트 · 딤 · 다크 · 블랙)를 첫 그림 전에 적용해 깜빡임을 막는다 -->
+    <meta name="twitter:title" content="나의쿠키 - 컴퓨터공학 전공 공부, 웹개발, 백엔드 공부 사이트" />
+    <meta name="twitter:description" content="컴퓨터공학 전공 지식과 기술면접, 기업별 전공필기, 코딩테스트까지. 개발자 취업 준비를 무료로 한곳에서." />
+    <meta name="twitter:image" content="https://mycookie.dev/og-image.png" />
+    <!-- 검색 결과에 사이트 이름, 로고, 사이트 안 검색을 보여 주는 구조화 데이터(실행되는 스크립트가 아니다) -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mycookie.dev/#website","name":"나의쿠키","alternateName":"mycookie","url":"https://mycookie.dev/","description":"컴퓨터공학 전공 공부, 웹개발, 백엔드 공부 사이트","inLanguage":"ko-KR","publisher":{"@id":"https://mycookie.dev/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://mycookie.dev/search?q={search_term_string}"},"query-input":"required name=search_term_string"}},{"@type":"Organization","@id":"https://mycookie.dev/#organization","name":"나의쿠키","url":"https://mycookie.dev/","logo":"https://mycookie.dev/brand-cookie.svg"}]}</script>
+    <!-- 저장해 둔 화면 모드(화이트, 크림, 민트, 딤, 다크, 블랙)를 첫 그림 전에 적용해 깜빡임을 막는다 -->
     <script src="/theme-init.js"></script>
     <!-- 검색용으로 미리 넣은 본문(scripts/prerender-seo.mjs)이 앱이 뜨기 전 잠깐 보일 때의 최소 모양 -->
     <style>.seo-static{max-width:1280px;margin:0 auto;padding:32px 24px;font-family:system-ui,sans-serif;line-height:1.7}</style>
