@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { OPERATOR, CONTACT_EMAIL } from '../siteOperator';
 import './InfoPages.css';
 
@@ -12,7 +13,7 @@ const TERMS = {
     ['제3조 (계정)', '새 계정은 간편 로그인(구글 · 네이버 · 카카오 · 깃허브 등)으로 만들 수 있습니다. 이전에 닉네임과 비밀번호로 만든 계정은 닉네임 또는 인증한 이메일과 비밀번호로 계속 로그인할 수 있습니다. 계정 관리 책임은 이용자에게 있으며, 다른 사람의 계정을 쓰거나 계정을 넘겨서는 안 됩니다.'],
     ['제4조 (이용자의 의무)', '이용자는 다음 행위를 해서는 안 됩니다. ① 다른 이용자를 괴롭히거나 불쾌감을 주는 글 · 대화 ② 법령에 어긋나거나 타인의 권리를 침해하는 내용 게시 ③ 자동화 프로그램으로 서비스를 과도하게 호출하거나 자료를 대량 수집하는 행위 ④ 대결 결과나 학습 기록을 조작하는 행위 ⑤ 서비스 운영을 방해하는 행위.'],
     ['제5조 (게시물)', '채팅 · 대화 등 이용자가 작성한 글의 권리는 작성자에게 있습니다. 운영자는 서비스 제공에 필요한 범위에서만 이를 표시하며, 제4조를 위반한 글은 알리지 않고 가리거나 지울 수 있습니다.'],
-    ['제6조 (학습 자료)', '서비스의 문제 · 해설 · 학습 자료는 학습용으로 작성한 것으로, 실제 시험이나 기업의 공식 자료가 아니며 오류가 있을 수 있습니다. 오류는 문의 · 오류 제보로 알려 주세요. 학습 자료를 허락 없이 복제 · 배포하거나 영리 목적으로 쓸 수 없습니다.'],
+    ['제6조 (학습 자료)', '서비스의 문제 · 해설 · 학습 자료는 학습용으로 작성한 것으로, 실제 시험이나 기업의 공식 자료가 아니며 오류가 있을 수 있습니다. 오류는 사이트의 건의 및 오류 제보 메뉴로 알려 주세요. 학습 자료를 허락 없이 복제 · 배포하거나 영리 목적으로 쓸 수 없습니다.'],
     ['제7조 (이용 제한)', '운영자는 이용자가 이 약관을 위반하면 사전 안내 후(긴급한 경우 사후 안내) 서비스 이용을 제한할 수 있습니다.'],
     ['제8조 (책임의 한계)', '서비스는 무료로 제공되며, 운영자는 천재지변 · 외부 서비스 장애 등 운영자가 통제할 수 없는 사유로 생긴 손해와, 학습 자료를 이용한 결과(시험 · 채용 결과 등)에 대해 책임지지 않습니다.'],
     ['제9조 (약관의 변경)', '운영자는 필요한 경우 약관을 바꿀 수 있으며, 바꾼 약관은 시행 7일 전부터 서비스에 알립니다.'],
@@ -47,7 +48,7 @@ const PRIVACY = {
       ],
     }],
     ['5. 제3자 제공', '법령에 따른 요청이 있는 경우를 빼고 개인정보를 제3자에게 제공하지 않습니다.'],
-    ['6. 이용자의 권리', '이용자는 언제든지 자신의 개인정보 열람 · 정정 · 삭제와 처리 정지를 요청할 수 있습니다. 아래 개인정보 보호책임자의 메일이나 문의 창구로 요청해 주세요.'],
+    ['6. 이용자의 권리', '이용자는 언제든지 자신의 개인정보 열람 · 정정 · 삭제와 처리 정지를 요청할 수 있습니다. 개인정보 보호책임자에게 이메일로 요청해 주세요.'],
     ['7. 안전성 확보 조치', '비밀번호는 해시로만 저장하고, 통신은 HTTPS로 암호화합니다. 관리 기능은 별도의 관리자 키로 보호하며, 비정상 요청은 횟수 제한과 차단으로 막습니다.'],
     ['8. 브라우저 저장소', '학습 기록 · 화면 설정 · 익명 방문자 ID를 브라우저 저장소(localStorage)에 저장합니다. 브라우저 설정에서 언제든지 지울 수 있으며, 지우면 로그인하지 않은 상태의 기록은 사라집니다.'],
     ['9. 개인정보 보호책임자', `개인정보 처리와 보호에 관한 업무는 개인정보 보호책임자가 맡습니다. 개인정보 보호책임자는 ${OPERATOR}(대표)입니다. 개인정보 관련 문의, 불만, 피해 구제 요청은 아래 이메일로 보내 주세요. 지체 없이 답변하고 처리합니다.`],
@@ -59,15 +60,30 @@ export default function LegalPage({ kind }) {
   const isPrivacy = kind === 'privacy';
   const doc = isPrivacy ? PRIVACY : TERMS;
   return (
-    <article className="info-page">
+    <article className="info-page legal-page" key={kind}>
+      <nav className="legal-tabs" aria-label="정책 문서">
+        <Link to="/terms" aria-current={isPrivacy ? undefined : 'page'}>서비스 이용약관</Link>
+        <Link to="/privacy" aria-current={isPrivacy ? 'page' : undefined}>개인정보 처리방침</Link>
+      </nav>
       <header className="info-hero">
-        <p className="info-eyebrow">{kind === 'privacy' ? 'Privacy' : 'Terms'}</p>
         <h1>{doc.title}</h1>
-        <p>시행일 {doc.effective || EFFECTIVE}</p>
+        <p>{isPrivacy
+          ? '나의쿠키가 어떤 개인정보를 처리하고, 이용자가 자신의 정보를 어떻게 관리할 수 있는지 안내합니다.'
+          : '나의쿠키의 이용 조건과 계정, 게시물, 학습 자료에 관한 기준을 안내합니다.'}</p>
+        <p className="legal-effective">시행일 {doc.effective || EFFECTIVE}</p>
       </header>
+      <nav className="legal-toc" aria-labelledby="legal-toc-heading">
+        <h2 id="legal-toc-heading">목차</h2>
+        <ul>
+          {doc.sections.map(([heading], index) => (
+            <li key={heading}><a href={`#section-${index + 1}`}>{heading}</a></li>
+          ))}
+          {!isPrivacy && <li><a href="#terms-contact">문의</a></li>}
+        </ul>
+      </nav>
       <div className="legal-body">
-        {doc.sections.map(([h, body]) => (
-          <section key={h}>
+        {doc.sections.map(([h, body], index) => (
+          <section key={h} id={`section-${index + 1}`}>
             <h2>{h}</h2>
             {typeof body === 'string' ? <p>{body}</p> : (
               <>
@@ -87,7 +103,7 @@ export default function LegalPage({ kind }) {
             )}
           </section>
         ))}
-        {!isPrivacy && <section>
+        {!isPrivacy && <section id="terms-contact">
           <h2>문의</h2>
           <p>메일(<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>)이나 <a href={CONTACT} target="_blank" rel="noreferrer">GitHub 이슈</a>로 문의해 주세요.</p>
         </section>}
