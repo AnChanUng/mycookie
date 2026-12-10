@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api';
-import { SITE_NAME } from '../seo';
+import { usePageMeta } from '../seo';
 import './ConceptPage.css';
 
 // 학습 메일의 개념 링크(/concepts/:slug)로 들어오는 화면. 메일에는 한 줄 정리만 넣고,
@@ -28,9 +28,7 @@ function Concept({ slug }) {
     return () => { stale = true; };
   }, [slug]);
 
-  useEffect(() => {
-    if (data?.term) document.title = `${data.term} | 개념 정리 | ${SITE_NAME}`;
-  }, [data]);
+  usePageMeta({ title: data?.term ? `${data.term} | 개념 정리` : undefined, description: data?.summary || undefined });
 
   if (error) return <div className="concept-page fade-in"><p role="alert">{error}</p><Link className="exam-btn sm" to="/">첫 화면으로</Link></div>;
   if (!data) return <div className="concept-page fade-in"><p role="status">개념 설명을 불러오는 중…</p></div>;

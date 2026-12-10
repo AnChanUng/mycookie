@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applySeo } from '../seo';
 import { PRIVATE_BASE, decodePrivateId, privatePath } from '../privatePath';
 import useRoles from '../useRoles';
@@ -125,7 +125,9 @@ export default function Layout() {
   // 첫 화면이 뜨는 동안 잠들어 있던 서버를 깨워 두면 이후 요청이 바로 온다
   useEffect(() => { warmUpBackend(); }, []);
 
-  useEffect(() => { track('view', location.pathname); applySeo(location.pathname); }, [location.pathname]);
+  // 경로 기본값을 먼저 쓰고(레이아웃 효과), 화면 안의 usePageMeta가 그 뒤에 덮어쓴다
+  useLayoutEffect(() => { applySeo(location.pathname); }, [location.pathname]);
+  useEffect(() => { track('view', location.pathname); }, [location.pathname]);
 
   return (
     <>
