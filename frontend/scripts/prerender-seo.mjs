@@ -1,4 +1,4 @@
-// 검색 로봇용 정적 HTML. 빌드 뒤(dist) 공개 화면마다 제목 · 설명 · 본문 글을 담은 HTML을 만든다.
+// 검색 로봇용 정적 HTML. 빌드 뒤(dist) 공개 화면마다 제목, 설명, 본문 글을 담은 HTML을 만든다.
 // 사람이 열면 React가 #root를 그대로 다시 그리므로 화면은 같고, 로봇은 자바스크립트 없이도 본문을 읽는다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/prerender-seo.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -49,6 +49,8 @@ function page(path) {
     .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(description)}`)
     .replace(/(<meta property="og:url" content=")[^"]*/, `$1${url}`)
+    .replace(/(<meta name="twitter:title" content=")[^"]*/, `$1${esc(title)}`)
+    .replace(/(<meta name="twitter:description" content=")[^"]*/, `$1${esc(description)}`)
     .replace('<div id="root"></div>', `<div id="root"><main class="seo-static">${body}${nav}</main></div>`);
   return html;
 }

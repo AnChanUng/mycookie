@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
-import { COMPANIES, CPP_GROUPS, EXAM_CATEGORIES, SOURCE_KINDS } from '../data/examQuestions';
+import { COMPANIES, CPP_GROUPS, EXAM_CATEGORIES, SOURCE_KINDS, companyPath } from '../data/examQuestions';
 import { track } from '../track';
 import ReportButton from '../components/ReportButton';
 import QuestionExplanation from '../components/QuestionExplanation';
@@ -12,6 +12,7 @@ import SimilarQuestion from '../components/SimilarQuestion';
 import { useExamProgress, recordAnswer, isMarked, toggleMark } from '../hooks/useExamProgress';
 import { account } from '../sync';
 import { examFor } from '../schedule';
+import { usePageMeta } from '../seo';
 
 const CIRC = ['①', '②', '③', '④', '⑤'];
 
@@ -60,9 +61,17 @@ const KINDS = {
 };
 const Kind = ({ kind }) => (KINDS[kind] ? <span className={`exam-kind ${kind}`}>{KINDS[kind]}</span> : null);
 
+// 검색 결과와 공유 미리보기에 쓸 한두 문장 설명(약 120자)
+function companyDescription(company) {
+  const text = `${company.name} 필기 대비 문제집. ${company.meta || ''}. ${company.lede || ''}`.replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim();
+  return text.length > 120 ? `${text.slice(0, 119)}…` : text;
+}
+
 export default function ExamCompanyPage() {
   const { company: key } = useParams();
   const company = COMPANIES.find(c => c.slug === key || c.key === key);
+  // 같은 문제집이 여러 주소(/exam, /web, /cs 등)로 열려도 정규 주소는 메뉴가 쓰는 주소(companyPath) 하나로 모은다
+  usePageMeta(company?.ready ? { title: `${company.name} 필기 문제집`, description: companyDescription(company), path: companyPath(company) } : {});
   if (!company || !company.ready) return <Navigate to="/exam" replace />;
   const category = EXAM_CATEGORIES.find(c => c.key === company.category);
   const back = category?.hub ? { to: `/${category.hub}`, label: `← ${HUB_NAMES[category.hub] || category.name}` }
