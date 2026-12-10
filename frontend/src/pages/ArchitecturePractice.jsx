@@ -8,6 +8,28 @@ const base = '/practice/architecture';
 const route = '/web/practical/architecture';
 const currentToken = () => account()?.token || '';
 
+const sentences = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('ko', { granularity: 'sentence' }) : null;
+
+function EvidenceQuote({ answer, quote }) {
+  let context = '';
+  const start = quote && typeof answer === 'string' ? answer.indexOf(quote) : -1;
+  // Receipts contain the quote text without offsets. Repeated matches have no reliable context.
+  if (start > 0 && start === answer.lastIndexOf(quote)) {
+    const segments = sentences?.segment(answer);
+    const current = segments?.containing(start);
+    const previous = current?.index > 0 ? segments.containing(current.index - 1) : null;
+    context = answer.slice(previous?.index ?? 0, start).trim();
+  }
+  return <>
+    {context && <details className="architecture-quote-context">
+      <summary>앞 문맥 보기</summary>
+      <p>{context}</p>
+    </details>}
+    <blockquote>{quote}</blockquote>
+  </>;
+}
+
 function loadDraft(key) {
   try { return JSON.parse(sessionStorage.getItem(key)) || {}; }
   catch { return {}; }
@@ -68,7 +90,7 @@ function SavedAttempt({ question, token, attempt }) {
     <blockquote>{previous.answer}</blockquote>
     <ol>{previous.result.items.map(item => <li key={item.number}>
       {sameVersion ? question.criteria[item.number - 1] : '기준 ' + item.number} · {item.met ? '충족' : '미충족'}
-      {item.met && <blockquote>{item.quote}</blockquote>}
+      {item.met && <EvidenceQuote answer={previous.answer} quote={item.quote} /> }
     </li>)}</ol></section>
     {sameVersion ? <AnswerForm question={question} token={token} previous={previous} attempt={attempt} />
       : <p>문항 버전이 바뀌어 직접 비교가 어렵습니다. <Link to={route + '/' + question.id}>현재 문항 풀기</Link></p>}</>;
@@ -155,7 +177,7 @@ function AnswerForm({ question, token, previous, attempt }) {
         <ol>{receipt.result.items.map(item => <li key={item.number}>
           <strong>{item.met ? '충족' : '미충족'}</strong> · {question.criteria[item.number - 1]}
           {previous && <p>이전 답안과 비교 · {previous.result.items.find(old => old.number === item.number)?.met === item.met ? '유지' : item.met ? '미충족 → 충족' : '충족 → 미충족'}</p>}
-          {item.met ? <blockquote>{item.quote}</blockquote> : question.followUpQuestions?.[item.number - 1] && (
+          {item.met ? <EvidenceQuote answer={answer} quote={item.quote} /> : question.followUpQuestions?.[item.number - 1] && (
             <p className="architecture-follow-up"><strong>다시 생각해 보기</strong> {question.followUpQuestions[item.number - 1]}</p>
           )}
         </li>)}</ol>
