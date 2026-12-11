@@ -62,6 +62,22 @@ class OwnerDocumentTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"data\":{}}")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/private/docs/other").header("Authorization", "Bearer " + owner)).andExpect(status().isNotFound());
 
+        // 면접 준비 자료는 여러 묶음을 담은 객체로 저장한다. 같은 권한으로만 오간다
+        String bundle = "{\"data\":{\"categories\":[\"분류\"],\"items\":[{\"id\":\"e1\"}]}}";
+        mvc.perform(get("/api/v1/private/docs/experiences")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/private/docs/experiences").header("Authorization", "Bearer " + ordinary)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/private/docs/experiences").header("Authorization", "Bearer " + ordinary)
+                .contentType(MediaType.APPLICATION_JSON).content(bundle)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/private/docs/experiences").header("Authorization", "Bearer " + owner)
+                .contentType(MediaType.APPLICATION_JSON).content(bundle)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/private/docs/experiences").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].id").value("e1"));
+        // 글자나 숫자만 보내면 받지 않는다
+        mvc.perform(put("/api/v1/private/docs/experiences").header("Authorization", "Bearer " + owner)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"data\":\"text\"}")).andExpect(status().isBadRequest());
+        // 비공개 문제집 자료는 이 API로 읽을 수 없다(전용 API가 권한을 따로 확인한다)
+        mvc.perform(get("/api/v1/private/docs/private-bank-data").header("Authorization", "Bearer " + owner)).andExpect(status().isNotFound());
+
         // 포트폴리오(기술 항목) 질문 모음도 같은 권한으로만 오간다
         mvc.perform(get("/api/v1/private/docs/portfolio-tech")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/private/docs/portfolio-tech").header("Authorization", "Bearer " + ordinary)).andExpect(status().isForbidden());

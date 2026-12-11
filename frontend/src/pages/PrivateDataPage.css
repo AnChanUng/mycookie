@@ -1,0 +1,11 @@
+.private-data-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 20px 0; }
+.private-data-actions > div { border: 1px solid var(--border-color, #e5e7eb); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.private-data-actions h2 { font-size: 1rem; margin: 0; }
+.private-data-actions p { margin: 0; font-size: .9rem; color: var(--text-secondary, #6b7280); }
+.private-data-actions label { font-size: .9rem; display: flex; gap: 6px; align-items: center; }
+.private-data-ok, .private-data-fail { font-weight: 600; }
+.private-data-fail { color: var(--ds-red, #dc2626); }
+.private-data-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.private-data-table th, .private-data-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-color, #e5e7eb); vertical-align: top; }
+.private-data-table thead th { font-size: .82rem; color: var(--text-secondary, #6b7280); }
+.private-data-table tbody th { font-weight: 600; white-space: nowrap; }
