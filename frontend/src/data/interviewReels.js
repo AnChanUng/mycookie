@@ -74,14 +74,24 @@ export const INTERVIEW_REELS = [
 const codeOf = url => /instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/.exec(url || '')?.[1] || null;
 // 서버가 읽은 게시 시각과 미리 적어 둔 예약 시각이 이만큼 안에 있으면 같은 편으로 본다(예약 시각보다 조금 늦게 올라가도 맞춘다)
 const SAME_POST_MS = 6 * 3600_000;
+// 서버(GET /reels)가 한 번에 주는 편 수. 이만큼 꽉 차서 오면 더 오래된 편은 서버 목록에 없을 수 있다
+const SERVER_LIMIT = 30;
 
 /** 서버가 인스타그램에서 읽어 온 릴스(items: { url, publishedAt })를 저장소 목록과 합친다.
  *  - 주소가 같은 편은 저장소의 제목과 썸네일을 그대로 쓴다
  *  - 주소를 아직 안 적은 예약 편은 게시 시각이 가까운 릴스 주소를 채운다
  *  - 저장소에 없는 새 릴스는 재생기만 보이는 카드로 더한다
+ *  - 저장소에 주소를 적어 둔 편인데 서버 목록에 없으면 인스타그램에서 지운 편으로 보고 주소를 비운다
+ *    (지운 릴스를 재생기로 띄우면 "삭제된 게시물" 안내가 보인다). 서버는 최신 30편만 주므로, 그보다 오래된 편은 그대로 둔다
  *  서버가 꺼져 있거나 실패하면 items가 비어 저장소 목록 그대로다 */
 export function mergeReels(items = [], list = INTERVIEW_REELS) {
   const merged = list.map(r => ({ ...r }));
+  const live = items.filter(it => codeOf(it?.url) && Number.isFinite(Date.parse(it.publishedAt)));
+  if (live.length) {
+    const codes = new Set(live.map(it => codeOf(it.url)));
+    const oldest = live.length >= SERVER_LIMIT ? Math.min(...live.map(it => Date.parse(it.publishedAt))) : -Infinity;
+    for (const r of merged) if (r.url && !codes.has(codeOf(r.url)) && Date.parse(r.publishAt) >= oldest - SAME_POST_MS) r.url = '';
+  }
   const known = new Set(merged.map(r => codeOf(r.url)).filter(Boolean));
   const fresh = items
     .filter(it => codeOf(it?.url) && Number.isFinite(Date.parse(it.publishedAt)) && !known.has(codeOf(it.url)))
