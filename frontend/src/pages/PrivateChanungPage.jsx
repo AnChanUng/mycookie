@@ -16,7 +16,7 @@ const TechInterview = lazy(() => import('./TechInterviewPage'));
 const interviewDepthNames = Object.fromEntries(Object.keys(DEPTHS).map(depth => [depth, depthName(depth)]));
 // 면접 준비: 흩어진 질문을 기술 카테고리 위주로 한 화면에 모은다
 const InterviewHub = lazy(() => import('./InterviewHubPage'));
-const CosProPracticePage = lazy(() => import('./CosProPracticePage'));
+const WooriFisPrepPage = lazy(() => import('./WooriFisPrepPage'));
 
 // 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
 // 문제 데이터는 권한을 확인한 뒤에만 따로 불러와 공개 화면 번들과 분리한다
@@ -48,6 +48,7 @@ function PrivateChanung({ id }) {
   const portfolioTech = id === 'portfolio-tech';
   const prep = id === 'prep';
   const woorifis = id === 'woorifis';
+  // 예전 COS Pro 연습 주소는 우리FIS 면접 준비로 보낸다
   const cosPro = id === 'woorifis-cos-pro';
   // 이력서 꼬리질문(이력서와 포트폴리오 기준, 1~4단계). 질문은 서버(OWNER 권한)에만 저장한다
   const resumeDeck = id === 'resume-deck';
@@ -64,8 +65,8 @@ function PrivateChanung({ id }) {
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
   if (prep) return <Navigate to={{ pathname: BASE, search, hash }} replace />;
-  if (woorifis) return <WooriFisPrep />;
-  if (cosPro) return <Suspense fallback={<p role="status">문제를 불러오는 중…</p>}><CosProPracticePage /></Suspense>;
+  if (woorifis) return <Suspense fallback={<p role="status">우리FIS 면접 준비를 불러오는 중…</p>}><WooriFisPrepPage /></Suspense>;
+  if (cosPro) return <Navigate to={privatePath('woorifis')} replace />;
   if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     depthNames={interviewDepthNames} maxDepth={3}
@@ -92,29 +93,6 @@ function PrivateChanung({ id }) {
   }
   return <Navigate to={BASE} replace />;
 }
-
-function WooriFisPrep() {
-  return (
-    <div className="career-prep fade-in">
-      <Link to={BASE} className="back-link">← 면접 준비</Link>
-      <h1>우리FIS</h1>
-      <nav className="career-prep-links" aria-label="우리FIS 준비 메뉴">
-        <PrepLink id="woorifis-cos-pro" title="COS Pro" description="1급 코딩테스트 연습" />
-      </nav>
-    </div>
-  );
-}
-
-function PrepLink({ id, title, description }) {
-  return (
-    <Link to={privatePath(id)} className="career-prep-link">
-      <strong>{title}</strong>
-      <span aria-hidden="true">→</span>
-      <small>{description}</small>
-    </Link>
-  );
-}
-
 
 // 비공개 문제집 목록(첫 화면의 카드 한 칸에서 들어온다)
 function PrivateBanks({ data }) {

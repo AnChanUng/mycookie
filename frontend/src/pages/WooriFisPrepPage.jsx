@@ -1,10 +1,24 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { WOORIFIS_META, WOORIFIS_SECTIONS, WOORIFIS_COUNTS, PROJECT_TOPICS, ESSAY_QUESTIONS, CS_QUESTIONS, PT_PLAN } from '../data/woorifisInterview';
+import { CS_DEPTH } from '../data/woorifisCsDepth';
 import './CompanyPrep.css';
 import './WooriFisPrep.css';
 
 const BASE = '/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
+const DEPTH_NAMES = { 1: '개념, 경험', 2: '이유, 실무 적용', 3: '내부 동작, 한계, 장애' };
+// CS 질문 하나를 depth 1(본 질문)부터 3까지 이어 붙인다
+const csChain = q => [{ q: q.q, a: q.a }, ...(CS_DEPTH[q.id] || [])].map((step, i) => ({ ...step, d: i + 1 }));
+const counts = { ...WOORIFIS_COUNTS, cs: CS_QUESTIONS.reduce((n, q) => n + csChain(q).length, 0) };
+const Depth = ({ d }) => <span className={'wf-depth wf-depth-' + d} title={DEPTH_NAMES[d]}>Depth {d}</span>;
+
+function DepthPicker({ maxDepth, setMaxDepth }) {
+  return <div className="wf-depth-picker" role="group" aria-label="볼 단계">
+    <span>단계</span>
+    {[1, 2, 3].map(d => <button key={d} aria-pressed={maxDepth === d} onClick={() => setMaxDepth(d)}>Depth {d}{d < 3 ? '까지' : ' 전체'}</button>)}
+    <small>1 {DEPTH_NAMES[1]}, 2 {DEPTH_NAMES[2]}, 3 {DEPTH_NAMES[3]}</small>
+  </div>;
+}
 
 function useOpen() {
   const [open, setOpen] = useState(new Set());
@@ -22,7 +36,7 @@ function Answer({ id, open, toggle, label = '답변 보기', children }) {
 
 const Tip = ({ text }) => text ? <p className="wf-tip">준비 메모: {text}</p> : null;
 
-function ProjectSection({ recall, open, toggle }) {
+function ProjectSection({ recall, open, toggle, maxDepth }) {
   return <section aria-label="프로젝트와 경력 심층 질문">
     <p className="wf-lead">주제마다 첫 질문에 1분 안으로 답하고, 꼬리질문은 30초 안으로 답하는 연습을 하세요.</p>
     <nav className="wf-jump" aria-label="경력 주제">{PROJECT_TOPICS.map(t => <a key={t.id} href={'#wf-topic-' + t.id}>{t.title}</a>)}</nav>
@@ -31,8 +45,8 @@ function ProjectSection({ recall, open, toggle }) {
       <h2>{t.title}</h2>
       {!recall && <p className="prep-core">{t.cores.join(' → ')}</p>}
       <p className="wf-check">말하기 전 확인: {t.check}</p>
-      <ol className="wf-chain">{t.questions.map((item, i) => <li key={i} className={i === 0 ? 'wf-main' : ''}>
-        <h3><span>{i === 0 ? '첫 질문' : '꼬리 ' + i}</span>{item.q}</h3>
+      <ol className="wf-chain">{t.questions.map((item, i) => item.d <= maxDepth && <li key={i} className={i === 0 ? 'wf-main' : ''}>
+        <h3><span>{i === 0 ? '첫 질문' : '꼬리 ' + i}</span><Depth d={item.d} />{item.q}</h3>
         <Answer id={t.id + '-' + i} open={open} toggle={toggle}><p>{item.a}</p><Tip text={item.tip} /></Answer>
       </li>)}</ol>
     </article>)}
@@ -57,12 +71,12 @@ function EssaySection({ recall, open, toggle }) {
   </section>;
 }
 
-function CsSection({ recall, open, toggle }) {
+function CsSection({ recall, open, toggle, maxDepth }) {
   const [area, setArea] = useState('전체');
   const [query, setQuery] = useState('');
   const areas = ['전체', ...new Set(CS_QUESTIONS.map(q => q.area))];
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const visible = CS_QUESTIONS.filter(q => (area === '전체' || q.area === area) && words.every(w => [q.q, q.a, ...q.cores].join(' ').toLowerCase().includes(w)));
+  const visible = CS_QUESTIONS.filter(q => (area === '전체' || q.area === area) && words.every(w => [...csChain(q).flatMap(x => [x.q, x.a]), ...q.cores].join(' ').toLowerCase().includes(w)));
   return <section aria-label="금융 IT CS 질문">
     <div className="loyalty-tabs" role="group" aria-label="CS 영역">{areas.map(a => <button key={a} aria-pressed={a === area} onClick={() => setArea(a)}>{a}<span className="wf-count">{a === '전체' ? CS_QUESTIONS.length : CS_QUESTIONS.filter(q => q.area === a).length}</span></button>)}</div>
     <label className="prep-search">질문, 핵심어 검색<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="예: 세마포어, 격리수준, 이중화" /></label>
@@ -70,12 +84,13 @@ function CsSection({ recall, open, toggle }) {
     {!visible.length && <p>검색 결과가 없습니다. 다른 핵심어로 찾아보세요.</p>}
     {visible.map(q => <article className="prep-question" key={q.id}>
       <span className="prep-topic">{q.area}</span>
-      <h2>{q.q}</h2>
+      <h2><Depth d={1} />{q.q}</h2>
       {!recall && <p className="prep-core">{q.cores.join(' → ')}</p>}
-      <Answer id={q.id} open={open} toggle={toggle}>
-        <p>{q.a}</p>
-        {q.followup && <div className="prep-followup"><strong>꼬리질문. {q.followup.q}</strong><p>{q.followup.a}</p></div>}
-      </Answer>
+      <Answer id={q.id} open={open} toggle={toggle} label="Depth 1 답변 보기"><p>{q.a}</p></Answer>
+      {csChain(q).slice(1).filter(x => x.d <= maxDepth).map(x => <div className="wf-depth-step" key={x.d}>
+        <h3><Depth d={x.d} />{x.q}</h3>
+        <Answer id={q.id + '-d' + x.d} open={open} toggle={toggle} label={'Depth ' + x.d + ' 답변 보기'}><p>{x.a}</p></Answer>
+      </div>)}
     </article>)}
   </section>;
 }
@@ -105,8 +120,9 @@ export default function WooriFisPrepPage() {
   const [params, setParams] = useSearchParams();
   const section = WOORIFIS_SECTIONS.some(s => s.id === params.get('section')) ? params.get('section') : 'project';
   const [recall, setRecall] = useState(false);
+  const [maxDepth, setMaxDepth] = useState(3);
   const [open, toggle, closeAll] = useOpen();
-  const props = { recall, open, toggle };
+  const props = { recall, open, toggle, maxDepth };
   return <div className="company-prep woorifis-page">
     <header>
       <p className="prep-eyebrow">WOORI FIS, IT 개발/운영</p>
@@ -118,12 +134,13 @@ export default function WooriFisPrepPage() {
     </header>
     <nav className="wf-sections" aria-label="준비 영역">
       {WOORIFIS_SECTIONS.map((s, i) => <button key={s.id} aria-current={section === s.id ? 'page' : undefined} onClick={() => { setParams(s.id === 'project' ? {} : { section: s.id }, { replace: true }); closeAll(); }}>
-        <span>{i + 1}</span>{s.label}<small>{WOORIFIS_COUNTS[s.id]}</small>
+        <span>{i + 1}</span>{s.label}<small>{counts[s.id]}</small>
       </button>)}
     </nav>
     <div className="prep-toolbar"><p>답을 먼저 소리 내어 말한 뒤 열어 보세요.</p><div>
       {section !== 'pt' && <button onClick={() => setRecall(!recall)}>{recall ? '핵심어 보이기' : '핵심어 가리고 복습'}</button>} <button onClick={closeAll}>답변 모두 숨기기</button>
     </div></div>
+    {(section === 'project' || section === 'cs') && <DepthPicker maxDepth={maxDepth} setMaxDepth={setMaxDepth} />}
     {section === 'project' && <ProjectSection {...props} />}
     {section === 'essay' && <EssaySection {...props} />}
     {section === 'cs' && <CsSection {...props} />}
