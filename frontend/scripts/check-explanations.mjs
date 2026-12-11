@@ -4,11 +4,8 @@ import { BANKS, allQuestions, companyPath, EXAM_CATEGORIES } from '../src/data/e
 import { TOPICS } from '../src/data/topicBank.js';
 import { theoryFor } from '../src/theory.js';
 import { explanationFor } from '../src/data/explanationLookup.js';
-import notes from '../src/data/questionExplanations.json' with { type: 'json' };
-import privateNotes from '../src/data/privateExplanations.json' with { type: 'json' };
 
-// 2026-11-18 문제집 정비로 실제 응시 후기 기반 문제집은 비공개(privateBanks.js, privateExplanations.json)로 옮겼다.
-// 공개 이론 문항의 상세 해설과 공개·비공개 해설 데이터의 합계를 확인한다
+// 비공개 문제집과 그 해설은 서버에만 둔다(화면 코드에 없다). 여기서는 공개 이론 문항의 상세 해설만 확인한다
 // 실무형 문제는 문항 안의 긴 해설(e)로 설명한다(check:practical이 검사). 상세 해설 데이터에서 뺀다
 const SELF_EXPLAINED = ['practical'];
 const old = BANKS.filter(b => b.key !== 'pearl' && !SELF_EXPLAINED.includes(b.key)).flatMap(allQuestions).filter(theoryFor);
@@ -36,8 +33,6 @@ for (const q of old.filter(q => explanationFor(q)?.length > 70)) {
   assert.equal(explanationFor({...q,id:'copied',topic:q.topic+' · 출처'}), explanationFor(q));
   assert.equal(explanationFor({...q,q:q.q+' changed'}), undefined, 'Changed questions must not inherit an unrelated answer');
 }
-assert.equal(Object.keys(notes).length + Object.keys(privateNotes).length, 736, '공개와 비공개 해설 합계(기존 683개 + Spring 핵심 실전 53문항)');
-for (const key of Object.keys(privateNotes)) assert.ok(!(key in notes), `해설이 공개, 비공개 양쪽에 있음: ${key.slice(0, 40)}`);
 const pearl = BANKS.find(b=>b.key==='pearl');
 assert.equal(companyPath(pearl),'/exam/pearl');
 assert.ok(EXAM_CATEGORIES.some(c=>c.key===pearl.category && !c.hub));
@@ -67,4 +62,4 @@ try {
   const escaped=renderToStaticMarkup(React.createElement(Detail,{q:{explanation:'<script>alert(1)</script>'}}));
   assert.ok(!escaped.includes('<script>'));
 } finally { await server.close(); }
-console.log(`해설 검사 통과: 공개 이론 ${old.length}문항, 공개와 비공개 해설 736개, 상세 해설 공백 0개, 주제별 복사본, 펄어비스 50문항, 상세 해설 SSR`);
+console.log(`해설 검사 통과: 공개 이론 ${old.length}문항, 상세 해설 공백 0개, 주제별 복사본, 펄어비스 50문항, 상세 해설 SSR`);

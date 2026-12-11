@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
+import { FIXTURES, mockPrivateApi, settle } from './private-fixtures.mjs';
 
 const values = new Map();
 globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) };
@@ -20,43 +19,44 @@ const text = node => typeof node === 'string' ? node : (node?.children || []).ma
 let view;
 const click = async label => { const button = view.root.findAllByType('button').find(node => text(node) === label); assert.ok(button, label); assert.ok(!button.props.disabled); await act(() => button.props.onClick()); };
 try {
-  const { TECHNICAL_INTERVIEW: questions } = await server.ssrLoadModule('/src/data/technicalInterview.js');
-  assert.equal(questions.length, 152); assert.equal(new Set(questions.map(q => q.id)).size, 152);
-  assert.equal(questions.filter(q => q.source === 'autoever').length, 38);
-  assert.equal(questions.filter(q => q.source === 'aws').length, 114);
-  // 원본 면접 자료는 저장소에 두지 않는다. 로컬에 있을 때만 원문 대조를 한다.
-  const hasSources = existsSync('../면접/오토에버1차.txt') && existsSync('../면접/aws_sa_interview_questions_only.pdf');
-  const sources = hasSources ? { autoever: readFileSync('../면접/오토에버1차.txt', 'utf8'), aws: execFileSync('pdftotext', ['-raw', '../면접/aws_sa_interview_questions_only.pdf', '-'], { encoding: 'utf8' }) } : null;
-  const normalize = value => value.normalize('NFKC').replace(/\s/g, '');
-  for (const q of questions) {
-    if (sources) assert.ok(normalize(sources[q.source]).includes(normalize(q.question)), `question matches uploaded source: ${q.id}`);
-    assert.ok(q.answer.length > 60 && !/TODO|작성 예정/.test(q.answer));
-    assert.ok(q.followUps.length && q.followUps.every(([question, answer]) => question && answer));
-  }
+  // 면접 복기 자료 화면: 서버 문서(지어낸 예시 자료로 흉내)를 받아 그린다
+  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const remote = mockPrivateApi(api);
+  const questions = FIXTURES['others-interviews'].TECHNICAL_INTERVIEW;
+  const aws = questions.filter(q => q.source === 'aws');
+  const others = questions.filter(q => q.source === 'sample');
   const { default: Page } = await server.ssrLoadModule('/src/pages/TechnicalInterviewPage.jsx');
-  const mount = async (path = '/technical-interview') => { await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(Page))); }); };
+  const mount = async (path = '/technical-interview') => { await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(Page))); }); await settle(act); };
   const unmount = async () => { await act(() => view.unmount()); view = null; };
   const card = id => view.root.findByProps({ id });
   const answer = id => view.root.findByProps({ id: `tech-answer-${id}` });
   const reveal = async id => { await act(() => card(id).findByType('button').props.onClick()); };
   const trackButton = id => view.root.findByProps({ 'aria-label': '면접 자료 선택' }).findAllByType('button')[id];
   const progress = () => view.root.findByType('progress').props.value;
+  // 서버에 자료가 없거나 권한이 없으면 알린다
+  delete remote.docs['others-interviews']; await mount();
+  assert.equal(view.root.findAllByType('article').length, 0);
+  assert.ok(text(view.toJSON()).includes('서버에 아직 자료가 없어요'));
+  await unmount(); remote.deny('others-interviews'); await mount();
+  assert.ok(text(view.root.findByProps({ role: 'alert' })).includes('예시 권한 없음 문구'));
+  await unmount(); remote.allow('others-interviews'); remote.docs['others-interviews'] = FIXTURES['others-interviews']; forgetPrivate();
   await mount();
-  assert.equal(view.root.findAllByType('article').length, 114, 'all AWS cards are listed like major notes');
+  assert.equal(view.root.findAllByType('article').length, aws.length, 'the default source lists all of its cards');
   assert.equal(progress(), 0);
-  assert.ok(questions.filter(q => q.source === 'aws').every(q => answer(q.id).props.hidden));
+  assert.ok(aws.every(q => answer(q.id).props.hidden));
   assert.equal(view.root.findAllByProps({ className: 'notes-answer' }).length, 0);
-  await act(() => view.root.findByType('select').props.onChange({ target: { value: '데이터베이스' } }));
-  assert.equal(view.root.findAllByType('article').length, 17);
-  const isolation = questions.find(q => q.id === 'aws-04-06');
+  await act(() => view.root.findByType('select').props.onChange({ target: { value: '예시 주제 하나' } }));
+  assert.equal(view.root.findAllByType('article').length, aws.filter(q => q.category === '예시 주제 하나').length);
+  const isolation = aws[1];
   await click(isolation.question);
   assert.ok(scrolled.includes(isolation.id), 'question selection scrolls to its card');
   assert.equal(view.root.findByProps({ 'aria-current': 'true' }).children.join(''), isolation.question);
   await reveal(isolation.id);
   assert.equal(answer(isolation.id).props.hidden, false);
-  assert.ok(text(card(isolation.id)).includes('PostgreSQL RR'));
-  assert.ok(text(card(isolation.id)).includes('쓰기 직후 Replica에서 값이 안 보이면?'));
-  const second = 'aws-04-01';
+  assert.ok(text(card(isolation.id)).includes(isolation.answer));
+  assert.ok(text(card(isolation.id)).includes(isolation.followUps[0][0]));
+  const second = aws[0].id;
   await reveal(second);
   assert.equal(answer(isolation.id).props.hidden, false, 'opening another card keeps previous answer open');
   await reveal(second);
@@ -70,20 +70,24 @@ try {
   assert.equal(view.root.findAllByProps({ id: isolation.id }).length, 0, 'completed card is hidden');
   assert.ok(!view.root.findByProps({ 'aria-label': '기술면접 질문 목록' }).findAllByType('button').some(button => text(button) === isolation.question));
   await act(() => trackButton(0).props.onClick());
-  assert.equal(view.root.findAllByType('article').length, 38);
-  const experience = questions.find(q => q.source === 'autoever');
+  assert.equal(view.root.findAllByType('article').length, others.length);
+  const experience = others[0];
   await reveal(experience.id);
   assert.ok(text(card(experience.id)).includes('본인의 실제 경험으로 바꿔 주세요'));
-  assert.ok(text(card(experience.id)).includes('[현재 역할/전공]'));
+  assert.ok(text(card(experience.id)).includes('[예시 자리]'));
   await act(() => view.root.findByProps({ type: 'search' }).props.onChange({ target: { value: '존재하지않는검색결과12345' } }));
   assert.equal(view.root.findAllByType('article').length, 0);
   assert.ok(text(view.toJSON()).includes('조건에 맞는 질문이 없습니다'));
   assert.equal(view.root.findAllByType('button').find(b => text(b) === '랜덤 질문').props.disabled, true);
   await unmount(); await mount();
   assert.equal(progress(), 1, 'completion survives remount');
+  const reads = remote.calls.length;
   await act(() => { localStorage.setItem('sync:account', JSON.stringify({ id: 91, nickname: '다른회원', token: 'fixture' })); window.dispatchEvent(new Event('sync:change')); });
+  await settle(act);
+  assert.equal(remote.calls.length, reads + 1, '계정이 바뀌면 기억해 둔 자료를 버리고 새 계정으로 다시 읽는다');
   assert.equal(progress(), 0, 'completion is separate for another account');
   await act(() => { localStorage.removeItem('sync:account'); window.dispatchEvent(new Event('sync:change')); });
+  await settle(act);
   assert.equal(progress(), 1);
   await unmount(); await mount(`/technical-interview#${experience.id}`);
   assert.equal(trackButton(0).props['aria-pressed'], true, 'deep link opens the matching source');
@@ -94,5 +98,5 @@ try {
   values.set('technical-interview:v1:guest', 'broken-json');
   await mount(); assert.equal(progress(), 0); await unmount();
   assert.deepEqual(errors, []);
-  console.log('Technical interview passed: all 152 source questions, complete answers, notes layout, company/topic/search filters, independent answer toggles, deep links, follow-up practice, synced checkboxes, preserved completion, account isolation, corrupt storage. No live network.');
+  console.log('Technical interview passed: server document (missing, denied, ready), notes layout, source/topic/search filters, independent answer toggles, deep links, follow-up practice, synced checkboxes, preserved completion, account isolation and reload on account change, corrupt storage. No live network.');
 } finally { if (view) await act(() => view.unmount()); await server.close(); console.error = originalError; }

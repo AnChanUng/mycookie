@@ -1,15 +1,33 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { WOORIFIS_META, WOORIFIS_SECTIONS, WOORIFIS_COUNTS, PROJECT_TOPICS, ESSAY_QUESTIONS, CS_QUESTIONS, PT_PLAN } from '../data/woorifisInterview';
-import { CS_DEPTH } from '../data/woorifisCsDepth';
+import PrivateDocs from '../components/PrivateDocs';
 import './CompanyPrep.css';
 import './WooriFisPrep.css';
 
 const BASE = '/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
 const DEPTH_NAMES = { 1: '개념, 경험', 2: '이유, 실무 적용', 3: '내부 동작, 한계, 장애' };
-// CS 질문 하나를 depth 1(본 질문)부터 3까지 이어 붙인다
-const csChain = q => [{ q: q.q, a: q.a }, ...(CS_DEPTH[q.id] || [])].map((step, i) => ({ ...step, d: i + 1 }));
-const counts = { ...WOORIFIS_COUNTS, cs: CS_QUESTIONS.reduce((n, q) => n + csChain(q).length, 0) };
+// 준비 자료는 소유자 전용이라 화면 코드에 두지 않고 서버 문서에서 권한으로 받는다. 단계별 질문 문서는 없어도 화면을 연다
+const DOCS = ['prep-plan', 'prep-plan-depth'];
+const OPTIONAL = ['prep-plan-depth'];
+const list = value => (Array.isArray(value) ? value : []);
+// 서버 문서 두 개를 화면이 쓰는 한 묶음으로 만든다. csChain은 CS 질문 하나를 depth 1(본 질문)부터 3까지 이어 붙인다
+function prepData(docs) {
+  const plan = docs['prep-plan'] || {};
+  const depth = docs['prep-plan-depth']?.CS_DEPTH || {};
+  const CS_QUESTIONS = list(plan.CS_QUESTIONS);
+  const csChain = q => [{ q: q.q, a: q.a }, ...list(depth[q.id])].map((step, i) => ({ ...step, d: i + 1 }));
+  const pt = plan.PT_PLAN || {};
+  return {
+    WOORIFIS_META: { submitted: '', keyline: '', ...plan.WOORIFIS_META, certs: list(plan.WOORIFIS_META?.certs) },
+    WOORIFIS_SECTIONS: list(plan.WOORIFIS_SECTIONS),
+    PROJECT_TOPICS: list(plan.PROJECT_TOPICS),
+    ESSAY_QUESTIONS: list(plan.ESSAY_QUESTIONS),
+    CS_QUESTIONS,
+    PT_PLAN: { total: '', ...pt, slides: list(pt.slides), tips: list(pt.tips), after: list(pt.after) },
+    csChain,
+    counts: { ...plan.WOORIFIS_COUNTS, cs: CS_QUESTIONS.reduce((n, q) => n + csChain(q).length, 0) },
+  };
+}
 const Depth = ({ d }) => <span className={'wf-depth wf-depth-' + d} title={DEPTH_NAMES[d]}>Depth {d}</span>;
 
 function DepthPicker({ maxDepth, setMaxDepth }) {
@@ -36,7 +54,7 @@ function Answer({ id, open, toggle, label = '답변 보기', children }) {
 
 const Tip = ({ text }) => text ? <p className="wf-tip">준비 메모: {text}</p> : null;
 
-function ProjectSection({ recall, open, toggle, maxDepth }) {
+function ProjectSection({ data: { PROJECT_TOPICS }, recall, open, toggle, maxDepth }) {
   return <section aria-label="프로젝트와 경력 심층 질문">
     <p className="wf-lead">주제마다 첫 질문에 1분 안으로 답하고, 꼬리질문은 30초 안으로 답하는 연습을 하세요.</p>
     <nav className="wf-jump" aria-label="경력 주제">{PROJECT_TOPICS.map(t => <a key={t.id} href={'#wf-topic-' + t.id}>{t.title}</a>)}</nav>
@@ -53,7 +71,7 @@ function ProjectSection({ recall, open, toggle, maxDepth }) {
   </section>;
 }
 
-function EssaySection({ recall, open, toggle }) {
+function EssaySection({ data: { ESSAY_QUESTIONS }, recall, open, toggle }) {
   const [category, setCategory] = useState('전체');
   const categories = ['전체', ...new Set(ESSAY_QUESTIONS.map(q => q.category))];
   const visible = ESSAY_QUESTIONS.filter(q => category === '전체' || q.category === category);
@@ -71,7 +89,7 @@ function EssaySection({ recall, open, toggle }) {
   </section>;
 }
 
-function CsSection({ recall, open, toggle, maxDepth }) {
+function CsSection({ data: { CS_QUESTIONS, csChain }, recall, open, toggle, maxDepth }) {
   const [area, setArea] = useState('전체');
   const [query, setQuery] = useState('');
   const areas = ['전체', ...new Set(CS_QUESTIONS.map(q => q.area))];
@@ -95,7 +113,7 @@ function CsSection({ recall, open, toggle, maxDepth }) {
   </section>;
 }
 
-function PtSection({ open, toggle }) {
+function PtSection({ data: { PT_PLAN }, open, toggle }) {
   return <section aria-label="자기소개 PT 5분 준비">
     <div className="loyalty-summary"><h2>전체 {PT_PLAN.total}, 슬라이드 {PT_PLAN.slides.length}장</h2>
       <div className="wf-timeline" aria-label="시간 배분">{PT_PLAN.slides.map(s => <span key={s.no} style={{ flexGrow: s.seconds }} title={s.title}>{s.no}<small>{s.seconds}초</small></span>)}</div>
@@ -117,12 +135,17 @@ function PtSection({ open, toggle }) {
 }
 
 export default function WooriFisPrepPage() {
+  return <PrivateDocs keys={DOCS} optional={OPTIONAL} what="면접 준비 자료를">{docs => <Prep data={prepData(docs)} />}</PrivateDocs>;
+}
+
+function Prep({ data }) {
+  const { WOORIFIS_META, WOORIFIS_SECTIONS, counts } = data;
   const [params, setParams] = useSearchParams();
   const section = WOORIFIS_SECTIONS.some(s => s.id === params.get('section')) ? params.get('section') : 'project';
   const [recall, setRecall] = useState(false);
   const [maxDepth, setMaxDepth] = useState(3);
   const [open, toggle, closeAll] = useOpen();
-  const props = { recall, open, toggle, maxDepth };
+  const props = { data, recall, open, toggle, maxDepth };
   return <div className="company-prep woorifis-page">
     <header>
       <p className="prep-eyebrow">WOORI FIS, IT 개발/운영</p>

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { account } from '../sync';
 import { PRIVATE_DOCS, PRIVATE_BANKS, readPrivate, writePrivate, privateProblem } from '../privateDocs';
-import { BUNDLED } from '../privateDocsBundled';
+import { forgetPrivate } from '../hooks/usePrivateDoc';
 import './PrivateDataPage.css';
 
 // 자료 관리(소유자 전용). 면접 준비 자료와 비공개 문제집을 서버에 두고 관리한다.
-// 1) 아직 화면 코드에 남은 자료를 서버로 옮긴다  2) 서버 자료를 파일로 내려받는다  3) 파일을 서버에 올린다
+// 1) 서버 자료를 파일로 내려받는다  2) 파일을 서버에 올린다
 // 권한 확인은 감싸는 RoleGate와 서버가 맡는다(쓰기는 서버가 OWNER 권한을 다시 확인한다)
 const ROWS = [...PRIVATE_DOCS, PRIVATE_BANKS];
 const FORMAT = 'owner-private-data';
@@ -18,7 +18,6 @@ export default function PrivateDataPage({ back }) {
   // key → { state: 'loading' | 'saved' | 'empty' | 'error', updatedAt, note }
   const [rows, setRows] = useState(() => Object.fromEntries(ROWS.map(r => [r.key, { state: 'loading' }])));
   const [busy, setBusy] = useState('');
-  const [overwrite, setOverwrite] = useState(false);
   const [message, setMessage] = useState(null);
   const fileInput = useRef(null);
   const setRow = (key, row) => setRows(prev => ({ ...prev, [key]: { ...prev[key], ...row } }));
@@ -42,6 +41,8 @@ export default function PrivateDataPage({ back }) {
     if (problem) { setRow(key, { note: problem }); return false; }
     try {
       await writePrivate(key, value, token);
+      // 다른 화면이 잠깐 기억해 둔 예전 자료를 버린다
+      forgetPrivate(key);
       const { data, updatedAt } = await readPrivate(key, token);
       const ok = same(data, value);
       setRow(key, { state: 'saved', updatedAt, note: ok ? '올린 내용과 서버 내용이 같아요.' : '저장은 됐지만 다시 읽은 내용이 달라요. 한 번 더 올려 주세요.' });
@@ -51,22 +52,6 @@ export default function PrivateDataPage({ back }) {
       setRow(key, { note: status === 403 || status === 401 ? '소유자 계정으로 로그인해야 올릴 수 있어요.' : status === 413 ? '자료가 너무 커서 서버가 받지 않았어요.' : '올리지 못했어요. 잠시 후 다시 해 주세요.' });
       return false;
     }
-  }
-
-  async function moveBundled() {
-    setBusy('move'); setMessage(null);
-    let moved = 0, skipped = 0, failed = 0;
-    for (const { key, serverOnly } of ROWS) {
-      if (serverOnly) continue;
-      const current = await check(key);
-      if (current === undefined) { failed++; continue; }
-      if (current !== null && !overwrite) { skipped++; setRow(key, { note: '서버에 이미 있어 건너뛰었어요.' }); continue; }
-      let value;
-      try { value = await BUNDLED[key](); } catch { failed++; setRow(key, { note: '화면 코드의 자료를 읽지 못했어요.' }); continue; }
-      (await upload(key, value)) ? moved++ : failed++;
-    }
-    setBusy('');
-    setMessage({ ok: !failed, text: `옮김 ${moved}건, 건너뜀 ${skipped}건, 실패 ${failed}건` });
   }
 
   async function downloadAll() {
@@ -112,16 +97,10 @@ export default function PrivateDataPage({ back }) {
       <p>면접 준비 자료와 비공개 문제집은 서버에 두고, 권한이 있는 계정에만 내려 줘요. 서버에 {savedCount}건, 전체 {ROWS.length}건.</p>
     </div>
 
-    <section className="private-data-actions" aria-label="자료 옮기기와 백업">
-      <div>
-        <h2>화면 코드의 자료를 서버로 옮기기</h2>
-        <p>아직 화면 코드에 들어 있는 자료를 서버에 저장해요. 올린 뒤 다시 읽어 같은지 확인해요.</p>
-        <label><input type="checkbox" checked={overwrite} disabled={!!busy} onChange={e => setOverwrite(e.target.checked)} /> 서버에 이미 있는 자료도 덮어쓰기</label>
-        <button type="button" className="exam-btn primary" disabled={!!busy} onClick={moveBundled}>{busy === 'move' ? '옮기는 중…' : '서버로 옮기기'}</button>
-      </div>
+    <section className="private-data-actions" aria-label="백업과 복원">
       <div>
         <h2>백업과 복원</h2>
-        <p>서버 자료를 파일 하나로 내려받거나, 내려받은 파일을 다시 올려요. 스테이징에서 받은 파일을 운영에 올릴 수도 있어요.</p>
+        <p>서버 자료를 파일 하나로 내려받거나, 내려받은 파일을 다시 올려요. 올린 뒤 다시 읽어 같은지 확인해요. 스테이징에서 받은 파일을 운영에 올릴 수도 있어요.</p>
         <button type="button" className="exam-btn" disabled={!!busy} onClick={downloadAll}>{busy === 'download' ? '내려받는 중…' : '전체 내려받기'}</button>
         <button type="button" className="exam-btn" disabled={!!busy} onClick={() => fileInput.current?.click()}>{busy === 'upload' ? '올리는 중…' : '파일 올리기'}</button>
         <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="자료 파일 고르기"

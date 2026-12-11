@@ -4,6 +4,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
+import { FIXTURES, mockPrivateApi } from './private-fixtures.mjs';
 
 const saved = new Map();
 globalThis.localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)), removeItem: k => saved.delete(k) };
@@ -18,7 +19,9 @@ let view;
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 try {
   const hub = await server.ssrLoadModule('/src/data/interviewHub.js');
-  const { CHANUNG_QUESTIONS } = await server.ssrLoadModule('/src/data/chanung.js');
+  // 공식 질문과 포트폴리오 기술 질문은 서버 문서에서 받는다. 검사는 지어낸 예시 자료를 쓴다
+  const { CHANUNG_QUESTIONS } = FIXTURES['interview-answers'];
+  const { PORTFOLIO_TECH_TOPICS } = FIXTURES['portfolio-topics'];
 
   // 카테고리: 프런트엔드는 없고, 기술 카테고리 뒤에 이력서/포트폴리오와 인성이 따로 있다
   assert.equal(hub.TECH_CATEGORIES.length, 6, '기술 탭은 6개');
@@ -62,7 +65,6 @@ try {
   assert.ok(!base.some(c => c.id === 'cu-rag' || c.id === 'cu-snd-work'));
   assert.equal(base.length, 9, '인성은 핵심 9개');
   for (const q of ['회사 지원 동기', '마지막 할말', '회사에 궁금한 것']) assert.ok(base.some(c => c.question.replace(/\s/g, '').includes(q.replace(/\s/g, ''))), q);
-  assert.ok(!base.some(c => /딜로이트|안진/.test(c.question)), '지난 회사 전용 질문은 뺀다');
   const edited = hub.chanungCards(CHANUNG_QUESTIONS, [
     { id: 'cu-intro', question: '1분 자기소개', answer: '새 답' },
     { id: 'cu-last', deleted: true },
@@ -116,12 +118,14 @@ try {
   // 화면: 서버 문서를 모두 받은 뒤 탭, 카드, 하나씩 보기가 나온다
   const { default: api } = await server.ssrLoadModule('/src/api.js');
   const requested = [];
-  api.get = async url => {
+  const hubDocs = async url => {
     requested.push(url);
     const key = url.split('/').pop();
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
     return { data: { data: key === 'official-interview-edits' ? [] : docs[key] } };
   };
+  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const remote = mockPrivateApi(api, FIXTURES, hubDocs);
   const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.jsx');
   const mount = async entry => {
     await act(async () => {
@@ -132,6 +136,7 @@ try {
   };
   await mount('/x');
   for (const key of ['resume-deck', 'tech-interview', 'official-interview-edits']) assert.ok(requested.some(u => u.endsWith(`/private/docs/${key}`)), key);
+  for (const key of ['interview-answers', 'portfolio-topics', 'answer-cores']) assert.ok(remote.calls.some(u => u.endsWith(`/private/docs/${key}`)), key);
   assert.equal(text(view.root.find(n => n.props['aria-label'] === '다른 자료')), '트러블슈팅 기록', '첫 화면에 다른 자료 바로가기를 함께 둔다');
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
@@ -169,28 +174,42 @@ try {
   // 이력서/포트폴리오: 기술별 3단계 문답과 개인 경험을 같은 탭에서 연습한다
   await act(async () => tabs.find(t => text(t).startsWith('이력서')).props.onClick());
   assert.ok(questions().includes('S3 적재는 어떻게 동작하나요?'));
-  const { PORTFOLIO_TECH_TOPICS } = await server.ssrLoadModule('/src/data/portfolioTechQuestions.js');
   assert.equal(questions().length, PORTFOLIO_TECH_TOPICS.length + 1);
-  assert.equal(new Set(PORTFOLIO_TECH_TOPICS.map(topic => topic.id)).size, PORTFOLIO_TECH_TOPICS.length);
-  for (const topic of PORTFOLIO_TECH_TOPICS) {
-    assert.deepEqual(topic.levels.map(level => level.depth), [1, 2, 3], topic.id);
-    for (const { questions: [item] } of topic.levels) assert.ok(item.q.trim() && item.answer.trim(), topic.id);
-  }
+  for (const topic of PORTFOLIO_TECH_TOPICS) assert.ok(questions().includes(topic.levels[0].questions[0].q), '서버에서 받은 포트폴리오 기술 질문을 그린다');
   assert.equal(view.root.findAll(n => /ih-depth--[45]/.test(n.props.className || '')).length, 0);
-  const k8s = view.root.find(n => n.type === 'article' && n.props.id === 'ih-portfolio-tech:kubernetes-1-0');
+  const k8s = view.root.find(n => n.type === 'article' && n.props.id === 'ih-portfolio-tech:sample-tech-1-0');
   await act(async () => k8s.find(n => n.type === 'button' && text(n) === '꼬리질문 2').props.onClick());
   assert.ok(text(k8s).includes('Depth 1') && text(k8s).includes('Depth 2') && text(k8s).includes('Depth 3'));
   await act(async () => k8s.find(n => n.type === 'button' && text(n) === '여기서부터 하나씩').props.onClick());
   for (const depth of [1, 2, 3]) {
     assert.ok(text(dialog()).includes(`Depth ${depth}`));
-    assert.equal(q(), PORTFOLIO_TECH_TOPICS.find(topic => topic.id === 'kubernetes').levels[depth - 1].questions[0].q);
+    assert.equal(q(), PORTFOLIO_TECH_TOPICS.find(topic => topic.id === 'sample-tech').levels[depth - 1].questions[0].q);
     if (depth < 3) await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
   }
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
 
-  // 서버 문서를 못 받으면 목록을 열지 않는다(학습 완료 기록에서 질문이 빠지지 않게)
+  // 공식 질문 문서가 서버에 없으면 목록을 열지 않고 알린다. 핵심어 문서는 없어도 연다. 권한이 없으면 서버 문구를 보여 준다
   view.unmount();
-  api.get = async url => { if (url.includes('resume-deck')) throw new Error('down'); return { data: { data: [] } }; };
+  delete remote.docs['answer-cores']; forgetPrivate();
+  await mount('/x');
+  assert.ok(view.root.findAll(n => n.props.className === 'ih-question').length > 0);
+  view.unmount();
+  delete remote.docs['interview-answers']; forgetPrivate();
+  await mount('/x');
+  assert.equal(view.root.findAll(n => n.props.className === 'ih-question').length, 0);
+  assert.ok(text(view.toJSON()).includes('서버에 아직 자료가 없어요') && text(view.toJSON()).includes('공식 면접 질문과 답변'));
+  view.unmount();
+  remote.deny('interview-answers'); forgetPrivate();
+  await mount('/x');
+  assert.ok(text(view.root.find(n => n.props.role === 'alert')).includes('예시 권한 없음 문구'));
+  assert.equal(view.root.findAll(n => n.props.className === 'ih-question').length, 0);
+  view.unmount();
+  remote.allow('interview-answers'); remote.docs['interview-answers'] = FIXTURES['interview-answers']; forgetPrivate();
+  const shared = api.get;
+  const withShared = other => async (url, options) => (Object.keys(FIXTURES).some(key => url.endsWith(`/private/docs/${key}`)) ? shared(url, options) : other(url));
+
+  // 서버 문서를 못 받으면 목록을 열지 않는다(학습 완료 기록에서 질문이 빠지지 않게)
+  api.get = withShared(async url => { if (url.includes('resume-deck')) throw new Error('down'); return { data: { data: [] } }; });
   await mount('/x');
   assert.ok(view.root.findAll(n => n.props.role === 'alert').length === 1);
   assert.equal(view.root.findAll(n => n.props.className === 'ih-question').length, 0);
@@ -198,13 +217,13 @@ try {
   // 새 문서 키를 아직 모르는 서버(404)면 예전 자료로 연다. 권한 오류는 실패로 둔다
   view.unmount();
   const fail = status => Object.assign(new Error(String(status)), { response: { status } });
-  api.get = async url => { if (url.includes('resume-deck')) throw fail(404); return { data: { data: url.includes('tech-interview') ? old : [] } }; };
+  api.get = withShared(async url => { if (url.includes('resume-deck')) throw fail(404); return { data: { data: url.includes('tech-interview') ? old : [] } }; });
   await mount('/x');
   assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 0);
   await act(async () => view.root.findAll(n => n.type === 'button' && text(n).startsWith('이력서')).at(0).props.onClick());
   assert.ok(view.root.findAll(n => n.props.className === 'ih-question').map(text).includes('무엇을 만들었나요?'));
   view.unmount();
-  api.get = async url => { if (url.includes('resume-deck')) throw fail(403); return { data: { data: [] } }; };
+  api.get = withShared(async url => { if (url.includes('resume-deck')) throw fail(403); return { data: { data: [] } }; });
   await mount('/x');
   assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 1);
   // 인성 탭 편집: 지운 질문은 사라지고, 고친 질문은 바뀌고, 인성 탭에서 추가한 질문은 내용이 기술 같아도 인성에 남는다

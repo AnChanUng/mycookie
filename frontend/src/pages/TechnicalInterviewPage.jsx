@@ -1,23 +1,30 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { INTERVIEW_TRACKS, TECHNICAL_INTERVIEW, INTERVIEW_REFERENCES } from '../data/technicalInterview';
+import PrivateDocs from '../components/PrivateDocs';
 import { account, onAccountChange } from '../sync';
 import './CsNotesPage.css';
 import './TechnicalInterviewPage.css';
 
 const identity = () => account()?.token || '';
-const knownIds = new Set(TECHNICAL_INTERVIEW.map(q => q.id));
+// 복기 자료는 소유자 전용이라 화면 코드에 두지 않고 서버 문서(others-interviews)에서 권한으로 받는다
+const DOCS = ['others-interviews'];
+const list = value => (Array.isArray(value) ? value : []);
 const randomQuestion = questions => questions[Math.floor(Math.random() * questions.length)];
 export default function TechnicalInterviewPage({ back = { to: '/chanung', label: '← 기업별 면접 준비' } }) {
   const token = useSyncExternalStore(onAccountChange, identity, () => '');
-  return <InterviewWorkspace key={token} back={back} />;
+  return <PrivateDocs keys={DOCS} what="면접 자료를">{docs => {
+    const doc = docs['others-interviews'] || {};
+    const tracks = list(doc.INTERVIEW_TRACKS);
+    if (!tracks.length) return <p role="alert">면접 자료 모양이 맞지 않아요. 자료 관리에서 다시 올려 주세요.</p>;
+    return <InterviewWorkspace key={token} back={back} INTERVIEW_TRACKS={tracks} TECHNICAL_INTERVIEW={list(doc.TECHNICAL_INTERVIEW)} INTERVIEW_REFERENCES={list(doc.INTERVIEW_REFERENCES)} />;
+  }}</PrivateDocs>;
 }
-function InterviewWorkspace({ back }) {
+function InterviewWorkspace({ back, INTERVIEW_TRACKS, TECHNICAL_INTERVIEW, INTERVIEW_REFERENCES }) {
   const { hash, search, pathname } = useLocation();
   const requestedTrack = new URLSearchParams(search).get('track');
   const navigate = useNavigate();
   const selected = TECHNICAL_INTERVIEW.find(q => q.id === hash.slice(1));
-  const [track, setTrack] = useState(selected?.source || (INTERVIEW_TRACKS.some(t => t.id === requestedTrack) ? requestedTrack : 'aws'));
+  const [track, setTrack] = useState(selected?.source || (INTERVIEW_TRACKS.some(t => t.id === requestedTrack) ? requestedTrack : INTERVIEW_TRACKS.some(t => t.id === 'aws') ? 'aws' : INTERVIEW_TRACKS[0].id));
   const [category, setCategory] = useState('');
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
@@ -26,6 +33,7 @@ function InterviewWorkspace({ back }) {
   const [completed, setCompleted] = useState(() => {
     try {
       const data = JSON.parse(localStorage.getItem(storageKey));
+      const knownIds = new Set(TECHNICAL_INTERVIEW.map(q => q.id));
       return Array.isArray(data) ? data.filter(id => knownIds.has(id)) : [];
     } catch { return []; }
   });
@@ -120,7 +128,7 @@ function InterviewNote({ question: q, done, toggleDone, open, toggleOpen }) {
       {open && <section className="notes-answer" aria-label={kind}><h4>{kind}</h4><p>{q.answer}</p>
         {q.kind === 'experience' && <div className="notes-tip">대괄호는 본인의 실제 경험으로 바꿔 주세요. 자료 속 지원자의 직함과 프로젝트, 성과를 본인 경험으로 사용하지 마세요.</div>}
         {q.kind === 'reverse' && <div className="notes-tip">지원자가 면접관에게 묻는 역질문입니다. 실제로 궁금한 내용을 골라 준비하세요.</div>}
-        <details className="tech-note-followups"><summary>이 주제의 꼬리질문 연습</summary>{q.followUps.map(([question, answer]) => <section key={question}><h4>{question}</h4><details><summary>답변 포인트 보기</summary><p>{answer}</p></details></section>)}</details>
+        <details className="tech-note-followups"><summary>이 주제의 꼬리질문 연습</summary>{list(q.followUps).map(([question, answer]) => <section key={question}><h4>{question}</h4><details><summary>답변 포인트 보기</summary><p>{answer}</p></details></section>)}</details>
       </section>}
     </div>
   </article>;
