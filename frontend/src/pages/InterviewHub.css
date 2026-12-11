@@ -134,3 +134,23 @@
   .ih-card .ih-answer { padding: 17px 20px; font-size: 19px; }
   .ih-follow-q { font-size: 18px; }
 }
+.ih-edit-btns { display: inline-flex; gap: 6px; margin-left: auto; }
+.ih-delete { color: #dc2626; }
+.ih-delete:hover { border-color: #dc2626; }
+.ih-add-btn { margin: 4px 0 14px; padding: 9px 16px; border: 1px dashed var(--accent-blue); border-radius: var(--radius-md); background: transparent; color: var(--accent-blue); font: inherit; font-size: 14px; cursor: pointer; }
+.ih-edit-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
+.ih-edit-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.ih-edit-form input, .ih-edit-form textarea { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: 15px; }
+.ih-edit-form textarea { resize: vertical; line-height: 1.6; }
+.ih-edit-actions { display: flex; gap: 8px; }
+.ih-edit-actions button[type='submit'] { padding: 8px 18px; border: 0; border-radius: var(--radius-md); background: var(--accent-blue); color: #fff; font: inherit; cursor: pointer; }
+.ih-edit-actions button[type='submit']:disabled { opacity: .5; cursor: default; }
+.ih-edit-error { color: #dc2626; font-size: 13px; }
+.ih-priority { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: ihp; }
+.ih-priority li { counter-increment: ihp; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); font-size: 14px; }
+.ih-priority li::before { content: counter(ihp); font-size: 12px; font-weight: 700; color: var(--accent-blue); }
+.ih-priority li.ih-priority-side { counter-increment: none; border-style: dashed; }
+.ih-priority li.ih-priority-side::before { content: '+'; }
+.ih-priority strong, .ih-priority .ih-link-btn { font-size: 14px; font-weight: 700; color: var(--text-primary); text-decoration: none; text-align: left; }
+.ih-priority .ih-link-btn:hover { color: var(--accent-blue); }
+.ih-priority span { font-size: 12px; color: var(--text-secondary); }

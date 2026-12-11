@@ -21,7 +21,8 @@ try {
   const { CHANUNG_QUESTIONS } = await server.ssrLoadModule('/src/data/chanung.js');
 
   // 카테고리: 프런트엔드는 없고, 기술 카테고리 뒤에 이력서/포트폴리오와 인성이 따로 있다
-  assert.ok(hub.TECH_CATEGORIES.some(c => c.id === 'algorithm'));
+  assert.equal(hub.TECH_CATEGORIES.length, 6, '기술 탭은 6개');
+  assert.ok(!hub.TECH_CATEGORIES.some(c => c.id === 'algorithm'));
   assert.ok(!hub.ALL_CATEGORIES.some(c => /프런트|front/i.test(c.name)));
 
   // 나누기: 제목을 먼저 보고, 못 정하면 질문 글을 본다
@@ -38,7 +39,8 @@ try {
 
   // 기술 질문(화면 코드): 주제마다 4단계, 질문과 답이 모두 있고 가운뎃점을 쓰지 않는다
   const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
-  assert.ok(BACKEND_TOPICS.length >= 110);
+  assert.ok(BACKEND_TOPICS.length >= 70 && BACKEND_TOPICS.length <= 90, `기술 질문은 80개 안팎(${BACKEND_TOPICS.length})`);
+  assert.ok(BACKEND_TOPICS.some(t => t.id === 'kafka' && t.levels.length === 3));
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
     assert.ok(hub.TECH_CATEGORIES.some(c => c.id === t.category), t.id);
@@ -48,7 +50,7 @@ try {
     }
   }
   for (const c of hub.TECH_CATEGORIES) assert.ok(BACKEND_TOPICS.some(t => t.category === c.id), `${c.name} 질문이 있다`);
-  assert.equal(hub.depthName(2), 'Depth 2 · 선택 이유와 트레이드오프');
+  assert.equal(hub.depthName(2), 'Depth 2, 선택 이유와 트레이드오프');
   assert.equal(hub.depthName(4), '');
   assert.equal(hub.depthName(5), '');
   assert.equal(hub.depthName(9), '');
@@ -58,6 +60,9 @@ try {
   assert.ok(base.every(c => c.category === 'personal'));
   assert.ok(base.some(c => c.id === 'cu-intro'));
   assert.ok(!base.some(c => c.id === 'cu-rag' || c.id === 'cu-snd-work'));
+  assert.equal(base.length, 9, '인성은 핵심 9개');
+  for (const q of ['회사 지원 동기', '마지막 할말', '회사에 궁금한 것']) assert.ok(base.some(c => c.question.replace(/\s/g, '').includes(q.replace(/\s/g, ''))), q);
+  assert.ok(!base.some(c => /딜로이트|안진/.test(c.question)), '지난 회사 전용 질문은 뺀다');
   const edited = hub.chanungCards(CHANUNG_QUESTIONS, [
     { id: 'cu-intro', question: '1분 자기소개', answer: '새 답' },
     { id: 'cu-last', deleted: true },
@@ -151,12 +156,12 @@ try {
   const dialog = () => view.root.find(n => n.props.role === 'dialog');
   const q = () => text(dialog().find(n => n.props.className === 'ih-focus-q'));
   assert.equal(q(), '인덱스는 어떻게 조회를 빠르게 하나요?');
-  assert.ok(text(dialog()).includes('Depth 1 · 개념과 동작 원리'));
+  assert.ok(text(dialog()).includes('Depth 1, 개념과 동작 원리'));
   await act(async () => dialog().find(n => n.props.className === 'ih-focus-reveal').props.onClick());
   assert.ok(text(dialog()).includes('B+Tree'), '답변이 크게 보인다');
   await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
   assert.equal(q(), '인덱스를 많이 만들면 무엇을 잃나요?');
-  assert.ok(text(dialog()).includes('Depth 2 · 선택 이유와 트레이드오프'));
+  assert.ok(text(dialog()).includes('Depth 2, 선택 이유와 트레이드오프'));
   assert.equal(dialog().findAll(n => n.props.className === 'ih-focus-reveal').length, 1, '넘기면 답변은 다시 가린다');
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props.role === 'dialog').length, 0);
@@ -202,6 +207,19 @@ try {
   api.get = async url => { if (url.includes('resume-deck')) throw fail(403); return { data: { data: [] } }; };
   await mount('/x');
   assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 1);
+  // 인성 탭 편집: 지운 질문은 사라지고, 고친 질문은 바뀌고, 인성 탭에서 추가한 질문은 내용이 기술 같아도 인성에 남는다
+  {
+    const base = hub.chanungCards(CHANUNG_QUESTIONS, []).filter(c => c.category === 'personal');
+    const [first, second] = base;
+    const edited = hub.chanungCards(CHANUNG_QUESTIONS, [
+      { id: first.id, deleted: true },
+      { id: second.id, question: '고친 질문', answer: '고친 답' },
+      { id: 'hub-x', added: true, stage: 1, category: '직접 추가', hub: 'personal', question: 'DB 트랜잭션 경험은?', answer: '' },
+    ]);
+    assert.ok(!edited.some(c => c.id === first.id), '삭제한 질문은 사라진다');
+    assert.equal(edited.find(c => c.id === second.id).question, '고친 질문');
+    assert.equal(edited.find(c => c.id === 'hub-x').category, 'personal');
+  }
   console.log('interview hub ok');
 } finally {
   view?.unmount();

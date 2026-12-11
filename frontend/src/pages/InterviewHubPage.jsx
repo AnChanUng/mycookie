@@ -13,6 +13,7 @@ import {
   buildCards, practiceCards, countByCategory, filterCards, focusDeck,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
+import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
 import './InterviewHub.css';
 
 // 면접 준비(소유자 전용). 기술 질문, 이력서 꼬리질문, 인성 질문을 한 화면에 모은다.
@@ -51,11 +52,14 @@ export default function InterviewHubPage({ back, extras = null }) {
 }
 
 function Hub({ docs }) {
+  const user = account();
+  // 인성 질문 수정, 삭제, 추가는 공식 질문 편집과 같은 서버 문서에 저장한다. 저장하면 그 문서로 카드를 다시 만든다
+  const edits = useOfficialInterviewEdits(user?.token || '');
+  const editRows = edits.ready ? edits.rows : docs['official-interview-edits'];
   const allCards = useMemo(() => buildCards({
     questions: CHANUNG_QUESTIONS, techTopics: BACKEND_TOPICS,
-    portfolioTopics: PORTFOLIO_TECH_TOPICS, edits: docs['official-interview-edits'], docs,
-  }), [docs]);
-  const user = account();
+    portfolioTopics: PORTFOLIO_TECH_TOPICS, edits: editRows, docs,
+  }), [docs, editRows]);
   const cards = useMemo(() => practiceCards(allCards), [allCards]);
   const ids = useMemo(() => allCards.map(c => c.id), [allCards]);
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
@@ -85,7 +89,14 @@ function Hub({ docs }) {
   if (tab === PERSONAL_CATEGORY.id) sections.push([PERSONAL_CATEGORY.name, visible]);
 
   // 왼쪽에 카테고리 탭, 오른쪽에 질문 목록(좁은 화면에서는 탭이 위로 올라간다)
-  return <div className="ih-layout">
+  return <><ol className="ih-priority" aria-label="준비 순서">
+    <li><strong>자기소개서</strong><span>쓴 문장마다 꼬리질문이 나와요</span></li>
+    <li><button type="button" className="ih-link-btn" onClick={() => choose(RESUME_CATEGORY.id)}>이력서, 포트폴리오</button><span>경험별 꼬리질문</span></li>
+    <li><button type="button" className="ih-link-btn" onClick={() => choose(RESUME_CATEGORY.id)}>거기 나온 CS</button><span>포트폴리오 기술</span></li>
+    <li><button type="button" className="ih-link-btn" onClick={() => choose('all')}>기본 지식</button><span>CS, 웹, 서버</span></li>
+    <li className="ih-priority-side"><button type="button" className="ih-link-btn" onClick={() => choose(PERSONAL_CATEGORY.id)}>인성 {counts.personal}개</button><span>매번 나오니 함께</span></li>
+  </ol>
+  <div className="ih-layout">
     <nav className="ih-tabs" aria-label="면접 질문 카테고리">
       <span className="ih-side-label">기술</span>
       <div className="ih-tab-row">
@@ -121,35 +132,75 @@ function Hub({ docs }) {
 
     {tab === RESUME_CATEGORY.id && <p className="ih-intro">포트폴리오 기술마다 Depth 1, 2, 3 순서로 답해 보세요.
       {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
-    {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요.</p>}
+    {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요. 필요 없는 질문은 지우고, 내 답으로 고치고, 새 질문을 추가해 나만의 목록으로 만드세요.</p>}
+    {tab === PERSONAL_CATEGORY.id && <PersonalAdd edits={edits} />}
+    {tab === PERSONAL_CATEGORY.id && edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
     {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
       <h2>{title}<small>{list.length}</small></h2>
-      {list.map((card, i) => <Card key={card.id} card={card} index={i}
+      {list.map((card, i) => <Card key={card.id} card={card} index={i} edits={card.category === 'personal' && edits.ready ? edits : null}
         done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
     </section> : null)}
     {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
     <details className="ih-manage">
       <summary>자료 고치기</summary>
-      <p>질문과 답변을 고치거나 새로 넣는 화면이에요. 고친 내용은 이 화면에 바로 모여요.</p>
+      <p>인성 질문은 인성 탭에서 바로 지우고 고칠 수 있어요. 이력서 꼬리질문은 아래 화면에서 고쳐요.</p>
       <ul>
-        <li><Link to="/chanung/deloitte">공식 질문 편집, 녹음 연습</Link></li>
         <li><Link to={privatePath('resume-deck')}>이력서 꼬리질문 자료</Link></li>
-        <li><Link to={privatePath('tech-interview')}>예전 이력서 면접 자료</Link></li>
-        <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처 · ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
-        <li><Link to={privatePath('webnote-interview')}>웹노트 질문지 자료</Link></li>
+        <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처, ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
       </ul>
     </details>
 
     </div>
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
-  </div>;
+  </div></>;
 }
 
-function Card({ card, index, done, toggleDone, startFocus }) {
+/** 인성 탭 맨 위의 질문 추가. 누르면 입력 칸이 열리고, 저장하면 목록 끝에 붙는다 */
+function PersonalAdd({ edits }) {
+  const [form, setForm] = useState(null);
+  if (!edits.ready) return null;
+  if (!form) return <button type="button" className="ih-add-btn" onClick={() => setForm({ question: '', answer: '' })}>+ 질문 추가</button>;
+  const submit = async e => {
+    e.preventDefault();
+    const question = form.question.trim();
+    if (!question) return;
+    const row = { id: `hub-${crypto.randomUUID()}`, added: true, stage: 1, category: '직접 추가', hub: 'personal', question, answer: form.answer.trim() };
+    if (await edits.save(row)) setForm(null);
+  };
+  return <QuestionForm title="질문 추가" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} />;
+}
+
+function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }) {
+  return <form className="ih-edit-form" onSubmit={onSubmit} aria-label={title}>
+    <label>질문<input value={form.question} onChange={e => setForm({ ...form, question: e.target.value })} autoFocus required /></label>
+    <label>답변<textarea rows={6} value={form.answer} onChange={e => setForm({ ...form, answer: e.target.value })} /></label>
+    <div className="ih-edit-actions">
+      <button type="submit" disabled={saving || !form.question.trim()}>{saving ? '저장 중…' : '저장'}</button>
+      <button type="button" className="ih-ghost" onClick={onCancel}>취소</button>
+    </div>
+  </form>;
+}
+
+function Card({ card, index, done, toggleDone, startFocus, edits = null }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
+  const [form, setForm] = useState(null);
+  // 직접 추가한 질문은 추가할 때의 값(단계, 분류)을 그대로 두고 질문과 답만 바꾼다
+  const saved = edits?.rows.find(r => r.id === card.id);
+  const submitEdit = async e => {
+    e.preventDefault();
+    const question = form.question.trim();
+    if (!question) return;
+    const base = card.added ? { added: true, stage: saved?.stage ?? 1, category: saved?.category || '직접 추가', hub: saved?.hub || 'personal' } : {};
+    if (await edits.save({ ...base, id: card.id, question, answer: form.answer.trim() })) setForm(null);
+  };
+  // 삭제는 묻지 않고 바로 목록에서 없앤다
+  const remove = () => edits.save({ id: card.id, deleted: true });
+  if (form) return <article className="ih-card" id={`ih-${card.id}`}>
+    <QuestionForm title="질문 수정" form={form} setForm={setForm} onSubmit={submitEdit} onCancel={() => setForm(null)} saving={edits.saving} />
+  </article>;
   const n = card.followups.length;
   return <article className={`ih-card${done ? ' is-done' : ''}`} id={`ih-${card.id}`}>
     <div className="ih-card-top">
@@ -165,6 +216,10 @@ function Card({ card, index, done, toggleDone, startFocus }) {
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? '모범답안 접기' : '모범답안'}</button>
       {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
       <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
+      {edits && <span className="ih-edit-btns">
+        <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
+        <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>
+      </span>}
     </div>
     {answerOpen && <Answer item={card} />}
     {followOpen && <ol className="ih-followups">{card.followups.map(f => <Followup key={f.id} item={f} />)}</ol>}
