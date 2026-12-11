@@ -101,7 +101,8 @@ export function chanungCards(questions, edits = []) {
   }
   for (const row of edits) {
     if (!row?.added || row.deleted) continue;
-    cards.push({ id: row.id, category: classify('', `${row.question} ${row.answer}`, 'personal'), topic: '직접 추가',
+    // 면접 준비 화면의 인성 탭에서 추가한 질문(hub: 'personal')은 내용과 상관없이 인성 탭에 둔다
+    cards.push({ id: row.id, category: row.hub === 'personal' ? 'personal' : classify('', `${row.question} ${row.answer}`, 'personal'), topic: '직접 추가', added: true,
       question: row.question, answer: text(row.answer), format: 'original', note: '', followups: [] });
   }
   return cards;
