@@ -17,6 +17,8 @@ const interviewDepthNames = Object.fromEntries(Object.keys(DEPTHS).map(depth => 
 // 면접 준비: 흩어진 질문을 기술 카테고리 위주로 한 화면에 모은다
 const InterviewHub = lazy(() => import('./InterviewHubPage'));
 const WooriFisPrepPage = lazy(() => import('./WooriFisPrepPage'));
+// 자료 관리: 면접 준비 자료와 비공개 문제집을 서버에 올리고 내려받는다
+const PrivateData = lazy(() => import('./PrivateDataPage'));
 
 // 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
 // 문제 데이터는 권한을 확인한 뒤에만 따로 불러와 공개 화면 번들과 분리한다
@@ -52,22 +54,25 @@ function PrivateChanung({ id }) {
   const cosPro = id === 'woorifis-cos-pro';
   // 이력서 꼬리질문(이력서와 포트폴리오 기준, 1~4단계). 질문은 서버(OWNER 권한)에만 저장한다
   const resumeDeck = id === 'resume-deck';
+  const dataAdmin = id === 'data';
 
   useEffect(() => {
-    if (data || !id || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || woorifis || cosPro || resumeDeck) return;
+    if (data || !id || dataAdmin || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || woorifis || cosPro || resumeDeck) return;
     let alive = true;
     import('../data/privateBanks')
       .then(m => { if (alive) setData(m); })
       .catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [data, id, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, woorifis, cosPro, resumeDeck]);
+  }, [data, id, dataAdmin, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, woorifis, cosPro, resumeDeck]);
 
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
   if (prep) return <Navigate to={{ pathname: BASE, search, hash }} replace />;
   if (woorifis) return <Suspense fallback={<p role="status">우리FIS 면접 준비를 불러오는 중…</p>}><WooriFisPrepPage /></Suspense>;
   if (cosPro) return <Navigate to={privatePath('woorifis')} replace />;
-  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }} /></Suspense>;
+  if (dataAdmin) return <Suspense fallback={<p role="status">자료 관리를 불러오는 중…</p>}><PrivateData back={{ to: BASE, label: '← 면접 준비' }} /></Suspense>;
+  if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }}
+    extras={<p><Link to={privatePath('data')}>자료 관리</Link></p>} /></Suspense>;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     depthNames={interviewDepthNames} maxDepth={3}
     intro="이력서에 적은 경험을 Depth 1 개념, Depth 2 선택 이유, Depth 3 한계와 검증 순서로 연습해요." /></Suspense>;
