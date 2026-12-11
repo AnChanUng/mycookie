@@ -1,16 +1,16 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
 import api from '../api';
 import { account } from '../sync';
 import { privatePath } from '../privatePath';
 import { BACKEND_TOPICS } from '../data/backendQuestions';
-import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
+import { AnswerCores } from '../answerCore';
+import { Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
 import {
-  TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY, categoryName, depthName,
-  buildCards, practiceCards, countByCategory, filterCards, focusDeck,
+  TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY,
+  buildCards, practiceCards, countByCategory, filterCards, focusDeck, limitDepth,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
@@ -84,10 +84,11 @@ function Hub({ docs }) {
   const tab = [...TABS, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
+  const [depth, setDepth] = useState(3);
   const [focus, setFocus] = useState(null);
   const counts = countByCategory(cards);
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
-  const visible = filterCards(cards, { tab, query, hideDone, completed });
+  const visible = limitDepth(filterCards(cards, { tab, query, hideDone, completed }), depth);
   const doneCount = cards.filter(c => completed.includes(c.id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
@@ -113,38 +114,15 @@ function Hub({ docs }) {
     <li className="ih-priority-side"><button type="button" className="ih-link-btn" onClick={() => choose(PERSONAL_CATEGORY.id)}>인성 {counts.personal}개</button><span>매번 나오니 함께</span></li>
   </ol>
   <div className="ih-layout">
-    <nav className="ih-tabs" aria-label="면접 질문 카테고리">
-      <span className="ih-side-label">기술</span>
-      <div className="ih-tab-row">
-        {TABS.filter(t => t.id === 'all' || counts[t.id]).map(t => (
-          <button key={t.id} type="button" className="ih-tab" aria-pressed={tab === t.id} onClick={() => choose(t.id)}>
-            {t.name}<small>{t.id === 'all' ? techTotal : counts[t.id]}</small>
-          </button>
-        ))}
-      </div>
-      <span className="ih-side-label">이력서, 인성</span>
-      <div className="ih-tab-row ih-tab-row--sub">
-        <button type="button" className="ih-tab ih-tab--template" aria-pressed={tab === RESUME_CATEGORY.id} onClick={() => choose(RESUME_CATEGORY.id)}>
-          {RESUME_CATEGORY.name}<small>{counts.resume}</small>
-        </button>
-        <button type="button" className="ih-tab ih-tab--muted" aria-pressed={tab === PERSONAL_CATEGORY.id} onClick={() => choose(PERSONAL_CATEGORY.id)}>
-          {PERSONAL_CATEGORY.name}<small>{counts.personal}</small>
-        </button>
-      </div>
-    </nav>
+    <SideTabs label="면접 질문 카테고리" groups={[
+      { label: '기술', current: tab, choose, items: TABS.filter(t => t.id === 'all' || counts[t.id]).map(t => ({ ...t, count: t.id === 'all' ? techTotal : counts[t.id] })) },
+      { label: '이력서, 인성', sub: true, current: tab, choose, items: [RESUME_CATEGORY, PERSONAL_CATEGORY].map(t => ({ ...t, count: counts[t.id] })) },
+    ]} />
 
     <div className="ih-main">
-    <div className="ih-toolbar">
-      <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
-      <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
-      <span className="ih-progress">완료 {doneCount}/{cards.length}</span>
-      <button type="button" className="ih-focus-btn" disabled={!visible.length} onClick={() => openFocus()}>하나씩 보기</button>
-    </div>
-    <p className="ih-status" role="status">{({
-      guest: '학습 완료는 이 브라우저에만 남아요.', loading: '학습 완료 기록을 불러오는 중…', saving: '학습 완료 기록을 저장하는 중…',
-      saved: '학습 완료 기록이 계정에 저장돼요.', error: '계정 저장에 실패했어요. 이 기기에 보관하고 다시 시도해요.',
-      expired: '로그인이 만료됐어요. 다시 로그인하면 기록을 불러와요.',
-    })[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>
+    <Toolbar query={query} setQuery={setQuery} depth={depth} setDepth={setDepth} hideDone={hideDone} setHideDone={setHideDone}
+      done={doneCount} total={cards.length} canFocus={visible.length > 0} openFocus={() => openFocus()} />
+    <CompletionStatus status={status} retry={retry} />
 
     {tab === RESUME_CATEGORY.id && <p className="ih-intro">포트폴리오 기술마다 Depth 1, 2, 3 순서로 답해 보세요.
       {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
@@ -186,161 +164,4 @@ function PersonalAdd({ edits }) {
     if (await edits.save(row)) setForm(null);
   };
   return <QuestionForm title="질문 추가" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} />;
-}
-
-function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }) {
-  return <form className="ih-edit-form" onSubmit={onSubmit} aria-label={title}>
-    <label>질문<input value={form.question} onChange={e => setForm({ ...form, question: e.target.value })} autoFocus required /></label>
-    <label>답변<textarea rows={6} value={form.answer} onChange={e => setForm({ ...form, answer: e.target.value })} /></label>
-    <div className="ih-edit-actions">
-      <button type="submit" disabled={saving || !form.question.trim()}>{saving ? '저장 중…' : '저장'}</button>
-      <button type="button" className="ih-ghost" onClick={onCancel}>취소</button>
-    </div>
-  </form>;
-}
-
-function Card({ card, index, done, toggleDone, startFocus, edits = null }) {
-  const [answerOpen, setAnswerOpen] = useState(false);
-  const [followOpen, setFollowOpen] = useState(false);
-  const [form, setForm] = useState(null);
-  // 직접 추가한 질문은 추가할 때의 값(단계, 분류)을 그대로 두고 질문과 답만 바꾼다
-  const saved = edits?.rows.find(r => r.id === card.id);
-  const submitEdit = async e => {
-    e.preventDefault();
-    const question = form.question.trim();
-    if (!question) return;
-    const base = card.added ? { added: true, stage: saved?.stage ?? 1, category: saved?.category || '직접 추가', hub: saved?.hub || 'personal' } : {};
-    if (await edits.save({ ...base, id: card.id, question, answer: form.answer.trim() })) setForm(null);
-  };
-  // 삭제는 묻지 않고 바로 목록에서 없앤다
-  const remove = () => edits.save({ id: card.id, deleted: true });
-  if (form) return <article className="ih-card" id={`ih-${card.id}`}>
-    <QuestionForm title="질문 수정" form={form} setForm={setForm} onSubmit={submitEdit} onCancel={() => setForm(null)} saving={edits.saving} />
-  </article>;
-  const n = card.followups.length;
-  return <article className={`ih-card${done ? ' is-done' : ''}`} id={`ih-${card.id}`}>
-    <div className="ih-card-top">
-      <span className="ih-num">{String(index + 1).padStart(2, '0')}</span>
-      <span className="ih-tag">{card.topic}</span>
-      {card.depth > 0 && <span className={`ih-depth ih-depth--${card.depth}`}>{depthName(card.depth)}</span>}
-      {n > 0 && <span className="ih-tag ih-tag--soft">꼬리질문 {n}</span>}
-      {card.source && <span className="ih-tag ih-tag--soft">{card.source}</span>}
-      <label className="ih-done"><input type="checkbox" aria-label={`${card.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>
-    </div>
-    <h3 className="ih-question">{card.question}</h3>
-    <div className="ih-card-actions">
-      <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? '모범답안 접기' : '모범답안'}</button>
-      {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
-      <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
-      {edits && <span className="ih-edit-btns">
-        <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
-        <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>
-      </span>}
-    </div>
-    {answerOpen && <Answer item={card} />}
-    {followOpen && <ol className="ih-followups">{card.followups.map(f => <Followup key={f.id} item={f} />)}</ol>}
-    {!followOpen && n > 0 && <ul className="ih-depth-preview" aria-label="꼬리질문 단계">{[...new Set(card.followups.map(f => f.depth))].filter(Boolean).map(d => <li key={d} className={`ih-depth ih-depth--${d}`}>{depthName(d)}</li>)}</ul>}
-  </article>;
-}
-
-function Followup({ item }) {
-  const [open, setOpen] = useState(false);
-  return <li className={item.depth ? `ih-follow ih-follow--${item.depth}` : 'ih-follow'}>
-    {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
-    <p className="ih-follow-q">{item.question}</p>
-    <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
-    {open && <Answer item={item} />}
-  </li>;
-}
-
-function CoreText({ text, id }) {
-  const cores = useContext(AnswerCores);
-  return coreParts(text, id, cores).map((part, i) => part.bold ? <span className="answer-core" key={i}>{part.text}</span> : part.text);
-}
-
-const strongAsCore = { strong: ({ children }) => <span className="answer-core">{children}</span> };
-
-/** 모범답안. 답이 없으면 준비 포인트나 메모를 보여 준다 */
-function Answer({ item, big = false }) {
-  const cores = useContext(AnswerCores);
-  const empty = !item.answer && !item.points?.length && !item.note && !item.intent;
-  return <div className={`ih-answer${big ? ' ih-answer--big' : ''}`}>
-    {item.intent && <p className="ih-answer-note"><strong>면접관 의도</strong> {item.intent}</p>}
-    {item.answer && (item.format === 'markdown'
-      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, item.id, cores)}</ReactMarkdown></div>
-      : item.format === 'original'
-        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={item.id} /></div>
-        : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>)}</div>)}
-    {item.points?.length > 0 && <><p className="ih-answer-label">답변 포인트</p><ul>{item.points.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
-    {item.note && <p className="ih-answer-note"><strong>준비 메모</strong> {item.note}</p>}
-    {empty && <p className="ih-answer-note">아직 적어 둔 답변이 없어요.</p>}
-  </div>;
-}
-
-/** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
-export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
-  const [deck, setDeck] = useState(initialDeck);
-  const [index, setIndex] = useState(start);
-  const [shown, setShown] = useState(false);
-  const dialog = useRef(null);
-  const item = deck[index];
-  const go = useCallback(step => {
-    setIndex(i => Math.min(deck.length - 1, Math.max(0, i + step)));
-    setShown(false);
-  }, [deck.length]);
-  const shuffle = () => {
-    const next = [...deck];
-    for (let i = next.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [next[i], next[j]] = [next[j], next[i]];
-    }
-    setDeck(next);
-    setIndex(0);
-    setShown(false);
-  };
-
-  useEffect(() => {
-    const before = document.activeElement;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialog.current?.focus();
-    return () => { document.body.style.overflow = overflow; before?.focus?.(); };
-  }, []);
-  useEffect(() => {
-    const onKey = e => {
-      if (e.target instanceof HTMLInputElement) return;
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') go(1);
-      else if (e.key === 'ArrowLeft') go(-1);
-      else if ((e.key === ' ' || e.key === 'Enter') && e.target === dialog.current) { e.preventDefault(); setShown(v => !v); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go, onClose]);
-
-  if (!item) return null;
-  return <div className="ih-focus" role="dialog" aria-modal="true" aria-label="하나씩 보기" tabIndex={-1} ref={dialog}>
-    <div className="ih-focus-bar">
-      <span className="ih-focus-count">{index + 1} / {deck.length}</span>
-      {item.category && <span className="ih-tag">{categoryName(item.category)}</span>}
-      <span className="ih-tag ih-tag--soft">{item.topic}</span>
-      {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
-      <span className="ih-focus-spacer" />
-      <label className="ih-done"><input type="checkbox" checked={completed.includes(item.cardId)} onChange={() => toggle(item.cardId)} /> 학습 완료</label>
-      <button type="button" className="ih-ghost" onClick={shuffle}>섞기</button>
-      <button type="button" className="ih-ghost" onClick={onClose} aria-label="하나씩 보기 닫기">닫기</button>
-    </div>
-    <div className="ih-focus-stage">
-      {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
-      <h2 className="ih-focus-q">{item.question}</h2>
-      {shown
-        ? <Answer item={item} big />
-        : <button type="button" className="ih-focus-reveal" onClick={() => setShown(true)}>답변 보기</button>}
-    </div>
-    <div className="ih-focus-nav">
-      <button type="button" disabled={index === 0} onClick={() => go(-1)}>← 이전</button>
-      <span className="ih-focus-hint">← → 넘기기, 스페이스 답변, Esc 닫기</span>
-      <button type="button" disabled={index === deck.length - 1} onClick={() => go(1)}>다음 →</button>
-    </div>
-  </div>;
 }

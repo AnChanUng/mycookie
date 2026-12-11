@@ -1,46 +1,7 @@
-.woorifis-page{max-width:1080px;margin:0 auto}
-.woorifis-page .wf-certs{font-size:.82rem;color:var(--text-secondary)}
-.wf-sections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 4px}
-.wf-sections button{display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-primary);color:var(--text-primary);text-align:left;font-size:.88rem;line-height:1.35}
-.wf-sections button span{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--bg-secondary);font-size:.75rem}
-.wf-sections button small{margin-left:auto;color:var(--text-secondary);font-size:.75rem}
-.wf-sections button[aria-current=page]{border-color:#2563eb;color:#2563eb}
-.wf-sections button[aria-current=page] span{background:#2563eb;color:#fff}
-.wf-lead,.wf-status{font-size:.85rem;color:var(--text-secondary)}
-.wf-jump{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
-.wf-jump a{padding:5px 10px;border:1px solid var(--border-color);border-radius:999px;font-size:.78rem;color:var(--text-primary);text-decoration:none;background:var(--bg-secondary)}
-.wf-jump a:hover{border-color:#2563eb;color:#2563eb}
-.wf-topic{padding:22px 24px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-primary);margin:16px 0;scroll-margin-top:80px;overflow-wrap:anywhere}
-.wf-topic>h2{font-size:1.2rem;margin:6px 0 10px}
-.wf-check{font-size:.82rem;color:var(--text-secondary);background:var(--bg-secondary);border-radius:8px;padding:10px 12px;margin:10px 0 6px}
-.wf-chain{list-style:none;padding:0;margin:8px 0 0}
-.wf-chain li{padding:14px 0 14px 16px;border-left:2px solid var(--border-color);margin-left:6px}
-.wf-chain li.wf-main{border-left-color:#2563eb}
-.wf-chain h3{font-size:.98rem;margin:0 0 8px;font-weight:600}
-.wf-chain h3 span{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;background:var(--bg-secondary);color:var(--text-secondary);font-size:.72rem;font-weight:400;vertical-align:middle}
-.wf-chain li.wf-main h3 span{background:#2563eb;color:#fff}
-.woorifis-page .prep-followup{margin:10px 0}
-.woorifis-page .prep-followup p{margin:6px 0 0}
-.wf-tip{font-size:.8rem;color:#b45309}
-.wf-count{margin-left:6px;font-size:.72rem;color:var(--text-secondary)}
-.woorifis-page .prep-search{margin:4px 0 6px}
-.wf-timeline{display:flex;gap:3px;margin:12px 0}
-.wf-timeline span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 2px;background:#2563eb;color:#fff;border-radius:6px;font-size:.85rem;min-width:0}
-.wf-timeline span:nth-child(even){background:#3b82f6}
-.wf-timeline small{font-size:.7rem;opacity:.9}
-.wf-tips{margin:8px 0 0;padding-left:18px;font-size:.88rem}
-.wf-tips li{margin:4px 0}
-.wf-point{font-size:.88rem;color:var(--text-secondary)}
-.wf-subhead{font-size:1.15rem;margin:32px 0 8px;padding-top:20px;border-top:1px solid var(--border-color)}
-@media(max-width:760px){.wf-sections{grid-template-columns:1fr 1fr}.wf-topic{padding:16px}.wf-chain li{padding-left:12px}}
-.wf-depth{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:5px;font-size:.7rem;font-weight:600;vertical-align:middle;border:1px solid currentColor}
-.wf-depth-1{color:#2563eb}.wf-depth-2{color:#7c3aed}.wf-depth-3{color:#c2410c}
-.wf-chain h3 .wf-depth{background:transparent!important;color:inherit}
-.wf-chain h3 .wf-depth-1{color:#2563eb}.wf-chain h3 .wf-depth-2{color:#7c3aed}.wf-chain h3 .wf-depth-3{color:#c2410c}
-.wf-depth-picker{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;font-size:.82rem}
-.wf-depth-picker>span{color:var(--text-secondary);margin-right:4px}
-.wf-depth-picker button{padding:6px 12px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-primary);color:var(--text-primary)}
-.wf-depth-picker button[aria-pressed=true]{border-color:#2563eb;color:#2563eb}
-.wf-depth-picker small{color:var(--text-secondary);margin-left:6px}
-.wf-depth-step{margin-top:14px;padding:12px 0 0 14px;border-left:2px solid var(--border-color)}
-.wf-depth-step h3{font-size:.95rem;margin:0 0 8px;font-weight:600}
+/* 우리FIS 면접 준비에만 있는 것(한 줄 소개, 발표 시간 배분). 나머지 양식은 InterviewHub.css를 같이 쓴다 */
+.wf-summary { display: grid; gap: 4px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); line-height: 1.6; word-break: keep-all; }
+.wf-summary span { font-size: 13px; color: var(--text-secondary); }
+.wf-timeline { display: flex; gap: 3px; margin: 12px 0; }
+.wf-timeline span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 8px 2px; border-radius: 6px; background: var(--accent-blue); color: #fff; font-size: 14px; }
+.wf-timeline small { font-size: 12px; opacity: 0.9; }
+.wf-tips { margin: 0; padding-left: 20px; }
