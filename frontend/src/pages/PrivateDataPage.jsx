@@ -56,7 +56,8 @@ export default function PrivateDataPage({ back }) {
   async function moveBundled() {
     setBusy('move'); setMessage(null);
     let moved = 0, skipped = 0, failed = 0;
-    for (const { key } of ROWS) {
+    for (const { key, serverOnly } of ROWS) {
+      if (serverOnly) continue;
       const current = await check(key);
       if (current === undefined) { failed++; continue; }
       if (current !== null && !overwrite) { skipped++; setRow(key, { note: '서버에 이미 있어 건너뛰었어요.' }); continue; }

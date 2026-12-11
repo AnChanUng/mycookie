@@ -17,6 +17,7 @@ const interviewDepthNames = Object.fromEntries(Object.keys(DEPTHS).map(depth => 
 // 면접 준비: 흩어진 질문을 기술 카테고리 위주로 한 화면에 모은다
 const InterviewHub = lazy(() => import('./InterviewHubPage'));
 const WooriFisPrepPage = lazy(() => import('./WooriFisPrepPage'));
+const CompanyInterviews = lazy(() => import('./CompanyInterviewsPage'));
 // 자료 관리: 면접 준비 자료와 비공개 문제집을 서버에 올리고 내려받는다
 const PrivateData = lazy(() => import('./PrivateDataPage'));
 
@@ -55,21 +56,24 @@ function PrivateChanung({ id }) {
   // 이력서 꼬리질문(이력서와 포트폴리오 기준, 1~4단계). 질문은 서버(OWNER 권한)에만 저장한다
   const resumeDeck = id === 'resume-deck';
   const dataAdmin = id === 'data';
+  // 기업별 면접 질문(내가 본 곳, 지인이 본 곳). 질문은 서버(OWNER 권한)에만 저장한다
+  const companies = id === 'company-interviews';
 
   useEffect(() => {
-    if (data || !id || dataAdmin || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || woorifis || cosPro || resumeDeck) return;
+    if (data || !id || dataAdmin || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || woorifis || cosPro || resumeDeck || companies) return;
     let alive = true;
     import('../data/privateBanks')
       .then(m => { if (alive) setData(m); })
       .catch(() => { if (alive) setLoadError(true); });
     return () => { alive = false; };
-  }, [data, id, dataAdmin, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, woorifis, cosPro, resumeDeck]);
+  }, [data, id, dataAdmin, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, woorifis, cosPro, resumeDeck, companies]);
 
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
   if (prep) return <Navigate to={{ pathname: BASE, search, hash }} replace />;
   if (woorifis) return <Suspense fallback={<p role="status">우리FIS 면접 준비를 불러오는 중…</p>}><WooriFisPrepPage /></Suspense>;
   if (cosPro) return <Navigate to={privatePath('woorifis')} replace />;
+  if (companies) return <Suspense fallback={<p role="status">기업별 면접 질문을 불러오는 중…</p>}><CompanyInterviews /></Suspense>;
   if (dataAdmin) return <Suspense fallback={<p role="status">자료 관리를 불러오는 중…</p>}><PrivateData back={{ to: BASE, label: '← 면접 준비' }} /></Suspense>;
   if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }}
     extras={<p><Link to={privatePath('data')}>자료 관리</Link></p>} /></Suspense>;

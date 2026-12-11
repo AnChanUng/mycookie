@@ -18,7 +18,9 @@ const text = n => (typeof n === 'string' ? n : (n?.children || []).map(text).joi
 try {
   const { PRIVATE_DOCS, PRIVATE_BANKS, DOC_MAX_CHARS, BANKS_MAX_CHARS, privateProblem } = await server.ssrLoadModule('/src/privateDocs.js');
   const { BUNDLED } = await server.ssrLoadModule('/src/privateDocsBundled.js');
-  const keys = [...PRIVATE_DOCS.map(d => d.key), PRIVATE_BANKS.key];
+  const keys = [...PRIVATE_DOCS.filter(d => !d.serverOnly).map(d => d.key), PRIVATE_BANKS.key];
+  // 처음부터 서버에만 두는 자료는 화면 코드에서 옮길 것이 없어, 목록에는 보이지만 옮기기에서는 건너뛴다
+  const serverOnly = PRIVATE_DOCS.filter(d => d.serverOnly).length;
 
   // 옮길 자료는 문서 이름마다 하나씩 있고, JSON으로 바꿔도 그대로이며, 서버가 받는 크기 안이다
   assert.deepEqual(Object.keys(BUNDLED).sort(), [...keys].sort(), '문서 이름과 옮길 자료가 짝이 맞아야 함');
@@ -50,9 +52,9 @@ try {
   const rowsText = () => view.root.findByType('tbody').findAllByType('tr').map(text);
   const settle = async () => { for (let i = 0; i < 40; i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };
   await settle();
-  assert.equal(rowsText().length, keys.length);
+  assert.equal(rowsText().length, keys.length + serverOnly);
   assert.equal(rowsText().filter(t => t.includes('저장됨')).length, 1, '처음에는 한 건만 서버에 있음');
-  assert.equal(rowsText().filter(t => t.includes('아직 없음')).length, keys.length - 1);
+  assert.equal(rowsText().filter(t => t.includes('아직 없음')).length, keys.length - 1 + serverOnly);
 
   // 서버로 옮기기: 이미 있는 자료는 건너뛰고 나머지를 올린 뒤 다시 읽어 확인한다
   const button = label => view.root.findAllByType('button').find(b => text(b) === label);
@@ -80,7 +82,7 @@ try {
   await act(async () => { button('서버로 옮기기').props.onClick(); });
   await settle();
   assert.ok(text(view.root.findByProps({ role: 'alert' })).includes(`실패 ${keys.length}건`));
-  assert.ok(rowsText().every(t => t.includes('소유자 계정으로 로그인')));
+  assert.equal(rowsText().filter(t => t.includes('소유자 계정으로 로그인')).length, keys.length);
   console.log(`private data ok: ${keys.length} documents, move, skip existing, overwrite, verify, forbidden`);
 } finally {
   if (view) await act(async () => view.unmount());
