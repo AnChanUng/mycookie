@@ -28,6 +28,7 @@ const ExperiencePage = lazy(() => import('./pages/ExperiencePage'));
 const CompanyPrepPage = lazy(() => import('./pages/CompanyPrepPage'));
 const DeloitteAiFocusPage = lazy(() => import('./pages/DeloitteAiFocusPage'));
 const DeloitteLoyaltyPage = lazy(() => import('./pages/DeloitteLoyaltyPage'));
+const WooriFisPrepPage = lazy(() => import('./pages/WooriFisPrepPage'));
 const ChanungPage = lazy(() => import('./pages/ChanungPage'));
 const CategoryPage = lazy(() => import('./pages/CategoryPage'));
 const QuestionPage = lazy(() => import('./pages/QuestionPage'));
@@ -51,7 +52,7 @@ const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
 const MajorPage = lazy(() => import('./pages/MajorPage'));
 const MajorExamPage = lazy(() => import('./pages/MajorExamPage'));
 const ExamListPage = lazy(() => import('./pages/ExamListPage'));
-const ArchitecturePractice = lazy(() => import('./pages/ArchitecturePractice'));
+const SpringWrittenPractice = lazy(() => import('./pages/SpringWrittenPractice'));
 const ExamCompanyPage = lazy(() => import('./pages/ExamCompanyPage'));
 const PrivateChanungPage = lazy(() => import('./pages/PrivateChanungPage'));
 const PrivateBanksPage = lazy(() => import('./pages/PrivateBanksPage'));
@@ -157,6 +158,8 @@ function App() {
           <Route path="p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/companies" element={<CompanyPrepPage />} />
           <Route path="p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/ai-focus" element={<DeloitteAiFocusPage />} />
           <Route path="p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/loyalty" element={<DeloitteLoyaltyPage />} />
+          <Route path="p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/woorifis" element={<WooriFisPrepPage />} />
+          <Route path="chanung/woorifis" element={<PracticeEntry suffix="/woorifis" />} />
           <Route path="chanung/deloitte/loyalty" element={<PracticeEntry suffix="/loyalty" />} />
           <Route path="chanung/deloitte" element={<PracticeEntry />} />
           <Route path="chanung/deloitte/ai" element={<PracticeEntry suffix="/ai-focus" />} />
@@ -174,7 +177,8 @@ function App() {
           <Route path="web" element={<WebPage />} />
           <Route path="tech-blogs" element={<TechBlogsPage />} />
           <Route path="certifications" element={<CertificationsPage />} />
-          <Route path="web/practical/architecture/:id?" element={<ArchitecturePractice />} />
+          <Route path="web/practical/architecture/:id?" element={<Navigate to="/web" replace />} />
+          <Route path="web/practical/spring-written" element={<SpringWrittenPractice />} />
           <Route path="web/:company" element={<ExamCompanyPage />} />
           <Route path="feedback" element={<FeedbackPage />} />
           <Route path="tiers" element={<TierShopPage />} />

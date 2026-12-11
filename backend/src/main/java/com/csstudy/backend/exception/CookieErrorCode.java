@@ -40,6 +40,9 @@ public enum CookieErrorCode {
     CHATBOT_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 질문 한도를 다 썼어요."),
     CHATBOT_TOTAL_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 AI 답변 한도를 다 썼어요. 저장된 해설은 확인할 수 있어요."),
 
+    // Spring 서술형 연습
+    SPRING_WRITTEN_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "문항을 찾을 수 없어요."),
+
     // 학습 메일
     NEWSLETTER_CODE_WRONG(HttpStatus.BAD_REQUEST, "인증 번호가 맞지 않아요. 메일의 6자리 번호를 다시 확인해 주세요."),
     NEWSLETTER_CODE_EXPIRED(HttpStatus.BAD_REQUEST, "인증 번호가 만료되었거나 받은 적이 없어요. 새 번호를 받아 주세요."),
