@@ -62,7 +62,7 @@ class ArchitecturePracticeWebTest {
     }
 
     @Test void supersededFormsRequireReloadBeforeGrading() throws Exception {
-        for (String id : java.util.List.of("purchase", "cache", "jobs")) {
+        for (String id : java.util.List.of("purchase", "cache", "jobs", "retrieval")) {
             String body = json.writeValueAsString(Map.of("requestId", UUID.randomUUID(), "version", 1, "answer", "이전 문항 답안"));
             mvc.perform(post(BASE + "/questions/" + id + "/submissions").contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isConflict());

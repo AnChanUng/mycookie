@@ -1,0 +1,282 @@
+[
+  {
+    "id": "A1",
+    "predicted": "1000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "5분, 요청 2건, 오류 1건, 실패율 50%",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 602
+  },
+  {
+    "id": "A2",
+    "predicted": "1000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "요청 한 건만 달라져도 비율이 크게 움직이므로 이 값만으로 당직자를 깨우지 않고 더 긴 구간의 요청 수와 실패 건수를 확인한다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 636
+  },
+  {
+    "id": "B1",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 561
+  },
+  {
+    "id": "B2",
+    "predicted": "0100",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "외부 관측기가 방문자와 무관하게 핵심 API를 주기적으로 호출해 응답 실패를 기록한다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 590
+  },
+  {
+    "id": "C1",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 569
+  },
+  {
+    "id": "C2",
+    "predicted": "0010",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "새 버전은 원인 후보로 두고 배포 전후 같은 경로의 오류 로그를 비교해 새 예외가 그때부터 생겼는지 본다.",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 610
+  },
+  {
+    "id": "D1",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 568
+  },
+  {
+    "id": "D2",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "한 번 실패 후 회복한 경우를 재생해 호출이 없는지 보고, 계속 중단된 경우를 따로 재생해 당직 호출이 도착하는지 확인한다.",
+        "met": true
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 626
+  },
+  {
+    "id": "E1",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 574
+  },
+  {
+    "id": "E2",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "두 상황의 입력을 별도로 재생하고 알림 이력과 수신 기록으로 규칙대로 동작했는지 검사한다.",
+        "met": true
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 616
+  }
+]

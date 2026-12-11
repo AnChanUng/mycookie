@@ -34,7 +34,7 @@
   },
   {
     "questionId": "retrieval",
-    "version": 1,
+    "version": 2,
     "answer": "조회 SQL과 모델 입력 양쪽에서 현재 공개 문서만 허용한다. 한 번 생성한 답은 정적 페이지로 계속 서비스한다.",
     "expected": [
       1,
@@ -45,7 +45,7 @@
   },
   {
     "questionId": "alerts",
-    "version": 1,
+    "version": 2,
     "answer": "새벽에는 상태 확인 요청을 외부에서 보낸다. 배포 전후의 지연과 오류 로그는 원인 후보를 좁힐 때만 쓴다.",
     "expected": [
       0,

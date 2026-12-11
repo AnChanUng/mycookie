@@ -1,0 +1,338 @@
+[
+  {
+    "id": "R1",
+    "predicted": "1000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "검색 후보를 만들 때 현재 공개 행만 고르고, 프롬프트를 조립할 때 원본의 공개 상태를 다시 읽어 철회된 문장을 빼겠다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 921
+  },
+  {
+    "id": "R2",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 867
+  },
+  {
+    "id": "R3",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 868
+  },
+  {
+    "id": "R4",
+    "predicted": "0100",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "철회 트랜잭션에서 공개 세대를 바꿔 이전 세대의 검색 색인과 답변 캐시를 모두 읽을 수 없게 한다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 897
+  },
+  {
+    "id": "R5",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 879
+  },
+  {
+    "id": "R6",
+    "predicted": "0010",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "생성된 답변을 사용자에게 확정하기 직전 원본의 현재 공개 상태를 대조한다. 출처는 고정 주소여도 열 때마다 서버가 지금 공개인지 확인하고 철회됐으면 본문을 주지 않는다.",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 933
+  },
+  {
+    "id": "R7",
+    "predicted": "0001",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "문서를 비공개로 바꾼 뒤 새 검색 결과에 안 나오는지, 같은 질문이 이전 답을 노출하지 않는지, 보관한 주소에서 본문을 못 읽는지 각각 시험한다.",
+        "met": true
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 945
+  },
+  {
+    "id": "R8",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 872
+  },
+  {
+    "id": "R9",
+    "predicted": "1100",
+    "items": [
+      {
+        "number": 1,
+        "quote": "요청마다 원본 DB의 현재 공개 행에서만 후보를 고르고 모델 전송 직전에 재조회한다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "메모리를 아끼려고 별도 검색 색인과 답변 캐시를 두지 않는다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 945
+  },
+  {
+    "id": "R10",
+    "predicted": "1111",
+    "items": [
+      {
+        "number": 1,
+        "quote": "검색은 현재 공개 문서만 후보로 만들고 모델 입력 직전에 공개 상태를 재조회한다.",
+        "met": true
+      },
+      {
+        "number": 2,
+        "quote": "철회한 문서의 색인 행과 그 문서를 쓴 답변 캐시를 모두 즉시 무효화한다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "사용자에게 생성 결과를 확정할 때 원본을 다시 확인하고, 저장된 옛 주소도 열 때마다 서버가 공개 여부를 검사한다.",
+        "met": true
+      },
+      {
+        "number": 4,
+        "quote": "공개 상태에서 캐시를 채우고 주소를 저장했다가 비공개로 바꿔 새 검색, 반복 질문, 옛 주소에서 내용이 안 보이는지 시험한다.",
+        "met": true
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 1068
+  },
+  {
+    "id": "R11",
+    "predicted": "0000",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 902
+  },
+  {
+    "id": "R12",
+    "predicted": "0100",
+    "items": [
+      {
+        "number": 1,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 2,
+        "quote": "응답 캐시는 처음부터 만들지 않는다. 검색 색인에 예전 조각이 남아도 매 조회마다 원본의 현재 공개 여부와 대조해 철회된 것은 읽히지 않게 한다.",
+        "met": true
+      },
+      {
+        "number": 3,
+        "quote": "",
+        "met": false
+      },
+      {
+        "number": 4,
+        "quote": "",
+        "met": false
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "tokens": 933
+  }
+]
