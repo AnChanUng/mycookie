@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { account } from '../sync';
 import { privatePath } from '../privatePath';
 import { readPrivate } from '../privateDocs';
-import { FocusMode } from './InterviewHubPage';
+import { FocusMode } from '../components/InterviewCards';
 import { GROUPS, normalizeCompanies } from '../data/companyInterviews';
 import './InterviewHub.css';
 import './CompanyInterviews.css';
