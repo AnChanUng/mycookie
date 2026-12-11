@@ -175,6 +175,11 @@ const excluded = new Set([
   'ksundong-f391501a81a7d15a', // JPA 전파(@Transactional 카드와 겹침)
   'ksundong-0e9eb0e5c6b09b5b', 'ksundong-df116f6cc9348016', 'ksundong-f19243044618d6f4', // 테스트 생각 묻기
   'ksundong-0cbc638cace174f6', // DevOps 정의
+  // 신입 면접에서 거의 묻지 않는 질문(암기형, 경력직용 설계 질문)
+  'ksundong-4961713e80d1ce4e', // 웹 서버가 동작하는 OSI 계층
+  'ksundong-4ed00553f53ceffa', // CAP 이론과 Eventual Consistency
+  'ksundong-3989c0e225356162', // 컨테이너 환경 디버깅
+  'ksundong-c421a318b0fa42e3', // 무정지 시스템 설계
 ]);
 
 // 면접 준비에서 다루지 않는 분야(컴파일러, Node.js, Python, 디자인 패턴)는 위 표에 없어 빠진다
@@ -192,7 +197,6 @@ const referenceTopics = INTERVIEW_NOTES.filter(section => sectionCategories[sect
 );
 
 const additionalTopics = [
-  ['rpc', 'network', 'RPC', 'gRPC로 다른 서버의 함수를 호출할 때 로컬 함수 호출과 무엇이 다른가요?', '서비스와 메시지 타입을 정의하고 생성된 클라이언트로 원격 메서드를 호출합니다. 네트워크 단절이나 시간 초과가 발생할 수 있어 호출 기한을 정하고 재시도 시 중복 처리 가능성을 고려해야 합니다.'],
   ['kubernetes', 'infra', 'Kubernetes', '여러 서버에 컨테이너를 배포할 때 Kubernetes는 어떤 일을 맡나요?', '원하는 복제본 수와 이미지를 선언하면 스케줄러가 Pod를 배치하고 컨트롤러가 실제 상태를 원하는 상태에 맞춥니다. 작은 서비스에서는 이 자동화로 얻는 이점과 클러스터 관리 비용을 함께 비교합니다.'],
 ].map(([id, category, title, q, answer]) => ({ id, category, title, levels: L([q, answer]) }));
 
