@@ -260,7 +260,7 @@ function Answer({ item, big = false }) {
 }
 
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
-function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
+export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
@@ -304,7 +304,7 @@ function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
   return <div className="ih-focus" role="dialog" aria-modal="true" aria-label="하나씩 보기" tabIndex={-1} ref={dialog}>
     <div className="ih-focus-bar">
       <span className="ih-focus-count">{index + 1} / {deck.length}</span>
-      <span className="ih-tag">{categoryName(item.category)}</span>
+      {item.category && <span className="ih-tag">{categoryName(item.category)}</span>}
       <span className="ih-tag ih-tag--soft">{item.topic}</span>
       {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
       <span className="ih-focus-spacer" />

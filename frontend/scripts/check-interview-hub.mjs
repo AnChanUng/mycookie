@@ -220,6 +220,20 @@ try {
     assert.equal(edited.find(c => c.id === second.id).question, '고친 질문');
     assert.equal(edited.find(c => c.id === 'hub-x').category, 'personal');
   }
+  // 기업별 면접: 서버 자료를 고르고, 이름이나 질문이 없는 기업은 뺀다. 질문 내용은 코드에 두지 않는다
+  {
+    const { normalizeCompanies, GROUPS } = await server.ssrLoadModule('/src/data/companyInterviews.js');
+    assert.deepEqual(GROUPS.map(g => g.id), ['mine', 'friend']);
+    const list = normalizeCompanies({ companies: [
+      { id: 'a', group: 'friend', name: ' 회사 ', questions: ['질문1', { q: '질문2', tag: '기술' }, { q: ' ' }] },
+      { id: 'b', name: '', questions: ['x'] },
+      { id: 'c', name: '빈 곳', questions: [] },
+    ] });
+    assert.equal(list.length, 1);
+    assert.equal(list[0].name, '회사');
+    assert.deepEqual(list[0].questions, [{ q: '질문1', tag: '' }, { q: '질문2', tag: '기술' }]);
+    assert.deepEqual(normalizeCompanies(null), []);
+  }
   console.log('interview hub ok');
 } finally {
   view?.unmount();
