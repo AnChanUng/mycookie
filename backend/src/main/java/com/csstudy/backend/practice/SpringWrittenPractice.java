@@ -19,7 +19,17 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/practice/spring-written")
 class SpringWrittenPractice {
-    record Criterion(String label, String example, List<Pattern> terms, Pattern reject) {}
+    record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
+                     List<List<Pattern>> alternatives) {
+        boolean supports(String text) {
+            if (reject.matcher(text).find()) return false;
+            return matches(terms, text) || alternatives != null && alternatives.stream().anyMatch(group -> matches(group, text));
+        }
+
+        private static boolean matches(List<Pattern> required, String text) {
+            return !required.isEmpty() && required.stream().allMatch(term -> term.matcher(text).find());
+        }
+    }
     record Question(String id, String title, String prompt, String source, String url, List<Criterion> criteria) {}
     record Overview(String id, String title, String prompt, String source, String url) {}
     record Answer(@NotBlank @Size(max=2000) String answer) {}
@@ -75,8 +85,7 @@ class SpringWrittenPractice {
             double[] target = vector(c.example);
             String evidence = passages.stream().filter(p -> {
                 String text = p.text.toLowerCase(Locale.ROOT);
-                return !isTermList(text) && !c.reject.matcher(text).find()
-                    && c.terms.stream().allMatch(term -> term.matcher(text).find());
+                return !isTermList(text) && c.supports(text);
             }).max(Comparator.comparingDouble(p -> similarity(target, p.vector)))
               .map(Passage::text).orElse(null);
             return new Item(c.label, evidence);

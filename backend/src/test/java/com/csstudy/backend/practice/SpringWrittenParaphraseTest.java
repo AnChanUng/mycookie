@@ -9,7 +9,7 @@ import org.springframework.core.io.ClassPathResource;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SpringWrittenParaphraseTest {
-    record Part(int item, String text) {}
+    record Part(List<Integer> criteria, String text) {}
     record Sample(String id, String question, List<Part> parts) {}
 
     @Test void compareEveryCriterionAndItsEvidence() throws Exception {
@@ -23,13 +23,13 @@ class SpringWrittenParaphraseTest {
                 var result = grader.grade(sample.question, new SpringWrittenPractice.Answer(answer));
                 for (int i = 0; i < 5; i++) {
                     int criterion = i + 1;
-                    var expected = sample.parts.stream().filter(p -> p.item == criterion).map(Part::text).toList();
+                    var expected = sample.parts.stream().filter(p -> p.criteria.contains(criterion)).map(Part::text).toList();
                     String actual = result.items().get(i).evidence();
                     if (actual == null ? !expected.isEmpty() : !expected.contains(actual)) {
                         errors.add(sample.id + "/" + criterion + " expected=" + expected + " actual=" + actual);
                     }
                 }
-                long expectedScore = sample.parts.stream().map(Part::item).filter(n -> n > 0).distinct().count();
+                long expectedScore = sample.parts.stream().flatMap(p -> p.criteria.stream()).distinct().count();
                 if (result.score() != expectedScore) errors.add(sample.id + " score=" + result.score() + "/" + expectedScore);
             }
         }
