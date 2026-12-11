@@ -619,5 +619,117 @@
         "text": "세 번 호출하면서 앞서 받은 B와 새 객체를 모두 사용한다"
       }
     ]
+  },
+  {
+    "id": "scope-check-1",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [
+          4
+        ],
+        "text": "처음 받은 객체를 두 번 전부 씁니다"
+      },
+      {
+        "criteria": [
+          5
+        ],
+        "text": "B가 필요할 때마다 빈 팩토리에 새로운 객체를 요청합니다"
+      }
+    ]
+  },
+  {
+    "id": "scope-check-2",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "호출할 때마다 빈 팩토리에 기존 B를 다시 요청한다"
+      }
+    ]
+  },
+  {
+    "id": "scope-check-3",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "호출할 때마다 직접 만든 팩토리에 새 객체를 달라고 한다"
+      }
+    ]
+  },
+  {
+    "id": "scope-check-4",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "앞서 받은 B를 세 번 모두 사용한다는 설명은 틀렸다"
+      }
+    ]
+  },
+  {
+    "id": "scope-check-5",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "메서드마다 빈 팩토리에 새 객체의 이름을 요청한다"
+      }
+    ]
+  },
+  {
+    "id": "scope-check-6",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "처음 받은 객체를 두 번 모두 사용해야 한다고 생각했지만 실제로는 매번 새로 만든다"
+      }
+    ]
+  },
+  {
+    "id": "scope-final-1",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [
+          4
+        ],
+        "text": "앞서 받은 인스턴스를 3번 전부 사용합니다"
+      }
+    ]
+  },
+  {
+    "id": "scope-final-2",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [
+          5
+        ],
+        "text": "B를 사용할 때마다 팩토리에서 새로운 인스턴스를 받아 옵니다"
+      }
+    ]
+  },
+  {
+    "id": "scope-final-3",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "B를 사용할 때마다 팩토리에서 새로운 인스턴스의 타입을 조회한다"
+      }
+    ]
+  },
+  {
+    "id": "scope-final-4",
+    "question": "scope",
+    "parts": [
+      {
+        "criteria": [],
+        "text": "먼저 받은 B는 버리고 3번 모두 서로 다른 인스턴스를 사용합니다"
+      }
+    ]
   }
 ]
