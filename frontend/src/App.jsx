@@ -51,7 +51,7 @@ const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
 const MajorPage = lazy(() => import('./pages/MajorPage'));
 const MajorExamPage = lazy(() => import('./pages/MajorExamPage'));
 const ExamListPage = lazy(() => import('./pages/ExamListPage'));
-const ArchitecturePractice = lazy(() => import('./pages/ArchitecturePractice'));
+const SpringWrittenPractice = lazy(() => import('./pages/SpringWrittenPractice'));
 const ExamCompanyPage = lazy(() => import('./pages/ExamCompanyPage'));
 const PrivateChanungPage = lazy(() => import('./pages/PrivateChanungPage'));
 const PrivateBanksPage = lazy(() => import('./pages/PrivateBanksPage'));
@@ -174,7 +174,8 @@ function App() {
           <Route path="web" element={<WebPage />} />
           <Route path="tech-blogs" element={<TechBlogsPage />} />
           <Route path="certifications" element={<CertificationsPage />} />
-          <Route path="web/practical/architecture/:id?" element={<ArchitecturePractice />} />
+          <Route path="web/practical/architecture/:id?" element={<Navigate to="/web" replace />} />
+          <Route path="web/practical/spring-written" element={<SpringWrittenPractice />} />
           <Route path="web/:company" element={<ExamCompanyPage />} />
           <Route path="feedback" element={<FeedbackPage />} />
           <Route path="tiers" element={<TierShopPage />} />
