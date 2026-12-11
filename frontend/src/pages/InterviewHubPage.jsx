@@ -89,7 +89,14 @@ function Hub({ docs }) {
   if (tab === PERSONAL_CATEGORY.id) sections.push([PERSONAL_CATEGORY.name, visible]);
 
   // 왼쪽에 카테고리 탭, 오른쪽에 질문 목록(좁은 화면에서는 탭이 위로 올라간다)
-  return <div className="ih-layout">
+  return <><ol className="ih-priority" aria-label="준비 순서">
+    <li><strong>자기소개서</strong><span>쓴 문장마다 꼬리질문이 나와요</span></li>
+    <li><button type="button" className="ih-link-btn" onClick={() => choose(RESUME_CATEGORY.id)}>이력서, 포트폴리오</button><span>경험별 꼬리질문</span></li>
+    <li><button type="button" className="ih-link-btn" onClick={() => choose(RESUME_CATEGORY.id)}>거기 나온 CS</button><span>포트폴리오 기술</span></li>
+    <li><button type="button" className="ih-link-btn" onClick={() => choose('all')}>기본 지식</button><span>CS, 웹, 서버</span></li>
+    <li className="ih-priority-side"><button type="button" className="ih-link-btn" onClick={() => choose(PERSONAL_CATEGORY.id)}>인성 {counts.personal}개</button><span>매번 나오니 함께</span></li>
+  </ol>
+  <div className="ih-layout">
     <nav className="ih-tabs" aria-label="면접 질문 카테고리">
       <span className="ih-side-label">기술</span>
       <div className="ih-tab-row">
@@ -138,19 +145,16 @@ function Hub({ docs }) {
 
     <details className="ih-manage">
       <summary>자료 고치기</summary>
-      <p>질문과 답변을 고치거나 새로 넣는 화면이에요. 고친 내용은 이 화면에 바로 모여요.</p>
+      <p>인성 질문은 인성 탭에서 바로 지우고 고칠 수 있어요. 이력서 꼬리질문은 아래 화면에서 고쳐요.</p>
       <ul>
-        <li><Link to="/chanung/deloitte">공식 질문 편집, 녹음 연습</Link></li>
         <li><Link to={privatePath('resume-deck')}>이력서 꼬리질문 자료</Link></li>
-        <li><Link to={privatePath('tech-interview')}>예전 이력서 면접 자료</Link></li>
-        <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처 · ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
-        <li><Link to={privatePath('webnote-interview')}>웹노트 질문지 자료</Link></li>
+        <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처, ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
       </ul>
     </details>
 
     </div>
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
-  </div>;
+  </div></>;
 }
 
 /** 인성 탭 맨 위의 질문 추가. 누르면 입력 칸이 열리고, 저장하면 목록 끝에 붙는다 */

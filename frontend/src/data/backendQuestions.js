@@ -105,7 +105,7 @@ const PRACTICE_TOPICS = [
   },
 
   {
-    id: 'docker', category: 'container', title: 'Docker와 컨테이너',
+    id: 'docker', category: 'infra', title: 'Docker와 컨테이너',
     levels: L(
       ['컨테이너는 가상 머신과 어떻게 다른가요?',
         '가상 머신은 하이퍼바이저 위에 OS 전체를 따로 올리지만, 컨테이너는 호스트 커널을 함께 쓰고 namespace로 보이는 범위를, cgroup으로 쓰는 자원을 나눕니다.\n그래서 가볍고 몇 초 만에 뜹니다. 이미지는 층(layer)으로 쌓여 같은 층을 재사용합니다.'],
@@ -114,7 +114,7 @@ const PRACTICE_TOPICS = [
     ),
   },
   {
-    id: 'cicd', category: 'devops', title: 'CI/CD',
+    id: 'cicd', category: 'infra', title: 'CI/CD',
     levels: L(
       ['CI와 CD는 각각 무엇을 자동화하나요?',
         'CI는 코드를 합칠 때마다 빌드와 테스트, 린트를 자동으로 돌려 깨진 코드가 들어오지 않게 합니다.\nCD는 검증된 결과물을 스테이징, 운영에 자동으로 배포해 사람이 손으로 하는 단계를 없앱니다.'],
@@ -125,7 +125,7 @@ const PRACTICE_TOPICS = [
 
 
   {
-    id: 'testing', category: 'testing', title: '테스트',
+    id: 'testing', category: 'spring', title: '테스트',
     levels: L(
       ['단위 테스트와 통합 테스트는 무엇을 확인하나요?',
         '단위 테스트는 클래스 하나의 로직을 빠르게 확인하고, 통합 테스트는 DB, 스프링 설정처럼 여러 부분이 실제로 맞물리는지 확인합니다.\n빠른 단위 테스트를 많이, 느린 통합 테스트는 중요한 흐름 위주로 둡니다.'],
@@ -135,12 +135,13 @@ const PRACTICE_TOPICS = [
   },
 ];
 
+// 탭은 6개로 묶는다. 자료구조/알고리즘은 면접 기록에 나오지 않아 뺀다
 const sectionCategories = {
   '네트워크': 'network', '운영체제': 'os', '데이터베이스': 'db',
-  '자료구조/알고리즘': 'algorithm', '암호학/보안(간단한 정도)': 'security',
-  Java: 'java', Spring: 'spring', JPA: 'jpa', '트러블 슈팅': 'troubleshooting',
-  '테스트': 'testing', '인프라/클라우드': 'infra',
-  '컨테이너': 'container', DevOps: 'devops',
+  '암호학/보안(간단한 정도)': 'network',
+  Java: 'java', Spring: 'spring', JPA: 'spring', '트러블 슈팅': 'infra',
+  '테스트': 'spring', '인프라/클라우드': 'infra',
+  '컨테이너': 'infra', DevOps: 'infra',
 };
 
 // 같은 기본 질문은 기존 카드와 학습 기록을 사용한다.
@@ -159,6 +160,21 @@ const existingTopics = {
 const excluded = new Set([
   'ksundong-ad11f81288056423', // 문자열 접두사 암기
   'ksundong-012a985adc19dc81', // 원시 타입별 바이트 암기
+  // 다른 카드와 겹치거나 실제 면접에서 나오지 않아 반복 연습에서 뺀다
+  'ksundong-d70c96a2d1a1ea20', 'ksundong-f9a0ab89b5a33a23', // 라우팅 계층, HTTP 메서드(앞 카드와 겹침)
+  'ksundong-7161baa3fd4da02e', 'ksundong-8327069fb5463ffe', 'ksundong-98856d001355a947', // 프로세스 용어, 캐시 지역성, 멀티스레드
+  'ksundong-dd0b6dcf94310a28', 'ksundong-6740f6e9e4ad6177', 'ksundong-92f562937a97ab43', // Elastic Search
+  'ksundong-e495f490e593afe0', 'ksundong-9bc2d1c4b4f3dc50', // MongoDB, Redis와 Memcached
+  'ksundong-18a65bc7b75f1cc4', // JWT와 OAuth 차이(각 카드에서 다룸)
+  'ksundong-fa6a282f013b9da0', 'ksundong-cad43001f5a96bd4', 'ksundong-4dce67518da5a3ed', 'ksundong-99056cdd9748223b',
+  'ksundong-3c3ba5f531c904d0', 'ksundong-d4678488fc36a45a', 'ksundong-b83ba97079e870c8', 'ksundong-405e7f89147541e0',
+  'ksundong-2daa039466b82191', 'ksundong-f476a71f81c266d7', // Java 기초 암기형
+  'ksundong-2eef72786fa8a845', 'ksundong-3fd8c89ff4283258', 'ksundong-4dc317eb8853339d', 'ksundong-09e00931cf03c042',
+  'ksundong-a32f185c3bf44a96', 'ksundong-06595110e1f426fa', 'ksundong-864ed52072f7e166', 'ksundong-596b1f36ae593da0',
+  'ksundong-4ee1854b7bdc7da5', // Spring 중복
+  'ksundong-f391501a81a7d15a', // JPA 전파(@Transactional 카드와 겹침)
+  'ksundong-0e9eb0e5c6b09b5b', 'ksundong-df116f6cc9348016', 'ksundong-f19243044618d6f4', // 테스트 생각 묻기
+  'ksundong-0cbc638cace174f6', // DevOps 정의
 ]);
 
 // 면접 준비에서 다루지 않는 분야(컴파일러, Node.js, Python, 디자인 패턴)는 위 표에 없어 빠진다
@@ -177,7 +193,33 @@ const referenceTopics = INTERVIEW_NOTES.filter(section => sectionCategories[sect
 
 const additionalTopics = [
   ['rpc', 'network', 'RPC', 'gRPC로 다른 서버의 함수를 호출할 때 로컬 함수 호출과 무엇이 다른가요?', '서비스와 메시지 타입을 정의하고 생성된 클라이언트로 원격 메서드를 호출합니다. 네트워크 단절이나 시간 초과가 발생할 수 있어 호출 기한을 정하고 재시도 시 중복 처리 가능성을 고려해야 합니다.'],
-  ['kubernetes', 'container', 'Kubernetes', '여러 서버에 컨테이너를 배포할 때 Kubernetes는 어떤 일을 맡나요?', '원하는 복제본 수와 이미지를 선언하면 스케줄러가 Pod를 배치하고 컨트롤러가 실제 상태를 원하는 상태에 맞춥니다. 작은 서비스에서는 이 자동화로 얻는 이점과 클러스터 관리 비용을 함께 비교합니다.'],
+  ['kubernetes', 'infra', 'Kubernetes', '여러 서버에 컨테이너를 배포할 때 Kubernetes는 어떤 일을 맡나요?', '원하는 복제본 수와 이미지를 선언하면 스케줄러가 Pod를 배치하고 컨트롤러가 실제 상태를 원하는 상태에 맞춥니다. 작은 서비스에서는 이 자동화로 얻는 이점과 클러스터 관리 비용을 함께 비교합니다.'],
 ].map(([id, category, title, q, answer]) => ({ id, category, title, levels: L([q, answer]) }));
 
-export const BACKEND_TOPICS = [...PRACTICE_TOPICS, ...referenceTopics, ...additionalTopics];
+// 실제 면접에서 막혔던 주제(Kafka 순서 보장, WAS와 DB 연결)를 꼬리질문까지 준비한다
+const interviewTopics = [
+  {
+    id: 'kafka', category: 'infra', title: 'Kafka',
+    levels: L(
+      ['Kafka는 어떤 구조로 메시지를 주고받나요?',
+        '프로듀서가 토픽에 메시지를 보내면, 토픽은 여러 파티션으로 나뉘어 브로커에 저장됩니다. 컨슈머는 컨슈머 그룹 단위로 파티션을 나눠 맡아 읽고, 어디까지 읽었는지 오프셋으로 기록합니다.\n메시지를 읽어도 바로 지우지 않고 보관 기간 동안 남기 때문에, 다른 그룹이 같은 메시지를 다시 읽을 수 있습니다.'],
+      ['Kafka에서 메시지 순서는 어디까지 보장되나요?',
+        '한 파티션 안에서만 보낸 순서대로 읽힙니다. 파티션이 여러 개면 파티션 사이의 순서는 보장되지 않습니다.\n같은 주문처럼 순서가 중요한 메시지는 같은 키를 붙여 같은 파티션으로 보내고, 그 파티션은 그룹 안에서 컨슈머 하나만 읽게 해서 순서를 지킵니다. 파티션을 늘리면 키가 다른 파티션으로 옮겨질 수 있어 순서가 깨질 수 있습니다.'],
+      ['컨슈머가 처리 중에 죽으면 메시지는 어떻게 되나요?',
+        '오프셋을 처리 후에 커밋하면, 죽었을 때 커밋하지 않은 메시지를 다른 컨슈머가 다시 읽어 최소 한 번은 처리됩니다. 대신 같은 메시지가 두 번 처리될 수 있어서, 이벤트 ID로 이미 처리했는지 확인하는 멱등 처리를 같이 둡니다.\n반대로 먼저 커밋하면 중복은 없지만 메시지를 잃을 수 있습니다. 계속 실패하는 메시지는 재시도 후 별도 토픽(DLT)으로 빼서 뒤 메시지가 막히지 않게 합니다.'],
+    ),
+  },
+  {
+    id: 'connection-pool', category: 'spring', title: 'WAS와 DB 연결',
+    levels: L(
+      ['Spring에서 요청이 들어와 DB를 조회하기까지 어떤 흐름을 거치나요?',
+        '톰캣 같은 WAS가 요청마다 스레드를 하나 배정하고, DispatcherServlet이 컨트롤러와 서비스를 호출합니다. 서비스는 JDBC로 DB에 쿼리를 보내는데, 커넥션은 매번 새로 열지 않고 커넥션 풀(HikariCP)에서 빌려 쓰고 돌려줍니다.\n@Transactional이 있으면 트랜잭션이 시작될 때 커넥션을 빌려 끝날 때까지 같은 커넥션을 씁니다.'],
+      ['커넥션 풀을 쓰는 이유와 크기는 어떻게 정하나요?',
+        '커넥션을 새로 여는 데는 네트워크 연결과 인증 비용이 들어서, 미리 만들어 두고 재사용하면 응답이 빨라지고 DB가 받는 연결 수도 일정하게 유지됩니다.\n크기는 클수록 좋은 게 아니라 DB가 동시에 처리할 수 있는 양에 맞춥니다. 너무 크면 DB에서 경합이 늘고, 너무 작으면 요청이 커넥션을 기다립니다. 대기 시간과 활성 커넥션 수를 보며 조정합니다.'],
+      ['커넥션 풀이 고갈되면 어떤 증상이 나오고 어떻게 찾나요?',
+        '요청이 커넥션을 기다리다 타임아웃 예외가 나고, 응답 시간이 갑자기 길어집니다. 원인은 보통 느린 쿼리, 트랜잭션 안에서 외부 API를 기다리는 코드, 반납하지 않는 커넥션입니다.\n풀의 활성, 대기 수치와 느린 쿼리 로그를 같이 보고, 트랜잭션 범위를 줄이거나 쿼리를 고칩니다. 풀 크기만 늘리면 원인이 남은 채 DB 부하만 커집니다.'],
+    ),
+  },
+];
+
+export const BACKEND_TOPICS = [...PRACTICE_TOPICS, ...referenceTopics, ...additionalTopics, ...interviewTopics];
