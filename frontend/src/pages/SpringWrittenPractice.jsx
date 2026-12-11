@@ -51,10 +51,10 @@ export default function SpringWrittenPractice() {
         <h2>{result.score} / 5점</h2>
         <p>항목당 1점입니다. 다른 표현으로 쓴 답은 자동 채점에서 놓칠 수 있어요.</p>
         <ul>{result.items.map(item => <li key={item.criterion}>
-          <strong>{item.evidence ? '1점' : '0점'}</strong> · {item.criterion}
+          <strong>{item.evidence ? '1점' : '0점'}</strong>, {item.criterion}
           {item.evidence && <blockquote>{item.evidence}</blockquote>}
         </li>)}</ul>
-        <p>{question.source} · <a href={question.url}>Spring 공식 설명 읽기</a></p>
+        <p>{question.source.replace(/\s*·\s*/g, ', ')}, <a href={question.url}>Spring 공식 설명 읽기</a></p>
       </section>}
     </>}
   </main>;

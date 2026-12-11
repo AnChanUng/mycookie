@@ -16,7 +16,8 @@ class SpringWrittenPracticeTest {
 
     @Test void webFlow() throws Exception {
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
-            .standaloneSetup(new SpringWrittenPractice(mapper)).build();
+            .standaloneSetup(new SpringWrittenPractice(mapper))
+            .setControllerAdvice(new com.csstudy.backend.exception.CookieExceptionHandler()).build();
         String base = "/api/v1/practice/spring-written";
         mvc.perform(get(base)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value("di"));
         mvc.perform(post(base + "/di/grade").contentType("application/json")
@@ -25,7 +26,15 @@ class SpringWrittenPracticeTest {
         mvc.perform(post(base + "/di/grade").contentType("application/json").content("{\"answer\":\" \"}"))
             .andExpect(status().isBadRequest());
         mvc.perform(post(base + "/unknown/grade").contentType("application/json").content("{\"answer\":\"test\"}"))
-            .andExpect(status().isNotFound());
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SPRING_WRITTEN_QUESTION_NOT_FOUND"));
+    }
+
+    @Test void negatedExplanationsEarnNothing() throws Exception {
+        var grader = new SpringWrittenPractice(mapper);
+        assertEquals(0, grader.grade("di", new SpringWrittenPractice.Answer("생성자 인자로 저장소를 받는 것은 아니다.")).score());
+        assertEquals(0, grader.grade("di", new SpringWrittenPractice.Answer("스프링 없이 테스트를 할 수 없다.")).score());
+        assertEquals(1, grader.grade("di", new SpringWrittenPractice.Answer("생성자 인자로 저장소를 받는다.")).score());
+        assertEquals(1, grader.grade("di", new SpringWrittenPractice.Answer("스프링 없이 단위 테스트한다.")).score());
     }
 
     @Test void evaluateAndExportReferenceVectors() throws Exception {

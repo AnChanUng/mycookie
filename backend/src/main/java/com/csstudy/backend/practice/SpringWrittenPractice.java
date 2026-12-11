@@ -1,5 +1,7 @@
 package com.csstudy.backend.practice;
 
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
@@ -12,9 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/practice/spring-written")
@@ -67,7 +67,7 @@ class SpringWrittenPractice {
     @PostMapping("/{id}/grade")
     Grade grade(@PathVariable String id, @Valid @RequestBody Answer submission) {
         Question q = bank.stream().filter(entry -> entry.id.equals(id)).findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            .orElseThrow(() -> new CookieException(CookieErrorCode.SPRING_WRITTEN_QUESTION_NOT_FOUND));
         List<Passage> passages = Arrays.stream(submission.answer.split("[.!?。\\n;]+"))
             .map(String::strip).filter(s -> !s.isEmpty()).map(s -> new Passage(s, vector(s))).toList();
         // Each rubric searches the answer for evidence. Keep the closest eligible passage.
