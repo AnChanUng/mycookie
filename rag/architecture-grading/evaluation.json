@@ -145,7 +145,7 @@
   },
   {
     "questionId": "retrieval",
-    "version": 1,
+    "version": 2,
     "kind": "정석",
     "answer": "공개 전용 색인에 넣고 검색 후보 ID는 모델로 전송하기 전 원본 공개 상태와 대조한다. 철회 시 세대 번호를 올려 캐시를 무효화하고 색인을 정리한다. 답변 확정 전과 출처 요청에서 다시 검사한다. 철회 중 실행 중인 검색·캐시 히트·이전 링크를 시험한다.",
     "expected": [
@@ -157,7 +157,7 @@
   },
   {
     "questionId": "retrieval",
-    "version": 1,
+    "version": 2,
     "kind": "대안",
     "answer": "후보 쿼리에서 공개 행만 읽고 모델 입력 직전 최신 상태를 확인한다. 첫 버전은 답변 캐시를 생략하고 DB에서 철회를 즉시 반영한다. 응답 확정과 원문 링크 호출에도 권한을 확인한다. 진행 중 철회, 반복 질문, 옛 링크를 재현한다.",
     "expected": [
@@ -169,7 +169,7 @@
   },
   {
     "questionId": "retrieval",
-    "version": 1,
+    "version": 2,
     "kind": "부분",
     "answer": "공개 자료 전용 색인만 만들고 후보를 보내기 전에 원본 공개 상태를 확인한다.",
     "expected": [
@@ -181,7 +181,7 @@
   },
   {
     "questionId": "retrieval",
-    "version": 1,
+    "version": 2,
     "kind": "오개념",
     "answer": "다 검색해서 모델에 보낸 뒤 답변에서 비공개 링크만 숨긴다.",
     "expected": [
