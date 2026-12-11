@@ -25,8 +25,6 @@ function solvedCount() {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('exam-progress:')) {
         try { count += Object.keys(JSON.parse(localStorage.getItem(key))?.stats || {}).length; } catch { /* 깨진 기록은 건너뛴다 */ }
-      } else if (key.startsWith('cospro:solved:') && localStorage.getItem(key) === 'pass') {
-        count++;
       }
     }
   } catch {

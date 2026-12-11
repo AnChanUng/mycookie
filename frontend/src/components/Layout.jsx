@@ -70,7 +70,7 @@ const CODING_SITES = [
   { name: '리트코드', desc: '해외 기업 인터뷰 문제', href: 'https://leetcode.com/problemset/' },
 ];
 
-// 소유자 전용 화면(/x/…)의 머리말 메뉴. 면접 준비와 코딩테스트를 한 줄로 모은다
+// 소유자 전용 화면(/x/…)의 머리말 메뉴. 면접 준비 화면을 한 줄로 모은다
 // 실제 보호는 화면의 RoleGate와 서버 권한이 맡고, 메뉴는 소유자 계정에게만 보인다
 const isPrivateArea = p => startsWithAny(p.replace(/\/+$/, ''), [PRIVATE_BASE]);
 const privateIdOf = p => {
@@ -80,7 +80,7 @@ const privateIdOf = p => {
 const PRIVATE_NAV = [
   { to: PRIVATE_BASE, label: '면접 준비', match: p => isPrivateArea(p) && !privateIdOf(p) },
   { to: privatePath('resume-deck'), label: '이력서 꼬리질문', match: p => ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
-  { to: privatePath('woorifis-cos-pro'), label: 'COS Pro 코테', match: p => ['woorifis', 'woorifis-cos-pro'].includes(privateIdOf(p)) },
+  { to: privatePath('woorifis'), label: '우리FIS 면접', match: p => privateIdOf(p) === 'woorifis' },
 ];
 
 const tokenSnapshot = () => account()?.token || '';
