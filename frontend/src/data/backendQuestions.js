@@ -180,6 +180,12 @@ const excluded = new Set([
   'ksundong-4ed00553f53ceffa', // CAP 이론과 Eventual Consistency
   'ksundong-3989c0e225356162', // 컨테이너 환경 디버깅
   'ksundong-c421a318b0fa42e3', // 무정지 시스템 설계
+  'ksundong-eb3cea0b9f4d988a', // Java 8 추가 기능(지금은 17, 21을 쓴다)
+  'ksundong-f4a50850bb0be9a0', // 스프링 Bean 생성 과정(컨테이너 내부 순서)
+  'ksundong-f11b209a82b43647', // SSL Handshake 세부(HTTP와 HTTPS 카드에서 다룸)
+  'ksundong-a29004e9482cfd5c', // IoC 컨테이너 역할(IoC, DI 카드와 겹침)
+  'ksundong-1d3ca22793747ac5', // DI 종류(생성자 주입 카드와 겹침)
+  'ksundong-7ee6dbf027014593', // 프로세스 동기화(세마포어, 교착상태 카드와 겹침)
 ]);
 
 // 면접 준비에서 다루지 않는 분야(컴파일러, Node.js, Python, 디자인 패턴)는 위 표에 없어 빠진다

@@ -25,7 +25,12 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class OwnerDocumentController {
 
-    private static final Set<String> KEYS = Set.of("resume-deck", "tech-interview", "portfolio-interview", "webnote-interview", "portfolio-tech", "official-interview-edits");
+    private static final Set<String> KEYS = Set.of("resume-deck", "tech-interview", "portfolio-interview", "webnote-interview", "portfolio-tech", "official-interview-edits",
+            // 화면 코드에 있던 면접 준비 자료. 여러 묶음(분류, 단계, 문항)을 한 문서에 담아 객체로 저장한다
+            "experiences", "interview-answers", "interview-snapshots", "answer-cores", "portfolio-followups", "portfolio-topics",
+            "prep-focus", "prep-company", "prep-plan", "prep-plan-depth", "others-interviews",
+            // 기업별 면접 질문(내가 본 곳, 지인이 본 곳). 외부에 공개하지 않는 후기라 서버에만 둔다
+            "company-interviews");
     private static final int MAX_CHARS = 300_000;
 
     private final OwnerDocumentRepository docs;
@@ -48,7 +53,7 @@ public class OwnerDocumentController {
         roles.require(request, Role.OWNER);
         checkKey(key);
         JsonNode data = body.get("data");
-        if (data == null || !data.isArray()) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+        if (data == null || !(data.isArray() || (data.isObject() && !data.isEmpty()))) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         String text = data.toString();
         if (text.length() > MAX_CHARS) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         Instant now = Instant.now();

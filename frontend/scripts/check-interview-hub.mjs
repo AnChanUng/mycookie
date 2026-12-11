@@ -39,7 +39,7 @@ try {
 
   // 기술 질문(화면 코드): 주제마다 4단계, 질문과 답이 모두 있고 가운뎃점을 쓰지 않는다
   const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
-  assert.ok(BACKEND_TOPICS.length >= 70 && BACKEND_TOPICS.length <= 90, `기술 질문은 80개 안팎(${BACKEND_TOPICS.length})`);
+  assert.ok(BACKEND_TOPICS.length >= 60 && BACKEND_TOPICS.length <= 90, `기술 질문은 80개 안팎(${BACKEND_TOPICS.length})`);
   assert.ok(BACKEND_TOPICS.some(t => t.id === 'kafka' && t.levels.length === 3));
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
@@ -219,6 +219,20 @@ try {
     assert.ok(!edited.some(c => c.id === first.id), '삭제한 질문은 사라진다');
     assert.equal(edited.find(c => c.id === second.id).question, '고친 질문');
     assert.equal(edited.find(c => c.id === 'hub-x').category, 'personal');
+  }
+  // 기업별 면접: 서버 자료를 고르고, 이름이나 질문이 없는 기업은 뺀다. 질문 내용은 코드에 두지 않는다
+  {
+    const { normalizeCompanies, GROUPS } = await server.ssrLoadModule('/src/data/companyInterviews.js');
+    assert.deepEqual(GROUPS.map(g => g.id), ['mine', 'friend']);
+    const list = normalizeCompanies({ companies: [
+      { id: 'a', group: 'friend', name: ' 회사 ', questions: ['질문1', { q: '질문2', tag: '기술' }, { q: ' ' }] },
+      { id: 'b', name: '', questions: ['x'] },
+      { id: 'c', name: '빈 곳', questions: [] },
+    ] });
+    assert.equal(list.length, 1);
+    assert.equal(list[0].name, '회사');
+    assert.deepEqual(list[0].questions, [{ q: '질문1', tag: '' }, { q: '질문2', tag: '기술' }]);
+    assert.deepEqual(normalizeCompanies(null), []);
   }
   console.log('interview hub ok');
 } finally {

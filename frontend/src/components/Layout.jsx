@@ -80,6 +80,7 @@ const privateIdOf = p => {
 const PRIVATE_NAV = [
   { to: PRIVATE_BASE, label: '면접 준비', match: p => isPrivateArea(p) && !privateIdOf(p) },
   { to: privatePath('resume-deck'), label: '이력서 꼬리질문', match: p => ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
+  { to: privatePath('company-interviews'), label: '기업별 면접', match: p => privateIdOf(p) === 'company-interviews' },
   { to: privatePath('woorifis'), label: '우리FIS 면접', match: p => privateIdOf(p) === 'woorifis' },
 ];
 
