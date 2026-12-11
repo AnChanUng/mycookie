@@ -65,6 +65,7 @@
     "check:experience": "node scripts/check-experience.mjs",
     "check:interview-camera": "node scripts/check-interview-camera.mjs",
     "check:loyalty": "node scripts/check-loyalty.mjs",
+    "check:woorifis": "node scripts/check-woorifis.mjs",
     "check:practice-entry": "node scripts/check-practice-entry.mjs",
     "check:rank-cache": "node scripts/check-rank-cache.mjs",
     "check:rank": "node scripts/check-rank.mjs",
