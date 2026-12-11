@@ -34,7 +34,7 @@
   },
   {
     "questionId": "retrieval",
-    "version": 1,
+    "version": 2,
     "answer": "조회 SQL과 모델 입력 양쪽에서 현재 공개 문서만 허용한다. 한 번 생성한 답은 정적 페이지로 계속 서비스한다.",
     "expected": [
       1,
