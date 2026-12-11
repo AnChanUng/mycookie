@@ -167,6 +167,9 @@ export function filterCards(cards, { tab = 'all', query = '', hideDone = false, 
     && (!q || [card.question, card.topic, ...card.followups.map(f => f.question)].some(v => v?.toLowerCase().includes(q))));
 }
 
+/** 고른 단계보다 깊은 꼬리질문을 뺀다. 단계가 없는 꼬리질문은 그대로 둔다 */
+export const limitDepth = (cards, depth) => cards.map(card => ({ ...card, followups: card.followups.filter(f => !f.depth || f.depth <= depth) }));
+
 /** 하나씩 보기: 대표 질문 다음에 꼬리질문을 차례로 펼친 한 장씩의 목록 */
 export function focusDeck(cards) {
   return cards.flatMap(card => [
