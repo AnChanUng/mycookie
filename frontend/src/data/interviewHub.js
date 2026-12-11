@@ -2,20 +2,14 @@
 // 인성 질문(화면 코드의 공식 질문)을 탭별 카드로 묶는다. 화면 없이 돌아가는 순수 함수만 둔다.
 
 // 기술 카테고리
+// 기술 카테고리. 반복 연습하기 좋게 6개로 묶는다
 export const TECH_CATEGORIES = [
   { id: 'java', name: 'Java' },
-  { id: 'spring', name: 'Spring' },
-  { id: 'jpa', name: 'JPA' },
+  { id: 'spring', name: 'Spring, JPA' },
   { id: 'db', name: 'DB' },
-  { id: 'network', name: '네트워크' },
+  { id: 'network', name: '네트워크, 보안' },
   { id: 'os', name: 'OS' },
-  { id: 'infra', name: '인프라/클라우드' },
-  { id: 'algorithm', name: '자료구조/알고리즘' },
-  { id: 'security', name: '보안' },
-  { id: 'testing', name: '테스트' },
-  { id: 'container', name: '컨테이너' },
-  { id: 'devops', name: 'DevOps' },
-  { id: 'troubleshooting', name: '장애 대응' },
+  { id: 'infra', name: '인프라, Kafka' },
 ];
 export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오' };
 export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
@@ -28,7 +22,7 @@ export const DEPTHS = {
   2: '선택 이유와 트레이드오프',
   3: '한계와 검증',
 };
-export const depthName = depth => (DEPTHS[depth] ? `Depth ${depth} · ${DEPTHS[depth]}` : '');
+export const depthName = depth => (DEPTHS[depth] ? `Depth ${depth}, ${DEPTHS[depth]}` : '');
 
 const RULES = [
   ['spring', /spring|스프링|\bjpa\b|hibernate|하이버네이트|@transactional|영속성|\bbean\b|빈 생명주기|\baop\b|\bioc\b|의존성 주입|\bmvc\b|querydsl|n\+1|dispatcher|인터셉터|interceptor/i],
@@ -74,22 +68,24 @@ const list = value => (Array.isArray(value) ? value.filter(v => typeof v === 'st
  * { id, category, topic, question, answer, format, note, intent, points, depth, followups: [{ id, depth, question, answer, format, note, intent, points }] }
  * format: 'markdown'(공식 질문의 모범답변), 'original'(내가 쓴 원문), 'lines'(줄마다 한 문단)
  */
-const collaborationQuestions = [
-  ['review', '코드 리뷰에서 의견이 나뉘면 어떻게 합의하나요?', '실제 리뷰 하나를 골라 양쪽이 우려했던 점, 비교한 예시나 테스트, 최종 결정과 그 이유를 설명해 보세요.'],
-  ['proposal', '팀에 새로운 기술 도입을 제안한다면 어떤 근거를 준비하나요?', '해결할 문제와 성공 기준을 먼저 정하고, 작은 실험으로 얻은 결과와 도입 후 관리 비용을 함께 설명해 보세요.'],
-  ['delay', '맡은 기능의 일정이 밀릴 것 같다면 언제 무엇을 공유하나요?', '지연을 알아차린 신호, 영향을 받는 작업, 범위 조정이나 도움 요청 중 선택한 방법을 순서대로 설명해 보세요.'],
-  ['conflict', '팀원과 우선순위가 달랐던 경험을 설명해 주세요.', '각자가 중요하게 본 제약과 합의한 기준을 짚고, 협업 방식이 이후 어떻게 달라졌는지 말해 보세요.'],
-  ['language-choice', '코딩 테스트에서 그 언어를 선택한 이유는 무엇인가요?', '실제로 자주 쓰는 자료구조와 디버깅 경험을 예로 들고, 다른 언어와 비교해 어떤 실수를 줄일 수 있었는지 설명해 보세요.'],
-  ['product', '직접 만든 프로젝트를 유료 서비스로 운영한다면 무엇부터 확인하겠어요?', '대상 사용자, 해결하는 문제, 지불 의사를 확인할 방법을 설명하고 운영 비용도 함께 고려해 보세요.'],
-  ['learning', '처음 접한 기술을 프로젝트에 적용할 수 있을 만큼 어떻게 익히나요?', '최근 배운 기술 하나를 골라 문서로 확인한 내용, 직접 만든 작은 예제, 실제 적용 전에 검증한 조건을 말해 보세요.'],
-].map(([id, question, answer]) => ({ id: 'practice-' + id, question, answer }));
+// 인성은 어느 회사에서나 나오는 핵심 9개만 둔다. 공식 질문 중 남길 것과, 답의 뼈대만 적어 둔 질문
+const PERSONAL_KEEP = ['cu-intro', 'cu-resignation', 'cu-last'];
+const coreQuestions = [
+  ['motivation', '회사 지원 동기', '- 회사가 지금 풀고 있는 문제 하나(직접 써 본 서비스나 기사)\n- 그 문제와 맞닿은 내 경험 하나\n- 입사하면 그 경험으로 맡고 싶은 일\n\n같은 업계 다른 회사와 무엇이 다른지 한 문장으로 말할 수 있어야 해요.'],
+  ['weakness', '본인의 단점은 무엇인가요?', '- 실제 단점 하나(일하는 방식에 관한 것)\n- 최근 그 단점 때문에 생긴 일\n- 그 뒤 정한 기준이나 습관\n- 기준을 적용해 달라진 결과\n\n단점을 말하면 "그럼 이럴 땐 어떻게 하냐"는 꼬리질문이 바로 붙어요. 고친 근거까지 준비해요.'],
+  ['conflict', '상사나 팀원과 의견이 달랐던 경험을 말해 주세요.', '- 상대가 원한 것과 내가 다르게 본 이유\n- 의견을 맞추려고 한 일(자료, 테스트, 대화)\n- 결론과 그 뒤 협업이 어떻게 달라졌는지\n\n같은 경험으로 협업, 갈등, 고객 가치 질문까지 받을 수 있게 다듬어요.'],
+  ['failure', '실패했던 경험과 거기서 배운 점은 무엇인가요?', '- 무엇을 하려다 어디서 틀어졌는지\n- 원인을 어떻게 찾았는지\n- 다음에 실제로 바꾼 행동\n\n남 탓이나 운 탓 없이, 내가 바꾼 행동으로 끝내요.'],
+  ['goal', '입사 후 포부는 무엇인가요?', '- 1년 안에 혼자 맡고 싶은 일\n- 3~5년 뒤 책임지고 싶은 영역\n- 그걸 위해 지금 하고 있는 준비\n\n직함보다 맡고 싶은 문제와 책임으로 말해요.'],
+  ['ask', '회사에 궁금한 것이 있나요?', '- 들어가면 맡을 일이나 팀이 요즘 가장 고민하는 문제\n- 신입이 빨리 자리 잡도록 팀이 하는 방식\n\n홈페이지에서 찾을 수 있는 것, 연봉이나 복지는 묻지 않아요. 1~2개만 준비해요.'],
+].map(([id, question, answer]) => ({ id: 'core-' + id, question, answer }));
 
 /** 화면 코드에 있는 공식 질문 중 인성 질문. 편집 문서(edits)의 수정, 삭제, 직접 추가를 반영한다.
  *  AI 개념과 자소서 꼬리질문은 기술 질문과 이력서 꼬리질문으로 대신해 넣지 않는다 */
 export function chanungCards(questions, edits = []) {
   const saved = new Map(edits.filter(r => r && typeof r.id === 'string').map(r => [r.id, r]));
   const cards = [];
-  for (const raw of [...questions, ...collaborationQuestions]) {
+  const kept = PERSONAL_KEEP.map(id => questions.find(q => q.id === id)).filter(Boolean);
+  for (const raw of [kept[0], ...coreQuestions.slice(0, 1), ...kept.slice(1, 2), ...coreQuestions.slice(1, -1), ...kept.slice(2), coreQuestions.at(-1)].filter(Boolean)) {
     if (isConcept(raw) || raw.category === '자소서꼬리질문') continue;
     const row = saved.get(raw.id);
     if (row?.deleted) continue;
