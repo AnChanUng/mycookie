@@ -202,6 +202,19 @@ try {
   api.get = async url => { if (url.includes('resume-deck')) throw fail(403); return { data: { data: [] } }; };
   await mount('/x');
   assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 1);
+  // 인성 탭 편집: 지운 질문은 사라지고, 고친 질문은 바뀌고, 인성 탭에서 추가한 질문은 내용이 기술 같아도 인성에 남는다
+  {
+    const base = hub.chanungCards(CHANUNG_QUESTIONS, []).filter(c => c.category === 'personal');
+    const [first, second] = base;
+    const edited = hub.chanungCards(CHANUNG_QUESTIONS, [
+      { id: first.id, deleted: true },
+      { id: second.id, question: '고친 질문', answer: '고친 답' },
+      { id: 'hub-x', added: true, stage: 1, category: '직접 추가', hub: 'personal', question: 'DB 트랜잭션 경험은?', answer: '' },
+    ]);
+    assert.ok(!edited.some(c => c.id === first.id), '삭제한 질문은 사라진다');
+    assert.equal(edited.find(c => c.id === second.id).question, '고친 질문');
+    assert.equal(edited.find(c => c.id === 'hub-x').category, 'personal');
+  }
   console.log('interview hub ok');
 } finally {
   view?.unmount();
