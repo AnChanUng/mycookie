@@ -41,6 +41,20 @@ try {
   const waiting = publishedReels(Date.parse('2026-12-21T12:00:00Z'), merged, { needUrl: true }).map(r => r.id);
   assert.ok(!waiting.includes('c'));
   assert.ok(publishedReels(Date.parse('2026-12-21T12:00:00Z'), merged).some(r => r.id === 'c'), '서버가 꺼져 있으면 썸네일 카드로 보인다');
+  // 저장소에 주소를 적어 둔 편(a)이 서버 목록에서 빠지면 인스타그램에서 지운 편이라 재생기로 띄우지 않는다
+  const afterDelete = mergeReels([
+    { url: 'https://www.instagram.com/reel/BBBBB2/', publishedAt: '2026-12-07T09:07:00Z' },
+  ], list);
+  assert.equal(afterDelete.find(r => r.id === 'a').url, '');
+  assert.ok(!publishedReels(Date.parse('2026-12-08T12:00:00Z'), afterDelete, { needUrl: true }).some(r => r.id === 'a'));
+  assert.equal(list[0].url, 'https://www.instagram.com/reel/AAAAA1/', '저장소 목록은 바꾸지 않는다');
+  // 서버가 최신 30편을 꽉 채워 주면, 그보다 오래된 편은 목록에 없어도 지운 것으로 보지 않는다
+  const full = Array.from({ length: 30 }, (_, i) => ({
+    url: `https://www.instagram.com/reel/NEWER${String(i).padStart(2, '0')}/`,
+    publishedAt: new Date(Date.parse('2026-12-10T09:00:00Z') + i * 86400_000).toISOString(),
+  }));
+  assert.equal(mergeReels(full, list).find(r => r.id === 'a').url, 'https://www.instagram.com/reel/AAAAA1/');
+
   // 서버가 준 조회수는 같은 주소의 편에 붙고, 숫자가 아니면 붙지 않는다
   const counted = mergeReels([
     { url: 'https://www.instagram.com/reel/AAAAA1/', publishedAt: '2026-12-03T09:00:00Z', views: 12345 },
