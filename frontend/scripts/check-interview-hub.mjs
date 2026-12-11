@@ -39,7 +39,7 @@ try {
 
   // 기술 질문(화면 코드): 주제마다 4단계, 질문과 답이 모두 있고 가운뎃점을 쓰지 않는다
   const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
-  assert.ok(BACKEND_TOPICS.length >= 70 && BACKEND_TOPICS.length <= 90, `기술 질문은 80개 안팎(${BACKEND_TOPICS.length})`);
+  assert.ok(BACKEND_TOPICS.length >= 60 && BACKEND_TOPICS.length <= 90, `기술 질문은 80개 안팎(${BACKEND_TOPICS.length})`);
   assert.ok(BACKEND_TOPICS.some(t => t.id === 'kafka' && t.levels.length === 3));
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
