@@ -9,11 +9,11 @@ let view,location,navigate;
 function Probe(){location=useLocation();navigate=useNavigate();return null;}
 try {
  const {default:Entry}=await server.ssrLoadModule('/src/components/PracticeEntry.jsx');
- await act(async()=>{view=Renderer.create(React.createElement(MemoryRouter,{initialEntries:['/previous','/chanung?version=20261103_ver1#cu-intro'],initialIndex:1},React.createElement(Probe),React.createElement(Routes,null,
+ await act(async()=>{view=Renderer.create(React.createElement(MemoryRouter,{initialEntries:['/previous','/chanung?version=example_ver1#cu-intro'],initialIndex:1},React.createElement(Probe),React.createElement(Routes,null,
  React.createElement(Route,{path:'/chanung',element:React.createElement(Entry)}),
  React.createElement(Route,{path:'*',element:React.createElement('div')}))));});
  assert.equal(location.pathname,'/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9');
- assert.equal(location.search,'?version=20261103_ver1');
+ assert.equal(location.search,'?version=example_ver1');
  assert.equal(location.hash,'#cu-intro');
  await act(async()=>navigate(-1));
  assert.equal(location.pathname,'/previous','old URL is replaced in history');

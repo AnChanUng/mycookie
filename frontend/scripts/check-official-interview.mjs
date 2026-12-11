@@ -3,6 +3,7 @@ import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
+import { FIXTURES, privateUrl, settle } from './private-fixtures.mjs';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const values = new Map();
@@ -52,6 +53,9 @@ try {
   let rows = [];
   api.defaults.adapter = async config => {
     let data = {};
+    // 질문과 답변은 서버 문서에서 받는다(지어낸 예시 자료)
+    const doc = Object.keys(FIXTURES).find(key => privateUrl(key) === config.url);
+    if (doc) data = { data: FIXTURES[doc], updatedAt: '2026-01-01T00:00:00Z' };
     if (config.url === '/auth/me') data = { roles: ['OWNER'] };
     if (config.url === '/private/docs/official-interview-edits') {
       assert.equal(config.headers.Authorization, 'Bearer test-token');
@@ -61,6 +65,7 @@ try {
     return { data, status: 200, statusText: 'OK', headers: {}, config };
   };
   await act(async () => { view = Renderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); });
+  await settle(act);
   const buttons = label => view.root.findAllByType('button').filter(button => text(button) === label);
   await act(() => buttons('질문 추가')[0].props.onClick());
   const edit = (field, value) => act(() => view.root.findByProps({ className: 'notes-detail-card official-question-editor' })

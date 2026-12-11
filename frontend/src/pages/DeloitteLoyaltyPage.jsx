@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LOYALTY_CARDS, REVIEW_CARDS } from '../data/deloitteLoyalty';
+import PrivateDocs from '../components/PrivateDocs';
 import './CompanyPrep.css';
 const BASE='/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
+// 소유자 전용 자료라 화면 코드에 두지 않고 서버 문서(prep-company)에서 권한으로 받는다
+const DOCS=['prep-company'];
+const list=value=>Array.isArray(value)?value:[];
 export default function DeloitteLoyaltyPage(){
+ return <PrivateDocs keys={DOCS} what="기업 준비 자료를">{docs=><Loyalty LOYALTY_CARDS={list(docs['prep-company']?.LOYALTY_CARDS)} REVIEW_CARDS={list(docs['prep-company']?.REVIEW_CARDS)} />}</PrivateDocs>;
+}
+function Loyalty({LOYALTY_CARDS,REVIEW_CARDS}){
  const [category,setCategory]=useState('전체'),[open,setOpen]=useState(new Set()),[recall,setRecall]=useState(false);
  const visible=LOYALTY_CARDS.filter(c=>category==='전체'||c.category===category);
  function toggle(id){setOpen(prev=>{const next=new Set(prev);next.has(id)?next.delete(id):next.add(id);return next;});}

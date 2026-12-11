@@ -1,11 +1,9 @@
-import { Fragment, lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { Fragment, lazy, Suspense, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { account, onAccountChange } from '../sync';
-import { CHANUNG_QUESTIONS as currentQuestions, CHANUNG_CATEGORIES as currentCategories, INTERVIEW_STAGES as currentStages } from '../data/chanung';
-import { PORTFOLIO_GROUPS as currentPortfolio } from '../data/portfolioFollowups';
-import snapshot from '../data/interview-versions/20261103_ver1.json';
-import { coreParts, coreMarkdown } from '../data/answerCores';
+import { AnswerCores, coreParts, coreMarkdown } from '../answerCore';
+import PrivateDocs from '../components/PrivateDocs';
 import AnswerVersions from '../components/AnswerVersions';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
@@ -18,6 +16,13 @@ const PortfolioPractice = lazy(() => import('./TechInterviewPage'));
 
 const isConcept = q => q.id === 'cu-rag' || q.id.endsWith('-concept');
 
+// 질문과 답변은 소유자 전용 자료라 화면 코드에 두지 않고 서버 문서에서 권한으로 받는다.
+// 보관본과 핵심어 문서는 없어도 화면을 연다(보관본 보기와 굵은 표시만 빠진다)
+const DOCS = ['interview-answers', 'portfolio-followups', 'interview-snapshots', 'answer-cores'];
+const OPTIONAL = ['interview-snapshots', 'answer-cores'];
+const list = value => (Array.isArray(value) ? value : []);
+const BASE = '/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
+
 const identity = () => account()?.token || '';
 export default function ChanungPage() {
   const token = useSyncExternalStore(onAccountChange, identity, () => '');
@@ -25,8 +30,6 @@ export default function ChanungPage() {
   const params = new URLSearchParams(search);
   const portfolio = params.get('section') === 'portfolio';
   const version = params.get('version');
-  const archived = version === snapshot.id;
-  const versionMissing = version && !archived;
   return <div className="cs-notes chanung-page">
     <header className="notes-heading"><div><h1>면접준비 (Official)</h1><p>공식 질문과 포트폴리오 질문을 한곳에서 준비해요.</p></div><div><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience">경험 정리</Link>, <Link to="/">홈으로</Link></div></header>
     <nav className="prep-entry-links" aria-label="면접 준비 메뉴"><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/ai-focus">AI 직무 집중 준비 →</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/loyalty">기업 로열티 집중 준비 →</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/companies">기업 선택</Link><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience">경험 정리</Link></nav>
@@ -37,22 +40,36 @@ export default function ChanungPage() {
     {portfolio ? <Suspense fallback={<p role="status">포트폴리오 질문을 불러오는 중…</p>}>
       <PortfolioPractice embedded doc="portfolio-tech" recording={false} draftOpen title="포트폴리오"
         intro="이력서에 적은 기술마다 1단계 개념에서 4단계 내부 동작과 장애 상황까지 꼬리질문으로 이어서 연습해요. 모범답안 아래에 근거 공식 문서 링크가 있어요." />
-    </Suspense> : params.get('view') === 'versions' ? <AnswerVersions snapshot={snapshot} /> : versionMissing
-      ? <p role="alert">찾을 수 없는 답변 버전입니다. <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">저장된 버전 보기</Link></p>
-      : <><p><Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9?view=versions">답변 버전 관리</Link>, 현재 답변: <strong>{archived ? snapshot.id : '최신 답변'}</strong> {archived && <Link to="/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9">최신 답변으로 돌아가기</Link>}</p>
-      <Practice key={token + ':' + (archived ? snapshot.id : 'latest')} snapshot={archived ? snapshot : null} token={token} /></>}
+    </Suspense> : <PrivateDocs keys={DOCS} optional={OPTIONAL} what="면접 질문을">{docs => {
+      const versions = list(docs['interview-snapshots']?.versions);
+      const snapshot = version ? versions.find(v => v.id === version) : null;
+      const current = {
+        questions: list(docs['interview-answers']?.CHANUNG_QUESTIONS),
+        categories: list(docs['interview-answers']?.CHANUNG_CATEGORIES),
+        stages: list(docs['interview-answers']?.INTERVIEW_STAGES),
+        portfolio: list(docs['portfolio-followups']?.PORTFOLIO_GROUPS),
+      };
+      return <AnswerCores.Provider value={docs['answer-cores']?.ANSWER_CORES || {}}>
+        {params.get('view') === 'versions'
+          ? (versions.length ? versions.map(v => <AnswerVersions key={v.id} snapshot={v} />) : <p role="status">저장된 답변 보관본이 없어요. <Link to={BASE}>최신 답변으로 연습하기</Link></p>)
+          : version && !snapshot
+            ? <p role="alert">찾을 수 없는 답변 버전입니다. <Link to={BASE + '?view=versions'}>저장된 버전 보기</Link></p>
+            : <><p><Link to={BASE + '?view=versions'}>답변 버전 관리</Link>, 현재 답변: <strong>{snapshot ? snapshot.id : '최신 답변'}</strong> {snapshot && <Link to={BASE}>최신 답변으로 돌아가기</Link>}</p>
+              <Practice key={token + ':' + (snapshot ? snapshot.id : 'latest')} snapshot={snapshot || null} current={current} token={token} /></>}
+      </AnswerCores.Provider>;
+    }}</PrivateDocs>}
   </div>;
 }
 
-function Practice({ snapshot, token }) {
+function Practice({ snapshot, current, token }) {
   const edits = useOfficialInterviewEdits(snapshot ? '' : token);
   const [editor, setEditor] = useState(null);
   const savedRows = new Map(edits.rows.map(row => [row.id, row]));
   const added = edits.rows.filter(row => row.added && !row.deleted);
-  const CHANUNG_QUESTIONS = [...(snapshot?.questions || currentQuestions), ...added];
-  const CHANUNG_CATEGORIES = added.length ? [...currentCategories, '직접 추가'] : snapshot?.categories || currentCategories;
-  const INTERVIEW_STAGES = snapshot?.stages || currentStages;
-  const PORTFOLIO_GROUPS = snapshot?.portfolioGroups || currentPortfolio;
+  const CHANUNG_QUESTIONS = [...(snapshot?.questions || current.questions), ...added];
+  const CHANUNG_CATEGORIES = added.length ? [...current.categories, '직접 추가'] : snapshot?.categories || current.categories;
+  const INTERVIEW_STAGES = snapshot?.stages || current.stages;
+  const PORTFOLIO_GROUPS = snapshot?.portfolioGroups || current.portfolio;
 const concepts = CHANUNG_QUESTIONS.filter(isConcept);
 const conceptTopics = [...new Set(concepts.map(q => q.topic))];
 const portfolioQuestions = PORTFOLIO_GROUPS.flatMap(group => group.questions);
@@ -210,7 +227,7 @@ function PracticeQuestion({ q, draft, write, done, toggleDone }) {
     <div className="chanung-actions"><button type="button" className="exam-btn sm" disabled={!draft.trim()} onClick={() => setOpen(true)} aria-controls={`answer-${q.id}`}>답변 제출하고 비교</button><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '답변 숨기기' : '기억 안 나요, 답변 보기'}</button></div>
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="참고 답변">
       <h3>{q.original ? '내가 작성한 답변, 원문 그대로' : '모범답변, 말하기 예시'}</h3>
-      {!q.answer ? <p>저장된 답변이 없습니다.</p> : q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(q.answer, q.id)}</ReactMarkdown></div>}
+      {!q.answer ? <p>저장된 답변이 없습니다.</p> : q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><CoreMarkdown text={q.answer} id={q.id} /></div>}
       {q.note && <p className="chanung-note"><strong>준비 메모</strong> {q.note}</p>}
     </section>}</div>
   </article>;
@@ -221,7 +238,7 @@ function ConceptQuestion({ q, done, toggleDone }) {
   return <section className="notes-detail-card" id={q.id}>
     <div className="notes-detail-top"><h3>{q.question}</h3><label><input type="checkbox" aria-label={`${q.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
     <button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '답변 숨기기' : '답변 보기'}</button>
-    <div id={`answer-${q.id}`} hidden={!open}>{open && (q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(q.answer, q.id)}</ReactMarkdown></div>)}</div>
+    <div id={`answer-${q.id}`} hidden={!open}>{open && (q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><CoreMarkdown text={q.answer} id={q.id} /></div>)}</div>
   </section>;
 }
 
@@ -240,5 +257,11 @@ function PortfolioQuestion({ q, draft, write, done, toggleDone }) {
 }
 
 function CoreText({ text, id }) {
-  return coreParts(text, id).map((part, index) => part.bold ? <span className="answer-core" key={index}>{part.text}</span> : part.text);
+  const cores = useContext(AnswerCores);
+  return coreParts(text, id, cores).map((part, index) => part.bold ? <span className="answer-core" key={index}>{part.text}</span> : part.text);
+}
+
+function CoreMarkdown({ text, id }) {
+  const cores = useContext(AnswerCores);
+  return <ReactMarkdown components={{ strong: ({ children }) => <span className="answer-core">{children}</span> }}>{coreMarkdown(text, id, cores)}</ReactMarkdown>;
 }

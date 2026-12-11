@@ -1,9 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { DEPTHS, depthName } from '../data/interviewHub';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
 import { CompanyExam } from './ExamCompanyPage';
 import RoleGate from '../components/RoleGate';
+import usePrivateDoc from '../hooks/usePrivateDoc';
+import { PrivateDocStatus } from '../components/PrivateDocs';
+import { PRIVATE_BANKS } from '../privateDocs';
+import { findPrivateBank, privateBankId } from '../privateBankList';
 import './CsNotesPage.css';
 import './PrivateChanungPage.css';
 import './CareerPrepPage.css';
@@ -22,7 +26,7 @@ const CompanyInterviews = lazy(() => import('./CompanyInterviewsPage'));
 const PrivateData = lazy(() => import('./PrivateDataPage'));
 
 // 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
-// 문제 데이터는 권한을 확인한 뒤에만 따로 불러와 공개 화면 번들과 분리한다
+// 문제 데이터는 화면 코드에 두지 않고, 서버가 권한을 확인한 뒤에만 내려 준다(/private/bank-data)
 // 화면 안 링크는 알아보기 어려운 주소로 만든다(privatePath.js)
 const BASE = privatePath();
 
@@ -37,9 +41,6 @@ export default function PrivateChanungPage() {
 
 function PrivateChanung({ id }) {
   const { search, hash } = useLocation();
-  const [data, setData] = useState(null);
-  const [loadError, setLoadError] = useState(false);
-
   const trouble = id === 'trouble';
   const admin = id === 'admin';
   const banks = id === 'banks';
@@ -58,15 +59,6 @@ function PrivateChanung({ id }) {
   const dataAdmin = id === 'data';
   // 기업별 면접 질문(내가 본 곳, 지인이 본 곳). 질문은 서버(OWNER 권한)에만 저장한다
   const companies = id === 'company-interviews';
-
-  useEffect(() => {
-    if (data || !id || dataAdmin || trouble || admin || interviews || techInterview || portfolioInterview || webnoteInterview || portfolioTech || prep || woorifis || cosPro || resumeDeck || companies) return;
-    let alive = true;
-    import('../data/privateBanks')
-      .then(m => { if (alive) setData(m); })
-      .catch(() => { if (alive) setLoadError(true); });
-    return () => { alive = false; };
-  }, [data, id, dataAdmin, trouble, admin, interviews, techInterview, portfolioInterview, webnoteInterview, portfolioTech, prep, woorifis, cosPro, resumeDeck, companies]);
 
   // 트러블슈팅 기록은 관리자 페이지로 옮겼다
   if (trouble) return <Navigate to="/admin?tab=trouble" replace />;
@@ -91,33 +83,36 @@ function PrivateChanung({ id }) {
   if (interviews) return <Suspense fallback={<p role="status">면접 자료를 불러오는 중…</p>}><OthersInterviews back={{ to: BASE, label: '← 찬웅 전용 페이지' }} /></Suspense>;
   // 관리자 모니터링은 /admin(관리자 계정)으로 옮겼다
   if (admin) return <Navigate to="/admin" replace />;
-  if (loadError) return <div className="fade-in"><p role="alert">문제집을 불러오지 못했습니다. 새로고침해 주세요.</p></div>;
-  if (!data) return <div className="fade-in"><p role="status">문제집을 불러오는 중…</p></div>;
+  // 남은 주소는 비공개 문제집이다. 이때만 서버에서 문제집을 받는다
+  return <PrivateBankRoutes id={id} list={banks} />;
+}
 
-  if (banks) return <PrivateBanks data={data} />;
-  if (id) {
-    const found = data.findPrivateBank(id);
-    if (!found) return <div className="fade-in"><p role="alert">찾을 수 없는 문제집입니다. <Link to={privatePath('banks')}>비공개 문제집 목록</Link></p></div>;
-    return <CompanyExam company={found.bank} back={{ to: privatePath('banks'), label: '← 비공개 문제집' }} />;
-  }
-  return <Navigate to={BASE} replace />;
+// 비공개 문제집 목록 또는 문제집 하나(list가 참이면 목록)
+function PrivateBankRoutes({ id, list }) {
+  const banks = usePrivateDoc(PRIVATE_BANKS.key);
+  if (banks.status !== 'ready') return <div className="fade-in"><PrivateDocStatus state={{ ...banks, missing: [PRIVATE_BANKS.key] }} what="문제집을" /></div>;
+  const groups = Array.isArray(banks.data) ? banks.data : [];
+  if (list) return <PrivateBanks groups={groups} />;
+  const found = findPrivateBank(groups, id);
+  if (!found) return <div className="fade-in"><p role="alert">찾을 수 없는 문제집입니다. <Link to={privatePath('banks')}>비공개 문제집 목록</Link></p></div>;
+  return <CompanyExam company={found.bank} back={{ to: privatePath('banks'), label: '← 비공개 문제집' }} />;
 }
 
 // 비공개 문제집 목록(첫 화면의 카드 한 칸에서 들어온다)
-function PrivateBanks({ data }) {
+function PrivateBanks({ groups }) {
   return (
     <div className="fade-in">
       <div className="page-header">
         <Link to={BASE} className="back-link">← 찬웅 전용 페이지</Link>
         <h1>비공개 문제집</h1>
       </div>
-      {data.PRIVATE_GROUPS.map(group => (
+      {groups.map(group => (
         <section key={group.key} style={{ marginTop: 24 }}>
           <div className="section-title">{group.name}</div>
           {group.desc && <p className="exam-lede">{group.desc}</p>}
           <div className="exam-company-grid">
             {group.banks.map(bank => (
-              <Link key={data.privateBankId(group, bank)} to={privatePath(data.privateBankId(group, bank))} className="exam-company-card">
+              <Link key={privateBankId(group, bank)} to={privatePath(privateBankId(group, bank))} className="exam-company-card">
                 <span className="exam-company-abbr">{bank.abbr}</span>
                 <span className="exam-company-name">{bank.name}</span>
                 {bank.source?.label && <span className="exam-company-source">{bank.source.label}</span>}

@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { createServer } from 'vite';
 import { encodeWav, InterviewRecorder } from '../src/interviewAudio.js';
-import { CHANUNG_QUESTIONS } from '../src/data/chanung.js';
 
 const wav = new DataView(await encodeWav(new Float32Array([-2, 0, 2])).arrayBuffer());
 assert.equal(wav.getUint32(24, true), 16000); assert.equal(wav.getInt16(44, true), -32768); assert.equal(wav.getInt16(48, true), 32767);
 assert.equal(wav.getUint32(40, true), 6);
-assert.deepEqual(JSON.parse(readFileSync('../backend/src/main/resources/interview-bank.json', 'utf8')), CHANUNG_QUESTIONS.map(({ id, category, question, answer }) => ({ id, category, question, answer })), 'server grading bank matches UI');
 let stopped = 0, completions = 0, pending;
 const stream = () => ({ getTracks: () => [{ stop: () => stopped++ }] });
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { mediaDevices: { getUserMedia: async () => stream() } } });
@@ -77,5 +74,5 @@ try {
   await act(async () => { view = TestRenderer.create(React.createElement(Harness)); });
   await click('녹음 시작'); await click('녹음 종료'); assert.ok(button('녹음 내용 인식').props.disabled, 'guest can record but AI requires login');
   assert.deepEqual(errors, []);
-  console.log('PASS: PCM conversion, microphone lifecycle/late permissions/cancel, replay/download, consent upload, corrected transcript grading, errors, account boundary, canonical bank sync');
+  console.log('PASS: PCM conversion, microphone lifecycle/late permissions/cancel, replay/download, consent upload, corrected transcript grading, errors, account boundary');
 } finally { if (view) await act(async () => view.unmount()); console.error = originalError; await server.close(); }

@@ -1,23 +1,32 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EXPERIENCES, EXPERIENCE_CATEGORIES } from '../data/experiences';
+import PrivateDocs from '../components/PrivateDocs';
 import './ExperiencePage.css';
 
 const BASE = '/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
 // 검사 스크립트가 쓰는 함수라 화면 파일에서 함께 내보낸다
 // eslint-disable-next-line react-refresh/only-export-components
-export function filterExperiences(category, query, org) {
+export function filterExperiences(experiences, category, query, org) {
   const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return EXPERIENCES.filter(e => (category === '전체' || e.category === category)
+  return experiences.filter(e => (category === '전체' || e.category === category)
     && (org === '전체' || e.org === org)
     && words.every(word => [e.title,e.org,e.category,...e.tags,...e.core,e.situation,e.role,e.why,...e.actions,e.result,e.lesson,...e.questions].join(' ').toLocaleLowerCase().includes(word)));
 }
+// 경험 정리는 소유자 전용 자료라 화면 코드에 두지 않고 서버 문서(experiences)에서 권한으로 받는다
+const DOCS = ['experiences'];
 export default function ExperiencePage() {
+  return <PrivateDocs keys={DOCS} what="경험 정리를">{docs => {
+    const doc = docs.experiences;
+    return <Experiences EXPERIENCES={Array.isArray(doc?.EXPERIENCES) ? doc.EXPERIENCES : []} EXPERIENCE_CATEGORIES={Array.isArray(doc?.EXPERIENCE_CATEGORIES) ? doc.EXPERIENCE_CATEGORIES : []} />;
+  }}</PrivateDocs>;
+}
+
+function Experiences({ EXPERIENCES, EXPERIENCE_CATEGORIES }) {
   const [category,setCategory] = useState('전체');
   const [query,setQuery] = useState('');
   const [org,setOrg] = useState('전체');
   const [expanded,setExpanded] = useState(new Set());
-  const visible = filterExperiences(category,query,org);
+  const visible = filterExperiences(EXPERIENCES,category,query,org);
   function toggle(id) { setExpanded(prev => { const next=new Set(prev); next.has(id)?next.delete(id):next.add(id); return next; }); }
   function reset() { setCategory('전체');setQuery('');setOrg('전체'); }
   return <main className="experience-page">

@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import api from '../api';
 import { account } from '../sync';
 import { privatePath } from '../privatePath';
-import { CHANUNG_QUESTIONS } from '../data/chanung';
 import { BACKEND_TOPICS } from '../data/backendQuestions';
-import { PORTFOLIO_TECH_TOPICS } from '../data/portfolioTechQuestions';
-import { coreMarkdown, coreParts } from '../data/answerCores';
+import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
+import { loadPrivate } from '../hooks/usePrivateDoc';
+import { PRIVATE_DOCS } from '../privateDocs';
 import {
   TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY, categoryName, depthName,
   buildCards, practiceCards, countByCategory, filterCards, focusDeck,
@@ -19,8 +19,14 @@ import './InterviewHub.css';
 // 면접 준비(소유자 전용). 기술 질문, 이력서 꼬리질문, 인성 질문을 한 화면에 모은다.
 // 서버 자료는 소유자 권한으로만 받는다(화면 코드에 넣지 않는다). 권한 확인은 감싸는 RoleGate와 서버가 맡는다
 const DOCS = ['resume-deck', 'tech-interview', 'official-interview-edits'];
+// 공식 질문, 포트폴리오 기술 질문, 답변 핵심어도 서버 문서에서 받는다(여러 화면이 같이 쓰는 문서라 잠깐 기억해 둔 값을 쓴다).
+// 핵심어 문서는 없어도 화면을 연다(굵은 표시만 빠진다)
+const SHARED = ['interview-answers', 'portfolio-topics', 'answer-cores'];
+const SHARED_OPTIONAL = ['answer-cores'];
+const docLabel = key => PRIVATE_DOCS.find(d => d.key === key)?.label || key;
 const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_CATEGORIES];
+const list = value => (Array.isArray(value) ? value : []);
 
 // extras: 머리말 아래에 둘 다른 자료 바로가기(선택)
 export default function InterviewHubPage({ back, extras = null }) {
@@ -31,9 +37,18 @@ export default function InterviewHubPage({ back, extras = null }) {
     const read = key => api.get(`/private/docs/${key}`, { headers: headers(), timeout: 15000 })
       .then(({ data }) => [key, Array.isArray(data?.data) ? data.data : []])
       .catch(e => { if (key === 'resume-deck' && e?.response?.status === 404) return [key, []]; throw e; });
-    Promise.all(DOCS.map(read))
-      .then(entries => { if (alive) setState({ status: 'ready', docs: Object.fromEntries(entries) }); })
-      .catch(() => { if (alive) setState({ status: 'error', docs: {} }); });
+    const token = account()?.token || '';
+    Promise.all([Promise.all(DOCS.map(read)), Promise.all(SHARED.map(key => loadPrivate(key, token)))])
+      .then(([entries, shared]) => {
+        if (!alive) return;
+        const failed = shared.find(r => r.status === 'denied' || r.status === 'error');
+        if (failed) { setState({ status: 'error', docs: {}, error: failed.error }); return; }
+        const missing = SHARED.filter((key, i) => shared[i].status === 'empty' && !SHARED_OPTIONAL.includes(key));
+        // 질문 자료가 빠진 채로 열면 학습 완료 기록에서 그 질문들이 빠질 수 있어, 없으면 열지 않고 알린다
+        if (missing.length) { setState({ status: 'empty', docs: {}, missing }); return; }
+        setState({ status: 'ready', docs: { ...Object.fromEntries(entries), ...Object.fromEntries(SHARED.map((key, i) => [key, shared[i].data])) } });
+      })
+      .catch(e => { if (alive) setState({ status: 'error', docs: {}, error: e?.response?.data?.error || '' }); });
     return () => { alive = false; };
   }, []);
   useEffect(() => load(), [load]);
@@ -46,8 +61,9 @@ export default function InterviewHubPage({ back, extras = null }) {
     </header>
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {/* 일부만 받은 채로 열면 학습 완료 기록에서 그 질문들이 빠질 수 있어, 모두 받은 뒤에만 연다 */}
-    {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 로그인 상태를 확인하고 <button type="button" className="ih-link-btn" onClick={() => { setState({ status: 'loading', docs: {} }); load(); }}>다시 불러오기</button></p>}
-    {state.status === 'ready' && <Hub docs={state.docs} />}
+    {state.status === 'empty' && <p role="status">서버에 아직 자료가 없어요({state.missing.map(docLabel).join(', ')}). <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.</p>}
+    {state.status === 'error' && <p role="alert">{state.error || '질문을 불러오지 못했어요.'} 로그인 상태를 확인하고 <button type="button" className="ih-link-btn" onClick={() => { setState({ status: 'loading', docs: {} }); load(); }}>다시 불러오기</button></p>}
+    {state.status === 'ready' && <AnswerCores.Provider value={state.docs['answer-cores']?.ANSWER_CORES || {}}><Hub docs={state.docs} /></AnswerCores.Provider>}
   </div>;
 }
 
@@ -57,8 +73,8 @@ function Hub({ docs }) {
   const edits = useOfficialInterviewEdits(user?.token || '');
   const editRows = edits.ready ? edits.rows : docs['official-interview-edits'];
   const allCards = useMemo(() => buildCards({
-    questions: CHANUNG_QUESTIONS, techTopics: BACKEND_TOPICS,
-    portfolioTopics: PORTFOLIO_TECH_TOPICS, edits: editRows, docs,
+    questions: list(docs['interview-answers']?.CHANUNG_QUESTIONS), techTopics: BACKEND_TOPICS,
+    portfolioTopics: list(docs['portfolio-topics']?.PORTFOLIO_TECH_TOPICS), edits: editRows, docs,
   }), [docs, editRows]);
   const cards = useMemo(() => practiceCards(allCards), [allCards]);
   const ids = useMemo(() => allCards.map(c => c.id), [allCards]);
@@ -238,18 +254,20 @@ function Followup({ item }) {
 }
 
 function CoreText({ text, id }) {
-  return coreParts(text, id).map((part, i) => part.bold ? <span className="answer-core" key={i}>{part.text}</span> : part.text);
+  const cores = useContext(AnswerCores);
+  return coreParts(text, id, cores).map((part, i) => part.bold ? <span className="answer-core" key={i}>{part.text}</span> : part.text);
 }
 
 const strongAsCore = { strong: ({ children }) => <span className="answer-core">{children}</span> };
 
 /** 모범답안. 답이 없으면 준비 포인트나 메모를 보여 준다 */
 function Answer({ item, big = false }) {
+  const cores = useContext(AnswerCores);
   const empty = !item.answer && !item.points?.length && !item.note && !item.intent;
   return <div className={`ih-answer${big ? ' ih-answer--big' : ''}`}>
     {item.intent && <p className="ih-answer-note"><strong>면접관 의도</strong> {item.intent}</p>}
     {item.answer && (item.format === 'markdown'
-      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, item.id)}</ReactMarkdown></div>
+      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, item.id, cores)}</ReactMarkdown></div>
       : item.format === 'original'
         ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={item.id} /></div>
         : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>)}</div>)}
