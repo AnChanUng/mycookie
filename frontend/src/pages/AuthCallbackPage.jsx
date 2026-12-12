@@ -80,7 +80,7 @@ function LinkPanel({ provider, ticket, suggestedNickname, onDone }) {
     <span className="auth-provider">{label}로 시작하기</span>
     <h2 className="auth-title">{mode === 'signup' ? '닉네임을 정해 주세요' : '기존 계정에 연결'}</h2>
     <p className="auth-sub">{mode === 'signup'
-      ? '나의쿠키에서 쓸 닉네임만 정하면 바로 시작해요. 순위와 채팅에 이 이름이 보여요.'
+      ? '마이쿠키에서 쓸 닉네임만 정하면 바로 시작해요. 순위와 채팅에 이 이름이 보여요.'
       : '쓰던 계정이 있다면 한 번만 로그인해 주세요. 지금까지의 학습 기록을 그대로 이어서 볼 수 있어요.'}</p>
 
     <div className="auth-tabs" role="tablist" aria-label="가입 방법">

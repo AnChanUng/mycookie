@@ -17,8 +17,8 @@ public class SwaggerConfig {
     @Bean
     OpenAPI mycookieOpenApi() {
         return new OpenAPI()
-                .info(new Info().title("나의쿠키 API").version("v1")
-                        .description("나의쿠키 백엔드 API 문서입니다. 로그인이 필요한 API는 오른쪽 위 Authorize에 로그인 토큰을 넣고 호출합니다."))
+                .info(new Info().title("마이쿠키 API").version("v1")
+                        .description("마이쿠키 백엔드 API 문서입니다. 로그인이 필요한 API는 오른쪽 위 Authorize에 로그인 토큰을 넣고 호출합니다."))
                 // 프록시 뒤에서도 https 그대로 호출되게 문서를 연 주소(같은 출처)로 보낸다
                 .servers(List.of(new Server().url("/").description("이 서버")))
                 .components(new Components()

@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 
 /**
- * 나의쿠키에서 쓰는 모든 오류를 한곳에 모은 목록.
+ * 마이쿠키에서 쓰는 모든 오류를 한곳에 모은 목록.
  *
  * <p>새 오류가 생기면 여기에 한 줄 추가하고 {@code throw new CookieException(CookieErrorCode.이름)}으로 던진다.
  * 응답은 {@link CookieExceptionHandler}가 {@code {"code": "이름", "error": "사용자에게 보여 줄 문구"}}로 만든다.

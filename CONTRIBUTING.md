@@ -1,6 +1,6 @@
 # 기여 가이드: 브랜치, 커밋, PR, 리뷰
 
-나의쿠키에서 코드를 바꾸는 모든 사람(사람, AI 에이전트 모두)이 따르는 규칙입니다. 많은 회사가 쓰는 GitHub Flow와 Conventional Commits를 우리 규모에 맞게 줄였습니다.
+마이쿠키에서 코드를 바꾸는 모든 사람(사람, AI 에이전트 모두)이 따르는 규칙입니다. 많은 회사가 쓰는 GitHub Flow와 Conventional Commits를 우리 규모에 맞게 줄였습니다.
 
 ## 1. 흐름: 작업 브랜치 → dev → master
 

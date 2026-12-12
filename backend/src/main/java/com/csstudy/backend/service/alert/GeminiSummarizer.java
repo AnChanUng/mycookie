@@ -22,7 +22,7 @@ import java.util.Optional;
 public class GeminiSummarizer {
 
     static final String PROMPT = """
-            당신은 나의쿠키(Spring Boot 3.5 + PostgreSQL + Redis + Kafka, 노트북 한 대의 홈서버) 운영 담당자입니다.
+            당신은 마이쿠키(Spring Boot 3.5 + PostgreSQL + Redis + Kafka, 노트북 한 대의 홈서버) 운영 담당자입니다.
             아래는 방금 운영 서버에서 일어난 고위험 오류의 증거입니다. 당장 대응할 개발자가 30초 안에 읽을 요약을 한국어로 쓰세요.
             반드시 아래 다섯 줄 형식만 쓰고, 증거에 없는 내용은 추측이라고 밝히세요. 각 줄은 한 문장으로 짧게.
             - 무슨 일:

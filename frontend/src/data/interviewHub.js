@@ -76,7 +76,7 @@ export const RESUME_TOPICS = new Set([
   '3-2-1 백업과 복구 체계',
   'PR 위험도 기반 CI/CD',
   'AI 기반 장애 감지와 알림',
-  '나의쿠키 기술 선택과 설계 판단',
+  '마이쿠키 기술 선택과 설계 판단',
 ]);
 
 const isConcept = q => q.id === 'cu-rag' || q.id.endsWith('-concept');
