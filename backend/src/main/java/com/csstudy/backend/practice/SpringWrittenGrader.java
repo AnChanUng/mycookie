@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import java.util.function.UnaryOperator;
 
 final class SpringWrittenGrader {
     record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
@@ -22,7 +23,11 @@ final class SpringWrittenGrader {
     record Question(String id, String title, String prompt, String source, String url, List<Criterion> criteria) {}
     record Item(String criterion, String evidence) {}
     record Grade(int score, List<Item> items) {}
-    record Passage(String text, double[] vector) {}
+    record Passage(String text, String normalized, double[] vector) {
+        Passage(String text, UnaryOperator<String> normalize) {
+            this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), SpringWrittenGrader.vector(text));
+        }
+    }
     // Unit-normalized character bigrams, shared by the in-memory and pgvector experiments.
     static double[] vector(String text) {
         String compact = text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
@@ -56,7 +61,7 @@ final class SpringWrittenGrader {
     private static final Pattern CONTINUATION = Pattern.compile(
         "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면)");
 
-    private static List<Passage> passages(String answer) {
+    private static List<Passage> passages(String answer, UnaryOperator<String> normalize) {
         var result = new ArrayList<Passage>();
         var matcher = SENTENCE.matcher(answer);
         int previousStart = -1;
@@ -71,27 +76,31 @@ final class SpringWrittenGrader {
             previousSize = result.size();
             if (previousStart >= 0 && CONTINUATION.matcher(text).find()) {
                 String joined = answer.substring(previousStart, matcher.end()).strip();
-                result.add(new Passage(joined, vector(joined)));
+                result.add(new Passage(joined, normalize));
             }
-            result.add(new Passage(text, vector(text)));
+            result.add(new Passage(text, normalize));
             previousStart = matcher.start();
         }
         return result;
     }
 
     static Grade grade(Question q, String answer) {
-        List<Passage> passages = passages(answer);
+        return grade(q, answer, KoreanAnswerNormalizer::normalize);
+    }
+
+    static Grade grade(Question q, String answer, UnaryOperator<String> normalize) {
+        List<Passage> passages = passages(answer, normalize);
         // Each rubric searches the answer for evidence. Keep the closest eligible passage.
         List<Item> items = q.criteria.stream().map(c -> {
             boolean conflict = passages.stream().anyMatch(p -> {
-                String text = p.text.toLowerCase(Locale.ROOT);
+                String text = p.normalized;
                 return c.contradiction.matcher(text).find()
                     || (c.supports(text) && DENIAL.matcher(text).find());
             });
             if (conflict) return new Item(c.label, null);
             double[] target = vector(c.example);
             String evidence = passages.stream().filter(p -> {
-                String text = p.text.toLowerCase(Locale.ROOT);
+                String text = p.normalized;
                 return !isTermList(text) && c.supports(text);
             }).max(Comparator.comparingDouble(p -> similarity(target, p.vector)))
               .map(Passage::text).orElse(null);
