@@ -155,6 +155,22 @@ try {
   assert.equal(questions().at(-1), '고친 역질문');
   assert.ok(button('삭제', cards().at(-1)), '이제 진짜 문항이라 지울 수 있다');
 
+  // 붙여 넣어 한 번에 추가: 글머리표 줄이 질문, 아래가 답변, 들여 쓴 글머리표는 꼬리질문. 제목으로 묶음을 고른다
+  const { parseOutline } = await server.ssrLoadModule('/src/data/planCards.js');
+  assert.deepEqual(parseOutline('머리말\n* 가\n답 하나\n답 둘\n   * 가의 꼬리\n꼬리 답\n* 나'), [
+    { question: '가', answer: '답 하나\n답 둘', followups: [{ question: '가의 꼬리', answer: '꼬리 답' }] }, { question: '나', answer: '', followups: [] }]);
+  const beforePaste = cards().length;
+  await click('붙여 넣어 한 번에 추가');
+  const pasteForm = form('붙여 넣어 한 번에 추가');
+  await act(async () => pasteForm.findByType('textarea').props.onChange({ target: { value: '* 마지막 할말 예시\n붙여 넣은 마지막 답\n* 붙여 넣은 그 밖의 질문\n그 밖의 답\n   * 붙여 넣은 꼬리\n꼬리 답' } }));
+  assert.ok(text(form('붙여 넣어 한 번에 추가')).includes('질문 2개, 꼬리질문 1개'));
+  await act(async () => form('붙여 넣어 한 번에 추가').props.onSubmit({ preventDefault() {} }));
+  await settle(act);
+  assert.equal(cards().length, beforePaste + 2);
+  const pasted = puts.at(-1)[1].data.ESSAY_QUESTIONS.slice(-2);
+  assert.deepEqual(pasted.map(q => [q.flow, q.q, q.a, q.followups.length]), [['closing', '마지막 할말 예시', '붙여 넣은 마지막 답', 0], ['resume', '붙여 넣은 그 밖의 질문', '그 밖의 답', 1]]);
+  assert.ok(button('꼬리질문 1', cards().find(c => text(c).includes('붙여 넣은 그 밖의 질문'))));
+
   // 모범답안을 열면 그 아래에서도 고칠 수 있고, 꼬리질문의 질문과 답변도 고친다
   const topic = () => cards().find(c => text(c).includes('예시 둘째 주제 질문')) || cards().find(c => button('꼬리질문', c));
   const withFollow = () => cards().find(c => button('꼬리질문', c));
@@ -171,7 +187,7 @@ try {
   await click('+ 질문 추가');
   await act(async () => view.root.findAll(n => n.type === 'select' && n.props.value === 'resume')[0].props.onChange({ target: { value: 'intro' } }));
   await fill(form('질문 추가'), '새로 넣은 질문', '새 답변');
-  assert.equal(cards().length, before + 1);
+  assert.equal(cards().length, before + 3);
   assert.deepEqual(questions().slice(0, 2), ['예시 자기소개 질문', '새로 넣은 질문']);
   assert.ok(button('+ 질문 추가'));
   remote.docs['prep-plan'] = data; forgetPrivate();
