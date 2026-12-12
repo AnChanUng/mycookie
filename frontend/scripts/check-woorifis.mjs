@@ -49,6 +49,8 @@ try {
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '본인의 장단점', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
   assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
   assert.equal(answers(), 0);
+  // 들어오자마자 답변 템플릿이 펼쳐져 있다
+  assert.equal(view.root.find(n => n.props.className === 'ih-template').props.open, true);
 
   // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
   const project = () => cards()[5];

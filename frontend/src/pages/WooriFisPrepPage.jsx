@@ -114,7 +114,7 @@ function Prep({ docs: loaded }) {
         <CompletionStatus status={status} retry={retry} />
 
         <p className="ih-intro">{INTRO}</p>
-        <AnswerTemplate />
+        <AnswerTemplate open />
         {removal.error && <p role="alert">{removal.error}</p>}
         <AddQuestion key={group} group={groups.find(g => g.id === group)?.name} add={add} saving={removal.busy} />
         {groupsOf(visible).map(g => <section key={g.id} className="ih-section" aria-label={g.name}>
