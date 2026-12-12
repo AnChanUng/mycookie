@@ -74,6 +74,12 @@
   --ds-font-serif: 'Nanum Myeongjo', 'Noto Serif KR', serif;
 
 
+  /* 본문 폭: 화면의 가장 바깥 본문 상자는 이 셋 중 하나를 쓴다.
+     읽기(순위, 약관, 패치노트, 개념 글) · 기본(문제집, 기술블로그, 승급 시험) · 넓게(계정, 대결, 기술면접) */
+  --ds-w-read: 760px;
+  --ds-w-page: 880px;
+  --ds-w-wide: 960px;
+
   /* 움직임 */
   --ds-ease: cubic-bezier(.2, .7, .2, 1);
   --ds-fast: .15s;

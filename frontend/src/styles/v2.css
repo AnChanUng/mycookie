@@ -155,7 +155,7 @@ body .tb-group-title { margin-top: 36px; font-size: 22px; }
 body .tb-feature { padding: 24px; border-radius: 24px; background: color-mix(in srgb, var(--tb-brand, var(--ds-accent)) 7%, var(--ds-surface)); }
 
 /* ---------- 연습 · 학습 코치: 문제는 중립적인 면에, 상태색은 유지 ---------- */
-body .daily-page { max-width: 760px; padding-inline: 0; }
+body .daily-page { max-width: var(--ds-w-read); padding-inline: 0; }
 body .daily-card { gap: 20px; padding: 28px; border: 1px solid var(--ds-line); border-radius: 24px; background: var(--ds-surface); }
 body .daily-option { min-height: 48px; border-radius: 14px; }
 body .daily-explain { padding: 20px; border-radius: 16px; }
@@ -173,7 +173,7 @@ body .tb-tabs button:focus-visible { outline: 3px solid var(--ds-brand); outline
 body .tb-search:focus-within { box-shadow: 0 0 0 3px var(--ds-brand-soft); }
 
 /* ---------- 계정 · 인증: 메인과 같은 면, 입력 영역은 중립색 ---------- */
-body .account-page { max-width: 960px; }
+body .account-page { max-width: var(--ds-w-wide); }
 body .account-auth { padding: 32px; border-radius: 28px; box-shadow: none; }
 body .account-auth:has(> .auth-card) { padding: 24px 0 40px; background: none; }
 body .account-auth > .auth-card { max-width: 520px; padding: 40px; border: 0; border-radius: 32px; background: var(--ds-surface); box-shadow: none; }
