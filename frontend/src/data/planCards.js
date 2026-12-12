@@ -36,31 +36,43 @@ export function planData(docs) {
   };
 }
 
-// 한 줄로 이어 공부하는 순서. 문항 종류(category)가 match에 있으면 그 묶음에 넣고, 어디에도 없는 종류는 '이력서 내용'에 넣는다
+// 한 줄로 이어 공부하는 순서. 문항 종류(category)와 질문 글로 묶음을 정하고, 어디에도 안 맞는 문항은 '이력서 내용'에 넣는다.
+// 자기소개와 지원동기 묶음에는 그 말을 직접 묻는 질문만 두어, 같은 묶음에 비슷한 질문이 여럿 쌓이지 않게 한다
 const FLOW = [
-  { id: 'intro', name: '자기소개', match: ['자기소개'] },
-  { id: 'motive', name: '지원동기', match: ['지원동기'] },
-  { id: 'resume', name: '이력서 내용', match: [] },
-  { id: 'project', name: '프로젝트 경험', match: [] },
-  { id: 'closing', name: '마지막 할 말', match: ['마무리', '마지막 할 말'] },
-  { id: 'reverse', name: '우리에게 궁금한 것', match: ['역질문', '궁금한 것'] },
+  { id: 'intro', name: '자기소개', test: c => c.group === '자기소개' && c.question.includes('자기소개') },
+  { id: 'motive', name: '지원동기', test: c => c.group === '지원동기' && /지원/.test(c.question) },
+  { id: 'traits', name: '본인의 장단점', test: c => /장점|단점/.test(c.question) },
+  { id: 'resume', name: '이력서 내용', test: () => false },
+  { id: 'project', name: '프로젝트 경험', test: () => false },
+  { id: 'closing', name: '마지막 할 말', test: c => ['마무리', '마지막 할 말'].includes(c.group) },
+  { id: 'reverse', name: '우리에게 궁금한 것', test: c => ['역질문', '궁금한 것'].includes(c.group) },
 ];
 // 자료에 역질문 문항이 없을 때 자리만 잡아 두는 카드. 답변은 자료에 문항을 더하면 채워진다
-const REVERSE = { ...step('essay:reverse', undefined, { q: '마지막으로 우리에게 궁금한 것이 있나요?', a: '' }), category: '', topic: '우리에게 궁금한 것', cores: [], followups: [] };
+const REVERSE = { ...step('essay:reverse', undefined, { q: '마지막으로 우리에게 궁금한 것이 있나요?', a: '' }), category: '', topic: '우리에게 궁금한 것', cores: [], followups: [], fixed: true };
 
 /**
- * 자기소개 → 지원동기 → 이력서 내용 → 프로젝트 경험 → 마지막 할 말 → 궁금한 것 순서의 카드 한 줄.
+ * 자기소개 → 지원동기 → 본인의 장단점 → 이력서 내용 → 프로젝트 경험 → 마지막 할 말 → 궁금한 것 순서의 카드 한 줄.
  * CS와 발표 자료는 넣지 않는다. 카드의 group은 위 묶음 이름이다
  */
 export function studyFlow({ cards }) {
   const placed = new Map(FLOW.map(f => [f.id, []]));
   for (const card of cards.essay || []) {
-    const hit = FLOW.find(f => f.match.includes(card.group));
+    const hit = FLOW.find(f => f.test(card));
     placed.get(hit ? hit.id : 'resume').push(card);
   }
   placed.get('project').push(...(cards.project || []));
   if (!placed.get('reverse').length) placed.get('reverse').push(REVERSE);
   return FLOW.flatMap(f => placed.get(f.id).map(card => ({ ...card, group: f.name })));
+}
+
+/** 카드 하나(문항 또는 프로젝트 주제)를 뺀 새 문서. 다른 값은 그대로 둔다. 뺄 것이 없으면 null */
+export function withoutCard(plan, cardId) {
+  const [kind, ...rest] = String(cardId).split(':');
+  const id = rest.join(':');
+  const field = kind === 'essay' ? 'ESSAY_QUESTIONS' : kind === 'project' ? 'PROJECT_TOPICS' : '';
+  if (!field || !plan) return null;
+  const next = list(plan[field]).filter(item => String(item.id) !== id);
+  return next.length === list(plan[field]).length ? null : { ...plan, [field]: next };
 }
 
 /** 영역 안의 주제와 개수. 자료에 나온 순서를 지킨다 */
