@@ -3,8 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { Card, CompletionStatus, FocusMode, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { filterPlan, groupsOf, planData, studyFlow } from '../data/planCards';
+import { filterPlan, groupsOf, planData, studyFlow, withoutCard } from '../data/planCards';
 import useChanungCompletion from '../hooks/useChanungCompletion';
+import { forgetPrivate } from '../hooks/usePrivateDoc';
+import { writePrivate } from '../privateDocs';
 import { privatePath } from '../privatePath';
 import { account } from '../sync';
 import './WooriFisPrep.css';
@@ -26,8 +28,26 @@ export default function WooriFisPrepPage() {
   </div>;
 }
 
-function Prep({ docs }) {
+function Prep({ docs: loaded }) {
+  // 문항을 지우면 서버 문서를 고쳐 저장하고, 화면은 저장된 새 문서로 바로 바꾼다
+  const [saved, setSaved] = useState(null);
+  const [removal, setRemoval] = useState({ busy: false, error: '' });
+  const docs = useMemo(() => (saved ? { ...loaded, 'prep-plan': saved } : loaded), [loaded, saved]);
   const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: studyFlow(plan) }; }, [docs]);
+  const remove = async card => {
+    const next = withoutCard(docs['prep-plan'], card.id);
+    if (!next || removal.busy) return;
+    if (!window.confirm(`"${card.question}" 질문을 자료에서 완전히 지울까요? 꼬리질문과 답변도 함께 지워지고 되돌릴 수 없어요.`)) return;
+    setRemoval({ busy: true, error: '' });
+    try {
+      await writePrivate('prep-plan', next, account()?.token);
+      forgetPrivate('prep-plan');
+      setSaved(next);
+      setRemoval({ busy: false, error: '' });
+    } catch (error) {
+      setRemoval({ busy: false, error: error?.response?.data?.error || '지우지 못했어요. 잠시 후 다시 해 주세요.' });
+    }
+  };
   const ids = useMemo(() => all.map(c => c.id), [all]);
   const { completed, status, toggle, retry } = useChanungCompletion(account(), ids, '', { bank: 'woorifis-completion-v1' });
   const [params, setParams] = useSearchParams();
@@ -63,10 +83,12 @@ function Prep({ docs }) {
         <CompletionStatus status={status} retry={retry} />
 
         <p className="ih-intro">{INTRO}</p>
+        {removal.error && <p role="alert">{removal.error}</p>}
         {groupsOf(visible).map(g => <section key={g.id} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.count}</small></h2>
           {visible.filter(c => c.group === g.id).map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
-            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
+            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)}
+            onRemove={card.fixed ? null : () => remove(card)} />)}
         </section>)}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
