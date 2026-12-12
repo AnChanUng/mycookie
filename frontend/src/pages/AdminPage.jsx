@@ -1,3 +1,4 @@
+import { ReviewQueue } from './SpringAttempts';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
@@ -72,6 +73,7 @@ export default function AdminPage({ back = HOME, viaLogin = false }) {
   }, []);
   return <div className="admin-monitor">
     <AdminControls back={back} viaLogin={viaLogin} />
+    {viaLogin && <ReviewQueue />}
     <details className="admin-public-metrics"><summary>서비스 전체 지표 <span>공개 집계 보기</span></summary>
     <section className="page-header" aria-label="공개 이용 통계">
       <h2>서비스 이용 현황</h2>
