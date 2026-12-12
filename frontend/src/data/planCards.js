@@ -19,7 +19,7 @@ export function planData(docs) {
     return { ...step(id, first.d, first), category: label('project'), group: t.org, topic: t.title, cores: list(t.cores),
       check: t.check ? `말하기 전 확인: ${t.check}` : '', followups: rest.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
   });
-  const essay = list(plan.ESSAY_QUESTIONS).map(q => ({ ...step(`essay:${q.id}`, undefined, q), category: label('essay'), group: q.category, topic: q.category,
+  const essay = list(plan.ESSAY_QUESTIONS).map(q => ({ ...step(`essay:${q.id}`, undefined, q), category: label('essay'), group: q.category, topic: q.category, flow: q.flow,
     cores: list(q.cores), followups: list(q.followups).map((f, i) => step(`essay:${q.id}-${i + 1}`, undefined, f)) }));
   // CS: 본 질문이 1단계, 단계별 질문 문서가 2, 3단계
   const cs = list(plan.CS_QUESTIONS).map(q => ({ ...step(`cs:${q.id}`, 1, q), category: label('cs'), group: q.area, topic: q.area,
@@ -57,12 +57,37 @@ const REVERSE = { ...step('essay:reverse', undefined, { q: '마지막으로 우�
 export function studyFlow({ cards }) {
   const placed = new Map(FLOW.map(f => [f.id, []]));
   for (const card of cards.essay || []) {
-    const hit = FLOW.find(f => f.test(card));
+    // 화면에서 직접 넣은 문항은 고른 묶음(flow)을 그대로 따른다
+    const hit = FLOW.find(f => f.id === card.flow) || FLOW.find(f => f.test(card));
     placed.get(hit ? hit.id : 'resume').push(card);
   }
   placed.get('project').push(...(cards.project || []));
   if (!placed.get('reverse').length) placed.get('reverse').push(REVERSE);
   return FLOW.flatMap(f => placed.get(f.id).map(card => ({ ...card, group: f.name })));
+}
+
+/** 화면에서 문항을 새로 넣을 수 있는 묶음(프로젝트 경험은 주제 단위 자료라 자료 관리에서 넣는다) */
+export const ADD_GROUPS = FLOW.filter(f => f.id !== 'project').map(({ id, name }) => ({ id, name }));
+
+/** 고른 묶음 끝에 문항을 더한 새 문서 */
+export function withAdded(plan, flow, { question, answer }, id) {
+  const name = FLOW.find(f => f.id === flow)?.name || '';
+  return { ...plan, ESSAY_QUESTIONS: [...list(plan?.ESSAY_QUESTIONS), { id, category: name, flow, q: question, a: answer || '', cores: [], followups: [] }] };
+}
+
+/** 카드의 질문과 답변을 바꾼 새 문서. 자리만 잡아 둔 카드는 그 묶음의 새 문항으로 넣는다. 바꿀 것이 없으면 null */
+export function withEdit(plan, cardId, { question, answer }) {
+  if (!plan) return null;
+  if (cardId === REVERSE.id) return withAdded(plan, 'reverse', { question, answer }, 'reverse');
+  const [kind, ...rest] = String(cardId).split(':');
+  const id = rest.join(':');
+  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === id)) {
+    return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === id ? { ...q, q: question, a: answer } : q)) };
+  }
+  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === id && list(t.questions).length)) {
+    return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === id ? { ...t, questions: [{ ...t.questions[0], q: question, a: answer }, ...t.questions.slice(1)] } : t)) };
+  }
+  return null;
 }
 
 /** 카드 하나(문항 또는 프로젝트 주제)를 뺀 새 문서. 다른 값은 그대로 둔다. 뺄 것이 없으면 null */

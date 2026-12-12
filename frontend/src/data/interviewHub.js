@@ -30,8 +30,19 @@ export const ANSWER_TEMPLATE = [
   ['상황과 어려움', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.'],
   ['행동과 결과', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.'],
 ];
+// 두 가지로 나눠 답하는 템플릿: 몇 가지인지 먼저 말하고, 하나씩 결론부터 말한 뒤 묶어서 맺는다
+export const TWO_POINT_TEMPLATE = [
+  ['예고', '**두 가지로 답변드리겠습니다.**'],
+  ['첫째', '첫째, **○○입니다.** △△에서 □□를 했고, 그 결과 ○○를 얻었습니다.'],
+  ['둘째', '둘째, **○○입니다.** △△에서 □□를 했고, 그 결과 ○○를 얻었습니다.'],
+  ['맺음', '이 두 가지를 바탕으로 ○○에 기여하겠습니다.'],
+];
+export const ANSWER_TEMPLATES = [
+  { id: 'lead', name: '두괄식', lines: ANSWER_TEMPLATE },
+  { id: 'two', name: '두 가지', lines: TWO_POINT_TEMPLATE },
+];
 /** 답변 칸에 넣는 글. 직접 쓴 답은 적은 그대로 보여 주므로 굵게 표시(**)는 뺀다 */
-export const answerTemplateText = () => ANSWER_TEMPLATE.map(([, line]) => line.replaceAll('**', '')).join('\n');
+export const answerTemplateText = (id = 'lead') => (ANSWER_TEMPLATES.find(t => t.id === id) || ANSWER_TEMPLATES[0]).lines.map(([, line]) => line.replaceAll('**', '')).join('\n');
 
 const RULES = [
   ['spring', /spring|스프링|\bjpa\b|hibernate|하이버네이트|@transactional|영속성|\bbean\b|빈 생명주기|\baop\b|\bioc\b|의존성 주입|\bmvc\b|querydsl|n\+1|dispatcher|인터셉터|interceptor/i],

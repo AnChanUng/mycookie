@@ -65,11 +65,14 @@
 /* 두괄식 답변 템플릿 */
 .ih-template { margin: var(--ds-s4) 0 0; border: 1px solid var(--ds-line); border-radius: var(--ds-r-lg); background: var(--ds-surface); }
 .ih-template summary { padding: var(--ds-s3) var(--ds-s4); font-size: var(--ds-fs-body); font-weight: 700; cursor: pointer; }
-.ih-template ol { display: grid; gap: var(--ds-s2); margin: 0; padding: 0 var(--ds-s4); list-style: none; }
-.ih-template li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: var(--ds-s3); align-items: baseline; }
+.ih-template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s4); padding: 0 var(--ds-s4) var(--ds-s4); }
+.ih-template-grid section { padding: var(--ds-s3) var(--ds-s4); border: 1px solid var(--ds-line); border-radius: var(--ds-r-md, 10px); background: var(--ds-bg, transparent); }
+.ih-template-grid h3 { margin: 0 0 var(--ds-s2); font-size: var(--ds-fs-body); font-weight: 700; }
+.ih-template ol { display: grid; gap: var(--ds-s2); margin: 0; padding: 0; list-style: none; }
+.ih-template li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--ds-s3); align-items: baseline; }
 .ih-template-label { font-size: var(--ds-fs-small); font-weight: 700; color: var(--ds-brand); }
 .ih-template li p { margin: 0; font-size: var(--ds-fs-body); line-height: 1.6; word-break: keep-all; }
-.ih-template-foot { display: flex; align-items: center; gap: var(--ds-s3); margin: 0; padding: var(--ds-s3) var(--ds-s4) var(--ds-s4); font-size: var(--ds-fs-small); color: var(--ds-text-2); }
+.ih-template-foot { display: flex; align-items: center; gap: var(--ds-s3); margin: 0; padding: var(--ds-s3) 0 0; font-size: var(--ds-fs-small); color: var(--ds-text-2); }
 
 .ih-section { margin-top: var(--ds-s6); }
 .ih-section h2 { display: flex; align-items: baseline; gap: var(--ds-s2); margin: 0 0 var(--ds-s3); font-size: var(--ds-fs-title); font-weight: 800; letter-spacing: -0.02em; }
@@ -170,6 +173,7 @@
   .ih-seg span { padding: 6px var(--ds-s1); }
   .ih-focus-btn { padding: 0 var(--ds-s4); }
   .ih-template li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ih-template-grid { grid-template-columns: minmax(0, 1fr); }
   .ih-focus-bar, .ih-focus-nav { padding: 10px 14px; }
   .ih-focus-hint { display: none; }
   .ih-focus-stage { padding: 20px 16px; }
