@@ -206,6 +206,20 @@ export async function fetchRemote(company, user = account()) {
   }
 }
 
+// 계정의 모든 문제집 기록을 한 번에 받는다({ 문제집 키: 기록 }). 계정이 바뀌었으면 null
+export async function fetchAllRemote(user = account()) {
+  if (!user) return null;
+  const response = await api.get('/exam/progress', {
+    headers: { Authorization: `Bearer ${user.token}` }, timeout: 90000,
+  }).catch(error => guard(error, user));
+  if (account()?.token !== user.token) return null;
+  const records = {};
+  for (const [company, raw] of Object.entries(response.data?.records || {})) {
+    try { records[company] = JSON.parse(raw); } catch { /* 깨진 기록은 건너뛴다 */ }
+  }
+  return records;
+}
+
 const timers = new Map();
 const pending = new Map();
 const running = new Map();

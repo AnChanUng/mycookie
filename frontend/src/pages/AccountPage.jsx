@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { account, changeNickname, changePassword, emailStatus, onAccountChange, passwordStatus, requestEmailVerification, requestPasswordReset, signIn, signOut } from '../sync';
+import { useRecordsVersion } from '../hooks/useExamProgress';
 import { loadAccountRecords } from '../accountRecords';
 import SocialLogin from '../components/SocialLogin';
 import { buildAccountRetry } from '../accountRetry';
@@ -250,12 +251,14 @@ const ago = t => {
 // 문제 데이터가 커서 이 메뉴를 열 때 불러온다
 function MyLearning({ user, m, tierName, tierError, retryCount, loading }) {
   const [state, setState] = useState(null);
+  // 다른 기기 기록을 받아 합치면 다시 센다
+  const records = useRecordsVersion();
   useEffect(() => {
     let alive = true;
     import('../learningStats').then(mod => { if (alive) setState({ data: mod.collectLearning(user), notesTotal: mod.NOTES_TOTAL }); })
       .catch(() => { if (alive) setState({ failed: true }); });
     return () => { alive = false; };
-  }, [user]);
+  }, [user, records]);
   const data = state?.data;
   const pct = m?.nextThreshold ? Math.min(100, Math.round(m.solvedCount / m.nextThreshold * 100)) : 100;
   const notesPct = data && state.notesTotal ? Math.round(data.notesDone / state.notesTotal * 100) : 0;

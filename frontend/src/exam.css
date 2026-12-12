@@ -397,7 +397,7 @@
 }
 
 /* 작은 문제집 첫 화면(Spring 핵심 실전) */
-.sp-home { max-width: 860px; margin: 0 auto; padding-bottom: 56px; }
+.sp-home { max-width: var(--ds-w-page); margin: 0 auto; padding-bottom: 56px; }
 .sp-head { margin: 20px 0 24px; }
 .sp-eyebrow { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ds-brand); letter-spacing: .02em; }
 .sp-head h1 { margin: 0; font-size: var(--ds-fs-h2); font-weight: 800; letter-spacing: -0.02em; color: var(--ds-text); }
@@ -418,11 +418,11 @@
 .sp-chip { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); color: var(--ds-text); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
 .sp-chip b { margin-left: auto; min-width: 26px; padding: 2px 8px; border-radius: var(--ds-r-full); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 12px; text-align: center; }
 .sp-chip:hover:not(:disabled) { border-color: var(--ds-brand); background: color-mix(in srgb, var(--ds-brand) 4%, var(--ds-surface)); }
-.sp-chip:disabled { cursor: default; color: var(--ds-text-3); }
+.sp-chip:disabled { cursor: default; color: var(--ds-text-disabled); }
 .sp-chip-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
 .sp-chip-icon.wrong { background: var(--accent-red-light, #fdecec); color: var(--accent-red, #e5484d); }
 .sp-chip-icon.mark { background: #fff4d6; color: #b98400; }
-.sp-chip:disabled .sp-chip-icon { background: var(--ds-surface-2); color: var(--ds-text-3); }
+.sp-chip:disabled .sp-chip-icon { background: var(--ds-surface-2); color: var(--ds-text-disabled); }
 @media (max-width: 560px) {
   .sp-hero { padding: 20px; border-radius: 16px; }
   .sp-facts > div { padding: 12px; }
@@ -545,7 +545,7 @@
 .exam-mode.mark .exam-mode-go { color: #b98400; }
 .exam-mode.mark:hover:not(:disabled) { border-color: #e0a800; box-shadow: 0 8px 32px rgba(224, 168, 0, 0.16); }
 .exam-mode.mark.empty { background: var(--bg-secondary); box-shadow: none; }
-.exam-mode.mark.empty .exam-mode-icon { background: var(--bg-tertiary); color: var(--text-tertiary); }
+.exam-mode.mark.empty .exam-mode-icon { background: var(--bg-tertiary); color: var(--text-disabled); }
 .exam-mode.mark.empty .exam-mode-count b { color: var(--text-tertiary); }
 .exam-mode.mark.empty .t { color: var(--text-secondary); }
 
@@ -1190,7 +1190,7 @@
   margin: 4px 0 20px;
 }
 
-.admin-health .exam-sync.off i { background: var(--text-tertiary); }
+.admin-health .exam-sync.off i { background: var(--text-disabled); }
 
 .admin-table tr.admin-done td { opacity: 0.45; }
 .admin-table td.admin-msg { max-width: 320px; white-space: normal; }
@@ -1625,15 +1625,6 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 .exam-section.coding.go { background: rgba(5, 150, 105, 0.07); }
 .exam-section.coding .bar i { background: #059669; }
 
-/* ===== 다크 모드에서 변수로 바꿀 수 없는 색 ===== */
-:root[data-mode='dark'] .exam-book.has.mark,
-:root[data-mode='dark'] .exam-mode.mark .exam-mode-icon,
-:root[data-mode='dark'] .exam-mark.on { background: rgba(224, 168, 0, 0.18); border-color: rgba(224, 168, 0, 0.5); color: #F2C94C; }
-:root[data-mode='dark'] .exam-book.has.mark .n,
-:root[data-mode='dark'] .exam-mode.mark .exam-mode-count b,
-:root[data-mode='dark'] .exam-mode.mark .exam-mode-go,
-:root[data-mode='dark'] .exam-mark:hover { color: #F2C94C; }
-
 /* ===== 코테 풀이 모아보기 (/algo) ===== */
 /* 코드를 나란히 보려면 폭이 필요해서 문제 풀이 화면처럼 본문 폭을 벗어나 넓게 쓴다 */
 @media (min-width: 900px) {
@@ -1870,7 +1861,7 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 .sim-disk { display: block; width: 100%; max-width: 640px; height: auto; }
 .sim-disk .guide { stroke: var(--border-color); stroke-dasharray: 3 4; }
 .sim-disk .trail { fill: none; stroke: var(--accent-blue); stroke-width: 2; }
-.sim-disk .dot { fill: var(--text-tertiary); }
+.sim-disk .dot { fill: var(--text-disabled); }
 .sim-disk .head { fill: var(--accent-blue); }
 .sim-disk text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
@@ -1968,7 +1959,7 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 }
 
 /* 모든 문제집 첫 화면: 모의고사 큰 카드 + 다시 풀기 두 칸. 웹 화면 폭을 꽉 채운다 */
-.exam-home { max-width: 860px; margin: 0 auto; }
+.exam-home { max-width: var(--ds-w-page); margin: 0 auto; }
 .exam-hero { margin: 4px 0 0; }
 .sp-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .exam-hero .section-title { margin-top: 4px; }

@@ -24,63 +24,6 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-/* 화면 모드(화이트 / 다크) 전환 버튼 */
-.theme-toggle {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 50%;
-  background: var(--glass-bg);
-  font-size: 0.9rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: var(--transition);
-}
-.theme-toggle:hover { border-color: var(--accent-blue); transform: scale(1.08); }
-
-/* 화면 모드 고르기: 버튼 아래로 펼쳐지는 색 견본 */
-.theme-pick { position: relative; flex: none; }
-.theme-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 120;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  box-shadow: var(--card-shadow-hover);
-}
-.theme-menu button {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: 54px;
-  padding: 6px 0;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: none;
-  color: var(--text-secondary);
-  font-size: 0.68rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.theme-menu button:hover { background: var(--bg-secondary); }
-.theme-menu button.on { border-color: var(--accent-blue); color: var(--accent-blue); }
-.theme-menu i {
-  width: 26px;
-  height: 26px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 50%;
-}
-
 .header-inner {
   max-width: calc(var(--page-max) + 48px);
   display: flex;
@@ -2278,7 +2221,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--text-tertiary);
+  background: var(--text-disabled);
   animation: typingBounce 1.2s infinite;
 }
 

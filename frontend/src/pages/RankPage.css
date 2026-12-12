@@ -1,5 +1,5 @@
 /* 전체 순위: 첫 화면 순위 카드와 같은 줄 모양을 넓게 */
-.rk { max-width: 760px; margin: 0 auto; padding-bottom: var(--ds-s10); }
+.rk { max-width: var(--ds-w-read); margin: 0 auto; padding-bottom: var(--ds-s10); }
 .rk-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ds-s2); margin-bottom: var(--ds-s4); }
 .rk-summary div { display: grid; gap: 2px; padding: var(--ds-s3) var(--ds-s4); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-lg); background: var(--ds-surface); }
 .rk-summary span { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }

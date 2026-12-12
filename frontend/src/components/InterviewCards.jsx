@@ -90,7 +90,7 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
 }
 
 /** 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습) */
-export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false }) {
+export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false, onRemove = null }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -128,6 +128,9 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
       {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
       <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
+      {!edits && onRemove && <span className="ih-edit-btns">
+        <button type="button" className="ih-ghost ih-delete" aria-label={`${card.question} 삭제`} onClick={onRemove}>삭제</button>
+      </span>}
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
         <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>
@@ -174,16 +177,17 @@ function Answer({ item, big = false }) {
 }
 
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
-export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
+// loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
+export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose, loop = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
   const dialog = useRef(null);
   const item = deck[index];
   const go = useCallback(step => {
-    setIndex(i => Math.min(deck.length - 1, Math.max(0, i + step)));
+    setIndex(i => (loop ? (i + step + deck.length) % deck.length : Math.min(deck.length - 1, Math.max(0, i + step))));
     setShown(false);
-  }, [deck.length]);
+  }, [deck.length, loop]);
   const shuffle = () => {
     const next = [...deck];
     for (let i = next.length - 1; i > 0; i--) {
@@ -234,9 +238,9 @@ export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose
         : <button type="button" className="ih-focus-reveal" onClick={() => setShown(true)}>답변 보기</button>}
     </div>
     <div className="ih-focus-nav">
-      <button type="button" disabled={index === 0} onClick={() => go(-1)}>← 이전</button>
+      <button type="button" disabled={!loop && index === 0} onClick={() => go(-1)}>← 이전</button>
       <span className="ih-focus-hint">← → 넘기기, 스페이스 답변, Esc 닫기</span>
-      <button type="button" disabled={index === deck.length - 1} onClick={() => go(1)}>다음 →</button>
+      <button type="button" disabled={!loop && index === deck.length - 1} onClick={() => go(1)}>다음 →</button>
     </div>
   </div>;
 }

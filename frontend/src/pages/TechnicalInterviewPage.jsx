@@ -77,7 +77,7 @@ function InterviewWorkspace({ back, INTERVIEW_TRACKS, TECHNICAL_INTERVIEW, INTER
       <div className="tech-note-tracks" aria-label="면접 자료 선택">
         {INTERVIEW_TRACKS.map(item => <button type="button" className="exam-btn sm" key={item.id} aria-pressed={track === item.id} onClick={() => chooseTrack(item.id)}>{item.name}<span>{TECHNICAL_INTERVIEW.filter(q => q.source === item.id).length}개 질문</span></button>)}
       </div>
-      <div className="tech-note-links"><Link to="/notes">전공노트 →</Link><Link to="/interview">카메라로 공통질문 연습 →</Link></div>
+      <div className="tech-note-links"><Link to="/notes">전공노트 →</Link><Link to="/interview">녹음하며 공통질문 연습 →</Link></div>
     </div>
     <div className="notes-layout">
       <aside className="notes-index">

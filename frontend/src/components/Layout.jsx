@@ -16,6 +16,7 @@ import MemberMenu from './MemberMenu';
 import HeaderSubscribe from './HeaderSubscribe';
 import SplashReady from './SplashReady';
 import { account, onAccountChange } from '../sync';
+import { useProgressPull } from '../hooks/useExamProgress';
 import PromotionAnnouncements from './PromotionAnnouncements';
 import LineIcon from './LineIcon';
 import './SiteHeader.css';
@@ -46,7 +47,7 @@ const CAREER_GROUPS = [
     { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서', icon: 'medal', tone: 'var(--tone-cert, #2f9a63)' },
   ] },
   { title: '면접과 코칭', items: [
-    { to: '/interview', name: '면접 공통질문 연습', desc: '카메라로 실전처럼', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
+    { to: '/interview', name: '면접 공통질문 연습', desc: '녹음하며 실전처럼', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
     { to: '/study-coach', name: 'AI 학습 코치', desc: '베타, 공부 계획 세우기', icon: 'bolt', tone: 'var(--tone-ai, #d0458a)' },
   ] },
   { title: '실무 감각', items: [
@@ -88,6 +89,8 @@ const tokenSnapshot = () => account()?.token || '';
 
 export default function Layout() {
   useEffect(() => installUsageClicks(document, window.location, track), []);
+  // 로그인해 있으면 다른 기기에서 푼 기록을 한 번에 받아 둔다(어느 화면으로 들어와도 학습 통계가 맞게)
+  useProgressPull();
   // 로그인하지 않았을 때만 머리말에 로그인 버튼을 보여 준다
   const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const signedIn = Boolean(token);
