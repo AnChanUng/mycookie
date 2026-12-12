@@ -21,7 +21,7 @@ import './Main.css';
 const FIELDS = [
   { to: '/web', art: 'web', tone: 'var(--tone-web)', name: '웹 개발', sub: '웹노트로 개념을 읽고, 개념 문제와 실무형 문제로 확인해요', tags: ['HTTP', 'Spring', 'JPA', '실무형 50문제'], wide: true },
   { to: '/exam', art: 'exam', tone: 'var(--tone-exam)', name: '전공필기', sub: '운영체제, 네트워크, DB 기업별 기출' },
-  { to: '/interview', art: 'interview', tone: 'var(--tone-interview)', name: '면접 연습', sub: '카메라를 켜고 실전처럼 답해요' },
+  { to: '/interview', art: 'interview', tone: 'var(--tone-interview)', name: '면접 연습', sub: '녹음하며 실전처럼 답해요' },
   { to: '/ai', art: 'ai', tone: 'var(--tone-ai)', name: 'AI', sub: '딥러닝, 머신러닝, 빅데이터' },
   { to: '/aptitude', art: 'aptitude', tone: 'var(--tone-aptitude)', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
   { to: '/certifications', art: 'cert', tone: 'var(--tone-cert)', name: '자격증', sub: '추천 자격증과 시험 달력' },
