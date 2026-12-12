@@ -182,11 +182,13 @@ try {
 
   // 인성 탭: 두괄식 답변 템플릿을 펼쳐 두고, 질문 추가 칸에서 눌러 답변에 넣는다
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
-  const [template, twoPoint] = view.root.findAll(n => n.props.className === 'ih-template');
-  assert.ok(text(twoPoint).includes('두 가지로 답변드리겠습니다.') && text(twoPoint).includes('둘째, ○○입니다.'));
+  // 상자 하나 안에 두괄식과 두 가지 템플릿이 함께 있다
+  const template = view.root.find(n => n.props.className === 'ih-template');
+  assert.deepEqual(template.findAllByType('h3').map(text), ['두괄식', '두 가지']);
+  assert.ok(text(template).includes('두 가지로 답변드리겠습니다.') && text(template).includes('둘째, ○○입니다.'));
   assert.equal(template.props.open, true);
   for (const line of ['힘들었던 경험은 ○○입니다.', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.']) assert.ok(text(template).includes(line), line);
-  assert.equal(text(template.findByType('strong')), '○○입니다.');
+  assert.equal(text(template.findAllByType('strong')[0]), '○○입니다.');
   // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
   const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.jsx');
   let form = { question: '질문', answer: '' };

@@ -51,20 +51,25 @@ export function Toolbar({ query, setQuery, depth, setDepth, hideDone, setHideDon
 
 const emphasized = line => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 
-/** 답변 템플릿 안내(두괄식, 두 가지로 답하기). 접었다 펼 수 있고, 글을 복사할 수 있다 */
+/** 답변 템플릿 안내. 상자 하나 안에 두괄식과 두 가지로 답하기를 나란히 둔다. 접었다 펼 수 있고, 글을 복사할 수 있다 */
 export function AnswerTemplate({ open = false }) {
   const [copied, setCopied] = useState('');
   const copy = async id => {
     try { await navigator.clipboard.writeText(answerTemplateText(id)); setCopied(id); } catch { setCopied(''); }
   };
-  return <>{ANSWER_TEMPLATES.map(({ id, name, lines }) => <details key={id} className="ih-template" open={open}>
-    <summary>{name} 답변 템플릿</summary>
-    <ol>{lines.map(([label, line]) => <li key={label}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>
-    <p className="ih-template-foot">
-      <button type="button" className="ih-ghost" onClick={() => copy(id)}>{id === 'lead' ? '템플릿 복사' : `${name} 템플릿 복사`}</button>
-      <span role="status">{copied === id ? '복사했어요.' : ''}</span>
-    </p>
-  </details>)}</>;
+  return <details className="ih-template" open={open}>
+    <summary>답변 템플릿</summary>
+    <div className="ih-template-grid">
+      {ANSWER_TEMPLATES.map(({ id, name, lines }) => <section key={id} aria-label={`${name} 템플릿`}>
+        <h3>{name}</h3>
+        <ol>{lines.map(([label, line]) => <li key={label}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>
+        <p className="ih-template-foot">
+          <button type="button" className="ih-ghost" onClick={() => copy(id)}>{name} 복사</button>
+          <span role="status">{copied === id ? '복사했어요.' : ''}</span>
+        </p>
+      </section>)}
+    </div>
+  </details>;
 }
 
 /** 학습 완료 기록이 어디에 저장되는지 알리는 한 줄 */
