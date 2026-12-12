@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""그림 1(나의쿠키가 커 온 과정)을 만든다. 그리기 함수는 docs/blog/2026-11-dev-workflow/figure.py와 같다.
+"""그림 1(마이쿠키가 커 온 과정)을 만든다. 그리기 함수는 docs/blog/2026-11-dev-workflow/figure.py와 같다.
   python3 docs/blog/2026-11-why-mycookie/figure.py <simple-icons/package/icons 경로>
 """
 import sys
@@ -27,7 +27,7 @@ stages = [
     ("고민", "어디까지 공부해야 할까", ["자료는 흩어져 있고", "공부 기록은 남지 않음", "AI는 어디서부터?"], "94A3B8"),
     ("9월", "우리 반 문제집", ["SSAFY 16기 대전 4반에서 시작", "기업별 전공필기 예상문제", "모의고사, 오답노트"], "2563EB"),
     ("10월", "함께 공부하는 기능", ["1:1 대결과 단체전", "등급과 승급 시험", "오늘의 CS, 기술면접"], "7C3AED"),
-    ("11월", "누구나 쓰는 나의쿠키", ["개발자 취업 준비 전반으로", "mycookie.dev 정식 오픈", "홈서버, 개발 워크플로"], "16A34A"),
+    ("11월", "누구나 쓰는 마이쿠키", ["개발자 취업 준비 전반으로", "mycookie.dev 정식 오픈", "홈서버, 개발 워크플로"], "16A34A"),
 ]
 x = 30
 for when, title, lines, color in stages:
