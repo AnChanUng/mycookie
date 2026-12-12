@@ -1,7 +1,7 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
-import { DEPTHS, categoryName, depthName } from '../data/interviewHub';
+import { ANSWER_TEMPLATE, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
 import '../pages/InterviewHub.css';
 
 // 소유자 전용 면접 화면(면접 준비, 우리FIS 면접, 기업별 면접)이 같이 쓰는 부품. 양식을 고칠 때는 여기만 고친다
@@ -21,18 +21,50 @@ export function SideTabs({ label, groups }) {
   </nav>;
 }
 
-/** 검색, 볼 단계, 완료 숨기기, 완료 수, 하나씩 보기. children은 하나씩 보기 앞에 둔다 */
+/** 볼 단계 고르기: 전체, Depth 1만, 2만, 3만. 라디오 묶음이라 Tab으로 들어와 화살표로 고르고, 고른 값이 보조 기술에 전달된다 */
+export function DepthFilter({ depth, setDepth }) {
+  const name = useId();
+  return <fieldset className="ih-seg">
+    <legend className="sr-only">볼 단계</legend>
+    {[0, ...Object.keys(DEPTHS).map(Number)].map(d => <label key={d} title={d ? DEPTHS[d] : '모든 단계'}>
+      <input type="radio" name={name} value={d} checked={depth === d} onChange={() => setDepth(d)} />
+      <span>{d ? `Depth ${d}만` : '전체'}</span>
+    </label>)}
+  </fieldset>;
+}
+
+/** 검색, 하나씩 보기, 볼 단계, 완료 숨기기, 완료 수. children은 완료 숨기기 뒤에 둔다 */
 export function Toolbar({ query, setQuery, depth, setDepth, hideDone, setHideDone, done, total, canFocus, openFocus, children }) {
   return <div className="ih-toolbar">
-    <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
-    <select className="ih-depth-select" aria-label="볼 단계" value={depth} onChange={e => setDepth(Number(e.target.value))}>
-      {Object.keys(DEPTHS).map(Number).map(d => <option key={d} value={d}>{d === 1 ? 'Depth 1만' : `Depth ${d}까지`}</option>)}
-    </select>
-    <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
-    {children}
-    <span className="ih-progress">완료 {done}/{total}</span>
-    <button type="button" className="ih-focus-btn" disabled={!canFocus} onClick={openFocus}>하나씩 보기</button>
+    <div className="ih-toolbar-row">
+      <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
+      <button type="button" className="ih-focus-btn" disabled={!canFocus} onClick={openFocus}>하나씩 보기</button>
+    </div>
+    <div className="ih-toolbar-row">
+      <DepthFilter depth={depth} setDepth={setDepth} />
+      <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
+      {children}
+      <span className="ih-progress">완료 {done}/{total}</span>
+    </div>
   </div>;
+}
+
+const emphasized = line => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+
+/** 두괄식 답변 템플릿 안내. 접었다 펼 수 있고, 글을 복사할 수 있다 */
+export function AnswerTemplate({ open = false }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(answerTemplateText()); setCopied(true); } catch { setCopied(false); }
+  };
+  return <details className="ih-template" open={open}>
+    <summary>두괄식 답변 템플릿</summary>
+    <ol>{ANSWER_TEMPLATE.map(([label, line]) => <li key={label}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>
+    <p className="ih-template-foot">
+      <button type="button" className="ih-ghost" onClick={copy}>템플릿 복사</button>
+      <span role="status">{copied ? '복사했어요.' : ''}</span>
+    </p>
+  </details>;
 }
 
 /** 학습 완료 기록이 어디에 저장되는지 알리는 한 줄 */
@@ -50,6 +82,8 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
     <label>답변<textarea rows={6} value={form.answer} onChange={e => setForm({ ...form, answer: e.target.value })} /></label>
     <div className="ih-edit-actions">
       <button type="submit" disabled={saving || !form.question.trim()}>{saving ? '저장 중…' : '저장'}</button>
+      {/* 쓰던 답이 있으면 지우지 않고 아래에 붙인다 */}
+      <button type="button" className="ih-ghost" onClick={() => setForm({ ...form, answer: [form.answer.trimEnd(), answerTemplateText()].filter(Boolean).join('\n\n') })}>두괄식 템플릿 넣기</button>
       <button type="button" className="ih-ghost" onClick={onCancel}>취소</button>
     </div>
   </form>;
@@ -86,6 +120,7 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       {card.source && <span className="ih-tag ih-tag--soft">{card.source}</span>}
       <label className="ih-done"><input type="checkbox" aria-label={`${card.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>
     </div>
+    {card.parent && <p className="ih-parent">앞 질문: {card.parent}</p>}
     <h3 className="ih-question">{card.question}</h3>
     {card.cores?.length > 0 && !hideCores && <p className="ih-cores">{card.cores.join(' → ')}</p>}
     {card.check && <p className="ih-check-note">{card.check}</p>}

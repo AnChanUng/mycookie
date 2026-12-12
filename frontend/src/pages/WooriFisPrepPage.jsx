@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { Card, CompletionStatus, FocusMode, SideTabs, Toolbar } from '../components/InterviewCards';
-import { focusDeck, limitDepth } from '../data/interviewHub';
+import { focusDeck, onlyDepth } from '../data/interviewHub';
 import { filterPlan, groupsOf, planData } from '../data/planCards';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { privatePath } from '../privatePath';
@@ -41,11 +41,11 @@ function Prep({ docs }) {
   const groups = groupsOf(inSection);
   const group = groups.some(g => g.id === params.get('group')) ? params.get('group') : 'all';
   const [query, setQuery] = useState('');
-  const [depth, setDepth] = useState(3);
+  const [depth, setDepth] = useState(0);
   const [hideDone, setHideDone] = useState(false);
   const [hideCores, setHideCores] = useState(false);
   const [focus, setFocus] = useState(null);
-  const visible = limitDepth(filterPlan(inSection, { group, query, hideDone, completed }), depth);
+  const visible = onlyDepth(filterPlan(inSection, { group, query, hideDone, completed }), depth);
   const go = (nextSection, nextGroup = 'all') => setParams({
     ...(nextSection === sections[0]?.id ? {} : { section: nextSection }), ...(nextGroup === 'all' ? {} : { group: nextGroup }),
   }, { replace: true });
@@ -79,7 +79,7 @@ function Prep({ docs }) {
           {visible.filter(c => c.group === g.id).map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
             done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
         </section>)}
-        {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
+        {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
         <details className="ih-manage">
           <summary>다른 자료</summary>
