@@ -163,8 +163,15 @@ try {
 
   // 붙여 넣어 한 번에 추가: 글머리표 줄이 질문, 아래가 답변, 들여 쓴 글머리표는 꼬리질문. 제목으로 묶음을 고른다
   const { parseOutline } = await server.ssrLoadModule('/src/data/planCards.js');
-  assert.deepEqual(parseOutline('머리말\n* 가\n답 하나\n답 둘\n   * 가의 꼬리\n꼬리 답\n* 나'), [
-    { question: '가', answer: '답 하나\n답 둘', followups: [{ question: '가의 꼬리', answer: '꼬리 답' }] }, { question: '나', answer: '', followups: [] }]);
+  assert.deepEqual(parseOutline('머리말\n* 가\n답 하나\n답 둘\n   * 가의 꼬리\n꼬리 답\n* 나'), { topics: [], questions: [
+    { question: '가', answer: '답 하나\n답 둘', followups: [{ question: '가의 꼬리', answer: '꼬리 답' }] }, { question: '나', answer: '', followups: [] }] });
+  // 번호가 붙은 주제와 Depth 줄: 들여 쓴 번호 줄이 대표 질문, 주제 아래 글머리표가 단계별 질문이다
+  const outline = parseOutline(['* 머리말 노릇', '소속 하나', '   1. 대표 질문 하나?', '소속 둘', '   1. 대표 질문 둘?', '2. 묶음 제목', '1. 주제 하나', 'Depth 1', '   * 하나의 첫 단계?',
+    'Depth 3', '   * 하나의 셋째 단계?', '2. 주제 둘', 'Depth 2', '   * 둘의 둘째 단계?', '* 다음 문항', '다음 답'].join('\n'));
+  assert.deepEqual(outline.questions, [{ question: '다음 문항', answer: '다음 답', followups: [] }]);
+  assert.deepEqual(outline.topics, [
+    { title: '주제 하나', org: '소속 하나', questions: [{ question: '대표 질문 하나?', answer: '' }, { question: '하나의 첫 단계?', answer: '', depth: 1 }, { question: '하나의 셋째 단계?', answer: '', depth: 3 }] },
+    { title: '주제 둘', org: '소속 둘', questions: [{ question: '대표 질문 둘?', answer: '' }, { question: '둘의 둘째 단계?', answer: '', depth: 2 }] }]);
   const beforePaste = cards().length;
   await click('붙여 넣어 한 번에 추가');
   const pasteForm = form('붙여 넣어 한 번에 추가');
