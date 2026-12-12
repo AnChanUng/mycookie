@@ -16,4 +16,4 @@
 
 출처: ksundong 및 backend-interview-question 기여자의 기존 이식 문답을 사용한다. 원문은 CC BY-NC-SA라고 명시하면서 CC BY-NC 2.0 KR 링크도 제공한다. 프로젝트의 기존 출처 정책을 유지해 해당 이식·보완 문답에 저작자표시·비영리·동일조건 이용 조건을 적용하고, 질문별 원문과 변경 안내를 표시한다. 특정 버전을 단정하거나 웹노트 등 별도 작성 자료와 프로젝트 코드 전체로 이용 조건을 확대하지 않는다. 원문 고정본과 원래 노트는 변경하지 않는다.
 
-검증: `npm run check:interview-practice`, `npm run check:interview-audio`, `npm run check:interview-camera`, 노트 관련 기존 검사, 변경 파일 ESLint, `npm run build`. 로컬 브라우저에서 데스크톱 및 390px 모바일의 필터·답안 표시와 가로 넘침을 확인한다. 운영 배포·병합은 수행하지 않는다.
+검증: `npm run check:interview-practice`, `npm run check:interview-audio`, 노트 관련 기존 검사, 변경 파일 ESLint, `npm run build`. 로컬 브라우저에서 데스크톱 및 390px 모바일의 필터·답안 표시와 가로 넘침을 확인한다. 운영 배포·병합은 수행하지 않는다.

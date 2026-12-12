@@ -1,6 +1,6 @@
 /* 패치노트 · 약관 등 안내 페이지. 큰 제목과 넓은 여백의 토스풍 읽기 화면 */
 .info-page {
-  max-width: 760px;
+  max-width: var(--ds-w-read);
   margin: 0 auto;
   padding: 24px 0 40px;
   color: var(--text-primary);

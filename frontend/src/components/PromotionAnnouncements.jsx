@@ -4,47 +4,56 @@ import { membershipHeaders, refreshMembership } from '../membership';
 import './PromotionAnnouncements.css';
 import { CookieIcon } from './TierBadge';
 import { tierFromName } from '../membership';
+import { TIER_COLORS } from '../profileLook';
 
-const CONFETTI = Array.from({ length: 96 }, (_, i) => ({
-  left: `${(i * 37) % 100}%`, delay: `${(i % 16) * -0.27}s`,
-  duration: `${3 + (i % 7) * 0.35}s`, color: ['#ffe28a', '#b9a0ff', '#7de3df', '#ff9dbb', '#ffffff'][i % 5],
-}));
+const SHOW_MS = 12000;
+const SPARKS = [0, 1, 2, 3, 4, 5];
 
+// 승급 알림: 화면을 덮지 않는 작은 카드. 풀던 문제나 채점 결과를 가리지 않게 구석에 뜨고, 초점을 빼앗지 않는다
 function Celebration({ notice, dismiss }) {
-  const close = useRef(null);
+  const card = useRef(null);
+  const outside = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const tier = tierFromName(notice.tierName) || 'GOLD';
+  // 마우스를 올리거나 초점이 들어와 있는 동안에는 닫히지 않는다
   useEffect(() => {
-    const timer = setTimeout(dismiss, 12000);
-    if (typeof document === 'undefined') return () => clearTimeout(timer);
-    const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    close.current?.focus();
-    const keydown = event => {
-      if (event.key === 'Escape') dismiss();
-      if (event.key === 'Tab') { event.preventDefault(); close.current?.focus(); }
-    };
-    document.addEventListener('keydown', keydown);
-    return () => {
-      clearTimeout(timer);
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', keydown);
-      if (previousFocus?.isConnected) previousFocus.focus?.();
-    };
+    if (paused) return undefined;
+    const timer = setTimeout(dismiss, SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [paused, dismiss]);
+  // 카드 안에 초점이 있을 때 닫으면, 카드 밖에서 마지막으로 초점이 있던 곳으로 돌려준다
+  const close = useCallback(() => {
+    if (card.current?.contains(document.activeElement) && outside.current?.isConnected) outside.current.focus?.();
+    dismiss();
   }, [dismiss]);
-  return <div className="promotion-celebration" role="dialog" aria-modal="true" aria-labelledby="promotion-title" aria-describedby="promotion-description">
-    <div className="promotion-confetti" aria-hidden="true">{CONFETTI.map((piece, i) => <i key={i} style={{ left: piece.left, '--delay': piece.delay, '--duration': piece.duration, '--piece': piece.color }} />)}</div>
-    <div className="promotion-halo" aria-hidden="true" />
-    <section className="promotion-stage">
-      <div className="promotion-eyebrow">A NEW LEVEL UNLOCKED</div>
-      <div className="promotion-medal" aria-hidden="true"><CookieIcon tier={tierFromName(notice.tierName) || 'GOLD'} /></div>
-      <h2 id="promotion-title">쿠키 티어 승급!</h2>
-      <div className="promotion-tier">{notice.tierName}</div>
-      <p id="promotion-description"><strong>{notice.nickname}</strong>님이 <strong>{notice.tierName}</strong>로 승급했습니다!</p>
-      <p className="promotion-cheer">차곡차곡 쌓은 실력, 드디어 빛나는 순간.<br />정말 축하합니다! 🎉</p>
-      <button ref={close} type="button" className="promotion-dismiss" onClick={dismiss} aria-label="승급 알림 닫기">멋져요! 계속 공부하기 <span aria-hidden="true">→</span></button>
-      <small>12초 후 자동으로 닫혀요, Esc로 닫기</small>
-    </section>
-  </div>;
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const keydown = event => { if (event.key === 'Escape') close(); };
+    const focusin = event => { if (!card.current?.contains(event.target)) outside.current = event.target; };
+    outside.current = document.activeElement;
+    document.addEventListener('keydown', keydown);
+    document.addEventListener('focusin', focusin);
+    return () => {
+      document.removeEventListener('keydown', keydown);
+      document.removeEventListener('focusin', focusin);
+    };
+  }, [close]);
+  return <aside ref={card} className={`promotion-card${paused ? ' is-paused' : ''}`} role="status" aria-live="polite" aria-atomic="true"
+    style={{ '--tier-color': TIER_COLORS[tier] }}
+    onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+    onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <div className="promotion-medal" aria-hidden="true">
+      <CookieIcon tier={tier} />
+      {SPARKS.map(i => <i key={i} style={{ '--i': i }} />)}
+    </div>
+    <div className="promotion-text">
+      <span className="promotion-label">티어 승급</span>
+      <strong className="promotion-tier">{notice.tierName}</strong>
+      <p>{notice.nickname}님이 새 등급에 올랐어요. 축하해요!</p>
+    </div>
+    <button type="button" className="promotion-close" onClick={close} aria-label="승급 알림 닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    <span className="promotion-timer" aria-hidden="true" />
+  </aside>;
 }
 
 export default function PromotionAnnouncements() {

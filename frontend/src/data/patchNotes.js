@@ -9,6 +9,15 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.6', date: '2026-12-12', status: 'dev',
+    title: '읽기 쉬운 글자와 작아진 승급 알림',
+    summary: '옅은 보조 글자가 진해지고, 승급 축하가 화면을 덮지 않는 작은 카드로 바뀝니다.',
+    items: [
+      { type: 'improve', text: '설명과 안내에 쓰이던 옅은 회색 글자를 진하게 바꿔 밝은 화면에서도 또렷하게 읽힙니다.' },
+      { type: 'improve', text: '승급하면 화면을 덮던 축하 창 대신 구석에 작은 카드가 떠서, 풀던 문제와 채점 결과를 가리지 않습니다.' },
+    ],
+  },
+  {
     version: '2.1.5', date: '2026-12-09', status: 'released',
     title: 'AI 문제집 새 과목과 학습 메일 기록',
     summary: 'AI 문제집에 새 과목 4개가 더해지고, 학습 메일에서 푼 문제가 내 학습 기록에 남습니다.',

@@ -1,23 +1,68 @@
-.promotion-celebration { position: fixed; inset: 0; z-index: 10000; isolation: isolate; display: grid; place-items: center; overflow: auto; padding: 28px 20px; color: #fff; background: radial-gradient(ellipse at 50% 38%, #44346c 0%, #17152beF 62%, #101222fa 100%); backdrop-filter: blur(14px); animation: promotion-enter .4s ease-out both; }
-.promotion-stage { position: relative; z-index: 2; width: min(100%, 1000px); text-align: center; margin: auto; }
-.promotion-eyebrow { color: #f8dc96; font-size: clamp(11px, 1.4vw, 16px); font-weight: 800; letter-spacing: .26em; }
-.promotion-medal { width: clamp(76px, 15vh, 150px); height: clamp(76px, 15vh, 150px); margin: 14px auto; filter: drop-shadow(0 0 40px #ffd86a66); animation: promotion-medal .8s cubic-bezier(.2,.8,.3,1.2) both; }
-.promotion-stage h2 { color: #fff; font-size: clamp(46px, 8vw, 100px); font-weight: 950; letter-spacing: -.06em; line-height: 1.1; margin: 0 0 10px; }
-.promotion-tier { color: #ffe29b; font-size: clamp(32px, 6vw, 72px); font-weight: 900; line-height: 1.25; text-shadow: 0 0 40px #ffc96855; overflow-wrap: anywhere; }
-.promotion-stage p { font-size: clamp(17px, 2.5vw, 27px); line-height: 1.5; margin: 18px 0 0; overflow-wrap: anywhere; }
-.promotion-stage .promotion-cheer { color: #ded8ee; font-size: clamp(14px, 1.7vw, 19px); margin: 12px 0 24px; }
-.promotion-dismiss { display: inline-flex; align-items: center; justify-content: center; gap: 22px; max-width: 100%; padding: 17px 28px; border: 1px solid #ffefbe; border-radius: 16px; background: #ffe29b; color: #292039; font: inherit; font-weight: 850; cursor: pointer; box-shadow: 0 8px 40px #faca5940; }
-.promotion-dismiss:hover { background: #fff0c9; }
-.promotion-dismiss:focus-visible { outline: 3px solid white; outline-offset: 6px; }
-.promotion-stage small { display: block; margin: 16px 0 0; color: #c3bed4; font-size: 12px; }
-.promotion-halo { position: fixed; z-index: -1; width: min(85vw, 900px); aspect-ratio: 1; border-radius: 50%; border: 1px solid #ffdf8b35; box-shadow: 0 0 0 50px #ffdf8b06, 0 0 0 110px #ffdf8b04, inset 0 0 100px #a88bff13; pointer-events: none; }
-.promotion-confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.promotion-confetti i { position: absolute; top: -30px; width: 10px; height: 19px; background: var(--piece); border-radius: 2px; animation: promotion-fall var(--duration) var(--delay) linear infinite; }
-.promotion-confetti i:nth-child(3n) { border-radius: 50%; width: 9px; height: 9px; }
-@keyframes promotion-fall { from { transform: translate3d(-20px, -5vh, 0) rotate(0deg); } to { transform: translate3d(65px, 110vh, 0) rotate(640deg); } }
-@keyframes promotion-enter { from { opacity: 0; } to { opacity: 1; } }
-@keyframes promotion-medal { from { transform: scale(.45) translateY(30px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
-@media (max-height: 700px) { .promotion-medal { width: 64px; height: 64px; margin: 8px auto; } .promotion-stage h2 { font-size: 46px; } .promotion-tier { font-size: 34px; } .promotion-stage p { margin-top: 10px; } .promotion-stage .promotion-cheer { margin-bottom: 16px; } }
-@media (prefers-reduced-motion: reduce) { .promotion-celebration, .promotion-medal, .promotion-confetti i { animation: none; } .promotion-confetti i { top: 12%; transform: rotate(25deg); } .promotion-confetti i:nth-child(2n) { top: 78%; } .promotion-confetti i:nth-child(3n) { top: 45%; } }
+/* 승급 알림 카드: 화면을 덮지 않고 구석에 뜬다. 색과 간격은 styles/ds.css 공통값, --tier-color는 오른 등급 색 */
+.promotion-card {
+  position: fixed; z-index: 1300;
+  left: var(--ds-s6); bottom: calc(var(--ds-s6) + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-s4);
+  width: min(360px, calc(100vw - 2 * var(--ds-s4)));
+  padding: var(--ds-s4) var(--ds-s3) var(--ds-s4) var(--ds-s4);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tier-color) 28%, var(--ds-line-strong));
+  border-radius: var(--ds-r-tile);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tier-color) 13%, var(--ds-surface)) 0%, var(--ds-surface) 62%);
+  box-shadow: var(--ds-shadow-float);
+  color: var(--ds-text); font-family: var(--ds-font);
+  animation: promotion-in .42s var(--ds-ease) both;
+}
+.promotion-medal {
+  position: relative; display: grid; place-items: center;
+  width: 60px; height: 60px; border-radius: 50%;
+  background: color-mix(in srgb, var(--tier-color) 14%, var(--ds-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier-color) 30%, transparent), 0 0 0 5px color-mix(in srgb, var(--tier-color) 8%, transparent);
+}
+.promotion-medal svg { display: block; width: 40px; height: 40px; overflow: visible; animation: promotion-pop .6s var(--ds-ease) .12s both; }
+/* 배지 둘레에서 한 번 터지는 작은 조각 */
+.promotion-medal i {
+  position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%;
+  background: var(--tier-color); opacity: 0;
+  --angle: calc(var(--i) * 60deg + 15deg);
+  animation: promotion-spark .9s var(--ds-ease) .3s both;
+}
+.promotion-medal i:nth-child(odd) { background: var(--ds-yellow); width: 4px; height: 4px; }
+.promotion-text { display: grid; gap: 2px; min-width: 0; }
+.promotion-label { font-size: var(--ds-fs-caption); font-weight: 800; color: var(--tier-color); }
+.promotion-tier { font-size: var(--ds-fs-title); font-weight: 800; line-height: 1.3; letter-spacing: var(--ds-tracking-tight); overflow-wrap: anywhere; }
+.promotion-text p { margin: 2px 0 0; font-size: var(--ds-fs-small); line-height: 1.5; color: var(--ds-text-2); overflow-wrap: anywhere; word-break: keep-all; }
+.promotion-close {
+  align-self: start; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--ds-text-3); cursor: pointer;
+  transition: background var(--ds-fast) ease, color var(--ds-fast) ease;
+}
+.promotion-close:hover { background: var(--ds-surface-3); color: var(--ds-text); }
+.promotion-close:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+/* 닫힐 때까지 남은 시간. 마우스를 올리거나 초점이 들어오면 멈춘다 */
+.promotion-timer {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: color-mix(in srgb, var(--tier-color) 55%, transparent);
+  transform-origin: left; animation: promotion-timer 12s linear both;
+}
+.promotion-card.is-paused .promotion-timer { animation: none; }
 
-.promotion-medal svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes promotion-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes promotion-pop { 0% { transform: scale(.5) rotate(-14deg); } 60% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
+@keyframes promotion-spark {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateY(-18px) scale(.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-42px) scale(1); }
+}
+@keyframes promotion-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* 좁은 화면: 아래 구석의 도움말 버튼과 겹치지 않게 머리말 바로 아래 가운데에 둔다 */
+@media (max-width: 720px) {
+  .promotion-card { left: 50%; bottom: auto; top: calc(96px + env(safe-area-inset-top, 0px)); margin-left: calc(min(360px, 100vw - 2 * var(--ds-s4)) / -2); }
+  @keyframes promotion-in { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .promotion-card, .promotion-medal svg, .promotion-timer { animation: none; }
+  .promotion-medal i, .promotion-timer { display: none; }
+}
