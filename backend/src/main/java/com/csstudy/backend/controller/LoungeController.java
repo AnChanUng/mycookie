@@ -179,7 +179,8 @@ public class LoungeController {
         }
         load();
         LoungeMessage target = recent.stream().filter(m -> m.getId().equals(id)).findFirst().orElse(null);
-        if (target == null || target.getDeletedAt() != null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "최근 대화에만 반응할 수 있습니다."));
+        if (target == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "최근 대화에만 반응할 수 있습니다."));
+        if (target.getDeletedAt() != null) throw new CookieException(CookieErrorCode.LOUNGE_MESSAGE_NOT_FOUND);
         if (reactionTooFast(visitorId)) return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", "조금 천천히 눌러 주세요."));
         boolean on = reactionService.toggle("lounge", id, visitorId, emoji);
         var byEmoji = reactions.computeIfAbsent(id, k -> ChatReactionService.emptyFor());
@@ -242,11 +243,14 @@ public class LoungeController {
                 message.setText("");
                 message.setDeletedAt(Instant.now());
                 message = messageRepository.save(message);
-                reactionService.deleteFor("lounge", id);
-                for (LoungeMessage m : recent) {
-                    if (m.getId().equals(id)) { m.setText(""); m.setDeletedAt(message.getDeletedAt()); }
-                }
-                reactions.remove(id);
+            }
+            // 글은 가렸는데 반응 지우기에서 실패했던 요청을 다시 보내도 마저 끝나게, 이미 가려진 글도 반응과 기억해 둔 목록을 다시 맞춘다
+            reactionService.deleteFor("lounge", id);
+            boolean stale = reactions.remove(id) != null;
+            for (LoungeMessage m : recent) {
+                if (m.getId().equals(id) && m.getDeletedAt() == null) { m.setText(""); m.setDeletedAt(message.getDeletedAt()); stale = true; }
+            }
+            if (changed || stale) {
                 epoch++;
                 streamService.publish(messages(null));
             }

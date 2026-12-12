@@ -19,6 +19,21 @@ rows = dailyWrongRows(storage);
 assert.deepEqual(rows.map(r => r.id), ['4.1'], '다시 맞히면 오답에서 빠진다');
 assert.equal(JSON.parse(data['daily-practice:v1'])['3.1'].w, 1, '틀린 횟수는 남는다');
 
+// 다른 기기에서 틀려 이어 받은 기록(exam-progress:daily)은 본문 없이 제목만으로 넣고, 다른 기기에서 나중에 맞힌 문제는 뺀다
+data['exam-progress:daily'] = JSON.stringify({ stats: {
+  '9.1': { last: 'w', at: 900, theme: '받은 주제', title: '받은 제목' },
+  '4.1': { last: 'r', at: 950 },
+  '3.2': { last: 'w', at: 800, theme: '주제', title: '제목' },
+  '3.1': { last: 'w', at: 50 },
+  '이상한 값': { last: 'w', at: 990 },
+} });
+rows = dailyWrongRows(storage);
+assert.deepEqual(rows.map(r => [r.id, !!r.question]), [['9.1', false], ['3.2', true]], '받은 오답은 본문 없이, 여기서 맞힌 뒤 다른 기기에서 틀린 문제는 여기 본문으로');
+assert.deepEqual([rows[0].day, rows[0].title, rows[0].theme], [9, '받은 제목', '받은 주제']);
+data['exam-progress:daily'] = '깨진 값';
+assert.deepEqual(dailyWrongRows(storage).map(r => r.id), ['4.1'], '깨진 이어 받은 기록은 건너뛴다');
+delete data['exam-progress:daily'];
+
 data['daily-practice:v1'] = '깨진 값';
 assert.deepEqual(dailyWrongRows(storage), [], '깨진 저장값은 빈 목록');
 console.log('daily practice records ok');

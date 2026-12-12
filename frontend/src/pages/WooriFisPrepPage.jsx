@@ -114,10 +114,11 @@ function Prep({ docs: loaded }) {
   };
 
   return <>
-    <div className="wf-summary">
+    {/* 한 줄 소개와 제출 안내가 자료에 없으면 빈 상자를 그리지 않는다 */}
+    {(meta.keyline || meta.submitted || meta.certs.length > 0) && <div className="wf-summary">
       {meta.keyline && <strong>{meta.keyline}</strong>}
       <span>{[meta.submitted, ...meta.certs].filter(Boolean).join(', ')}</span>
-    </div>
+    </div>}
     <div className="ih-layout">
       <SideTabs label="공부 순서" groups={[
         { label: '공부 순서', current: group, choose: go, items: [{ id: 'all', name: '전체', count: all.length }, ...groups] },

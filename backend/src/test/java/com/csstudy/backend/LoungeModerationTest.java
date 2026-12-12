@@ -130,7 +130,7 @@ class LoungeModerationTest {
         // 가린 글에는 반응을 달 수 없고, 한 번 더 지워도 같은 결과다
         mvc.perform(post("/api/v1/lounge/messages/" + id + "/reactions").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("visitorId", "moderation-visitor-b", "emoji", "👍"))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("LOUNGE_MESSAGE_NOT_FOUND"));
         mvc.perform(delete("/api/v1/lounge/messages/" + id).header("Authorization", admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(true));
     }

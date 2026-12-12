@@ -201,7 +201,8 @@ export function onlyDepth(cards, depths) {
     if (!first) return [];
     if (first === card) return [{ ...card, followups: rest }];
     const { question, answer, format, note, intent, points, depth } = first;
-    return [{ ...card, question, answer, format, note, intent, points, depth, parent: card.question, followups: rest }];
+    // id는 학습 완료 기록용으로 카드 것을 두고, 답변 핵심어를 찾을 때 쓸 원래 질문 id를 따로 남긴다
+    return [{ ...card, question, answer, format, note, intent, points, depth, answerId: first.id, parent: card.question, followups: rest }];
   });
 }
 

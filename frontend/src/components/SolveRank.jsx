@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { visitorId } from '../track';
 import { NICKNAME_MAX, cleanNickname, saveNickname, savedNickname } from '../nickname';
-import { pullAllProgress } from '../hooks/useExamProgress';
 import { account, onAccountChange } from '../sync';
 import TierBadge, { CookieIcon } from './TierBadge';
 import ProfileAvatar from './ProfileAvatar';
@@ -88,10 +87,11 @@ function SolveRankContent({ cacheKey }) {
         });
     };
     load(0);
-    // 다른 기기 기록을 받아 푼 문제 수가 달라졌으면 순위를 다시 받는다
-    // (받아 오는 일은 공통 틀이 맡는다. 여기서는 그 요청이 끝나기를 기다리기만 하고 따로 부르지 않는다)
-    pullAllProgress().then(() => { if (!stale && solvedCount() !== count) setTick(t => t + 1); }).catch(() => {});
-    return () => { stale = true; clearTimeout(timer); };
+    // 다른 기기 기록을 받아 푼 문제 수가 달라졌으면 순위를 다시 받는다. 받아 오는 일은 공통 틀이 맡고,
+    // 처음 요청이 실패한 뒤 나중에 다시 받은 것까지 반영하게 기록이 바뀌었다는 알림을 듣는다
+    const recount = () => { if (!stale && solvedCount() !== count) setTick(t => t + 1); };
+    window.addEventListener('records:change', recount);
+    return () => { stale = true; clearTimeout(timer); window.removeEventListener('records:change', recount); };
   }, [tick, cacheKey]);
 
   // 여러 번 다시 받아 봐도 순위를 주지 못하면 자리만 차지하지 않게 비워 둔다

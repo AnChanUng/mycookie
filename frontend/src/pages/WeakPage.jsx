@@ -245,8 +245,14 @@ function DailyWrongSection({ rows }) {
       <div className="section-title">학습 메일 연습 오답 ({rows.length}문제)</div>
       <p className="exam-lede">학습 메일의 오늘의 문제와 "5문제 더 풀기"에서 틀린 문제입니다. 다시 풀어 맞히면 이 목록에서 빠집니다.</p>
       <div className="weak-daily">
-        {rows.map(r => (
-          <details key={r.id} className="weak-daily-item">
+        {rows.map(r => (!r.question
+          // 다른 기기에서 틀린 문제: 이 브라우저에는 본문이 없어 제목과 다시 풀기만 보여 준다
+          ? <details key={r.id} className="weak-daily-item">
+            <summary>{r.title} <small>{r.theme}</small></summary>
+            <p>다른 기기에서 푼 문제라 이 기기에는 문제 내용이 없어요. 다시 풀면 여기에서도 볼 수 있어요.</p>
+            <Link className="exam-btn sm" to={`/daily/${r.day}`}>이 주제 다시 풀기</Link>
+          </details>
+          : <details key={r.id} className="weak-daily-item">
             <summary>{r.question.title} <small>· {r.theme}</small></summary>
             {r.question.code && <pre className="daily-code"><code>{r.question.code}</code></pre>}
             <p>{r.question.prompt}</p>
