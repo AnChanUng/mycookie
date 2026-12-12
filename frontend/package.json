@@ -65,7 +65,6 @@
     "check:duel": "node scripts/check-duel.mjs",
     "check:point-shop": "node --import ./scripts/extensionless-loader.mjs scripts/check-point-shop.mjs",
     "check:experience": "node scripts/check-experience.mjs",
-    "check:interview-camera": "node scripts/check-interview-camera.mjs",
     "check:loyalty": "node scripts/check-loyalty.mjs",
     "check:woorifis": "node scripts/check-woorifis.mjs",
     "check:practice-entry": "node scripts/check-practice-entry.mjs",
@@ -78,7 +77,6 @@
     "check:reels": "node scripts/check-reels.mjs"
   },
   "dependencies": {
-    "@fontsource/gowun-dodum": "^5.3.0",
     "axios": "^1.14.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

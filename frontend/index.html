@@ -34,7 +34,7 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mycookie.dev/#website","name":"나의쿠키","alternateName":"mycookie","url":"https://mycookie.dev/","description":"컴퓨터공학 전공 공부, 웹개발, 백엔드 공부 사이트","inLanguage":"ko-KR","publisher":{"@id":"https://mycookie.dev/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://mycookie.dev/search?q={search_term_string}"},"query-input":"required name=search_term_string"}},{"@type":"Organization","@id":"https://mycookie.dev/#organization","name":"나의쿠키","url":"https://mycookie.dev/","logo":"https://mycookie.dev/brand-cookie.svg"}]}</script>
     <!-- 검색용으로 미리 넣은 본문(scripts/prerender-seo.mjs)이 앱이 뜨기 전 잠깐 보일 때의 최소 모양 -->
     <style>.seo-static{max-width:1280px;margin:0 auto;padding:32px 24px;font-family:system-ui,sans-serif;line-height:1.7}</style>
-    <!-- 대기 화면의 "나의쿠키"가 상단 로고와 같은 글꼴로 보이게 먼저 불러온다(src/index.css와 같은 주소) -->
+    <!-- 대기 화면의 "나의쿠키"가 상단 로고와 같은 글꼴로 보이게 먼저 불러온다(글꼴은 여기서 한 번만 불러온다) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
     <!-- 첫 로딩 대기 화면: 화면이 다 준비될 때까지 덮어 두었다가 한 번에 보여 준다(레이아웃 밀림 방지, src/splash.js가 걷어 낸다) -->
     <style>
