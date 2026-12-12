@@ -68,7 +68,7 @@ function Prep({ docs: loaded }) {
   };
   // 카드의 수정, 삭제 단추가 부르는 저장. 삭제는 되돌릴 수 없어 한 번 묻는다
   const edits = {
-    rows: [], saving: removal.busy,
+    rows: [], saving: removal.busy, followups: true,
     save: row => {
       const plan = docs['prep-plan'];
       if (!row.deleted) return store(withEdit(plan, row.id, row));

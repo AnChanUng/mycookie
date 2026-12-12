@@ -87,6 +87,19 @@ export function withEdit(plan, cardId, { question, answer }) {
   if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === id && list(t.questions).length)) {
     return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === id ? { ...t, questions: [{ ...t.questions[0], q: question, a: answer }, ...t.questions.slice(1)] } : t)) };
   }
+  // 꼬리질문: 카드 id 뒤에 -순번이 붙는다(문항은 followups의 순번, 프로젝트는 주제 질문의 둘째부터)
+  const cut = id.lastIndexOf('-');
+  const owner = id.slice(0, cut);
+  const n = Number(id.slice(cut + 1));
+  if (cut < 1 || !Number.isInteger(n) || n < 1) return null;
+  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === owner && list(q.followups)[n - 1])) {
+    return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === owner
+      ? { ...q, followups: q.followups.map((f, i) => (i === n - 1 ? { ...f, q: question, a: answer } : f)) } : q)) };
+  }
+  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === owner && list(t.questions)[n])) {
+    return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === owner
+      ? { ...t, questions: t.questions.map((f, i) => (i === n ? { ...f, q: question, a: answer } : f)) } : t)) };
+  }
   return null;
 }
 
