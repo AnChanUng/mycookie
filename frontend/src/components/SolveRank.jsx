@@ -4,6 +4,7 @@ import api from '../api';
 import { visitorId } from '../track';
 import { NICKNAME_MAX, cleanNickname, saveNickname, savedNickname } from '../nickname';
 import { account, onAccountChange } from '../sync';
+import { pullAllProgress } from '../hooks/useExamProgress';
 import TierBadge, { CookieIcon } from './TierBadge';
 import ProfileAvatar from './ProfileAvatar';
 import { usePublicLooks } from '../profileStore';
@@ -91,6 +92,8 @@ function SolveRankContent({ cacheKey }) {
     // 처음 요청이 실패한 뒤 나중에 다시 받은 것까지 반영하게 기록이 바뀌었다는 알림을 듣는다
     const recount = () => { if (!stale && solvedCount() !== count) setTick(t => t + 1); };
     window.addEventListener('records:change', recount);
+    // 이 화면에 들어올 때도 때가 됐으면 다른 기기 기록을 받는다(받고 나면 위 알림으로 다시 센다)
+    pullAllProgress().catch(() => {});
     return () => { stale = true; clearTimeout(timer); window.removeEventListener('records:change', recount); };
   }, [tick, cacheKey]);
 

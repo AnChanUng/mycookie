@@ -72,22 +72,21 @@ function syncedStats(storage) {
   }
 }
 
-// 마지막 풀이에서 틀린 문제(최근에 틀린 순). 다른 기기에서 틀려 이 브라우저에 본문이 없는 문제는
-// 이어 받은 기록의 제목만으로 넣고(question 없음), 다른 기기에서 나중에 맞힌 문제는 뺀다
+// 마지막 풀이에서 틀린 문제(최근에 틀린 순). 이 브라우저 기록과 이어 받은 기록 중 더 나중 풀이를 따른다.
+// 본문은 이 브라우저에 있으면 그것을 쓰고, 없으면(다른 기기에서만 푼 문제) 이어 받은 제목만으로 넣는다(question 없음)
 export function dailyWrongRows(storage = store()) {
   if (!storage) return [];
   const local = read(storage);
   const synced = syncedStats(storage);
-  const rows = Object.entries(local)
-    .filter(([id, row]) => row?.last === 'w' && row.question && !(synced[id]?.last === 'r' && (synced[id].at || 0) > (row.at || 0)))
-    .map(([id, row]) => ({ id, ...row }));
-  for (const [id, stat] of Object.entries(synced)) {
-    const [day, index] = id.split('.').map(Number);
-    if (stat?.last !== 'w' || !Number.isInteger(day) || !Number.isInteger(index)) continue;
+  const rows = [];
+  for (const id of new Set([...Object.keys(local), ...Object.keys(synced)])) {
     const mine = local[id];
-    if (mine?.question && (mine.last === 'w' || (mine.at || 0) >= (stat.at || 0))) continue;
-    // 이 브라우저에서 맞힌 뒤 다른 기기에서 다시 틀렸으면 여기 있는 본문으로 보여 준다
-    if (mine?.question) { rows.push({ id, ...mine, last: 'w', at: stat.at }); continue; }
+    const stat = synced[id];
+    const newer = stat && (!mine || (stat.at || 0) > (mine.at || 0)) ? stat : mine;
+    if (newer?.last !== 'w') continue;
+    if (mine?.question) { rows.push({ id, ...mine, last: 'w', at: newer.at }); continue; }
+    const [day, index] = id.split('.').map(Number);
+    if (!stat || !Number.isInteger(day) || !Number.isInteger(index)) continue;
     rows.push({ id, day, index, theme: stat.theme || '학습 메일', title: stat.title || `학습 메일 문항 ${id}`, question: null, at: stat.at });
   }
   return rows.sort((a, b) => (b.at || 0) - (a.at || 0));
