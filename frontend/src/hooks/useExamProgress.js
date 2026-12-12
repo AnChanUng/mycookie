@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { account, fetchRemote, onAccountChange, pushRemote, pushRemoteNow } from '../sync';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { account, deviceRecords, fetchAllRemote, fetchRemote, onAccountChange, pushRemote, pushRemoteNow } from '../sync';
 
 // marks: 북마크. 오답 기록(stats)과 별도로 저장해 한쪽이 유실돼도 다시 풀 문제를 찾을 수 있게 한다
 const EMPTY = { stats: {}, history: [], marks: {}, updatedAt: 0 };
@@ -87,21 +87,95 @@ export async function syncProgress(company, { wait = false } = {}) {
   return account()?.token === user.token ? merged : null;
 }
 
-// 모든 문제은행을 한꺼번에 맞춘다. 서버에 무리가 가지 않게 몇 개씩 나눠 부른다
-export async function syncAllProgress(companies) {
-  const token = account()?.token;
-  let done = 0;
-  const queue = [...companies];
-  const worker = async () => {
-    while (queue.length) {
-      if (account()?.token !== token) throw new Error('계정이 바뀌어 동기화를 중단했습니다.');
-      const key = queue.shift();
-      const merged = await syncProgress(key, { wait: true });
-      if (hasRecords(merged)) done++;
-    }
-  };
-  await Promise.all(Array.from({ length: 4 }, worker));
-  return done;
+// ===== 다른 기기 기록을 한 번에 이어 받기 =====
+// 로그인하면 문제집을 하나씩 열지 않아도 계정의 모든 문제집 기록을 한 번의 요청으로 받아 이 기기 기록과 합친다.
+// 첫 화면, 내 계정, 오답노트처럼 이 기기 기록을 읽는 화면이 다른 기기에서 푼 것까지 보여 주게 하려는 것이다.
+// 합치는 규칙은 문제집을 열었을 때(syncProgress)와 같고, 받은 직후에는 한동안 다시 받지 않는다
+const RECORDS_EVENT = 'records:change';
+const RECORD_PREFIX = 'exam-progress:';
+const PULL_AT = 'sync:all-at';
+const PULL_EVERY_MS = 10 * 60 * 1000;
+const PULL_RETRY_MS = 30 * 1000;
+// 같은 서버 저장소를 쓰지만 풀이 기록 모양이 아닌 것(전공노트 읽음 표시)
+const NOT_PROGRESS = new Set(['cs-notes-v1']);
+const plainKey = key => !!key && !key.includes(':') && !NOT_PROGRESS.has(key);
+const pullStamp = user => `${PULL_AT}:${user.id || user.nickname}`;
+let pulling = null;
+let pullFailedAt = 0;
+
+async function pullAll(user) {
+  const remote = await fetchAllRemote(user);
+  // 받는 사이 로그아웃했거나 다른 계정으로 바뀌었으면 이 기기 기록에 손대지 않는다
+  if (!remote || account()?.token !== user.token) return null;
+  let changed = false;
+  for (const [company, record] of Object.entries(remote)) {
+    if (!plainKey(company) || !record || typeof record !== 'object' || Array.isArray(record)) continue;
+    const local = readLocal(company, null);
+    const merged = mergeProgress(local, { ...EMPTY, ...record });
+    if (!sameRecords(merged, local)) { writeLocal(company, null, merged); changed = true; }
+    if (hasRecords(merged) && !sameRecords(merged, record)) pushRemote(company, merged, 0);
+  }
+  // 이 기기에만 있는 기록(서버에 아직 없는 문제집)은 올려 둔다
+  for (const key of deviceRecords().keys) {
+    const company = key.slice(RECORD_PREFIX.length);
+    if (!plainKey(company) || Object.hasOwn(remote, company)) continue;
+    const local = readLocal(company, null);
+    if (hasRecords(local)) pushRemote(company, local, 0);
+  }
+  try { sessionStorage.setItem(pullStamp(user), String(Date.now())); } catch { /* storage unavailable */ }
+  if (changed) window.dispatchEvent(new Event(RECORDS_EVENT));
+  return { changed };
+}
+
+// 받아서 합쳤으면 { changed }, 받을 필요가 없었으면(비로그인, 방금 받음, 계정 바뀜) null. 실패하면 거절되고 다음 기회에 다시 받는다
+export function pullAllProgress({ force = false } = {}) {
+  const user = account();
+  if (!user) return Promise.resolve(null);
+  if (pulling?.token === user.token) return pulling.promise;
+  if (!force) {
+    if (Date.now() - pullFailedAt < PULL_RETRY_MS) return Promise.resolve(null);
+    try {
+      if (Date.now() - Number(sessionStorage.getItem(pullStamp(user)) || 0) < PULL_EVERY_MS) return Promise.resolve(null);
+    } catch { /* storage unavailable */ }
+  }
+  const promise = pullAll(user).then(
+    result => { pullFailedAt = 0; return result; },
+    error => { pullFailedAt = Date.now(); throw error; },
+  ).finally(() => { if (pulling?.promise === promise) pulling = null; });
+  pulling = { token: user.token, promise };
+  return promise;
+}
+
+// 공통 틀(Layout)에서 한 번 쓴다. 앱을 열 때와 로그인할 때 받고, 창으로 돌아오거나 다시 연결되면 때가 됐을 때만 다시 받는다
+export function useProgressPull() {
+  useEffect(() => {
+    const pull = options => { pullAllProgress(options).catch(() => { /* 이 기기 기록으로 계속 쓰고 다음 기회에 다시 받는다 */ }); };
+    const later = () => { if (globalThis.document?.visibilityState !== 'hidden') pull(); };
+    pull();
+    const off = onAccountChange(() => pull({ force: true }));
+    window.addEventListener('online', later);
+    window.addEventListener('focus', later);
+    return () => {
+      off();
+      window.removeEventListener('online', later);
+      window.removeEventListener('focus', later);
+    };
+  }, []);
+}
+
+// 이 기기 기록이 바뀐 횟수. 다른 기기 기록을 받아 합쳤거나 계정이 바뀌면(로그인, 로그아웃, 전환) 올라간다.
+// 이 기기 기록을 읽어 요약하는 화면이 이 값을 보고 다시 센다
+let recordsVersion = 0;
+const recordsListeners = new Set();
+if (typeof window !== 'undefined') {
+  const bump = () => { recordsVersion++; recordsListeners.forEach(listener => listener()); };
+  window.addEventListener(RECORDS_EVENT, bump);
+  onAccountChange(bump);
+}
+const subscribeRecords = listener => { recordsListeners.add(listener); return () => recordsListeners.delete(listener); };
+const recordsSnapshot = () => recordsVersion;
+export function useRecordsVersion() {
+  return useSyncExternalStore(subscribeRecords, recordsSnapshot, () => 0);
 }
 
 export function useExamProgress(company) {

@@ -1,12 +1,15 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BANKS, allQuestions, companyPath } from '../data/examQuestions';
+import { allQuestions } from '../data/examQuestions';
+import { ACCOUNT_BANKS, bankPath } from '../accountRecords';
+import { useRecordsVersion } from '../hooks/useExamProgress';
 import { dailyWrongRows } from '../dailyPracticeRecords';
 import './DailyPracticePage.css';
 import './WeakPage.css';
 
 // 문제은행마다 따로 쌓이는 풀이 기록을 한자리에 모아, 어느 영역이 약한지 보여 준다.
-// 기록은 이 브라우저의 로컬 저장소에만 있으므로 서버를 부르지 않는다
+// 이 브라우저의 기록을 읽는다. 로그인해 있으면 공통 틀이 다른 기기 기록을 받아 여기에 합쳐 두고(useProgressPull), 합쳐지면 다시 센다.
+// 계정에 저장되는 문제집(ACCOUNT_BANKS: 공개 문제은행, 주제별 통합, 버그 찾기)만 돈다. 권한이 필요한 문제집은 문항이 화면 코드에 없어 여기에 나오지 않는다
 function readStats(key) {
   try {
     const raw = localStorage.getItem(`exam-progress:${key}`);
@@ -25,7 +28,7 @@ function collect() {
   const banks = [];
   let seen = 0, correct = 0, wrong = 0, total = 0, marks = 0, lastAt = 0;
 
-  for (const bank of BANKS) {
+  for (const bank of ACCOUNT_BANKS) {
     const saved = readStats(bank.key);
     const stats = saved.stats || {};
     const questions = allQuestions(bank);
@@ -67,7 +70,7 @@ function collect() {
       banks.push({
         key: bank.key, name: bank.name, seen: bankSeen, total: questions.length,
         percent: rate(bankC, bankW), open: bankOpen, ever: bankEver,
-        to: bank.key === 'ncs' ? '/ncs' : companyPath(bank),
+        to: bankPath(bank),
       });
     }
   }
@@ -91,8 +94,12 @@ const fmtDay = (ts) => {
 };
 
 export default function WeakPage() {
-  const s = useMemo(() => collect(), []);
-  const daily = useMemo(() => dailyWrongRows(), []);
+  // 다른 기기 기록을 받아 합쳤거나 계정이 바뀌면 다시 센다
+  const records = useRecordsVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 기록은 저장소에 있어 바뀐 횟수로만 다시 읽는다
+  const s = useMemo(() => collect(), [records]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const daily = useMemo(() => dailyWrongRows(), [records]);
 
   if (!s.seen && !daily.length) {
     return (

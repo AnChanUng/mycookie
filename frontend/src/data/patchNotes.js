@@ -9,6 +9,15 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.6', date: '2026-12-12', status: 'dev',
+    title: '다른 기기 학습 기록 바로 이어 보기',
+    summary: '새 기기에서 로그인하면 문제집을 열지 않아도 학습 기록이 바로 보입니다.',
+    items: [
+      { type: 'improve', text: '새 기기에서 로그인하면 문제집을 하나씩 열지 않아도 첫 화면의 틀린 문제 수, 내 학습(연속 학습, 이번 주, 정답률, 약한 주제, 최근 푼 문제), 오답노트에 다른 기기에서 푼 기록이 바로 보입니다.' },
+      { type: 'improve', text: '오답노트에 주제별 통합 문제집과 버그 찾기에서 틀린 문제도 함께 모입니다.' },
+    ],
+  },
+  {
     version: '2.1.5', date: '2026-12-09', status: 'released',
     title: 'AI 문제집 새 과목과 학습 메일 기록',
     summary: 'AI 문제집에 새 과목 4개가 더해지고, 학습 메일에서 푼 문제가 내 학습 기록에 남습니다.',

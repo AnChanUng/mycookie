@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,6 +25,17 @@ public class ExamController {
     private final ExamProgressRepository examProgressRepository;
     private final AuthService authService;
     private final ExamProgressService progress;
+
+    // 로그인한 계정의 모든 문제집 기록을 한 번에 준다. 새 기기가 문제집 수만큼 요청하지 않고 한 번에 이어 받는다
+    @GetMapping("/progress")
+    public ResponseEntity<?> getAllProgress(HttpServletRequest request) {
+        User user = authService.requireUser(request);
+        Map<String, String> records = new LinkedHashMap<>();
+        for (ExamProgress row : examProgressRepository.findByUserId(user.getId())) {
+            records.put(row.getCompany(), row.getData());
+        }
+        return ResponseEntity.ok(Map.of("records", records));
+    }
 
     @GetMapping("/progress/{company}")
     public ResponseEntity<?> getProgress(@PathVariable String company, HttpServletRequest request) {

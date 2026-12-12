@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { account, onAccountChange } from '../sync';
+import { useRecordsVersion } from '../hooks/useExamProgress';
 import { useMembership } from '../membership';
 import { quoteForDay } from '../data/quotes';
 import LineIcon from '../components/LineIcon';
@@ -92,6 +93,8 @@ export default function Main() {
   const user = account();
   const { membership } = useMembership();
   const [learning, setLearning] = useState(null);
+  // 다른 기기 기록을 받아 합쳤거나 계정이 바뀌면 다시 센다
+  const records = useRecordsVersion();
   const [resume] = useState(continueTarget);
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
@@ -102,7 +105,7 @@ export default function Main() {
       .then(m => { if (alive) setLearning(m.collectLearning(account())); })
       .catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [records]);
 
   return (
     <div className="mn">

@@ -16,6 +16,7 @@ import MemberMenu from './MemberMenu';
 import HeaderSubscribe from './HeaderSubscribe';
 import SplashReady from './SplashReady';
 import { account, onAccountChange } from '../sync';
+import { useProgressPull } from '../hooks/useExamProgress';
 import PromotionAnnouncements from './PromotionAnnouncements';
 import LineIcon from './LineIcon';
 import './SiteHeader.css';
@@ -88,6 +89,8 @@ const tokenSnapshot = () => account()?.token || '';
 
 export default function Layout() {
   useEffect(() => installUsageClicks(document, window.location, track), []);
+  // 로그인해 있으면 다른 기기에서 푼 기록을 한 번에 받아 둔다(어느 화면으로 들어와도 학습 통계가 맞게)
+  useProgressPull();
   // 로그인하지 않았을 때만 머리말에 로그인 버튼을 보여 준다
   const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const signedIn = Boolean(token);
