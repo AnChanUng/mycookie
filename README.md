@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🍪 나의쿠키
+# 🍪 마이쿠키
 
 ### IT 취업 준비, 이제 여기서
 
@@ -8,7 +8,7 @@
 
 [사이트](https://mycookie.dev)
 
-[![나의쿠키 첫 화면, Shorts, 검색, 웹 개발, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
+[![마이쿠키 첫 화면, Shorts, 검색, 웹 개발, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
 
 </div>
 
@@ -27,7 +27,7 @@
 
 ## 🏗️ 아키텍처
 
-[![나의쿠키 전체 아키텍처](docs/architecture/architecture.png)](docs/architecture/architecture.png)
+[![마이쿠키 전체 아키텍처](docs/architecture/architecture.png)](docs/architecture/architecture.png)
 
 <details>
 <summary>핵심 ERD</summary>

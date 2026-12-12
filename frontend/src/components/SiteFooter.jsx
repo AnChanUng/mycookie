@@ -60,7 +60,7 @@ export default function SiteFooter() {
               <span>대표 {OPERATOR}</span>
               <span>이메일 문의 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
             </p>
-            <p className="sf-copy">© 2026 나의쿠키</p>
+            <p className="sf-copy">© 2026 마이쿠키</p>
           </div>
         </div>
       </div>

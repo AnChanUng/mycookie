@@ -133,9 +133,9 @@ public class MailService {
         }
     }
 
-    static final String SENDER_NAME = "나의쿠키";
+    static final String SENDER_NAME = "마이쿠키";
 
-    // 보내는 사람. MAIL_FROM에 이름이 없으면 "나의쿠키"를 붙인다(주소만 보이는 메일은 스팸 점수가 오른다)
+    // 보내는 사람. MAIL_FROM에 이름이 없으면 "마이쿠키"를 붙인다(주소만 보이는 메일은 스팸 점수가 오른다)
     InternetAddress fromAddress() throws java.io.UnsupportedEncodingException, jakarta.mail.internet.AddressException {
         if (from.isBlank()) return null;
         InternetAddress address = new InternetAddress(from.trim(), true);

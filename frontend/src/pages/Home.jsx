@@ -17,7 +17,7 @@ export default function Home() {
       {/* 왼쪽은 소개와 시험 일정, 오른쪽은 문제 많이 푼 사람 순위 */}
       <div className="home-top">
         <div className="hero">
-          <p className="home-eyebrow">나의쿠키</p>
+          <p className="home-eyebrow">마이쿠키</p>
           <h1>모든 학습 메뉴</h1>
           <p>기출 기반 모의고사로 풀고, 틀린 문제는 다시 풉니다.</p>
           <div className="home-cta">

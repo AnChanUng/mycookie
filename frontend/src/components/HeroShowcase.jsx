@@ -4,7 +4,7 @@ import './HeroShowcase.css';
 
 // 첫 화면 히어로 오른쪽: 실시간 순위와 "휴대폰 잠금화면 알림"을 10초마다 번갈아 보여 준다.
 // 알림은 실제로 일어나지 않은 남의 일을 꾸며 보여 주지 않는다. 로그인해서 기록이 있으면 내 기록으로,
-// 없으면 나의쿠키로 할 수 있는 일을 알림 모양으로 보여 준다.
+// 없으면 마이쿠키로 할 수 있는 일을 알림 모양으로 보여 준다.
 // 마우스를 올리거나 키보드로 들어오면 멈추고, 움직임 줄이기 설정이면 자동으로 넘기지 않는다
 const SWITCH_MS = 10000;
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -27,7 +27,7 @@ export default function HeroShowcase({ notes }) {
 
   return <div className={`hsc${hold ? ' hold' : ''}`} onMouseEnter={stop} onMouseLeave={go} onFocus={focusIn} onBlur={go}>
     <div className="hsc-tabs" role="group" aria-label="오른쪽 화면 고르기">
-      {[['rank', '실시간 순위'], ['phone', '나의쿠키 알림']].map(([key, label]) => (
+      {[['rank', '실시간 순위'], ['phone', '마이쿠키 알림']].map(([key, label]) => (
         <button key={key} type="button" className={view === key ? 'on' : ''} aria-pressed={view === key}
           onClick={() => setView(key)}>
           {label}
@@ -58,7 +58,7 @@ function useNow() {
 function Phone({ notes }) {
   const now = useNow();
   const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-  return <div className="hph" aria-label="나의쿠키 알림이 쌓인 휴대폰 화면" role="img">
+  return <div className="hph" aria-label="마이쿠키 알림이 쌓인 휴대폰 화면" role="img">
     <div className="hph-screen">
       <div className="hph-status"><b>{time}</b><span className="hph-island" /><span className="hph-sys"><i /><i /><i /><i /><em /></span></div>
       <p className="hph-date">{now.getMonth() + 1}월 {now.getDate()}일 {WEEKDAYS[now.getDay()]}요일</p>
@@ -67,7 +67,7 @@ function Phone({ notes }) {
         {notes.map((n, i) => <li key={n.app} className="hph-note" style={{ '--i': i, '--tone': n.tone }}>
           <img src="/brand-cookie.svg" alt="" width="30" height="30" />
           <span className="hph-note-body">
-            <span className="hph-note-head"><b>나의쿠키</b><em>{n.app}</em><small>{n.when}</small></span>
+            <span className="hph-note-head"><b>마이쿠키</b><em>{n.app}</em><small>{n.when}</small></span>
             <span className="hph-note-text">{n.text}</span>
           </span>
         </li>)}

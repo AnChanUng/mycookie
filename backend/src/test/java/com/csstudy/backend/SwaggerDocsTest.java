@@ -22,7 +22,7 @@ class SwaggerDocsTest {
     void docsOpenWithoutPasswordOnDevServer() throws Exception {
         mvc.perform(get("/api/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("나의쿠키 API"))
+                .andExpect(jsonPath("$.info.title").value("마이쿠키 API"))
                 .andExpect(jsonPath("$.paths['/api/v1/direct']").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.adminKey.name").value("X-Admin-Key"))
                 .andExpect(jsonPath("$.servers[0].url").value("/"));

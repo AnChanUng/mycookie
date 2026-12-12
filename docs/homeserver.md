@@ -1,6 +1,6 @@
 # 홈서버 운영 개요
 
-나의쿠키는 한 대의 홈서버에서 Docker Compose로 운영합니다. Cloudflare Tunnel이 환경별 Nginx로 요청을 보내고 Nginx가 API 요청을 Spring Boot에 전달합니다. 운영과 스테이징은 애플리케이션과 DB를 분리합니다.
+마이쿠키는 한 대의 홈서버에서 Docker Compose로 운영합니다. Cloudflare Tunnel이 환경별 Nginx로 요청을 보내고 Nginx가 API 요청을 Spring Boot에 전달합니다. 운영과 스테이징은 애플리케이션과 DB를 분리합니다.
 
 ## 배포와 복구
 

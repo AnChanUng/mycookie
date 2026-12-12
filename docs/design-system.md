@@ -1,4 +1,4 @@
-# 나의쿠키 디자인 시스템
+# 마이쿠키 디자인 시스템
 
 파일: `frontend/src/styles/ds.css` (전역으로 불러옴, `main.jsx`)
 

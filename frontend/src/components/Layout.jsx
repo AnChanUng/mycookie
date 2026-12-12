@@ -40,7 +40,7 @@ const NAV = [
   { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/study-coach']) },
 ];
 
-// "취업 준비"를 누르면 펼쳐지는 나의쿠키 안 화면. 성격별로 세 묶음으로 나누고, 칸마다 분야 색과 선 아이콘을 둔다
+// "취업 준비"를 누르면 펼쳐지는 마이쿠키 안 화면. 성격별로 세 묶음으로 나누고, 칸마다 분야 색과 선 아이콘을 둔다
 const CAREER_GROUPS = [
   { title: '필기와 적성', items: [
     { to: '/aptitude', name: 'NCS와 인적성', desc: '언어, 수리, 추리', icon: 'puzzle', tone: 'var(--tone-aptitude, #c9961a)' },
@@ -60,7 +60,7 @@ const APTITUDE_SITES = [
   { name: 'SKCT', desc: 'SK 종합역량검사, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1231' },
   { name: '삼성 GSAT', desc: '삼성 직무적성검사, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1230' },
   { name: 'LG 인적성', desc: 'LG Way Fit Test, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1232' },
-  { name: 'NCS 직업기초', desc: '나의쿠키에서 바로 풀기', to: '/ncs' },
+  { name: 'NCS 직업기초', desc: '마이쿠키에서 바로 풀기', to: '/ncs' },
 ];
 
 // "코테"를 누르면 헤더 아래에 펼쳐지는 코딩테스트 사이트 바로가기(새 탭)
@@ -139,7 +139,7 @@ export default function Layout() {
         <div className="container header-inner">
           <Link to="/" className="logo">
             <img className="logo-cookie" src="/brand-cookie.svg" alt="" width="30" height="30" />
-            <span className="logo-title">나의쿠키</span>
+            <span className="logo-title">마이쿠키</span>
           </Link>
           {privateNav && (
             <nav className="nav-links hd2-nav" aria-label="취업 준비 메뉴">
@@ -176,7 +176,7 @@ export default function Layout() {
         {!hideStudyNav && openMenu === 'career' && (
           <div id="ct-panel" className="ct-panel hd2-panel" ref={menuRef}>
             <div className="container cm">
-              <nav className="cm-groups" aria-label="나의쿠키에서 준비하기">
+              <nav className="cm-groups" aria-label="마이쿠키에서 준비하기">
                 {CAREER_GROUPS.map(group => (
                   <div key={group.title} className="cm-group">
                     <p className="cm-title">{group.title}</p>

@@ -1,7 +1,7 @@
 package com.csstudy.backend.exception;
 
 /**
- * 나의쿠키가 던지는 예외. 어떤 오류인지는 {@link CookieErrorCode}로 정한다.
+ * 마이쿠키가 던지는 예외. 어떤 오류인지는 {@link CookieErrorCode}로 정한다.
  *
  * <pre>
  * throw new CookieException(CookieErrorCode.NICKNAME_DUPLICATED);

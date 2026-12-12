@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1분마다 나의쿠키가 살아 있는지 확인하고, 죽으면 Mattermost로 알린다(devcookie-health.timer).
+"""1분마다 마이쿠키가 살아 있는지 확인하고, 죽으면 Mattermost로 알린다(devcookie-health.timer).
 
 백엔드가 통째로 죽으면 스스로 알릴 수 없으므로 홈서버가 바깥에서 확인한다.
   - 내부: http://127.0.0.1:8080/api/v1/categories (nginx → 운영 백엔드)
@@ -38,7 +38,7 @@ MASKS = [
     (re.compile(r"\b[A-Za-z0-9_-]{32,}\b"), "[긴값]"),
 ]
 
-PROMPT = """당신은 나의쿠키(Spring Boot + PostgreSQL + Redis + Kafka, 노트북 한 대의 홈서버, Docker Compose) 운영 담당자입니다.
+PROMPT = """당신은 마이쿠키(Spring Boot + PostgreSQL + Redis + Kafka, 노트북 한 대의 홈서버, Docker Compose) 운영 담당자입니다.
 사이트가 3분 넘게 응답하지 않습니다. 아래 컨테이너 상태와 운영 백엔드 로그 끝부분을 보고, 당장 대응할 개발자가 30초 안에 읽을 요약을 한국어로 쓰세요.
 반드시 아래 다섯 줄 형식만 쓰고, 증거에 없는 내용은 추측이라고 밝히세요.
 - 무슨 일:
@@ -127,7 +127,7 @@ def check_log_disk(webhook):
             f"사용률 {100 * used / capacity:.2f}% · 사용 {used * gib:.1f} GiB · "
             f"남은 공간 {available * gib:.1f} GiB\n"
             f"확인 경로: `{mount}` · Windows 저장소 설정에서 어떤 항목의 용량이 큰지 확인하세요.")
-    post(webhook, {"username": "나의쿠키", "text": text})
+    post(webhook, {"username": "마이쿠키", "text": text})
     DISK_STATE.touch()
 
 
@@ -167,7 +167,7 @@ def main():
             if grafana:
                 text += f"\n[📊 Grafana에서 최근 30분 로그 보기]({grafana}/d/mycookie-logs?var-environment=prod&var-environment=shared&from=now-30m&to=now)"
             try:
-                post(webhook, {"username": "나의쿠키", "text": text})
+                post(webhook, {"username": "마이쿠키", "text": text})
                 state["alerted"] = True
             except Exception as e:
                 print(f"알림 전송 실패({type(e).__name__})")
@@ -175,7 +175,7 @@ def main():
         if state["alerted"]:
             minutes = max(1, round((now - (state["since"] or now)) / 60))
             try:
-                post(webhook, {"username": "나의쿠키", "text": f":white_check_mark: 사이트가 다시 응답해요 (약 {minutes}분 동안 문제)"})
+                post(webhook, {"username": "마이쿠키", "text": f":white_check_mark: 사이트가 다시 응답해요 (약 {minutes}분 동안 문제)"})
             except Exception as e:
                 print(f"복구 알림 전송 실패({type(e).__name__})")
         state = {"fails": 0, "alerted": False, "since": None}

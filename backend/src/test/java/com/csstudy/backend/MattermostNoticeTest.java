@@ -13,7 +13,7 @@ class MattermostNoticeTest {
   var off=new MattermostService(http," ","https://mycookie.dev/");
   assertThat(off.postNotice("제보 접수")).isFalse();
   var service=new MattermostService(http,"https://mm.example.test/hook","https://mycookie.dev/");
-  mock.expect(requestTo("https://mm.example.test/hook")).andExpect(content().json("{\"username\":\"나의쿠키\",\"text\":\"제보 접수\"}"))
+  mock.expect(requestTo("https://mm.example.test/hook")).andExpect(content().json("{\"username\":\"마이쿠키\",\"text\":\"제보 접수\"}"))
       .andRespond(withSuccess("ok",MediaType.TEXT_PLAIN));
   assertThat(service.postNotice("제보 접수")).isTrue();assertThat(service.baseUrl()).isEqualTo("https://mycookie.dev");mock.verify();mock.reset();
   mock.expect(requestTo("https://mm.example.test/hook")).andRespond(withServerError());

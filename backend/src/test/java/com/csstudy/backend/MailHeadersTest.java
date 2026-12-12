@@ -30,7 +30,7 @@ class MailHeadersTest {
         when(provider.getIfAvailable()).thenReturn(smtp);
         MailService mail = new MailService(provider, mock(MailFailures.class), mock(ApplicationEventPublisher.class),
                 mock(ObjectProvider.class), new ObjectMapper(), from, false, "smtp.example.com", false, false, "test");
-        mail.deliver(new MailService.Mail("someone@example.org", "[나의쿠키] 이메일 인증", "본문", null, null));
+        mail.deliver(new MailService.Mail("someone@example.org", "[마이쿠키] 이메일 인증", "본문", null, null));
         var captor = org.mockito.ArgumentCaptor.forClass(MimeMessage.class);
         verify(smtp).send(captor.capture());
         MimeMessage message = captor.getValue();
@@ -44,7 +44,7 @@ class MailHeadersTest {
         MimeMessage message = sent("no-reply@mycookie.dev");
         InternetAddress from = (InternetAddress) message.getFrom()[0];
         assertThat(from.getAddress()).isEqualTo("no-reply@mycookie.dev");
-        assertThat(from.getPersonal()).isEqualTo("나의쿠키");
+        assertThat(from.getPersonal()).isEqualTo("마이쿠키");
         assertThat(message.getHeader("Message-ID")[0]).endsWith("@mycookie.dev>");
         assertThat(message.getHeader("Auto-Submitted")[0]).isEqualTo("auto-generated");
     }

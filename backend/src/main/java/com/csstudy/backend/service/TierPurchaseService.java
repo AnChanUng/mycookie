@@ -63,7 +63,7 @@ public class TierPurchaseService {
         String orderId = "tier-" + UUID.randomUUID().toString().replace("-", "");
         purchases.save(TierPurchase.builder().orderId(orderId).userId(user.getId()).tier(product.tier())
                 .amount(product.price()).status(TierPurchase.Status.READY).createdAt(Instant.now()).build());
-        return new Order(orderId, product.price(), "나의쿠키 " + product.name() + " 등급", "user-" + user.getId());
+        return new Order(orderId, product.price(), "마이쿠키 " + product.name() + " 등급", "user-" + user.getId());
     }
 
     /** 결제창에서 돌아온 뒤 금액을 확인하고 승인한다. 이미 승인된 주문이면 다시 결제하지 않고 그대로 성공으로 본다. */

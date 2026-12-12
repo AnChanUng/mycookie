@@ -110,7 +110,7 @@ public class FeedbackProcessor {
         b.append("| 브라우저 | ").append(f.getUserAgent() == null ? "-" : neutralize(f.getUserAgent()).replace("|", "/")).append(" |\n");
         b.append("| 로그인 | ").append(f.getNickname() == null ? "아니요" : "예").append(" |\n");
         b.append("| 접수 번호 | ").append(f.getId()).append(" |\n\n");
-        b.append("_나의쿠키 사이트의 건의 · 제보 양식으로 접수된 이슈입니다._");
+        b.append("_마이쿠키 사이트의 건의 · 제보 양식으로 접수된 이슈입니다._");
         return b.toString();
     }
 

@@ -215,7 +215,7 @@ export default function Landing() {
         <HeroReel />
         <div className="lp-hero-shade" aria-hidden="true" />
         <div className="lp-hero-inner">
-          <p className="lp-hero-brand lp-rise">나의쿠키</p>
+          <p className="lp-hero-brand lp-rise">마이쿠키</p>
           <h1 className="lp-rise">개발자 취업 준비,<br />여기서 끝까지</h1>
           <p className="lp-hero-sub lp-rise">전공필기부터 기술면접까지, 풀고 기록하고 다시 보는 곳</p>
           <div className="lp-cta lp-rise">
