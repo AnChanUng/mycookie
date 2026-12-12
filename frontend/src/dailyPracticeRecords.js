@@ -62,13 +62,35 @@ export function mailPick(value, item) {
   const n = Number(value) - 1;
   return n < item.q.options.length ? n : null;
 }
-// 마지막 풀이에서 틀린 문제(최근에 틀린 순)
+// 계정으로 이어 받은 문제집 기록(exam-progress:daily)의 문항별 결과. 문제 본문은 없고 제목과 주제만 있다
+function syncedStats(storage) {
+  try {
+    const stats = JSON.parse(storage.getItem(`exam-progress:${DAILY_BANK}`) || '{}')?.stats;
+    return stats && typeof stats === 'object' && !Array.isArray(stats) ? stats : {};
+  } catch {
+    return {};
+  }
+}
+
+// 마지막 풀이에서 틀린 문제(최근에 틀린 순). 다른 기기에서 틀려 이 브라우저에 본문이 없는 문제는
+// 이어 받은 기록의 제목만으로 넣고(question 없음), 다른 기기에서 나중에 맞힌 문제는 뺀다
 export function dailyWrongRows(storage = store()) {
   if (!storage) return [];
-  return Object.entries(read(storage))
-    .filter(([, row]) => row?.last === 'w' && row.question)
-    .map(([id, row]) => ({ id, ...row }))
-    .sort((a, b) => (b.at || 0) - (a.at || 0));
+  const local = read(storage);
+  const synced = syncedStats(storage);
+  const rows = Object.entries(local)
+    .filter(([id, row]) => row?.last === 'w' && row.question && !(synced[id]?.last === 'r' && (synced[id].at || 0) > (row.at || 0)))
+    .map(([id, row]) => ({ id, ...row }));
+  for (const [id, stat] of Object.entries(synced)) {
+    const [day, index] = id.split('.').map(Number);
+    if (stat?.last !== 'w' || !Number.isInteger(day) || !Number.isInteger(index)) continue;
+    const mine = local[id];
+    if (mine?.question && (mine.last === 'w' || (mine.at || 0) >= (stat.at || 0))) continue;
+    // 이 브라우저에서 맞힌 뒤 다른 기기에서 다시 틀렸으면 여기 있는 본문으로 보여 준다
+    if (mine?.question) { rows.push({ id, ...mine, last: 'w', at: stat.at }); continue; }
+    rows.push({ id, day, index, theme: stat.theme || '학습 메일', title: stat.title || `학습 메일 문항 ${id}`, question: null, at: stat.at });
+  }
+  return rows.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
 export function dailySummary(storage = store()) {

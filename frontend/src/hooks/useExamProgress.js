@@ -16,11 +16,13 @@ function readLocal(company, userId) {
   }
 }
 
+// 저장했으면 true. 저장 공간이 없거나 꽉 차서 못 썼으면 false
 function writeLocal(company, userId, data) {
   try {
     localStorage.setItem(localKey(company, userId), JSON.stringify(data));
+    return true;
   } catch {
-    /* storage unavailable */
+    return false;
   }
 }
 
@@ -107,13 +109,19 @@ async function pullAll(user) {
   const remote = await fetchAllRemote(user);
   // 받는 사이 로그아웃했거나 다른 계정으로 바뀌었으면 이 기기 기록에 손대지 않는다
   if (!remote || account()?.token !== user.token) return null;
-  let changed = false;
+  let changed = false, unsaved = false;
   for (const [company, record] of Object.entries(remote)) {
     if (!plainKey(company) || !record || typeof record !== 'object' || Array.isArray(record)) continue;
-    const local = readLocal(company, null);
-    const merged = mergeProgress(local, { ...EMPTY, ...record });
-    if (!sameRecords(merged, local)) { writeLocal(company, null, merged); changed = true; }
-    if (hasRecords(merged) && !sameRecords(merged, record)) pushRemote(company, merged, 0);
+    // 모양이 깨진 기록 하나 때문에 나머지 문제집까지 못 받지 않게, 문제집마다 따로 합친다
+    try {
+      const local = readLocal(company, null);
+      const merged = mergeProgress(local, { ...EMPTY, ...record });
+      if (!sameRecords(merged, local)) {
+        if (writeLocal(company, null, merged)) changed = true;
+        else unsaved = true;
+      }
+      if (hasRecords(merged) && !sameRecords(merged, record)) pushRemote(company, merged, 0);
+    } catch { /* 이 문제집만 건너뛴다 */ }
   }
   // 이 기기에만 있는 기록(서버에 아직 없는 문제집)은 올려 둔다
   for (const key of deviceRecords().keys) {
@@ -122,8 +130,10 @@ async function pullAll(user) {
     const local = readLocal(company, null);
     if (hasRecords(local)) pushRemote(company, local, 0);
   }
-  try { sessionStorage.setItem(pullStamp(user), String(Date.now())); } catch { /* storage unavailable */ }
   if (changed) window.dispatchEvent(new Event(RECORDS_EVENT));
+  // 받은 기록을 이 기기에 다 쓰지 못했으면 받은 것으로 치지 않는다(받은 시각을 남기지 않아 곧 다시 받는다)
+  if (unsaved) throw new Error('받은 기록을 이 기기에 저장하지 못했습니다.');
+  try { sessionStorage.setItem(pullStamp(user), String(Date.now())); } catch { /* storage unavailable */ }
   return { changed };
 }
 
@@ -219,6 +229,15 @@ export function useExamProgress(company) {
       setState(prev => prev.company === company ? { ...prev, data: latest.current } : prev);
       void refresh();
     });
+    // 공통 틀이 모든 문제집 기록을 한 번에 받아 이 기기에 합쳐 두면, 열려 있는 화면의 기록에도 합친다.
+    // 그러지 않으면 다음 답안 저장이 예전 기록으로 방금 받은 기록을 덮어쓴다
+    const pulled = () => {
+      const next = mergeProgress(latest.current, readLocal(company, null));
+      if (sameRecords(next, latest.current)) return;
+      latest.current = next;
+      setState(prev => prev.company === company ? { ...prev, data: next } : prev);
+    };
+    window.addEventListener(RECORDS_EVENT, pulled);
     window.addEventListener('online', refresh);
     window.addEventListener('focus', refresh);
     globalThis.document?.addEventListener?.('visibilitychange', refresh);
@@ -226,6 +245,7 @@ export function useExamProgress(company) {
     timer.unref?.();
     return () => {
       alive = false; off(); clearInterval(timer);
+      window.removeEventListener(RECORDS_EVENT, pulled);
       window.removeEventListener('online', refresh);
       window.removeEventListener('focus', refresh);
       globalThis.document?.removeEventListener?.('visibilitychange', refresh);

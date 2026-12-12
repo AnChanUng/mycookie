@@ -13,7 +13,10 @@ const SPARKS = [0, 1, 2, 3, 4, 5];
 function Celebration({ notice, dismiss }) {
   const card = useRef(null);
   const outside = useRef(null);
-  const [paused, setPaused] = useState(false);
+  // 마우스와 초점을 따로 기억한다. 한쪽만 빠져나가도 다른 쪽이 남아 있으면 계속 멈춰 둔다
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   const tier = tierFromName(notice.tierName) || 'GOLD';
   // 마우스를 올리거나 초점이 들어와 있는 동안에는 닫히지 않는다
   useEffect(() => {
@@ -40,8 +43,8 @@ function Celebration({ notice, dismiss }) {
   }, [close]);
   return <aside ref={card} className={`promotion-card${paused ? ' is-paused' : ''}`} role="status" aria-live="polite" aria-atomic="true"
     style={{ '--tier-color': TIER_COLORS[tier] }}
-    onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-    onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+    onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <div className="promotion-medal" aria-hidden="true">
       <CookieIcon tier={tier} />
       {SPARKS.map(i => <i key={i} style={{ '--i': i }} />)}

@@ -189,12 +189,14 @@ const strongAsCore = { strong: ({ children }) => <span className="answer-core">{
 function Answer({ item, big = false }) {
   const cores = useContext(AnswerCores);
   const empty = !item.answer && !item.points?.length && !item.note && !item.intent;
+  // 단계별 보기에서 대표로 올라온 질문은 카드 id가 아니라 원래 질문 id로 핵심어를 찾는다
+  const coreId = item.answerId ?? item.id;
   return <div className={`ih-answer${big ? ' ih-answer--big' : ''}`}>
     {item.intent && <p className="ih-answer-note"><strong>면접관 의도</strong> {item.intent}</p>}
     {item.answer && (item.format === 'markdown'
-      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, item.id, cores)}</ReactMarkdown></div>
+      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, coreId, cores)}</ReactMarkdown></div>
       : item.format === 'original'
-        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={item.id} /></div>
+        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={coreId} /></div>
         : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>)}</div>)}
     {item.points?.length > 0 && <><p className="ih-answer-label">답변 포인트</p><ul>{item.points.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
     {item.note && <p className="ih-answer-note"><strong>준비 메모</strong> {item.note}</p>}
