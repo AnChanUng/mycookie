@@ -21,7 +21,7 @@ try {
   // 순서를 보려고 예시 문항에 종류를 더한다(뒤섞어 넣어도 정해진 순서로 나와야 한다)
   const extra = (id, category, q) => ({ id, category, q, cores: [], a: `${q} 답변`, followups: [] });
   const data = { ...FIXTURES['prep-plan'], ESSAY_QUESTIONS: [extra('e-last', '마무리', '예시 마지막 질문'), ...FIXTURES['prep-plan'].ESSAY_QUESTIONS,
-    extra('e-motive', '지원동기', '예시 지원동기 질문'), extra('e-intro', '자기소개', '예시 자기소개 질문')] };
+    extra('e-motive', '지원동기', '예시 지원동기 질문'), extra('e-trait', '자기소개', '예시 장점 질문'), extra('e-intro', '자기소개', '예시 자기소개 질문')] };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
   const { default: api } = await server.ssrLoadModule('/src/api.js');
   const remote = mockPrivateApi(api);
@@ -44,14 +44,14 @@ try {
   const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
-  assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 문항 질문 하나', '예시 문항 질문 둘', '예시 첫 질문', '예시 둘째 주제 질문',
+  assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘', '예시 첫 질문', '예시 둘째 주제 질문',
     '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?']);
-  assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
+  assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '본인의 장단점', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
   assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
   assert.equal(answers(), 0);
 
   // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
-  const project = () => cards()[4];
+  const project = () => cards()[5];
   assert.ok(text(project()).includes('말하기 전 확인: 예시 확인'));
   await click('모범답안', project());
   assert.equal(answers(), 1);
@@ -101,6 +101,28 @@ try {
   await click('다음', dialog());
   assert.ok(count().startsWith('1 /') && text(dialog()).includes('예시 자기소개 질문'));
   await click('닫기', dialog());
+
+  // 삭제: 확인을 받고 서버 문서에서 그 문항을 빼 저장한다. 화면에서도 바로 사라지고, 자리만 잡아 둔 카드에는 삭제 단추가 없다
+  const puts = [];
+  api.put = async (url, body) => { puts.push([url, body]); remote.docs['prep-plan'] = body.data; return { data: { updatedAt: '2026-01-02T00:00:00Z' } }; };
+  const trait = () => cards().find(c => text(c).includes('예시 장점 질문'));
+  window.confirm = () => false;
+  await click('삭제', trait());
+  assert.equal(puts.length, 0);
+  assert.ok(trait());
+  window.confirm = () => true;
+  await click('삭제', trait());
+  await settle(act);
+  assert.equal(puts.length, 1);
+  assert.ok(puts[0][0].endsWith('/private/docs/prep-plan') && !puts[0][1].data.ESSAY_QUESTIONS.some(q => q.id === 'e-trait'));
+  assert.equal(puts[0][1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length);
+  assert.equal(cards().length, total - 1);
+  assert.ok(!trait() && !view.root.findAllByType('h2').some(h => text(h).startsWith('본인의 장단점')));
+  assert.ok(!button('삭제', cards().at(-1)));
+  await click('삭제', cards().find(c => text(c).includes('예시 첫 질문')));
+  await settle(act);
+  assert.equal(puts[1][1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length - 1);
+  remote.docs['prep-plan'] = data; forgetPrivate();
 
   // 단계별 질문 문서는 없어도 열린다(본 질문만 보인다). 준비 자료가 없거나 권한이 없으면 알린다
   delete remote.docs['prep-plan-depth']; forgetPrivate();

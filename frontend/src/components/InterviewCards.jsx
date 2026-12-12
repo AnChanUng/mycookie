@@ -56,7 +56,7 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
 }
 
 /** 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습) */
-export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false }) {
+export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false, onRemove = null }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -93,6 +93,9 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
       {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
       <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
+      {!edits && onRemove && <span className="ih-edit-btns">
+        <button type="button" className="ih-ghost ih-delete" aria-label={`${card.question} 삭제`} onClick={onRemove}>삭제</button>
+      </span>}
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
         <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>
