@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, filterPlan, groupsOf, planData, studyFlow, withAdded, withEdit, withoutCard } from '../data/planCards';
+import { ADD_GROUPS, filterPlan, groupsOf, parseOutline, planData, studyFlow, withAdded, withEdit, withImported, withoutCard } from '../data/planCards';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { writePrivate } from '../privateDocs';
@@ -28,10 +28,27 @@ export default function WooriFisPrepPage() {
 }
 
 /** 질문 추가: 묶음을 고르고 질문과 답변을 적으면 그 묶음 끝에 붙는다 */
-function AddQuestion({ group, add, saving }) {
+function AddQuestion({ group, add, addMany, saving }) {
   const [form, setForm] = useState(null);
+  const [paste, setPaste] = useState(null);
   const [flow, setFlow] = useState(ADD_GROUPS.find(g => g.name === group)?.id || 'resume');
-  if (!form) return <button type="button" className="ih-add-btn" onClick={() => setForm({ question: '', answer: '' })}>+ 질문 추가</button>;
+  if (paste !== null) {
+    const items = parseOutline(paste);
+    const follow = items.reduce((n, item) => n + item.followups.length, 0);
+    return <form className="ih-edit-form wf-add" aria-label="붙여 넣어 한 번에 추가" onSubmit={async e => { e.preventDefault(); if (items.length && await addMany(items)) setPaste(null); }}>
+      <label>준비한 글 붙여 넣기<textarea rows={12} value={paste} onChange={e => setPaste(e.target.value)} autoFocus
+        placeholder={'* 질문\n답변 글\n   * 꼬리질문\n   꼬리질문 답변\n* 다음 질문\n답변 글'} /></label>
+      <p className="wf-add-hint" role="status">글머리표(*)로 시작하는 줄이 질문, 그 아래가 답변이에요. 들여 쓴 글머리표는 꼬리질문이 돼요. 질문 {items.length}개, 꼬리질문 {follow}개를 찾았어요.</p>
+      <div className="ih-edit-actions">
+        <button type="submit" disabled={saving || !items.length}>{saving ? '저장 중…' : `${items.length}개 추가`}</button>
+        <button type="button" className="ih-ghost" onClick={() => setPaste(null)}>취소</button>
+      </div>
+    </form>;
+  }
+  if (!form) return <p className="wf-add-row">
+    <button type="button" className="ih-add-btn" onClick={() => setForm({ question: '', answer: '' })}>+ 질문 추가</button>
+    <button type="button" className="wf-paste-btn" onClick={() => setPaste('')}>붙여 넣어 한 번에 추가</button>
+  </p>;
   const submit = async e => {
     e.preventDefault();
     const question = form.question.trim();
@@ -77,6 +94,7 @@ function Prep({ docs: loaded }) {
       return store(withoutCard(plan, row.id));
     },
   };
+  const addMany = items => store(withImported(docs['prep-plan'], items, `pasted-${Date.now().toString(36)}`));
   const add = (flow, row) => store(withAdded(docs['prep-plan'], flow, row, `added-${Date.now().toString(36)}`));
   const ids = useMemo(() => all.map(c => c.id), [all]);
   const { completed, status, toggle, retry } = useChanungCompletion(account(), ids, '', { bank: 'woorifis-completion-v1' });
@@ -114,7 +132,7 @@ function Prep({ docs: loaded }) {
 
         <AnswerTemplate open />
         {removal.error && <p role="alert">{removal.error}</p>}
-        <AddQuestion key={group} group={groups.find(g => g.id === group)?.name} add={add} saving={removal.busy} />
+        <AddQuestion key={group} group={groups.find(g => g.id === group)?.name} add={add} addMany={addMany} saving={removal.busy} />
         {groupsOf(visible).map(g => <section key={g.id} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.count}</small></h2>
           {visible.filter(c => c.group === g.id).map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}

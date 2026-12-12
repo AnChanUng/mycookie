@@ -75,6 +75,38 @@ export function withAdded(plan, flow, { question, answer }, id) {
   return { ...plan, ESSAY_QUESTIONS: [...list(plan?.ESSAY_QUESTIONS), { id, category: name, flow, q: question, a: answer || '', cores: [], followups: [] }] };
 }
 
+/**
+ * 붙여 넣은 글을 문항으로 나눈다. 줄 맨 앞의 글머리표(*, -, •)가 질문이고 그 아래 줄들이 답변이다.
+ * 들여 쓴 글머리표는 바로 위 질문의 꼬리질문이다. 첫 글머리표 앞의 글은 버린다
+ */
+export function parseOutline(text) {
+  const items = [];
+  let target = null;
+  for (const line of String(text || '').replace(/\r/g, '').split('\n')) {
+    const bullet = line.match(/^(\s*)[*\-•]\s+(.+)$/);
+    if (bullet) {
+      target = { question: bullet[2].trim(), lines: [], followups: [] };
+      if (bullet[1].length && items.length) items.at(-1).followups.push(target);
+      else items.push(target);
+    } else if (target && (line.trim() || target.lines.length)) target.lines.push(line.trim());
+  }
+  const done = ({ question, lines }) => ({ question, answer: lines.join('\n').trim() });
+  return items.map(item => ({ ...done(item), followups: item.followups.map(done) }));
+}
+
+// 붙여 넣은 질문 제목으로 묶음을 고른다. 어디에도 안 맞으면 이력서 내용
+const OUTLINE_FLOW = [['intro', /^자기소개(?!서)/], ['motive', /지원\s*동기/], ['traits', /장점|단점/], ['closing', /마지막|마무리/], ['reverse', /궁금/]];
+
+/** 나눈 문항들을 묶음에 맞춰 더한 새 문서 */
+export function withImported(plan, items, idBase) {
+  const added = items.map((item, i) => {
+    const flow = OUTLINE_FLOW.find(([, re]) => re.test(item.question))?.[0] || 'resume';
+    return { id: `${idBase}-${i + 1}`, category: FLOW.find(f => f.id === flow).name, flow, q: item.question, a: item.answer, cores: [],
+      followups: item.followups.map(f => ({ q: f.question, a: f.answer })) };
+  });
+  return { ...plan, ESSAY_QUESTIONS: [...list(plan?.ESSAY_QUESTIONS), ...added] };
+}
+
 /** 카드의 질문과 답변을 바꾼 새 문서. 자리만 잡아 둔 카드는 그 묶음의 새 문항으로 넣는다. 바꿀 것이 없으면 null */
 export function withEdit(plan, cardId, { question, answer }) {
   if (!plan) return null;
