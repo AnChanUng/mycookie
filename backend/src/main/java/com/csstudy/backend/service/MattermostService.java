@@ -22,7 +22,7 @@ public class MattermostService {
         if (!enabled()) return false;
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        http.postForEntity(webhookUrl, new HttpEntity<>(Map.of("username", "나의쿠키", "text", text), headers), String.class);
+        http.postForEntity(webhookUrl, new HttpEntity<>(Map.of("username", "마이쿠키", "text", text), headers), String.class);
         return true;
     }
 

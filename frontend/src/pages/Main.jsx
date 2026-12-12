@@ -13,7 +13,7 @@ import HomeReads, { HomeTicker } from '../components/HomeReads';
 import HomeReels from '../components/HomeReels';
 import './Main.css';
 
-// 나의쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 흐르는 소식 →
+// 마이쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 흐르는 소식 →
 // 분야별로 골라 풀기 → 이번 주 읽을거리 순서로 읽힌다. 학습 메일 구독은 상단 오른쪽 [구독] 버튼이 맡고,
 // 예전의 "더 많은 연습" 바로가기는 전공필기 화면(/exam)으로 옮겼다.
 // 학습 기록 요약은 무거운 문제은행 데이터를 쓰므로 화면이 뜬 뒤에 불러온다(첫 화면을 가볍게)
@@ -51,7 +51,7 @@ const QUICK = [
 
 function QuickStart({ user, dateLabel, learning, resume }) {
   const wrong = learning?.wrongOpen || 0;
-  const greet = user?.nickname ? `${dateLabel}, ${user.nickname}님` : '개발자 취업 준비, 나의쿠키';
+  const greet = user?.nickname ? `${dateLabel}, ${user.nickname}님` : '개발자 취업 준비, 마이쿠키';
   return (
     <div className="mn-intro mn-qs">
       <p className="mn-eyebrow">{greet}</p>

@@ -310,7 +310,7 @@ function GoalRanking({ date, owner, goals }) {
   useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify(order)); } catch { /* 저장 못 해도 화면은 동작 */ } }, [storeKey, order]);
   const toggle = key => { setCopied(''); setOrder(o => o.includes(key) ? o.filter(k => k !== key) : [...o, key]); };
   const done = order.length === goals.list.length;
-  const result = `${owner ? owner + '의 ' : ''}나의쿠키 목표 우선순위\n` + order.map((k, i) => `${i + 1}. ${goals.list.find(g => g.key === k).text}`).join('\n');
+  const result = `${owner ? owner + '의 ' : ''}마이쿠키 목표 우선순위\n` + order.map((k, i) => `${i + 1}. ${goals.list.find(g => g.key === k).text}`).join('\n');
   async function copy() {
     try { await navigator.clipboard.writeText(result); setCopied('복사했어요. Mattermost에 붙여 넣어 주세요.'); }
     catch { setCopied('복사하지 못했어요. 아래 순서를 직접 옮겨 적어 주세요.'); }

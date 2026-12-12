@@ -97,7 +97,7 @@ class NewsletterTest {
     void verifyingStartsTheSubscriptionButTheFirstLetterWaitsForMorning() throws Exception {
         subscribed("reader@example.com");
         // 인증하는 순간에는 학습 메일을 보내지 않는다(인증 번호 메일만 간다)
-        verify(mail, never()).send(eq("reader@example.com"), startsWith("[나의쿠키] 오늘의 학습"), anyString(), anyString(), anyString());
+        verify(mail, never()).send(eq("reader@example.com"), startsWith("[마이쿠키] 오늘의 학습"), anyString(), anyString(), anyString());
         NewsletterSubscriber s = subscriber("reader@example.com");
         assertThat(s.getStatus()).isEqualTo(NewsletterSubscriber.Status.ACTIVE);
         assertThat(s.getSetsSent()).isNull();
@@ -105,7 +105,7 @@ class NewsletterTest {
 
         // 다음 아침 발송(8시 30분)에 1번 세트가 간다
         newsletter.sendDue(LocalDate.now().plusDays(1));
-        verify(mail).send(eq("reader@example.com"), startsWith("[나의쿠키] 오늘의 학습 #1"), contains("/daily/1?pick=1"), contains("<a href"), contains("/newsletter/unsubscribe?key="));
+        verify(mail).send(eq("reader@example.com"), startsWith("[마이쿠키] 오늘의 학습 #1"), contains("/daily/1?pick=1"), contains("<a href"), contains("/newsletter/unsubscribe?key="));
         assertThat(subscriber("reader@example.com").getSetsSent()).isEqualTo(1);
         // 예전에 보낸 확인 링크가 잘못되면 거절한다
         postJson("confirm", Map.of("token", "nope")).andExpect(status().isBadRequest());
@@ -164,9 +164,9 @@ class NewsletterTest {
         clearInvocations(mail);
         // 첫 발송은 1번, 다음 날에는 2번 세트
         newsletter.sendDue(day);
-        verify(mail).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #1 |"), anyString(), anyString(), anyString());
+        verify(mail).send(eq("order@example.com"), startsWith("[마이쿠키] 오늘의 학습 #1 |"), anyString(), anyString(), anyString());
         newsletter.sendDue(day.plusDays(1));
-        verify(mail).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #2 |"), anyString(), anyString(), anyString());
+        verify(mail).send(eq("order@example.com"), startsWith("[마이쿠키] 오늘의 학습 #2 |"), anyString(), anyString(), anyString());
         assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(2);
 
         // 기존 30세트를 마친 구독자는 31번부터 이어서 받는다
@@ -176,7 +176,7 @@ class NewsletterTest {
         clearInvocations(mail);
         newsletter.sendDue(day.plusDays(2));
         newsletter.sendDue(day.plusDays(2));
-        verify(mail, times(1)).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #31 |"),
+        verify(mail, times(1)).send(eq("order@example.com"), startsWith("[마이쿠키] 오늘의 학습 #31 |"),
                 contains("/daily/31"), contains("/daily/31"), anyString());
         assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(31);
 
@@ -184,7 +184,7 @@ class NewsletterTest {
         s.setSetsSent(59);
         subscribers.save(s);
         newsletter.sendDue(day.plusDays(3));
-        verify(mail).send(eq("order@example.com"), startsWith("[나의쿠키] 오늘의 학습 #60 |"),
+        verify(mail).send(eq("order@example.com"), startsWith("[마이쿠키] 오늘의 학습 #60 |"),
                 contains("/daily/60"), contains("/daily/60"), anyString());
         clearInvocations(mail);
         newsletter.sendDue(day.plusDays(4));
@@ -212,7 +212,7 @@ class NewsletterTest {
         Long firstId = subscriber("blog@example.com").getLastBlogArticleId();
         assertThat(firstId).isNotNull();
         String firstUrl = articles.findById(firstId).orElseThrow().getUrl();
-        verify(mail).send(eq("blog@example.com"), startsWith("[나의쿠키] 오늘의 학습 #61"), contains(firstUrl), contains("href=\"" + firstUrl + "\""), anyString());
+        verify(mail).send(eq("blog@example.com"), startsWith("[마이쿠키] 오늘의 학습 #61"), contains(firstUrl), contains("href=\"" + firstUrl + "\""), anyString());
 
         // 다음 날에는 그다음에 수집된 글(같은 글 되풀이 금지)
         newsletter.sendDue(LocalDate.now().plusDays(121));
@@ -228,7 +228,7 @@ class NewsletterTest {
         NewsletterLetter.Letter letter = letters.buildDaily(set, concepts.findAll(set.concepts()), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
         String text = letter.text();
         assertThat(text).contains("[1. 오늘의 문제", "[2. 이 문제와 이어지는 읽을거리 · " + set.blog().company(), set.blog().url(),
-                "나의쿠키에서 정답 확인하고 5문제 더 풀기", "https://mycookie.dev/daily/1", "수신 거부");
+                "마이쿠키에서 정답 확인하고 5문제 더 풀기", "https://mycookie.dev/daily/1", "수신 거부");
         assertThat(text).doesNotContain("10분").doesNotContain("오늘의 CS");
         // 보기마다 사이트 채점 화면으로 가는 링크가 붙어, 사이트에서 채점해야 로그인한 계정의 '내 학습'에 남는다
         for (int i = 0; i < set.question().options().size(); i++) {
@@ -241,7 +241,7 @@ class NewsletterTest {
         for (String line : set.question().explanation()) assertThat(text).doesNotContain(line);
         // 문제(보기 링크) → 관련 기술블로그 → 정답 확인하고 더 풀기 순서
         assertThat(text.indexOf("[2. 이 문제와 이어지는 읽을거리")).isGreaterThan(text.indexOf("https://mycookie.dev/daily/1?pick=4"));
-        assertThat(text.indexOf("나의쿠키에서 정답 확인하고 5문제 더 풀기")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 읽을거리"));
+        assertThat(text.indexOf("마이쿠키에서 정답 확인하고 5문제 더 풀기")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 읽을거리"));
         assertThat(letter.html()).contains("<pre").contains("href=\"" + set.blog().url() + "\"")
                 .doesNotContain("**").doesNotContain("<script");
 
@@ -252,7 +252,7 @@ class NewsletterTest {
         assertThat(letters.buildDaily(bare, java.util.List.of(), crawled, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text())
                 .contains("[2. 오늘의 기술블로그 · toss]", "샘플 글 (2026.11.20)", "요약 문장");
         assertThat(letters.buildDaily(bare, java.util.List.of(), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text())
-                .doesNotContain("기술블로그").contains("https://mycookie.dev/daily/99?pick=1", "나의쿠키에서 정답 확인하기").doesNotContain("개념 한 줄 정리");
+                .doesNotContain("기술블로그").contains("https://mycookie.dev/daily/99?pick=1", "마이쿠키에서 정답 확인하기").doesNotContain("개념 한 줄 정리");
     }
 
     @Test
@@ -271,7 +271,7 @@ class NewsletterTest {
         // 보기 링크 → 개념 한 줄 정리 → 정답 확인하고 더 풀기 버튼 순서
         int section = text.indexOf("[이 문제에 나온 개념 한 줄 정리]");
         assertThat(section).isGreaterThan(text.indexOf("https://mycookie.dev/daily/1?pick=1"));
-        assertThat(text.indexOf("나의쿠키에서 정답 확인하고 5문제 더 풀기")).isGreaterThan(section);
+        assertThat(text.indexOf("마이쿠키에서 정답 확인하고 5문제 더 풀기")).isGreaterThan(section);
         assertThat(text).contains("https://mycookie.dev/daily/1");
     }
 
