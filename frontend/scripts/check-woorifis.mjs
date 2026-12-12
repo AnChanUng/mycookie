@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 import { FIXTURES, mockPrivateApi, settle } from './private-fixtures.mjs';
 
 // 기업 면접 준비 화면: 서버 문서(지어낸 예시 자료로 흉내)를 받아 면접 준비 화면과 같은 카드로 그리고,
-// 영역과 주제 고르기, 답변 열기, 단계, 검색, 학습 완료, 하나씩 보기가 동작하는지 본다
+// 정해진 공부 순서 한 줄로 늘어놓는지, 묶음 고르기, 답변 열기, 단계, 검색, 학습 완료, 끝없이 도는 하나씩 보기가 동작하는지 본다
 const saved = new Map();
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)), removeItem: k => saved.delete(k) };
@@ -18,10 +18,14 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 let view;
 const text = n => (typeof n === 'string' ? n : (n?.children || []).map(text).join(''));
 try {
-  const data = FIXTURES['prep-plan'];
+  // 순서를 보려고 예시 문항에 종류를 더한다(뒤섞어 넣어도 정해진 순서로 나와야 한다)
+  const extra = (id, category, q) => ({ id, category, q, cores: [], a: `${q} 답변`, followups: [] });
+  const data = { ...FIXTURES['prep-plan'], ESSAY_QUESTIONS: [extra('e-last', '마무리', '예시 마지막 질문'), ...FIXTURES['prep-plan'].ESSAY_QUESTIONS,
+    extra('e-motive', '지원동기', '예시 지원동기 질문'), extra('e-intro', '자기소개', '예시 자기소개 질문')] };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
   const { default: api } = await server.ssrLoadModule('/src/api.js');
   const remote = mockPrivateApi(api);
+  remote.docs['prep-plan'] = data;
   const { default: Page } = await server.ssrLoadModule('/src/pages/WooriFisPrepPage.jsx');
   const render = async query => {
     if (view) await act(async () => view.unmount());
@@ -34,64 +38,83 @@ try {
   const answers = () => view.root.findAll(n => n.props.className === 'ih-answer').length;
   const dialog = () => view.root.find(n => n.props.role === 'dialog');
 
-  // 경력: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
+  // 한 줄 순서: 자기소개 → 지원동기 → 이력서 내용(그 밖의 문항) → 프로젝트 경험 → 마지막 할 말 → 궁금한 것. CS와 발표는 없다
   await render('');
+  const total = data.ESSAY_QUESTIONS.length + data.PROJECT_TOPICS.length + 1;
+  const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
-  assert.equal(cards().length, data.PROJECT_TOPICS.length);
+  assert.equal(cards().length, total);
+  assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 문항 질문 하나', '예시 문항 질문 둘', '예시 첫 질문', '예시 둘째 주제 질문',
+    '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?']);
+  assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
+  assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
   assert.equal(answers(), 0);
-  assert.ok(text(cards()[0]).includes('말하기 전 확인: 예시 확인'));
-  await click('모범답안', cards()[0]);
+
+  // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
+  const project = () => cards()[4];
+  assert.ok(text(project()).includes('말하기 전 확인: 예시 확인'));
+  await click('모범답안', project());
   assert.equal(answers(), 1);
-  assert.ok(text(cards()[0]).includes('예시 첫 답변') && text(cards()[0]).includes('예시 준비 메모'));
-  await click('꼬리질문 2', cards()[0]);
-  assert.ok(text(cards()[0]).includes('예시 꼬리 질문 셋'));
+  assert.ok(text(project()).includes('예시 첫 답변') && text(project()).includes('예시 준비 메모'));
+  await click('꼬리질문 2', project());
+  assert.ok(text(project()).includes('예시 꼬리 질문 셋'));
 
   // 핵심어 가리기와 볼 단계
   const check = label => view.root.findAllByType('label').find(l => text(l).includes(label)).findByType('input');
-  assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, data.PROJECT_TOPICS.length);
+  assert.ok(view.root.findAll(n => n.props.className === 'ih-cores').length > 0);
   await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: true } }));
   assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
-  await act(async () => view.root.findByType('select').props.onChange({ target: { value: '2' } }));
-  assert.ok(button('꼬리질문 접기', cards()[0]) && !text(cards()[0]).includes('예시 꼬리 질문 셋'));
+  // 볼 단계는 라디오 묶음이다. Depth 2만 고르면 그 단계 질문이 대표로 올라오고, 그 단계 질문이 없는 카드는 빠진다
+  const depths = () => view.root.findAll(n => n.type === 'input' && n.props.type === 'radio');
+  const pick = value => act(async () => depths().find(r => r.props.value === value).props.onChange());
+  assert.deepEqual(depths().map(r => [r.props.value, r.props.checked]), [[0, true], [1, false], [2, false], [3, false]]);
+  await pick(2);
+  assert.ok(cards().length > 0 && cards().length < total);
+  assert.ok(questions().includes('예시 꼬리 질문 둘') && !questions().includes('예시 첫 질문'));
+  await pick(1);
+  assert.equal(cards().length, total);
+  assert.ok(!questions().includes('예시 꼬리 질문 둘'));
+  await pick(0);
+  assert.equal(cards().length, total);
 
-  // 왼쪽 메뉴: 영역을 누르면 그 영역, 주제를 누르면 그 주제만
-  await click('예시 문항');
-  assert.equal(cards().length, data.ESSAY_QUESTIONS.length);
-  await click('예시 종류 둘');
-  assert.equal(cards().length, 1);
-  assert.ok(text(cards()[0]).includes('예시 문항 질문 둘'));
+  // 왼쪽 메뉴: 묶음을 누르면 그 묶음만, 주소로도 고른다
+  await click('프로젝트 경험');
+  assert.equal(cards().length, data.PROJECT_TOPICS.length);
+  await click('전체');
+  assert.equal(cards().length, total);
+  await render('?group=' + encodeURIComponent('이력서 내용'));
+  assert.deepEqual(questions(), ['예시 문항 질문 하나', '예시 문항 질문 둘']);
 
-  // CS: 단계별 질문이 꼬리질문으로 이어지고, 답변 글로도 찾는다
-  await render('?section=cs');
-  assert.equal(cards().length, data.CS_QUESTIONS.length);
-  assert.ok(button('꼬리질문 2', cards()[0]));
+  // 답변 글로도 찾는다
+  await render('');
   const search = value => act(async () => view.root.findAllByType('input').find(i => i.props.type === 'search').props.onChange({ target: { value } }));
-  await search('열쇠말'); assert.equal(cards().length, 1);
-  await search('CS 셋째 단계 답변'); assert.equal(cards().length, 2);
+  await search('꼬리 답변 둘'); assert.equal(cards().length, 1);
   await search('없는 낱말'); assert.equal(cards().length, 0);
   await search('');
 
-  // 학습 완료를 세고 숨긴다. 하나씩 보기는 질문마다 한 장이다
+  // 학습 완료를 세고 숨긴다
   await act(async () => cards()[0].findByType('input').props.onChange());
   await act(async () => check('완료 숨기기').props.onChange({ target: { checked: true } }));
-  assert.equal(cards().length, data.CS_QUESTIONS.length - 1);
-  assert.ok(text(view.root.find(n => n.props.className === 'ih-progress')).startsWith('완료 1/'));
-  await click('하나씩 보기');
-  assert.ok(text(dialog()).includes('1 / 3') && text(dialog()).includes('예시 CS 질문 둘'));
-  await click('다음', dialog());
-  assert.ok(text(dialog()).includes('예시 CS 다른 둘째 단계 질문'));
+  assert.equal(cards().length, total - 1);
+  assert.ok(text(view.root.find(n => n.props.className === 'ih-progress')).startsWith(`완료 1/${total}`));
+  await act(async () => check('완료 숨기기').props.onChange({ target: { checked: false } }));
 
-  // 발표: 슬라이드 대본과 발표 뒤 질문
-  await render('?section=pt');
-  assert.equal(cards().length, data.PT_PLAN.slides.length + data.PT_PLAN.after.length);
-  await click('대본', cards()[0]);
-  assert.ok(text(cards()[0]).includes('예시 대본 하나'));
+  // 하나씩 보기: 질문마다 한 장이고, 마지막 장 다음은 첫 장으로, 첫 장 이전은 마지막 장으로 돈다
+  await click('하나씩 보기');
+  const count = () => text(dialog().find(n => n.props.className === 'ih-focus-count'));
+  const pages = Number(count().split(' / ')[1]);
+  assert.ok(pages > total && count().startsWith('1 /') && text(dialog()).includes('예시 자기소개 질문'));
+  await click('← 이전', dialog());
+  assert.equal(count(), `${pages} / ${pages}`);
+  assert.ok(text(dialog()).includes('마지막으로 우리에게 궁금한 것이 있나요?'));
+  await click('다음', dialog());
+  assert.ok(count().startsWith('1 /') && text(dialog()).includes('예시 자기소개 질문'));
+  await click('닫기', dialog());
 
   // 단계별 질문 문서는 없어도 열린다(본 질문만 보인다). 준비 자료가 없거나 권한이 없으면 알린다
   delete remote.docs['prep-plan-depth']; forgetPrivate();
-  await render('?section=cs');
-  assert.equal(cards().length, data.CS_QUESTIONS.length);
-  assert.ok(!button('꼬리질문'));
+  await render('');
+  assert.equal(cards().length, total);
   delete remote.docs['prep-plan']; forgetPrivate();
   await render('');
   assert.equal(cards().length, 0);
@@ -99,7 +122,7 @@ try {
   remote.deny('prep-plan'); forgetPrivate();
   await render('');
   assert.ok(text(view.root.findByProps({ role: 'alert' })).includes('예시 권한 없음 문구'));
-  console.log('PASS: 4 sections as shared interview cards, groups, depth, search, completion, focus, missing and denied states');
+  console.log('PASS: one ordered study flow, groups, depth, search, completion, looping focus, missing and denied states');
 } finally {
   if (view) await act(async () => view.unmount());
   await server.close();

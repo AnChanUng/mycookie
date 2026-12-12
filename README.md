@@ -8,7 +8,7 @@
 
 [사이트](https://mycookie.dev)
 
-[![나의쿠키 첫 화면, 검색, 웹 개발, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
+[![나의쿠키 첫 화면, Shorts, 검색, 웹 개발, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
 
 </div>
 
