@@ -44,7 +44,7 @@
 .eh-btn.done { border-color: color-mix(in srgb, var(--ds-green) 35%, transparent); background: color-mix(in srgb, var(--ds-green) 10%, var(--ds-surface)); color: var(--ds-green); }
 .eh-btn.line { border-color: color-mix(in srgb, var(--ds-brand) 35%, transparent); color: var(--ds-brand); }
 .eh-btn.line:hover { background: var(--ds-brand-soft); }
-.eh-btn.off { color: var(--ds-text-3); background: var(--ds-surface-2); pointer-events: none; }
+.eh-btn.off { color: var(--ds-text-disabled); background: var(--ds-surface-2); pointer-events: none; }
 .eh-btn:focus-visible, .eh-more:focus-visible, .eh-practice a:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
 .eh-more { margin-left: 4px; font-size: var(--ds-fs-caption); color: var(--ds-text-3); text-decoration: none; white-space: nowrap; }
 .eh-more:hover { color: var(--ds-brand); }

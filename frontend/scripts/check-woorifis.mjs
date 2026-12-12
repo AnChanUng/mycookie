@@ -66,17 +66,23 @@ try {
   assert.ok(view.root.findAll(n => n.props.className === 'ih-cores').length > 0);
   await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: true } }));
   assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
-  // 볼 단계는 라디오 묶음이다. Depth 2만 고르면 그 단계 질문이 대표로 올라오고, 그 단계 질문이 없는 카드는 빠진다
-  const depths = () => view.root.findAll(n => n.type === 'input' && n.props.type === 'radio');
-  const pick = value => act(async () => depths().find(r => r.props.value === value).props.onChange());
-  assert.deepEqual(depths().map(r => [r.props.value, r.props.checked]), [[0, true], [1, false], [2, false], [3, false]]);
-  await pick(2);
+  // 볼 단계는 여러 개 고를 수 있다. Depth 2만 고르면 그 단계 질문이 대표로 올라오고, 그 단계 질문이 없는 카드는 빠진다
+  const depthBoxes = () => view.root.findAll(n => n.type === 'input' && n.props.type === 'checkbox' && n.parent?.parent?.props.className === 'ih-seg');
+  const depthState = () => depthBoxes().map(n => [text(n.parent), n.props.checked]);
+  const pick = name => act(async () => depthBoxes().find(n => text(n.parent) === name).props.onChange());
+  assert.deepEqual(depthState(), [['전체', true], ['Depth 1', false], ['Depth 2', false], ['Depth 3', false]]);
+  await pick('Depth 2');
   assert.ok(cards().length > 0 && cards().length < total);
   assert.ok(questions().includes('예시 꼬리 질문 둘') && !questions().includes('예시 첫 질문'));
-  await pick(1);
+  await pick('Depth 2');
+  await pick('Depth 1');
   assert.equal(cards().length, total);
   assert.ok(!questions().includes('예시 꼬리 질문 둘'));
-  await pick(0);
+  // 1과 2를 함께 고르면 1단계 대표 질문에 2단계 꼬리질문이 붙는다
+  await pick('Depth 2');
+  assert.deepEqual(depthState().filter(([, on]) => on).map(([name]) => name), ['Depth 1', 'Depth 2']);
+  assert.equal(cards().length, total);
+  await pick('전체');
   assert.equal(cards().length, total);
 
   // 왼쪽 메뉴: 묶음을 누르면 그 묶음만, 주소로도 고른다

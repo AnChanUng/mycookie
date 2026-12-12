@@ -51,7 +51,7 @@ export default function CsHubPage() {
     },
     {
       to: '/interview', icon: 'video', title: '면접 공통질문 연습',
-      body: '카메라를 켜고 자기소개, 지원동기 같은 공통질문에 실제처럼 답해 봐요.',
+      body: '녹음을 켜고 자기소개, 지원동기 같은 공통질문에 실제처럼 답해 봐요.',
     },
   ];
 

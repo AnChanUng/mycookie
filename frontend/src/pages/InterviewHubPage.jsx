@@ -84,11 +84,11 @@ function Hub({ docs }) {
   const tab = [...TABS, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
-  const [depth, setDepth] = useState(0);
+  const [depths, setDepths] = useState([]);
   const [focus, setFocus] = useState(null);
   const counts = countByCategory(cards);
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
-  const visible = onlyDepth(filterCards(cards, { tab, query, hideDone, completed }), depth);
+  const visible = onlyDepth(filterCards(cards, { tab, query, hideDone, completed }), depths);
   const doneCount = cards.filter(c => completed.includes(c.id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
@@ -120,7 +120,7 @@ function Hub({ docs }) {
     ]} />
 
     <div className="ih-main">
-    <Toolbar query={query} setQuery={setQuery} depth={depth} setDepth={setDepth} hideDone={hideDone} setHideDone={setHideDone}
+    <Toolbar query={query} setQuery={setQuery} depths={depths} setDepths={setDepths} hideDone={hideDone} setHideDone={setHideDone}
       done={doneCount} total={cards.length} canFocus={visible.length > 0} openFocus={() => openFocus()} />
     <CompletionStatus status={status} retry={retry} />
 

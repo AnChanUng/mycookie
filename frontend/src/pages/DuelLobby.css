@@ -1,5 +1,5 @@
 /* 대결: 친구와 붙는 느낌. 나(브랜드색) VS 친구(빨강) 두 색을 화면 전체의 기준으로 쓴다 */
-.dl { max-width: 960px; margin: 0 auto; padding-bottom: 56px; --me: var(--ds-brand, #6366f1); --you: var(--ds-red, #f04452); }
+.dl { max-width: var(--ds-w-wide); margin: 0 auto; padding-bottom: 56px; --me: var(--ds-brand, #6366f1); --you: var(--ds-red, #f04452); }
 .dl-hero {
   position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px;
   margin: 16px 0 20px; padding: 36px 40px; border-radius: 24px; color: #fff;

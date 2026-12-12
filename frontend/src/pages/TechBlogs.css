@@ -1,6 +1,6 @@
 /* 기술 블로그 읽기(/tech-blogs). ds 토큰만 써서 모든 화면 테마에서 맞는다.
    글 목록은 읽기 편하게 한 줄 폭을 좁히고(최대 880px), 회사 색은 --tb-brand로 받아 연하게 섞어 쓴다 */
-.tb { max-width: 880px; margin: 0 auto; padding-bottom: 72px; }
+.tb { max-width: var(--ds-w-page); margin: 0 auto; padding-bottom: 72px; }
 
 /* 탭 + 검색 */
 .tb-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-s3); margin-top: var(--ds-s8); }

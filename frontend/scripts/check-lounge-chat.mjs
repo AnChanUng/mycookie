@@ -31,7 +31,14 @@ try {
  let deferred;let duelRequest;
  const posts=[];
  const presenceRequests=[];
+ let roles=[];let deleteFails=false;const deletes=[];
  api.defaults.adapter=async config=>{
+  if(config.url==='/auth/me')return {data:{nickname:'계정',roles},status:200,statusText:'OK',headers:{},config};
+  if(config.method==='delete'&&config.url.startsWith('/lounge/messages/')){
+   deletes.push({url:config.url,authorization:config.headers.Authorization});
+   if(deleteFails)throw Object.assign(new Error('forbidden'),{config,response:{status:403,data:{code:'ROLE_REQUIRED',error:'이 페이지를 볼 권한이 없어요.'}}});
+   return {data:{id:Number(config.url.split('/').pop()),nickname:'상대',text:'',deleted:true,reactions:{},at:new Date().toISOString(),visitor:'other000'},status:200,statusText:'OK',headers:{},config};
+  }
   if(config.url==='/duels'){duelRequest=JSON.parse(config.data);return {data:{code:'ABC234'},status:200,statusText:'OK',headers:{},config};}
   if(config.url==='/lounge/presence') { presenceRequests.push(config.method); return {data:{self:'self',participants:[{id:'self',nickname:'나'},{id:'other',nickname:'상대'}]},status:200,statusText:'OK',headers:{},config}; }
   if(config.method==='post') {posts.push(JSON.parse(config.data));return new Promise((resolve,reject)=>{deferred={resolve:data=>resolve({data,status:200,statusText:'OK',headers:{},config}),reject};});}
@@ -89,10 +96,40 @@ try {
  assert.ok(posts.at(-1).text.includes('상대님'));assert.ok(posts.at(-1).text.includes('/duel/ABC234'));
  assert.ok(text(view.toJSON()).includes('내 대결 방 입장'));
  await act(()=>deferred.resolve({...confirmed,id:3,clientId:posts.at(-1).clientId,text:posts.at(-1).text,at:new Date().toISOString()}));
+ // 관리자가 지운 글은 내용 없이 자리 표시로 보이고, 반응을 달 수 없다
+ const deleteButtons=()=>view.root.findAll(n=>n.type==='button'&&String(n.props['aria-label']||'').endsWith('메시지 삭제'));
+ const placeholders=()=>view.root.findAll(n=>n.type==='span'&&n.props.className==='lounge-bubble deleted');
+ const other={id:7,nickname:'상대',visitor:'other000',text:'지울 글',at:new Date().toISOString(),reactions:{}};
+ await act(()=>stream.emit({messages:[other,{...other,id:8,text:'',deleted:true}],epoch:5,online:2}));
+ assert.equal(placeholders().length,1);assert.equal(text(placeholders()[0]),'관리자가 지운 메시지예요');
+ assert.equal(view.root.findAllByProps({role:'toolbar'}).length,1,'no reaction picker on a deleted message');
+ // 로그인하지 않았거나 관리 권한이 없는 계정에는 삭제 단추가 없다
+ assert.equal(deleteButtons().length,0,'guests see no delete button');
+ const signIn=async(token,granted)=>{roles=granted;localStorage.setItem('sync:account',JSON.stringify({token,nickname:'계정'}));
+  await act(async()=>{window.dispatchEvent(new Event('sync:change'));await new Promise(resolve=>originalTimeout(resolve,20));});};
+ await signIn('member-token',['TEAM']);
+ assert.equal(deleteButtons().length,0,'accounts without the admin role see no delete button');
+ await signIn('admin-token',['ADMIN']);
+ assert.equal(deleteButtons().length,1,'admin sees a delete button on each message that is not deleted');
+ assert.equal(deleteButtons()[0].props['aria-label'],'상대님의 메시지 삭제');
+ const confirms=[];let answer=false;
+ window.confirm=message=>{confirms.push(message);return answer;};
+ await act(async()=>{await deleteButtons()[0].props.onClick();});
+ assert.equal(confirms.length,1);assert.equal(deletes.length,0,'cancelling the confirmation sends nothing');
+ answer=true;deleteFails=true;
+ await act(async()=>{await deleteButtons()[0].props.onClick();});
+ assert.deepEqual(deletes.at(-1),{url:'/lounge/messages/7',authorization:'Bearer admin-token'});
+ assert.equal(text(view.root.findByProps({role:'alert'})),'이 페이지를 볼 권한이 없어요.','a failed delete is reported');
+ assert.equal(placeholders().length,1,'a failed delete leaves the message');
+ deleteFails=false;
+ await act(async()=>{await deleteButtons()[0].props.onClick();});
+ assert.equal(placeholders().length,2,'a deleted message turns into a placeholder');assert.equal(deleteButtons().length,0);
+ assert.ok(!text(view.toJSON()).includes('지울 글'));assert.equal(view.root.findAllByProps({role:'alert'}).length,0);
+ for(const label of [...confirms,'관리자가 지운 메시지예요'])assert.ok(!label.includes('·'));
  await act(()=>stream.onerror());
  await act(()=>view.unmount());view=null;assert.ok(stream.closed);
  assert.deepEqual(errors,[]);
- console.log('Lounge passed: immediate pending display, failure/retry, idempotency key reuse, SSE/HTTP deduplication, draft preservation, live deletion, history kept across days, history start, disconnect cleanup. No live network.');
+ console.log('Lounge passed: immediate pending display, failure/retry, idempotency key reuse, SSE/HTTP deduplication, draft preservation, live deletion, admin-only delete button with confirmation and failure notice, deleted placeholder, history kept across days, history start, disconnect cleanup. No live network.');
 } finally {
  if(view)await act(()=>view.unmount());
  await server.close();console.error=originalError;globalThis.Date=RealDate;globalThis.setTimeout=originalTimeout;

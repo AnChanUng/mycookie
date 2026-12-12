@@ -65,21 +65,19 @@
     "check:duel": "node scripts/check-duel.mjs",
     "check:point-shop": "node --import ./scripts/extensionless-loader.mjs scripts/check-point-shop.mjs",
     "check:experience": "node scripts/check-experience.mjs",
-    "check:interview-camera": "node scripts/check-interview-camera.mjs",
     "check:loyalty": "node scripts/check-loyalty.mjs",
     "check:woorifis": "node scripts/check-woorifis.mjs",
     "check:practice-entry": "node scripts/check-practice-entry.mjs",
     "check:rank-cache": "node scripts/check-rank-cache.mjs",
     "check:rank": "node scripts/check-rank.mjs",
-    "check:reading-themes": "node scripts/check-reading-themes.mjs",
     "check:web-menu": "node scripts/check-web-menu.mjs",
     "check:chanung-versions": "node scripts/check-chanung-versions.mjs",
     "check:direct-chat": "node scripts/check-direct-chat.mjs",
     "check:search-page": "node --import ./scripts/extensionless-loader.mjs scripts/check-search-page.mjs",
-    "check:reels": "node scripts/check-reels.mjs"
+    "check:reels": "node scripts/check-reels.mjs",
+    "check:progress-pull": "node scripts/check-progress-pull.mjs"
   },
   "dependencies": {
-    "@fontsource/gowun-dodum": "^5.3.0",
     "axios": "^1.14.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

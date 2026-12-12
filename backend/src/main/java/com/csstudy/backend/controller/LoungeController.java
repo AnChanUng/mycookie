@@ -2,7 +2,12 @@ package com.csstudy.backend.controller;
 
 import com.csstudy.backend.entity.LoungeMessage;
 import com.csstudy.backend.repository.LoungeMessageRepository;
+import com.csstudy.backend.entity.AccountRole.Role;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
+import com.csstudy.backend.service.AdminAudit;
 import com.csstudy.backend.service.AdminAuth;
+import com.csstudy.backend.service.RoleService;
 import com.csstudy.backend.service.PresenceService;
 import com.csstudy.backend.service.VisitorProfileService;
 import com.csstudy.backend.service.LoungeStreamService;
@@ -53,6 +58,8 @@ public class LoungeController {
     private final AuthService authService;
     private final ChatReactionService reactionService;
     private final com.csstudy.backend.security.ClientAddress addresses;
+    private final RoleService roleService;
+    private final AdminAudit audit;
 
     // 최근 글에 달린 반응. 글 ID → (이모지 → 방문자 ID). 조회가 DB를 깨우지 않도록 메모리에 둔다
     private final Map<Long, Map<String, LinkedHashSet<String>>> reactions = new HashMap<>();
@@ -172,7 +179,7 @@ public class LoungeController {
         }
         load();
         LoungeMessage target = recent.stream().filter(m -> m.getId().equals(id)).findFirst().orElse(null);
-        if (target == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "최근 대화에만 반응할 수 있습니다."));
+        if (target == null || target.getDeletedAt() != null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "최근 대화에만 반응할 수 있습니다."));
         if (reactionTooFast(visitorId)) return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", "조금 천천히 눌러 주세요."));
         boolean on = reactionService.toggle("lounge", id, visitorId, emoji);
         var byEmoji = reactions.computeIfAbsent(id, k -> ChatReactionService.emptyFor());
@@ -219,6 +226,36 @@ public class LoungeController {
         return Map.of("ok", true);
     }
 
+    // 관리 권한(ADMIN) 계정이 채팅 화면에서 글을 가린다. 로그인하지 않았으면 401, 권한이 없으면 403.
+    // 줄은 남기고 내용만 지워서 대화 흐름이 끊기지 않게 하고, 열려 있는 화면에는 목록을 다시 보내 바로 바뀌게 한다
+    @DeleteMapping("/lounge/messages/{id}")
+    public Map<String, Object> moderate(@PathVariable Long id, HttpServletRequest request) {
+        var admin = roleService.require(request, Role.ADMIN);
+        Map<String, Object> hidden;
+        boolean changed;
+        synchronized (this) {
+            load();
+            LoungeMessage message = messageRepository.findById(id)
+                    .orElseThrow(() -> new CookieException(CookieErrorCode.LOUNGE_MESSAGE_NOT_FOUND));
+            changed = message.getDeletedAt() == null;
+            if (changed) {
+                message.setText("");
+                message.setDeletedAt(Instant.now());
+                message = messageRepository.save(message);
+                reactionService.deleteFor("lounge", id);
+                for (LoungeMessage m : recent) {
+                    if (m.getId().equals(id)) { m.setText(""); m.setDeletedAt(message.getDeletedAt()); }
+                }
+                reactions.remove(id);
+                epoch++;
+                streamService.publish(messages(null));
+            }
+            hidden = row(message);
+        }
+        if (changed) audit.record(admin.getNickname(), "채팅 메시지 삭제", "전체 채팅 글 #" + id);
+        return hidden;
+    }
+
     // 서버가 뜬 뒤 첫 조회 때 한 번만 DB에서 최근 글을 가져온다. synchronized 안에서 부른다
     private void load() {
         if (loaded) return;
@@ -255,9 +292,16 @@ public class LoungeController {
         row.put("id", m.getId());
         if (m.getClientId() != null) row.put("clientId", m.getClientId());
         row.put("nickname", m.getNickname());
-        row.put("text", m.getText());
+        // 가린 글은 내용 없이 자리만 내보낸다(예전 화면이 깨지지 않게 text는 빈 글로 둔다)
+        boolean deleted = m.getDeletedAt() != null;
+        row.put("text", deleted ? "" : m.getText());
         row.put("at", m.getCreatedAt().toString());
         row.put("visitor", shortId(m.getVisitorId()));
+        if (deleted) {
+            row.put("deleted", true);
+            row.put("reactions", Map.of());
+            return row;
+        }
         Map<String, List<String>> reacted = new LinkedHashMap<>();
         reactions.getOrDefault(m.getId(), Map.of()).forEach((emoji, who) -> {
             if (!who.isEmpty()) reacted.put(emoji, who.stream().map(LoungeController::shortId).toList());

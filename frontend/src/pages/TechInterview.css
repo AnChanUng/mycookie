@@ -1,4 +1,4 @@
-.ti { max-width: 980px; margin: 0 auto; padding-bottom: 72px; }
+.ti { max-width: var(--ds-w-wide); margin: 0 auto; padding-bottom: 72px; }
 .ti-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; margin-top: 24px; align-items: start; }
 .ti-topics { display: grid; gap: 8px; position: sticky; top: 90px; }
 .ti-topics button { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--ds-line-strong); border-radius: 10px; background: var(--ds-surface); color: var(--ds-text); font: inherit; text-align: left; cursor: pointer; }
