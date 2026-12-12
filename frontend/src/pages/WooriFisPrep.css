@@ -6,3 +6,9 @@
 .wf-add { margin-bottom: 14px; }
 .wf-add-group { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--text-secondary); }
 .wf-add-group select { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card, #fff); font: inherit; }
+
+/* 질문 추가 줄: 붙여 넣기는 옅은 글자 단추 */
+.wf-add-row { display: flex; align-items: center; gap: 12px; margin: 0; }
+.wf-paste-btn { margin: 4px 0 14px; padding: 0; border: 0; background: none; color: var(--text-tertiary); font: inherit; font-size: 13px; cursor: pointer; }
+.wf-paste-btn:hover, .wf-paste-btn:focus-visible { color: var(--text-primary); text-decoration: underline; }
+.wf-add-hint { margin: 0; font-size: 13px; color: var(--text-secondary); }
