@@ -109,6 +109,15 @@ try {
   assert.deepEqual(hub.filterCards(cards, { tab: 'all', query: '장애 나면' }).map(c => c.id), ['tech:redis-1-0'], '꼬리질문 글로도 찾는다');
   assert.ok(!hub.filterCards(cards, { tab: 'db', hideDone: true, completed: ['tech:redis-1-0'] }).length);
 
+  // 볼 단계: 고른 단계의 질문만 남긴다. 카드 id는 그대로, 대표가 바뀌면 원래 질문을 parent로 남긴다. 단계가 없는 카드는 그대로 둔다
+  const redis = hub.filterCards(cards, { tab: 'db' });
+  assert.equal(hub.onlyDepth(redis, 0), redis);
+  assert.deepEqual(hub.onlyDepth(redis, 1).map(c => [c.id, c.question, c.followups.length]), [['tech:redis-1-0', 'Redis를 왜 썼나요?', 0]]);
+  assert.deepEqual(hub.onlyDepth(redis, 2), []);
+  assert.deepEqual(hub.onlyDepth(redis, 3).map(c => [c.id, c.depth, c.question, c.parent, c.answer, c.followups.length]), [['tech:redis-1-0', 3, '장애 나면?', 'Redis를 왜 썼나요?', '', 0]]);
+  const personal = hub.filterCards(cards, { tab: 'personal' });
+  assert.deepEqual(hub.onlyDepth(personal, 2), personal);
+
   // 하나씩 보기: 대표 질문 뒤에 꼬리질문이 이어진다
   const focus = hub.focusDeck(hub.filterCards(cards, { tab: 'db' }));
   assert.equal(focus[1].question, '장애 나면?');
@@ -170,6 +179,35 @@ try {
   assert.equal(dialog().findAll(n => n.props.className === 'ih-focus-reveal').length, 1, '넘기면 답변은 다시 가린다');
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props.role === 'dialog').length, 0);
+
+  // 인성 탭: 두괄식 답변 템플릿을 펼쳐 두고, 질문 추가 칸에서 눌러 답변에 넣는다
+  await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
+  const [template, twoPoint] = view.root.findAll(n => n.props.className === 'ih-template');
+  assert.ok(text(twoPoint).includes('두 가지로 답변드리겠습니다.') && text(twoPoint).includes('둘째, ○○입니다.'));
+  assert.equal(template.props.open, true);
+  for (const line of ['힘들었던 경험은 ○○입니다.', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.']) assert.ok(text(template).includes(line), line);
+  assert.equal(text(template.findByType('strong')), '○○입니다.');
+  // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
+  const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.jsx');
+  let form = { question: '질문', answer: '' };
+  let formView;
+  const draw = () => act(async () => {
+    const el = React.createElement(QuestionForm, { title: '질문 추가', form, setForm: next => { form = next; }, onSubmit() {}, onCancel() {}, saving: false });
+    if (formView) formView.update(el); else formView = TestRenderer.create(el);
+  });
+  const fill = async () => { await act(async () => formView.root.find(n => n.type === 'button' && text(n) === '두괄식 템플릿 넣기').props.onClick()); await draw(); };
+  await draw();
+  await act(async () => formView.root.find(n => n.type === 'button' && text(n) === '두 가지 템플릿 넣기').props.onClick());
+  assert.ok(form.answer.startsWith('두 가지로 답변드리겠습니다.\n첫째, ○○입니다.') && !form.answer.includes('**'));
+  form = { question: '질문', answer: '' };
+  await draw();
+  await fill();
+  assert.equal(form.answer, '힘들었던 경험은 ○○입니다.\n인턴십에서 XX 업무를 하며 △△가 어려웠습니다.\n저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.');
+  form = { ...form, answer: '쓰던 답\n' };
+  await draw();
+  await fill();
+  assert.ok(form.answer.startsWith('쓰던 답\n\n힘들었던 경험은'), '쓰던 답은 지우지 않는다');
+  formView.unmount();
 
   // 이력서/포트폴리오: 기술별 3단계 문답과 개인 경험을 같은 탭에서 연습한다
   await act(async () => tabs.find(t => text(t).startsWith('이력서')).props.onClick());

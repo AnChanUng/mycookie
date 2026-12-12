@@ -64,9 +64,18 @@ try {
   assert.ok(view.root.findAll(n => n.props.className === 'ih-cores').length > 0);
   await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: true } }));
   assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
-  await act(async () => view.root.findByType('select').props.onChange({ target: { value: '2' } }));
-  assert.ok(button('꼬리질문 접기', project()) && !text(project()).includes('예시 꼬리 질문 셋'));
-  await act(async () => view.root.findByType('select').props.onChange({ target: { value: '3' } }));
+  // 볼 단계는 라디오 묶음이다. Depth 2만 고르면 그 단계 질문이 대표로 올라오고, 그 단계 질문이 없는 카드는 빠진다
+  const depths = () => view.root.findAll(n => n.type === 'input' && n.props.type === 'radio');
+  const pick = value => act(async () => depths().find(r => r.props.value === value).props.onChange());
+  assert.deepEqual(depths().map(r => [r.props.value, r.props.checked]), [[0, true], [1, false], [2, false], [3, false]]);
+  await pick(2);
+  assert.ok(cards().length > 0 && cards().length < total);
+  assert.ok(questions().includes('예시 꼬리 질문 둘') && !questions().includes('예시 첫 질문'));
+  await pick(1);
+  assert.equal(cards().length, total);
+  assert.ok(!questions().includes('예시 꼬리 질문 둘'));
+  await pick(0);
+  assert.equal(cards().length, total);
 
   // 왼쪽 메뉴: 묶음을 누르면 그 묶음만, 주소로도 고른다
   await click('프로젝트 경험');
