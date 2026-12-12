@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/practice/spring-written")
 class SpringWrittenPractice {
     record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
-                     List<List<Pattern>> alternatives) {
+                     List<List<Pattern>> alternatives, Pattern contradiction) {
         boolean supports(String text) {
             if (reject.matcher(text).find()) return false;
             return matches(terms, text) || alternatives != null && alternatives.stream().anyMatch(group -> matches(group, text));
@@ -74,14 +75,50 @@ class SpringWrittenPractice {
             && !passage.matches(".*(다|요|함|음|니다)$");
     }
 
+    private static final Pattern SENTENCE = Pattern.compile("[^!?。\\n;.]++(?:\\.(?=[a-zA-Z])[^!?。\\n;.]++)*");
+    private static final Pattern DENIAL = Pattern.compile(
+        "(?:틀렸|틀리|오해|사실이 아니|잘못됐|잘못된 설명|거짓|동의하지 않|불가능한 방법|(?:방법|것)은 불가능)");
+    private static final Pattern RETRACTION = Pattern.compile(
+        "^(?:(?:방금|앞|이전|위).{0,15})?(?:취소|철회|정정)");
+    private static final Pattern CONTINUATION = Pattern.compile(
+        "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면)");
+
+    private static List<Passage> passages(String answer) {
+        var result = new ArrayList<Passage>();
+        var matcher = SENTENCE.matcher(answer);
+        int previousStart = -1;
+        int previousSize = 0;
+        while (matcher.find()) {
+            String text = matcher.group().strip();
+            if (text.isEmpty()) continue;
+            if (RETRACTION.matcher(text).find() && !result.isEmpty()) {
+                result.subList(previousSize, result.size()).clear();
+                previousStart = -1;
+            }
+            previousSize = result.size();
+            if (previousStart >= 0 && CONTINUATION.matcher(text).find()) {
+                String joined = answer.substring(previousStart, matcher.end()).strip();
+                result.add(new Passage(joined, vector(joined)));
+            }
+            result.add(new Passage(text, vector(text)));
+            previousStart = matcher.start();
+        }
+        return result;
+    }
+
     @PostMapping("/{id}/grade")
     Grade grade(@PathVariable String id, @Valid @RequestBody Answer submission) {
         Question q = bank.stream().filter(entry -> entry.id.equals(id)).findFirst()
             .orElseThrow(() -> new CookieException(CookieErrorCode.SPRING_WRITTEN_QUESTION_NOT_FOUND));
-        List<Passage> passages = Arrays.stream(submission.answer.split("[.!?。\\n;]+"))
-            .map(String::strip).filter(s -> !s.isEmpty()).map(s -> new Passage(s, vector(s))).toList();
+        List<Passage> passages = passages(submission.answer);
         // Each rubric searches the answer for evidence. Keep the closest eligible passage.
         List<Item> items = q.criteria.stream().map(c -> {
+            boolean conflict = passages.stream().anyMatch(p -> {
+                String text = p.text.toLowerCase(Locale.ROOT);
+                return c.contradiction.matcher(text).find()
+                    || (c.supports(text) && DENIAL.matcher(text).find());
+            });
+            if (conflict) return new Item(c.label, null);
             double[] target = vector(c.example);
             String evidence = passages.stream().filter(p -> {
                 String text = p.text.toLowerCase(Locale.ROOT);
