@@ -45,7 +45,7 @@ class SpringWrittenPracticeTest {
                 int i = 0;
                 for (var c : q.get("criteria")) {
                     references.add(Map.of("question", q.get("id").asText(), "item", ++i,
-                        "vector", SpringWrittenPractice.vector(c.get("example").asText())));
+                        "vector", SpringWrittenGrader.vector(c.get("example").asText())));
                 }
             }
         }

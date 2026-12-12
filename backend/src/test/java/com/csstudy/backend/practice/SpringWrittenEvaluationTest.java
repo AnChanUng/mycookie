@@ -45,7 +45,7 @@ class SpringWrittenEvaluationTest {
                         }
                     }
                     assertEquals(grade.score(), actual.length());
-                    results.add(Map.of("expected",expected,"actual",actual.toString()));
+                    results.add(Map.of("expected",expected,"actual",actual.toString(),"grade",grade));
                 }
             }
             assertEquals(100, results.size());

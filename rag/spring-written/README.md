@@ -24,3 +24,27 @@ backend/src/main/resources/spring-written/questions.json이 문항과 기준의 
 backend에서 Gradle test --tests '*SpringWrittenPracticeTest'를 실행하면 build/reports/spring-written에 평가 결과와 실제 기준 벡터가 생긴다. 웹 API 정상 제출, 공백 거절, 없는 문항 처리도 검사한다.
 
 로컬 PostgreSQL 18에는 vector 확장이 없어 별도 임시 디렉터리에 npm install --no-save @electric-sql/pglite@0.2.17로 테스트 도구를 설치했다. PGLITE_PACKAGE_JSON 환경변수를 해당 디렉터리의 package.json 절대 경로로 지정하고 저장소 루트에서 node rag/spring-written/check-vector.mjs를 실행한다. 내장 PostgreSQL에서 실제 vector 확장을 활성화하고 10개 기준 벡터를 vector(256)에 넣은 후 같은 문항 안에서 코사인 거리로 원래 항목 10개를 모두 되찾는지 확인한다. 이 검사는 저장 형식과 검색 연산을 확인한다. 웹 채점은 작은 기준표를 메모리에서 검색하며 운영 DB 확장·스키마 변경은 없다.
+
+## 4단계 · 새 문제 추가하기
+
+SpringWrittenPractice는 HTTP 요청을 받고 SpringWrittenRubrics는 서버 시작 시 기준표를 검사해 정규식을 준비한다. SpringWrittenGrader는 모든 문항에 같은 문맥·부정 검사와 근거 선택, 합산 절차를 적용한다.
+
+1. backend/src/main/resources/spring-written/questions.json 배열에 기존 문항 하나를 복사한다. id는 중복 없이 영문 소문자·숫자·하이픈·밑줄로 정한다. title, prompt, source와 공식 문서의 HTTPS url을 채운다.
+2. criteria에 서로 다른 label을 가진 항목 다섯 개를 작성한다. 항목당 1점이다. example은 대표 근거 문장이다. 아래는 한 항목 예시다.
+
+```json
+{
+  "label": "테스트 대역을 전달한다.",
+  "example": "모의 저장소를 전달한다.",
+  "terms": ["{{testDouble}}", "{{inject}}|끼워|대체|넣|꽂"],
+  "alternatives": [["흉내", "바꿔 쓴다"]],
+  "reject": "주입하지|전달하지",
+  "contradiction": "실제 저장소만 쓴다"
+}
+```
+
+3. terms 안의 조건은 모두 필요하다. 한 조건 안의 | 는 선택이다. alternatives는 통째로 대신 인정할 조건 묶음들이다. reject는 해당 문장을 제외하고 contradiction은 답안 전체에서 해당 항목의 가점을 막는다. 이 세 필드는 선택이다. 각 패턴은 소문자로 변환한 답안에 적용한다.
+4. {{inject}} 같은 이름은 같은 폴더의 synonyms.json에서 읽는다. 사전의 단어는 정규식 특수문자까지 글자 그대로 처리한다. 다른 문항에서도 쓸 표현만 사전에 넣고, 문항별 표현은 조건에 직접 적는다. 새 그룹을 만들 때 영문은 소문자로 쓴다.
+5. backend에서 Gradle 래퍼로 test --tests '*SpringWritten*Test'를 실행하고 빌드·재배포한다. 목록 화면은 서버의 문항을 읽는다. 정답·오답의 기대 항목은 src/test/resources/spring-written-paraphrases.json에도 추가하면 자동으로 검사된다.
+
+검증 기준은 #735의 90f1189다. 전후에 SpringWrittenEvaluationTest의 결과에 grade 전체를 포함해 build/reports/spring-written 아래 development.json과 independent.json을 구조적으로 비교했다. 200개 총점, 1,000개 항목, 426개 인용이 모두 동일했다. 기대 총점 일치는 각각 96/100과 90/100이었다. 이 비교는 기존 판정이 유지되는지를 확인한다.
