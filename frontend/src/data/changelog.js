@@ -6,6 +6,12 @@ export const CHANGELOG = [
     year: 2026,
     months: [
       {
+        month: 12, version: '2.1.6', title: '채팅에서 지운 메시지 표시',
+        items: [
+          '전체 채팅에서 관리자가 지운 메시지는 내용 대신 관리자가 지운 메시지라는 표시가 그 자리에 남아요.',
+        ],
+      },
+      {
         month: 12, version: '2.1.5', title: 'AI 새 과목과 학습 메일 기록',
         items: [
           'AI 문제집에 생성형 AI와 LLM, 자연어 처리, 컴퓨터 비전, AI 신뢰성과 보안 과목이 생겨 40문제를 더 풀 수 있어요.',

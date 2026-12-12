@@ -133,6 +133,22 @@
 .lounge-status.failed { color: var(--ds-red); font-weight: 700; }
 .lounge-status button { padding: 2px 8px; border: 1px solid currentColor; border-radius: var(--ds-r-full); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 
+/* 관리자가 지운 글의 자리 표시 */
+.lounge-bubble.deleted, .lounge-msg.mine .lounge-bubble.deleted {
+  background: transparent; border: 1px dashed var(--ds-line);
+  color: var(--ds-text-3); font-size: var(--ds-fs-small); font-style: italic;
+}
+/* 관리 권한 계정에만 보이는 글 삭제 단추 */
+.chat-delete {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%;
+  background: transparent; color: var(--ds-text-3); cursor: pointer;
+  transition: background var(--ds-fast), color var(--ds-fast);
+}
+.chat-delete:hover:not(:disabled), .chat-delete:focus-visible { background: var(--ds-surface-3); color: var(--ds-red); }
+.chat-delete:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 1px; }
+.chat-delete:disabled { opacity: .45; cursor: default; }
+
 /* 반응 고르기: 말풍선에 올리면 뜬다 */
 .chat-picker {
   position: absolute; bottom: calc(100% - 4px); z-index: 2;

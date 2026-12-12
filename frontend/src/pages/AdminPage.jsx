@@ -709,7 +709,7 @@ function Chat({ chat, adminKey, onChange }) {
                 <td>{fmtAt(m.at)}</td>
                 <td className="num">{m.visitor}</td>
                 <td>{m.nickname}</td>
-                <td className="admin-msg">{m.text}</td>
+                <td className="admin-msg">{m.deleted ? '(채팅 화면에서 가린 글이에요. 내용은 남아 있지 않아요)' : m.text}</td>
                 <td><button type="button" className="exam-btn sm" disabled={busy === m.id} onClick={() => remove(m)}>삭제</button></td>
               </tr>
             ))}

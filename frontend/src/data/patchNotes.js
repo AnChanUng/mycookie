@@ -9,6 +9,14 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.6', date: '2026-12-12', status: 'dev',
+    title: '채팅에서 지운 메시지 표시',
+    summary: '전체 채팅에서 관리자가 지운 메시지가 그 자리에 표시됩니다.',
+    items: [
+      { type: 'improve', text: '전체 채팅에서 관리자가 지운 메시지는 내용 대신 관리자가 지운 메시지라는 표시가 그 자리에 남아 대화 흐름이 이어집니다.' },
+    ],
+  },
+  {
     version: '2.1.5', date: '2026-12-09', status: 'released',
     title: 'AI 문제집 새 과목과 학습 메일 기록',
     summary: 'AI 문제집에 새 과목 4개가 더해지고, 학습 메일에서 푼 문제가 내 학습 기록에 남습니다.',
