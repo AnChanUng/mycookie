@@ -101,7 +101,8 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
       {/* 쓰던 답이 있으면 지우지 않고 아래에 붙인다 */}
       {ANSWER_TEMPLATES.map(({ id, name }) => <button key={id} type="button" className="ih-ghost"
         onClick={() => setForm({ ...form, answer: [form.answer.trimEnd(), answerTemplateText(id)].filter(Boolean).join('\n\n') })}>{name} 템플릿 넣기</button>)}
-      <button type="button" className="ih-ghost" onClick={onCancel}>취소</button>
+      {/* 저장 중에 닫고 다시 열면 앞선 저장이 끝날 때 새로 적던 글까지 닫힌다 */}
+      <button type="button" className="ih-ghost" disabled={saving} onClick={onCancel}>취소</button>
     </div>
   </form>;
 }
@@ -189,12 +190,14 @@ const strongAsCore = { strong: ({ children }) => <span className="answer-core">{
 function Answer({ item, big = false }) {
   const cores = useContext(AnswerCores);
   const empty = !item.answer && !item.points?.length && !item.note && !item.intent;
+  // 단계별 보기에서 대표로 올라온 질문은 카드 id가 아니라 원래 질문 id로 핵심어를 찾는다
+  const coreId = item.answerId ?? item.id;
   return <div className={`ih-answer${big ? ' ih-answer--big' : ''}`}>
     {item.intent && <p className="ih-answer-note"><strong>면접관 의도</strong> {item.intent}</p>}
     {item.answer && (item.format === 'markdown'
-      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, item.id, cores)}</ReactMarkdown></div>
+      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, coreId, cores)}</ReactMarkdown></div>
       : item.format === 'original'
-        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={item.id} /></div>
+        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={coreId} /></div>
         : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>)}</div>)}
     {item.points?.length > 0 && <><p className="ih-answer-label">답변 포인트</p><ul>{item.points.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
     {item.note && <p className="ih-answer-note"><strong>준비 메모</strong> {item.note}</p>}
@@ -204,7 +207,8 @@ function Answer({ item, big = false }) {
 
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
 // loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
-export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose, loop = false }) {
+// toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
@@ -234,6 +238,16 @@ export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose
   }, []);
   useEffect(() => {
     const onKey = e => {
+      // Tab은 이 창 안에서만 돈다(뒤에 가려진 화면의 단추로 초점이 빠지지 않게)
+      if (e.key === 'Tab') {
+        const stops = [...(dialog.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]') || [])];
+        if (!stops.length) return;
+        const at = stops.indexOf(document.activeElement);
+        const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at === stops.length - 1 ? 0 : at + 1);
+        e.preventDefault();
+        stops[next].focus();
+        return;
+      }
       if (e.target instanceof HTMLInputElement) return;
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') go(1);
@@ -252,7 +266,7 @@ export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose
       <span className="ih-tag ih-tag--soft">{item.topic}</span>
       {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
       <span className="ih-focus-spacer" />
-      <label className="ih-done"><input type="checkbox" checked={completed.includes(item.cardId)} onChange={() => toggle(item.cardId)} /> 학습 완료</label>
+      {toggle && <label className="ih-done"><input type="checkbox" checked={completed.includes(item.cardId)} onChange={() => toggle(item.cardId)} /> 학습 완료</label>}
       <button type="button" className="ih-ghost" onClick={shuffle}>섞기</button>
       <button type="button" className="ih-ghost" onClick={onClose} aria-label="하나씩 보기 닫기">닫기</button>
     </div>

@@ -136,6 +136,8 @@ const flowQuestions = questionsAtStage.flat();
     answer: q?.answer || '',
     ...(q && !q.added ? {} : { added: true, stage }),
     ...(!q ? { category: '직접 추가' } : q.added ? { category: q.category } : {}),
+    // 면접 준비 화면의 탭에서 넣은 질문은 넣은 탭 표시(hub)를 그대로 둬야 저장 뒤에도 그 탭에 남는다
+    ...(q && savedRows.get(q.id)?.hub ? { hub: savedRows.get(q.id).hub } : {}),
   });
 
   const submitEdit = async event => {

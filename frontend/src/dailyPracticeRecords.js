@@ -62,13 +62,34 @@ export function mailPick(value, item) {
   const n = Number(value) - 1;
   return n < item.q.options.length ? n : null;
 }
-// 마지막 풀이에서 틀린 문제(최근에 틀린 순)
+// 계정으로 이어 받은 문제집 기록(exam-progress:daily)의 문항별 결과. 문제 본문은 없고 제목과 주제만 있다
+function syncedStats(storage) {
+  try {
+    const stats = JSON.parse(storage.getItem(`exam-progress:${DAILY_BANK}`) || '{}')?.stats;
+    return stats && typeof stats === 'object' && !Array.isArray(stats) ? stats : {};
+  } catch {
+    return {};
+  }
+}
+
+// 마지막 풀이에서 틀린 문제(최근에 틀린 순). 이 브라우저 기록과 이어 받은 기록 중 더 나중 풀이를 따른다.
+// 본문은 이 브라우저에 있으면 그것을 쓰고, 없으면(다른 기기에서만 푼 문제) 이어 받은 제목만으로 넣는다(question 없음)
 export function dailyWrongRows(storage = store()) {
   if (!storage) return [];
-  return Object.entries(read(storage))
-    .filter(([, row]) => row?.last === 'w' && row.question)
-    .map(([id, row]) => ({ id, ...row }))
-    .sort((a, b) => (b.at || 0) - (a.at || 0));
+  const local = read(storage);
+  const synced = syncedStats(storage);
+  const rows = [];
+  for (const id of new Set([...Object.keys(local), ...Object.keys(synced)])) {
+    const mine = local[id];
+    const stat = synced[id];
+    const newer = stat && (!mine || (stat.at || 0) > (mine.at || 0)) ? stat : mine;
+    if (newer?.last !== 'w') continue;
+    if (mine?.question) { rows.push({ id, ...mine, last: 'w', at: newer.at }); continue; }
+    const [day, index] = id.split('.').map(Number);
+    if (!stat || !Number.isInteger(day) || !Number.isInteger(index)) continue;
+    rows.push({ id, day, index, theme: stat.theme || '학습 메일', title: stat.title || `학습 메일 문항 ${id}`, question: null, at: stat.at });
+  }
+  return rows.sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
 export function dailySummary(storage = store()) {

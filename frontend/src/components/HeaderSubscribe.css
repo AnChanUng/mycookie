@@ -58,7 +58,8 @@
 .hs-links { display: flex; justify-content: space-between; gap: 8px; }
 .hs-link { border: 0; background: none; padding: 4px 0; color: var(--ds-text-2); font: inherit; font-size: 13px; cursor: pointer; }
 .hs-link:hover:not(:disabled) { color: var(--ds-brand); }
-.hs-link:disabled { color: var(--ds-text-disabled); cursor: default; }
+/* 다시 보내기까지 남은 시간을 적는 글이라 읽히는 색을 쓴다 */
+.hs-link:disabled { color: var(--ds-text-3); cursor: default; }
 .hs-trust { margin: 18px 0 0; font-size: 12px; line-height: 1.6; color: var(--ds-text-3); }
 
 /* 끝: 큰 체크와 한 줄 안내 */

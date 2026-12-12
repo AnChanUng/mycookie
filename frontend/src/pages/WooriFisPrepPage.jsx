@@ -107,7 +107,8 @@ function Prep({ docs: loaded }) {
   const [hideDone, setHideDone] = useState(false);
   const [hideCores, setHideCores] = useState(false);
   const [focus, setFocus] = useState(null);
-  const visible = onlyDepth(filterPlan(all, { group, query, hideDone, completed }), depths);
+  // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
+  const visible = filterPlan(onlyDepth(all, depths), { group, query, hideDone, completed });
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
     const deck = focusDeck(visible);
@@ -115,10 +116,11 @@ function Prep({ docs: loaded }) {
   };
 
   return <>
-    <div className="wf-summary">
+    {/* 한 줄 소개와 제출 안내가 자료에 없으면 빈 상자를 그리지 않는다 */}
+    {(meta.keyline || meta.submitted || meta.certs.length > 0) && <div className="wf-summary">
       {meta.keyline && <strong>{meta.keyline}</strong>}
       <span>{[meta.submitted, ...meta.certs].filter(Boolean).join(', ')}</span>
-    </div>
+    </div>}
     <div className="ih-layout">
       <SideTabs label="공부 순서" groups={[
         { label: '공부 순서', current: group, choose: go, items: [{ id: 'all', name: '전체', count: all.length }, ...groups] },
