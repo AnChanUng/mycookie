@@ -9,7 +9,10 @@
   --bg-mesh-3: #E8F4FF;
   --text-primary: #0F172A;
   --text-secondary: #475569;
-  --text-tertiary: #94A3B8;
+  /* 보조 글자: 흰 바탕 5.18:1, 옅은 회색 바탕(#F6F8FC) 4.87:1, #EDF0F7 4.54:1 */
+  --text-tertiary: #5F6E85;
+  /* 누를 수 없는 버튼과 꾸밈 점에만 쓰는 옅은 색. 읽어야 하는 글자에는 쓰지 않는다 */
+  --text-disabled: #94A3B8;
   --text-quaternary: #CBD5E1;
   --border-color: rgba(148, 163, 184, 0.15);
   --accent-blue: #6366F1;
@@ -140,5 +143,5 @@ input, textarea {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-tertiary);
+  background: var(--text-disabled);
 }

@@ -199,7 +199,7 @@
   transition: transform var(--ds-fast) var(--ds-ease), opacity var(--ds-fast);
 }
 .chat-send:hover:not(:disabled) { transform: scale(1.06); }
-.chat-send:disabled { background: var(--ds-line); color: var(--ds-text-3); cursor: default; }
+.chat-send:disabled { background: var(--ds-line); color: var(--ds-text-disabled); cursor: default; }
 
 .chat-emoji { position: relative; flex: none; }
 .chat-emoji-grid {

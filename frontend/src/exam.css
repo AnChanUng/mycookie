@@ -418,11 +418,11 @@
 .sp-chip { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); color: var(--ds-text); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
 .sp-chip b { margin-left: auto; min-width: 26px; padding: 2px 8px; border-radius: var(--ds-r-full); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 12px; text-align: center; }
 .sp-chip:hover:not(:disabled) { border-color: var(--ds-brand); background: color-mix(in srgb, var(--ds-brand) 4%, var(--ds-surface)); }
-.sp-chip:disabled { cursor: default; color: var(--ds-text-3); }
+.sp-chip:disabled { cursor: default; color: var(--ds-text-disabled); }
 .sp-chip-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
 .sp-chip-icon.wrong { background: var(--accent-red-light, #fdecec); color: var(--accent-red, #e5484d); }
 .sp-chip-icon.mark { background: #fff4d6; color: #b98400; }
-.sp-chip:disabled .sp-chip-icon { background: var(--ds-surface-2); color: var(--ds-text-3); }
+.sp-chip:disabled .sp-chip-icon { background: var(--ds-surface-2); color: var(--ds-text-disabled); }
 @media (max-width: 560px) {
   .sp-hero { padding: 20px; border-radius: 16px; }
   .sp-facts > div { padding: 12px; }
@@ -545,7 +545,7 @@
 .exam-mode.mark .exam-mode-go { color: #b98400; }
 .exam-mode.mark:hover:not(:disabled) { border-color: #e0a800; box-shadow: 0 8px 32px rgba(224, 168, 0, 0.16); }
 .exam-mode.mark.empty { background: var(--bg-secondary); box-shadow: none; }
-.exam-mode.mark.empty .exam-mode-icon { background: var(--bg-tertiary); color: var(--text-tertiary); }
+.exam-mode.mark.empty .exam-mode-icon { background: var(--bg-tertiary); color: var(--text-disabled); }
 .exam-mode.mark.empty .exam-mode-count b { color: var(--text-tertiary); }
 .exam-mode.mark.empty .t { color: var(--text-secondary); }
 
@@ -1190,7 +1190,7 @@
   margin: 4px 0 20px;
 }
 
-.admin-health .exam-sync.off i { background: var(--text-tertiary); }
+.admin-health .exam-sync.off i { background: var(--text-disabled); }
 
 .admin-table tr.admin-done td { opacity: 0.45; }
 .admin-table td.admin-msg { max-width: 320px; white-space: normal; }
@@ -1861,7 +1861,7 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 .sim-disk { display: block; width: 100%; max-width: 640px; height: auto; }
 .sim-disk .guide { stroke: var(--border-color); stroke-dasharray: 3 4; }
 .sim-disk .trail { fill: none; stroke: var(--accent-blue); stroke-width: 2; }
-.sim-disk .dot { fill: var(--text-tertiary); }
+.sim-disk .dot { fill: var(--text-disabled); }
 .sim-disk .head { fill: var(--accent-blue); }
 .sim-disk text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
 

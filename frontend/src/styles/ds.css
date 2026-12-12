@@ -17,6 +17,7 @@
   --ds-text: var(--text-primary);
   --ds-text-2: var(--text-secondary);
   --ds-text-3: var(--text-tertiary);
+  --ds-text-disabled: var(--text-disabled);
   --ds-brand: var(--accent-blue);
   --ds-brand-soft: color-mix(in srgb, var(--accent-blue) 12%, transparent);
   /* 의미 색 */

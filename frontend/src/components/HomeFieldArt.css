@@ -10,7 +10,7 @@
 .fa-tone-text { fill: var(--tone); font-weight: 700; }
 .fa-on-tone { fill: #fff; font-weight: 700; }
 .fa-ink { fill: var(--ds-text); }
-.fa-dim { fill: var(--ds-text-3); }
+.fa-dim { fill: var(--ds-text-disabled); }
 .fa-line-fill { fill: color-mix(in srgb, var(--ds-text) 12%, transparent); }
 .fa-ink-fill-soft { fill: color-mix(in srgb, var(--ds-text) 70%, transparent); }
 .fa-ink-fill { fill: #22232b; }
