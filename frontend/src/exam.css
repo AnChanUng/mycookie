@@ -1625,15 +1625,6 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 .exam-section.coding.go { background: rgba(5, 150, 105, 0.07); }
 .exam-section.coding .bar i { background: #059669; }
 
-/* ===== 다크 모드에서 변수로 바꿀 수 없는 색 ===== */
-:root[data-mode='dark'] .exam-book.has.mark,
-:root[data-mode='dark'] .exam-mode.mark .exam-mode-icon,
-:root[data-mode='dark'] .exam-mark.on { background: rgba(224, 168, 0, 0.18); border-color: rgba(224, 168, 0, 0.5); color: #F2C94C; }
-:root[data-mode='dark'] .exam-book.has.mark .n,
-:root[data-mode='dark'] .exam-mode.mark .exam-mode-count b,
-:root[data-mode='dark'] .exam-mode.mark .exam-mode-go,
-:root[data-mode='dark'] .exam-mark:hover { color: #F2C94C; }
-
 /* ===== 코테 풀이 모아보기 (/algo) ===== */
 /* 코드를 나란히 보려면 폭이 필요해서 문제 풀이 화면처럼 본문 폭을 벗어나 넓게 쓴다 */
 @media (min-width: 900px) {

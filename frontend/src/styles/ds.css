@@ -2,11 +2,11 @@
    나의쿠키 디자인 시스템 (ds)
    - 토큰: 색 · 글자 · 간격 · 둥글기 · 그림자 · 움직임
    - 부품: ds-card · ds-btn · ds-chip · ds-badge · ds-list · ds-stat · ds-section · ds-icon · ds-tile
-   화면 모드(화이트 · 다크 · 크림 …)의 색 변수를 그대로 받아 쓰므로 어떤 테마에서도 맞는다.
+   색은 index.css의 기본 색 변수를 그대로 받아 쓴다.
    새 화면은 이 파일의 클래스와 토큰만으로 만드는 것을 원칙으로 한다.
    ============================================================ */
 :root {
-  /* 색: 바탕 · 선 · 글자는 테마 변수를 따른다 */
+  /* 색: 바탕 · 선 · 글자는 index.css의 색 변수를 따른다 */
   --ds-bg: var(--bg-secondary);
   --ds-surface: var(--bg-primary);
   --ds-surface-2: var(--bg-secondary);
@@ -77,11 +77,6 @@
   --ds-ease: cubic-bezier(.2, .7, .2, 1);
   --ds-fast: .15s;
   --ds-base: .25s;
-}
-:root[data-mode='dark'] {
-  --ds-shadow-sm: none;
-  --ds-shadow-md: 0 1px 3px rgba(0, 0, 0, .3);
-  --ds-shadow-lg: 0 6px 16px rgba(0, 0, 0, .35);
 }
 
 /* ---------- 카드 ---------- */
