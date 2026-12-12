@@ -24,6 +24,15 @@ export const DEPTHS = {
 };
 export const depthName = depth => (DEPTHS[depth] ? `Depth ${depth}, ${DEPTHS[depth]}` : '');
 
+// 두괄식 답변 템플릿: 결론 먼저, 상황과 어려움, 행동과 결과 순서. 누구나 쓰는 일반 양식이라 화면 코드에 둔다(개인 답변은 넣지 않는다)
+export const ANSWER_TEMPLATE = [
+  ['결론', '힘들었던 경험은 **○○입니다.**'],
+  ['상황과 어려움', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.'],
+  ['행동과 결과', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.'],
+];
+/** 답변 칸에 넣는 글. 직접 쓴 답은 적은 그대로 보여 주므로 굵게 표시(**)는 뺀다 */
+export const answerTemplateText = () => ANSWER_TEMPLATE.map(([, line]) => line.replaceAll('**', '')).join('\n');
+
 const RULES = [
   ['spring', /spring|스프링|\bjpa\b|hibernate|하이버네이트|@transactional|영속성|\bbean\b|빈 생명주기|\baop\b|\bioc\b|의존성 주입|\bmvc\b|querydsl|n\+1|dispatcher|인터셉터|interceptor/i],
   ['java', /java|자바|\bjvm\b|가비지|\bgc\b|hashmap|컬렉션|제네릭|generic|람다|lambda|stream api|equals|hashcode|불변 객체|immutable|가상 스레드|virtual thread|completablefuture|synchronized|volatile|직렬화/i],
@@ -167,8 +176,22 @@ export function filterCards(cards, { tab = 'all', query = '', hideDone = false, 
     && (!q || [card.question, card.topic, ...card.followups.map(f => f.question)].some(v => v?.toLowerCase().includes(q))));
 }
 
-/** 고른 단계보다 깊은 꼬리질문을 뺀다. 단계가 없는 꼬리질문은 그대로 둔다 */
-export const limitDepth = (cards, depth) => cards.map(card => ({ ...card, followups: card.followups.filter(f => !f.depth || f.depth <= depth) }));
+/**
+ * 고른 단계의 질문만 남긴다(0은 전체). 그 단계 질문이 없는 카드는 뺀다.
+ * 대표 질문이 다른 단계면 그 단계의 첫 질문을 대표로 올리고 원래 대표 질문은 parent로 남긴다.
+ * 카드 id와 주제는 그대로 둬서 학습 완료 기록이 이어진다. 단계가 없는 카드(인성, 자소서 문항 등)는 그대로 둔다
+ */
+export function onlyDepth(cards, depth) {
+  if (!depth) return cards;
+  return cards.flatMap(card => {
+    if (!card.depth && !card.followups.some(f => f.depth)) return [card];
+    const [first, ...rest] = [card, ...card.followups].filter(q => q.depth === depth);
+    if (!first) return [];
+    if (first === card) return [{ ...card, followups: rest }];
+    const { question, answer, format, note, intent, points } = first;
+    return [{ ...card, question, answer, format, note, intent, points, depth, parent: card.question, followups: rest }];
+  });
+}
 
 /** 하나씩 보기: 대표 질문 다음에 꼬리질문을 차례로 펼친 한 장씩의 목록 */
 export function focusDeck(cards) {

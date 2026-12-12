@@ -5,12 +5,12 @@ import { account } from '../sync';
 import { privatePath } from '../privatePath';
 import { BACKEND_TOPICS } from '../data/backendQuestions';
 import { AnswerCores } from '../answerCore';
-import { Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
+import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
 import {
   TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY,
-  buildCards, practiceCards, countByCategory, filterCards, focusDeck, limitDepth,
+  buildCards, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
@@ -84,11 +84,11 @@ function Hub({ docs }) {
   const tab = [...TABS, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
-  const [depth, setDepth] = useState(3);
+  const [depth, setDepth] = useState(0);
   const [focus, setFocus] = useState(null);
   const counts = countByCategory(cards);
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
-  const visible = limitDepth(filterCards(cards, { tab, query, hideDone, completed }), depth);
+  const visible = onlyDepth(filterCards(cards, { tab, query, hideDone, completed }), depth);
   const doneCount = cards.filter(c => completed.includes(c.id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
@@ -127,6 +127,8 @@ function Hub({ docs }) {
     {tab === RESUME_CATEGORY.id && <p className="ih-intro">포트폴리오 기술마다 Depth 1, 2, 3 순서로 답해 보세요.
       {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
     {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요. 필요 없는 질문은 지우고, 내 답으로 고치고, 새 질문을 추가해 나만의 목록으로 만드세요.</p>}
+    {/* 경험을 묻는 질문이 나오는 인성, 이력서 탭에만 둔다. 답을 직접 쓰는 인성 탭에서는 펼쳐 둔다 */}
+    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} open={tab === PERSONAL_CATEGORY.id} />}
     {tab === PERSONAL_CATEGORY.id && <PersonalAdd edits={edits} />}
     {tab === PERSONAL_CATEGORY.id && edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
@@ -135,7 +137,7 @@ function Hub({ docs }) {
       {list.map((card, i) => <Card key={card.id} card={card} index={i} edits={card.category === 'personal' && edits.ready ? edits : null}
         done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
     </section> : null)}
-    {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
+    {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
     <details className="ih-manage">
       <summary>자료 고치기</summary>
