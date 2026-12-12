@@ -76,35 +76,84 @@ export function withAdded(plan, flow, { question, answer }, id) {
 }
 
 /**
- * 붙여 넣은 글을 문항으로 나눈다. 줄 맨 앞의 글머리표(*, -, •)가 질문이고 그 아래 줄들이 답변이다.
- * 들여 쓴 글머리표는 바로 위 질문의 꼬리질문이다. 첫 글머리표 앞의 글은 버린다
+ * 붙여 넣은 글을 문항으로 나눈다. 결과는 { questions, topics }.
+ * - 줄 맨 앞의 글머리표(*, -, •)가 질문이고 그 아래 줄들이 답변이다. 들여 쓴 글머리표는 바로 위 질문의 꼬리질문이다.
+ * - "1. 주제"처럼 줄 맨 앞에 번호가 붙은 줄은 주제이고, 그 아래 "Depth 2" 줄 다음의 들여 쓴 글머리표는 그 단계의 질문이다.
+ * - 들여 쓴 번호 줄("   1. 질문")은 주제의 대표 질문이다. 대표 질문 수와 주제 수가 같으면 순서대로 짝짓고, 다르면 각각 따로 둔다.
+ * 첫 글머리표 앞의 글은 버린다
  */
 export function parseOutline(text) {
   const items = [];
-  let target = null;
+  const topics = [];
+  const mains = [];
+  let target = null; // 답변 줄을 받을 곳
+  let topic = null;
+  let depth = 0;
+  let org = '';
   for (const line of String(text || '').replace(/\r/g, '').split('\n')) {
-    const bullet = line.match(/^(\s*)[*\-•]\s+(.+)$/);
-    if (bullet) {
-      target = { question: bullet[2].trim(), lines: [], followups: [] };
-      if (bullet[1].length && items.length) items.at(-1).followups.push(target);
-      else items.push(target);
-    } else if (target && (line.trim() || target.lines.length)) target.lines.push(line.trim());
+    const indented = /^\s/.test(line);
+    const bullet = line.match(/^\s*[*\-•]\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    const step = line.match(/^\s*depth\s*(\d)\s*$/i);
+    if (!items.length && !(bullet && !indented)) continue;
+    if (bullet && !indented) {
+      topic = null;
+      target = { question: bullet[1].trim(), lines: [], followups: [] };
+      items.push(target);
+    } else if (step && topic) {
+      depth = Number(step[1]);
+    } else if (bullet && topic) {
+      target = { question: bullet[1].trim(), lines: [], depth };
+      topic.questions.push(target);
+    } else if (bullet) {
+      target = { question: bullet[1].trim(), lines: [], followups: [] };
+      items.at(-1).followups.push(target);
+    } else if (numbered && indented) {
+      // 바로 위 문항에 한 줄만 적혀 있었다면 그 줄은 답변이 아니라 이 질문 묶음의 제목(소속)이다
+      if (target === items.at(-1) && target.lines.length === 1) org = target.lines.pop();
+      target = { question: numbered[1].trim(), lines: [], org };
+      mains.push(target);
+    } else if (numbered) {
+      topic = { title: numbered[1].trim(), questions: [] };
+      topics.push(topic);
+      depth = 0;
+      target = null;
+    } else if (mains.length && !topic && !indented && line.trim() && target === mains.at(-1) && !target.lines.length) {
+      org = line.trim(); // 대표 질문 묶음 사이의 제목 줄(소속)
+      target = null;
+    } else if (target && (line.trim() || target.lines.length)) {
+      target.lines.push(line.trim());
+    } else if (line.trim() && !indented) {
+      org = line.trim();
+    }
   }
-  const done = ({ question, lines }) => ({ question, answer: lines.join('\n').trim() });
-  return items.map(item => ({ ...done(item), followups: item.followups.map(done) }));
+  const done = ({ question, lines, depth: d }) => ({ question, answer: lines.join('\n').trim(), ...(d ? { depth: d } : {}) });
+  const filled = topics.filter(t => t.questions.length);
+  const paired = mains.length === filled.length;
+  return {
+    // 답변도 꼬리질문도 없이 주제 목록의 머리말 노릇만 한 질문은 뺀다
+    questions: items.map(item => ({ ...done(item), followups: item.followups.map(done) }))
+      .filter(q => q.answer || q.followups.length || !(filled.length || mains.length)),
+    topics: [
+      ...filled.map((t, i) => ({ title: t.title, org: paired ? mains[i].org : '', questions: [...(paired ? [done(mains[i])] : []), ...t.questions.map(done)] })),
+      ...(paired ? [] : mains.map(m => ({ title: m.question, org: m.org, questions: [done(m)] }))),
+    ],
+  };
 }
 
 // 붙여 넣은 질문 제목으로 묶음을 고른다. 어디에도 안 맞으면 이력서 내용
 const OUTLINE_FLOW = [['intro', /^자기소개(?!서)/], ['motive', /지원\s*동기/], ['traits', /장점|단점/], ['closing', /마지막|마무리/], ['reverse', /궁금/]];
 
-/** 나눈 문항들을 묶음에 맞춰 더한 새 문서 */
-export function withImported(plan, items, idBase) {
-  const added = items.map((item, i) => {
+/** 나눈 문항과 주제를 더한 새 문서. 문항은 제목에 맞는 묶음에, 주제는 프로젝트 경험에 들어간다 */
+export function withImported(plan, { questions, topics }, idBase) {
+  const essays = questions.map((item, i) => {
     const flow = OUTLINE_FLOW.find(([, re]) => re.test(item.question))?.[0] || 'resume';
     return { id: `${idBase}-${i + 1}`, category: FLOW.find(f => f.id === flow).name, flow, q: item.question, a: item.answer, cores: [],
       followups: item.followups.map(f => ({ q: f.question, a: f.answer })) };
   });
-  return { ...plan, ESSAY_QUESTIONS: [...list(plan?.ESSAY_QUESTIONS), ...added] };
+  const projects = topics.map((t, i) => ({ id: `${idBase}-t${i + 1}`, org: t.org || t.title, title: t.title, cores: [],
+    questions: t.questions.map(q => ({ ...(q.depth ? { d: q.depth } : {}), q: q.question, a: q.answer })) }));
+  return { ...plan, ESSAY_QUESTIONS: [...list(plan?.ESSAY_QUESTIONS), ...essays], PROJECT_TOPICS: [...list(plan?.PROJECT_TOPICS), ...projects] };
 }
 
 /** 카드의 질문과 답변을 바꾼 새 문서. 자리만 잡아 둔 카드는 그 묶음의 새 문항으로 넣는다. 바꿀 것이 없으면 null */
