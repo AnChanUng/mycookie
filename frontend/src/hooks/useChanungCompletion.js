@@ -14,8 +14,10 @@ export function mergeCompletion(a = {}, b = {}) {
 export default function useChanungCompletion(user, ids, version = '', options = {}) {
   const bank = options.bank || (version ? `chanung-completion-${version}` : 'chanung-completion-v1');
   const importBank = options.importBank || '';
-  const allowed = new Set(ids);
-  const allows = id => allowed.has(id) || (!version && /^official-[0-9a-f-]{36}$/.test(id));
+  // 창으로 돌아올 때 도는 동기화는 처음 그린 때의 함수라, 그 뒤 추가된 질문도 알도록 허용 목록을 ref로 둔다
+  const allowed = useRef(new Set(ids));
+  useEffect(() => { allowed.current = new Set(ids); });
+  const allows = id => allowed.current.has(id) || (!version && /^official-[0-9a-f-]{36}$/.test(id));
   const owner = user ? `user:${user.id || user.nickname}` : 'guest';
   const legacyKey = options.bank ? `${options.bank}:${owner}:legacy` : `chanung:practice:v1:${owner}${version ? `:version:${version}` : ''}:completed`;
   const key = options.bank ? `${options.bank}:${owner}` : `${legacyKey}:v2`;

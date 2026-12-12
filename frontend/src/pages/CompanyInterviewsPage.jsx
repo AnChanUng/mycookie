@@ -75,6 +75,6 @@ function Companies({ companies }) {
         </li>)}
       </ol>
     </section>
-    {focus && <FocusMode deck={deck} start={focus.start} completed={[]} toggle={() => {}} onClose={() => setFocus(null)} />}
+    {focus && <FocusMode deck={deck} start={focus.start} onClose={() => setFocus(null)} />}
   </div>;
 }
