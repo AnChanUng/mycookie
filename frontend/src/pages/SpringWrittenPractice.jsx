@@ -52,9 +52,11 @@ export default function SpringWrittenPractice() {
         <p>항목당 1점입니다. 다른 표현으로 쓴 답은 자동 채점에서 놓칠 수 있어요.</p>
         <ul>{result.items.map(item => <li key={item.criterion}>
           <strong>{item.evidence ? '1점' : '0점'}</strong>, {item.criterion}
-          {item.evidence && <blockquote>{item.evidence}</blockquote>}
+          {item.evidence ? <blockquote>{item.evidence}</blockquote> : <p>{item.hint}</p>}
         </li>)}</ul>
-        <p>{question.source.replace(/\s*·\s*/g, ', ')}, <a href={question.url}>Spring 공식 설명 읽기</a></p>
+        {result.score < 5 && question.note && <p><a target="_blank" rel="noreferrer"
+          href={'/web-essentials#' + question.note}>관련 웹노트 복습하기 ↗</a></p>}
+        <p>{question.source.replace(/\s*·\s*/g, ', ')}, <a target="_blank" rel="noreferrer" href={question.url}>Spring 공식 설명 읽기</a></p>
       </section>}
     </>}
   </main>;

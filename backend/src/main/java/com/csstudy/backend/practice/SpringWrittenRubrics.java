@@ -16,10 +16,10 @@ final class SpringWrittenRubrics {
     private static final Pattern REFERENCE = Pattern.compile("\\{\\{([^{}]+)}}");
     private static final Pattern NEVER = Pattern.compile("(?!)");
 
-    private record Definition(String id, String title, String prompt, String source, String url,
+    private record Definition(String id, String title, String prompt, String source, String url, String note,
                               List<Rule> criteria) {}
     private record Rule(String label, String example, List<String> terms, String reject,
-                        List<List<String>> alternatives, String contradiction) {}
+                        List<List<String>> alternatives, String contradiction, String hint) {}
 
     private final Map<String, List<String>> synonyms;
 
@@ -41,7 +41,7 @@ final class SpringWrittenRubrics {
                 throw new IllegalArgumentException("Invalid metadata, repeated ID or invalid criteria: " + q.id);
             }
             var criteria = q.criteria.stream().map(loader::compile).toList();
-            return new Question(q.id, q.title, q.prompt, q.source, q.url, criteria);
+            return new Question(q.id, q.title, q.prompt, q.source, q.url, q.note, criteria);
         }).toList();
     }
 
@@ -52,7 +52,7 @@ final class SpringWrittenRubrics {
         List<List<Pattern>> alternatives = rule.alternatives == null ? List.of()
             : rule.alternatives.stream().map(this::group).toList();
         return new Criterion(rule.label, rule.example, group(rule.terms), optional(rule.reject),
-            alternatives, optional(rule.contradiction));
+            alternatives, optional(rule.contradiction), rule.hint);
     }
 
     private List<Pattern> group(List<String> terms) {

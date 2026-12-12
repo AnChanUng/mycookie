@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/practice/spring-written")
 class SpringWrittenPractice {
-    record Overview(String id, String title, String prompt, String source, String url) {}
+    record Overview(String id, String title, String prompt, String source, String url, String note) {}
     record Answer(@NotBlank @Size(max=2000) String answer) {}
     private final List<Question> bank;
 
@@ -29,7 +29,7 @@ class SpringWrittenPractice {
 
     @GetMapping
     List<Overview> questions() {
-        return bank.stream().map(q -> new Overview(q.id(), q.title(), q.prompt(), q.source(), q.url())).toList();
+        return bank.stream().map(q -> new Overview(q.id(), q.title(), q.prompt(), q.source(), q.url(), q.note())).toList();
     }
 
     @PostMapping("/{id}/grade")

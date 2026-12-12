@@ -10,7 +10,7 @@ import java.util.function.UnaryOperator;
 
 final class SpringWrittenGrader {
     record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
-                     List<List<Pattern>> alternatives, Pattern contradiction) {
+                     List<List<Pattern>> alternatives, Pattern contradiction, String hint) {
         boolean supports(String text) {
             if (reject.matcher(text).find()) return false;
             return matches(terms, text) || alternatives.stream().anyMatch(group -> matches(group, text));
@@ -20,8 +20,8 @@ final class SpringWrittenGrader {
             return !required.isEmpty() && required.stream().allMatch(term -> term.matcher(text).find());
         }
     }
-    record Question(String id, String title, String prompt, String source, String url, List<Criterion> criteria) {}
-    record Item(String criterion, String evidence) {}
+    record Question(String id, String title, String prompt, String source, String url, String note, List<Criterion> criteria) {}
+    record Item(String criterion, String evidence, String hint) {}
     record Grade(int score, List<Item> items) {}
     record Passage(String text, String normalized, double[] vector) {
         Passage(String text, UnaryOperator<String> normalize) {
@@ -97,14 +97,14 @@ final class SpringWrittenGrader {
                 return c.contradiction.matcher(text).find()
                     || (c.supports(text) && DENIAL.matcher(text).find());
             });
-            if (conflict) return new Item(c.label, null);
+            if (conflict) return new Item(c.label, null, c.hint);
             double[] target = vector(c.example);
             String evidence = passages.stream().filter(p -> {
                 String text = p.normalized;
                 return !isTermList(text) && c.supports(text);
             }).max(Comparator.comparingDouble(p -> similarity(target, p.vector)))
               .map(Passage::text).orElse(null);
-            return new Item(c.label, evidence);
+            return new Item(c.label, evidence, evidence == null ? c.hint : null);
         }).toList();
         return new Grade((int) items.stream().filter(i -> i.evidence != null).count(), items);
     }
