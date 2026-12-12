@@ -107,7 +107,8 @@ function Prep({ docs: loaded }) {
   const [hideDone, setHideDone] = useState(false);
   const [hideCores, setHideCores] = useState(false);
   const [focus, setFocus] = useState(null);
-  const visible = onlyDepth(filterPlan(all, { group, query, hideDone, completed }), depths);
+  // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
+  const visible = filterPlan(onlyDepth(all, depths), { group, query, hideDone, completed });
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
     const deck = focusDeck(visible);

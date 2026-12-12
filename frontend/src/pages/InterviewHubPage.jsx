@@ -88,7 +88,8 @@ function Hub({ docs }) {
   const [focus, setFocus] = useState(null);
   const counts = countByCategory(cards);
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
-  const visible = onlyDepth(filterCards(cards, { tab, query, hideDone, completed }), depths);
+  // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
+  const visible = filterCards(onlyDepth(cards, depths), { tab, query, hideDone, completed });
   const doneCount = cards.filter(c => completed.includes(c.id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
