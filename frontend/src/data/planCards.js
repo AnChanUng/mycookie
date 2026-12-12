@@ -36,6 +36,33 @@ export function planData(docs) {
   };
 }
 
+// 한 줄로 이어 공부하는 순서. 문항 종류(category)가 match에 있으면 그 묶음에 넣고, 어디에도 없는 종류는 '이력서 내용'에 넣는다
+const FLOW = [
+  { id: 'intro', name: '자기소개', match: ['자기소개'] },
+  { id: 'motive', name: '지원동기', match: ['지원동기'] },
+  { id: 'resume', name: '이력서 내용', match: [] },
+  { id: 'project', name: '프로젝트 경험', match: [] },
+  { id: 'closing', name: '마지막 할 말', match: ['마무리', '마지막 할 말'] },
+  { id: 'reverse', name: '우리에게 궁금한 것', match: ['역질문', '궁금한 것'] },
+];
+// 자료에 역질문 문항이 없을 때 자리만 잡아 두는 카드. 답변은 자료에 문항을 더하면 채워진다
+const REVERSE = { ...step('essay:reverse', undefined, { q: '마지막으로 우리에게 궁금한 것이 있나요?', a: '' }), category: '', topic: '우리에게 궁금한 것', cores: [], followups: [] };
+
+/**
+ * 자기소개 → 지원동기 → 이력서 내용 → 프로젝트 경험 → 마지막 할 말 → 궁금한 것 순서의 카드 한 줄.
+ * CS와 발표 자료는 넣지 않는다. 카드의 group은 위 묶음 이름이다
+ */
+export function studyFlow({ cards }) {
+  const placed = new Map(FLOW.map(f => [f.id, []]));
+  for (const card of cards.essay || []) {
+    const hit = FLOW.find(f => f.match.includes(card.group));
+    placed.get(hit ? hit.id : 'resume').push(card);
+  }
+  placed.get('project').push(...(cards.project || []));
+  if (!placed.get('reverse').length) placed.get('reverse').push(REVERSE);
+  return FLOW.flatMap(f => placed.get(f.id).map(card => ({ ...card, group: f.name })));
+}
+
 /** 영역 안의 주제와 개수. 자료에 나온 순서를 지킨다 */
 export function groupsOf(cards) {
   const counts = new Map();

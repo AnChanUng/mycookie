@@ -174,16 +174,17 @@ function Answer({ item, big = false }) {
 }
 
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
-export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose }) {
+// loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
+export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose, loop = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
   const dialog = useRef(null);
   const item = deck[index];
   const go = useCallback(step => {
-    setIndex(i => Math.min(deck.length - 1, Math.max(0, i + step)));
+    setIndex(i => (loop ? (i + step + deck.length) % deck.length : Math.min(deck.length - 1, Math.max(0, i + step))));
     setShown(false);
-  }, [deck.length]);
+  }, [deck.length, loop]);
   const shuffle = () => {
     const next = [...deck];
     for (let i = next.length - 1; i > 0; i--) {
@@ -234,9 +235,9 @@ export function FocusMode({ deck: initialDeck, start, completed, toggle, onClose
         : <button type="button" className="ih-focus-reveal" onClick={() => setShown(true)}>답변 보기</button>}
     </div>
     <div className="ih-focus-nav">
-      <button type="button" disabled={index === 0} onClick={() => go(-1)}>← 이전</button>
+      <button type="button" disabled={!loop && index === 0} onClick={() => go(-1)}>← 이전</button>
       <span className="ih-focus-hint">← → 넘기기, 스페이스 답변, Esc 닫기</span>
-      <button type="button" disabled={index === deck.length - 1} onClick={() => go(1)}>다음 →</button>
+      <button type="button" disabled={!loop && index === deck.length - 1} onClick={() => go(1)}>다음 →</button>
     </div>
   </div>;
 }
