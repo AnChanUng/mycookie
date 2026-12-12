@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { account, onAccountChange, signOut } from '../sync';
+import { useRecordsVersion } from '../hooks/useExamProgress';
 import { onNicknameChange, savedNickname } from '../nickname';
 import { useMembership } from '../membership';
 import TierBadge from './TierBadge';
@@ -24,6 +25,8 @@ const LINKS = [
 // 헤더 오른쪽 내 계정. 누르면 내 등급, 학습 현황, 바로가기, 로그아웃이 담긴 메뉴가 열린다
 export default function MemberMenu() {
   const identity = useSyncExternalStore(subscribe, snapshot, () => '');
+  // 다른 기기 기록을 받아 합치면 학습 현황을 다시 센다
+  const records = useRecordsVersion();
   const location = useLocation();
   const { membership, loading, error } = useMembership(`${identity}:${location.pathname}`);
   const mine = useMyProfile();
@@ -63,7 +66,7 @@ export default function MemberMenu() {
       .then(m => { if (alive) setLearning(m.collectLearning(account())); })
       .catch(() => {});
     return () => { alive = false; };
-  }, [open, identity]);
+  }, [open, identity, records]);
 
   const logout = async () => {
     await signOut();
