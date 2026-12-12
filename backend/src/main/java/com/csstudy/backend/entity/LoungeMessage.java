@@ -37,4 +37,8 @@ public class LoungeMessage {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    // 관리 권한 계정이 가린 시각. 가릴 때 text도 함께 비워서 내용이 DB와 응답 어디에도 남지 않는다
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 }

@@ -6,11 +6,12 @@ import { NICKNAME_MAX, cleanNickname, isAutoNickname, myNickname, rerollNickname
 import { account, changeNickname, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
 import DirectChat from './DirectChat';
-import { Avatar, DayDivider, EmojiButton, ReactionChips, ReactionPicker, SendIcon } from './chatUi';
+import { Avatar, DayDivider, DeleteMessageButton, EmojiButton, ReactionChips, ReactionPicker, SendIcon } from './chatUi';
 import { clock, layout } from './chatFormat';
 import './Chat.css';
 import { usePublicLooks } from '../profileStore';
 import { ProfileName } from './ProfilePopover';
+import useRoles from '../useRoles';
 
 const accountSnapshot = () => `${account()?.token || ''}:${account()?.nickname || ''}`;
 
@@ -62,6 +63,10 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
   if (directTarget && directTarget !== lastTarget) { setLastTarget(directTarget); setTab('direct'); }
   const [unseen, setUnseen] = useState(0);
   const inputRef = useRef(null);
+  // 관리 권한(ADMIN) 계정에만 글마다 삭제 단추를 보여 준다. 실제 권한은 서버가 다시 확인한다
+  const { roles } = useRoles({ enabled: open });
+  const canModerate = roles.includes('ADMIN');
+  const [removing, setRemoving] = useState(0);
   const displayName = account()?.nickname || nickname;
 
   const lastId = useRef(0);
@@ -232,6 +237,19 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
       setError(err.response?.data?.error || '반응을 남기지 못했습니다.');
     }
   };
+  // 관리자가 글을 가린다. 확인을 한 번 받고, 실패하면 알려 준다. 다른 사람 화면은 서버가 보내는 새 목록으로 바뀐다
+  const removeMessage = async message => {
+    const token = account()?.token;
+    if (!token || removing) return;
+    if (!window.confirm(`${message.nickname}님의 메시지를 지울까요? 모든 사람의 화면에서 내용이 가려지고 되돌릴 수 없어요.`)) return;
+    setRemoving(message.id); setError('');
+    try {
+      const { data } = await api.delete(`/lounge/messages/${message.id}`, { headers: { Authorization: `Bearer ${token}` }, timeout: 20000 });
+      setMessages(prev => prev.map(m => m.id === data.id ? { ...m, ...data } : m));
+    } catch (err) {
+      setError(err.response?.data?.error || '메시지를 지우지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally { setRemoving(0); }
+  };
   const addEmoji = e => { setText(t => (t + e).slice(0, TEXT_MAX)); inputRef.current?.focus(); };
 
   const openNaming = () => { setDraftName(displayName); setNaming(true); };
@@ -364,11 +382,14 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
                   <div className="lounge-msg-body">
                     {!mine && first && <span className="lounge-meta"><ProfileName nickname={m.nickname} /></span>}
                     <div className="lounge-line">
-                      <span className="lounge-bubble"><ChatText text={m.text} /></span>
+                      {m.deleted
+                        ? <span className="lounge-bubble deleted">관리자가 지운 메시지예요</span>
+                        : <span className="lounge-bubble"><ChatText text={m.text} /></span>}
                       {last && <time className="lounge-time" dateTime={m.at}>{clock(m.at)}</time>}
-                      <ReactionPicker onPick={emoji => react(m, emoji)} />
+                      {!m.deleted && canModerate && <DeleteMessageButton nickname={m.nickname} busy={removing === m.id} onDelete={() => removeMessage(m)} />}
+                      {!m.deleted && <ReactionPicker onPick={emoji => react(m, emoji)} />}
                     </div>
-                    <ReactionChips items={reactionList(m, me)} onToggle={emoji => react(m, emoji)} />
+                    {!m.deleted && <ReactionChips items={reactionList(m, me)} onToggle={emoji => react(m, emoji)} />}
                   </div>
                 </div>
               </div>
