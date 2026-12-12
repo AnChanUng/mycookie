@@ -117,6 +117,10 @@ try {
   assert.deepEqual(hub.onlyDepth(redis, 3).map(c => [c.id, c.depth, c.question, c.parent, c.answer, c.followups.length]), [['tech:redis-1-0', 3, '장애 나면?', 'Redis를 왜 썼나요?', '', 0]]);
   const personal = hub.filterCards(cards, { tab: 'personal' });
   assert.deepEqual(hub.onlyDepth(personal, 2), personal);
+  // 여러 단계 고르기: 빈 목록은 전체, [1, 3]은 1단계 대표 질문에 3단계 꼬리질문만 남긴다
+  assert.equal(hub.onlyDepth(redis, []), redis);
+  assert.deepEqual(hub.onlyDepth(redis, [1, 3]).map(c => [c.question, c.followups.map(f => f.question)]), [['Redis를 왜 썼나요?', ['장애 나면?']]]);
+  assert.deepEqual(hub.onlyDepth(redis, [2]), []);
 
   // 하나씩 보기: 대표 질문 뒤에 꼬리질문이 이어진다
   const focus = hub.focusDeck(hub.filterCards(cards, { tab: 'db' }));
@@ -163,6 +167,25 @@ try {
   await act(async () => tabs.find(t => text(t).startsWith('DB')).props.onClick());
   assert.ok(questions().includes('Redis는 왜 빠르고 주로 어디에 쓰나요?'));
   assert.ok(questions().every(q => !q.includes('JVM')));
+
+  // 볼 단계는 여러 개 고를 수 있다: 1, 2를 켜면 둘 다 켜진 채로, 셋 다 켜면 전체로 돌아간다
+  const depthBoxes = () => view.root.findAll(n => n.type === 'input' && n.props.type === 'checkbox' && n.parent?.parent?.props.className === 'ih-seg');
+  const checkedNames = () => depthBoxes().filter(n => n.props.checked).map(n => text(n.parent));
+  assert.deepEqual(depthBoxes().map(n => text(n.parent)), ['전체', 'Depth 1', 'Depth 2', 'Depth 3']);
+  assert.deepEqual(checkedNames(), ['전체']);
+  const pick = name => act(async () => depthBoxes().find(n => text(n.parent) === name).props.onChange());
+  await pick('Depth 1');
+  assert.deepEqual(checkedNames(), ['Depth 1']);
+  await pick('Depth 2');
+  assert.deepEqual(checkedNames(), ['Depth 1', 'Depth 2']);
+  await pick('Depth 1');
+  assert.deepEqual(checkedNames(), ['Depth 2']);
+  await pick('Depth 1');
+  await pick('Depth 3');
+  assert.deepEqual(checkedNames(), ['전체'], '모두 고르면 전체');
+  await pick('Depth 2');
+  await pick('전체');
+  assert.deepEqual(checkedNames(), ['전체']);
 
   // 하나씩 보기: 질문 한 장, 답변 보기, 다음 장은 꼬리질문
   const focusButton = view.root.find(n => n.type === 'button' && text(n) === '하나씩 보기');

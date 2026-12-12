@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
 import { ANSWER_TEMPLATES, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
@@ -21,27 +21,38 @@ export function SideTabs({ label, groups }) {
   </nav>;
 }
 
-/** 볼 단계 고르기: 전체, Depth 1만, 2만, 3만. 라디오 묶음이라 Tab으로 들어와 화살표로 고르고, 고른 값이 보조 기술에 전달된다 */
-export function DepthFilter({ depth, setDepth }) {
-  const name = useId();
+/**
+ * 볼 단계 고르기: 전체, 또는 Depth 1·2·3 중 여러 개(예: 1만, 2만, 1과 2). depths는 고른 단계 목록이고 빈 목록이 전체다.
+ * 단계 칸은 체크 상자라 Tab으로 옮겨 Space로 켜고 끈다. 모두 고르거나 모두 끄면 전체로 돌아간다
+ */
+export function DepthFilter({ depths, setDepths }) {
+  const all = Object.keys(DEPTHS).map(Number);
+  const toggle = d => {
+    const next = depths.includes(d) ? depths.filter(v => v !== d) : [...depths, d].sort((a, b) => a - b);
+    setDepths(next.length === all.length ? [] : next);
+  };
   return <fieldset className="ih-seg">
-    <legend className="sr-only">볼 단계</legend>
-    {[0, ...Object.keys(DEPTHS).map(Number)].map(d => <label key={d} title={d ? DEPTHS[d] : '모든 단계'}>
-      <input type="radio" name={name} value={d} checked={depth === d} onChange={() => setDepth(d)} />
-      <span>{d ? `Depth ${d}만` : '전체'}</span>
+    <legend className="sr-only">볼 단계(여러 개 고를 수 있음)</legend>
+    <label title="모든 단계">
+      <input type="checkbox" checked={!depths.length} onChange={() => setDepths([])} />
+      <span>전체</span>
+    </label>
+    {all.map(d => <label key={d} title={DEPTHS[d]}>
+      <input type="checkbox" checked={depths.includes(d)} onChange={() => toggle(d)} />
+      <span>Depth {d}</span>
     </label>)}
   </fieldset>;
 }
 
 /** 검색, 하나씩 보기, 볼 단계, 완료 숨기기, 완료 수. children은 완료 숨기기 뒤에 둔다 */
-export function Toolbar({ query, setQuery, depth, setDepth, hideDone, setHideDone, done, total, canFocus, openFocus, children }) {
+export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideDone, done, total, canFocus, openFocus, children }) {
   return <div className="ih-toolbar">
     <div className="ih-toolbar-row">
       <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
       <button type="button" className="ih-focus-btn" disabled={!canFocus} onClick={openFocus}>하나씩 보기</button>
     </div>
     <div className="ih-toolbar-row">
-      <DepthFilter depth={depth} setDepth={setDepth} />
+      <DepthFilter depths={depths} setDepths={setDepths} />
       <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
       {children}
       <span className="ih-progress">완료 {done}/{total}</span>

@@ -84,11 +84,11 @@ function Prep({ docs: loaded }) {
   const groups = groupsOf(all);
   const group = groups.some(g => g.id === params.get('group')) ? params.get('group') : 'all';
   const [query, setQuery] = useState('');
-  const [depth, setDepth] = useState(0);
+  const [depths, setDepths] = useState([]);
   const [hideDone, setHideDone] = useState(false);
   const [hideCores, setHideCores] = useState(false);
   const [focus, setFocus] = useState(null);
-  const visible = onlyDepth(filterPlan(all, { group, query, hideDone, completed }), depth);
+  const visible = onlyDepth(filterPlan(all, { group, query, hideDone, completed }), depths);
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
     const deck = focusDeck(visible);
@@ -106,7 +106,7 @@ function Prep({ docs: loaded }) {
       ]} />
 
       <div className="ih-main">
-        <Toolbar query={query} setQuery={setQuery} depth={depth} setDepth={setDepth} hideDone={hideDone} setHideDone={setHideDone}
+        <Toolbar query={query} setQuery={setQuery} depths={depths} setDepths={setDepths} hideDone={hideDone} setHideDone={setHideDone}
           done={all.filter(c => completed.includes(c.id)).length} total={all.length} canFocus={visible.length > 0} openFocus={() => openFocus()}>
           <label className="ih-check"><input type="checkbox" checked={hideCores} onChange={e => setHideCores(e.target.checked)} /> 핵심어 가리기</label>
         </Toolbar>

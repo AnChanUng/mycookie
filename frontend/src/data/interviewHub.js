@@ -188,18 +188,19 @@ export function filterCards(cards, { tab = 'all', query = '', hideDone = false, 
 }
 
 /**
- * 고른 단계의 질문만 남긴다(0은 전체). 그 단계 질문이 없는 카드는 뺀다.
- * 대표 질문이 다른 단계면 그 단계의 첫 질문을 대표로 올리고 원래 대표 질문은 parent로 남긴다.
+ * 고른 단계의 질문만 남긴다. depths는 단계 하나(숫자)나 여러 단계 목록이고, 0이나 빈 목록은 전체다. 고른 단계 질문이 없는 카드는 뺀다.
+ * 대표 질문이 고른 단계가 아니면 고른 단계의 첫 질문을 대표로 올리고 원래 대표 질문은 parent로 남긴다.
  * 카드 id와 주제는 그대로 둬서 학습 완료 기록이 이어진다. 단계가 없는 카드(인성, 자소서 문항 등)는 그대로 둔다
  */
-export function onlyDepth(cards, depth) {
-  if (!depth) return cards;
+export function onlyDepth(cards, depths) {
+  const picked = new Set([depths].flat().filter(Boolean));
+  if (!picked.size) return cards;
   return cards.flatMap(card => {
     if (!card.depth && !card.followups.some(f => f.depth)) return [card];
-    const [first, ...rest] = [card, ...card.followups].filter(q => q.depth === depth);
+    const [first, ...rest] = [card, ...card.followups].filter(q => picked.has(q.depth));
     if (!first) return [];
     if (first === card) return [{ ...card, followups: rest }];
-    const { question, answer, format, note, intent, points } = first;
+    const { question, answer, format, note, intent, points, depth } = first;
     return [{ ...card, question, answer, format, note, intent, points, depth, parent: card.question, followups: rest }];
   });
 }
