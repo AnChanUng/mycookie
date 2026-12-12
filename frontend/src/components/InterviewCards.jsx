@@ -140,17 +140,29 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       </span>}
     </div>
     {answerOpen && <Answer item={card} />}
-    {followOpen && <ol className="ih-followups">{card.followups.map(f => <Followup key={f.id} item={f} />)}</ol>}
+    {answerOpen && edits && <p className="ih-answer-edit"><button type="button" onClick={() => setForm({ question: card.question, answer: card.answer })}>{answerLabel} 수정</button></p>}
+    {followOpen && <ol className="ih-followups">{card.followups.map(f => <Followup key={f.id} item={f} edits={edits?.followups ? edits : null} />)}</ol>}
     {!followOpen && steps.length > 0 && <ul className="ih-depth-preview" aria-label="꼬리질문 단계">{steps.map(d => <li key={d} className={`ih-depth ih-depth--${d}`}>{depthName(d)}</li>)}</ul>}
   </article>;
 }
 
-function Followup({ item }) {
+/** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있다 */
+function Followup({ item, edits = null }) {
   const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(null);
+  const submit = async e => {
+    e.preventDefault();
+    const question = form.question.trim();
+    if (question && await edits.save({ id: item.id, question, answer: form.answer.trim() })) setForm(null);
+  };
+  if (form) return <li className="ih-follow">
+    <QuestionForm title="꼬리질문 수정" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} />
+  </li>;
   return <li className={item.depth ? `ih-follow ih-follow--${item.depth}` : 'ih-follow'}>
     {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
     <p className="ih-follow-q">{item.question}</p>
     <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
+    {edits && <button type="button" className="ih-link-btn" aria-label={`${item.question} 수정`} onClick={() => setForm({ question: item.question, answer: item.answer })}>수정</button>}
     {open && <Answer item={item} />}
   </li>;
 }

@@ -155,6 +155,18 @@ try {
   assert.equal(questions().at(-1), '고친 역질문');
   assert.ok(button('삭제', cards().at(-1)), '이제 진짜 문항이라 지울 수 있다');
 
+  // 모범답안을 열면 그 아래에서도 고칠 수 있고, 꼬리질문의 질문과 답변도 고친다
+  const topic = () => cards().find(c => text(c).includes('예시 둘째 주제 질문')) || cards().find(c => button('꼬리질문', c));
+  const withFollow = () => cards().find(c => button('꼬리질문', c));
+  await click('모범답안', withFollow());
+  assert.ok(button('모범답안 수정', withFollow()));
+  await click('꼬리질문', withFollow());
+  const follow = withFollow().findAll(n => n.type === 'li' && String(n.props.className).startsWith('ih-follow'))[0];
+  await click('수정', follow);
+  await fill(form('꼬리질문 수정'), '고친 꼬리질문', '고친 꼬리 답변');
+  assert.ok(JSON.stringify(puts.at(-1)[1].data).includes('고친 꼬리 답변') && JSON.stringify(puts.at(-1)[1].data).includes('고친 꼬리질문'));
+  assert.ok(topic());
+
   // 추가: 묶음을 골라 넣으면 그 묶음 끝에 붙는다
   await click('+ 질문 추가');
   await act(async () => view.root.findAll(n => n.type === 'select' && n.props.value === 'resume')[0].props.onChange({ target: { value: 'intro' } }));
