@@ -49,6 +49,8 @@ try {
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '본인의 장단점', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
   assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
   assert.equal(answers(), 0);
+  // 들어오자마자 답변 템플릿이 펼쳐져 있다
+  assert.equal(view.root.find(n => n.props.className === 'ih-template').props.open, true);
 
   // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
   const project = () => cards()[5];
@@ -131,6 +133,35 @@ try {
   await click('삭제', cards().find(c => text(c).includes('예시 첫 질문')));
   await settle(act);
   assert.equal(puts[1][1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length - 1);
+
+  // 수정: 질문과 답변을 고쳐 저장한다. 자리만 잡아 둔 카드를 고치면 그 묶음의 새 문항으로 들어간다
+  const input = (root, type) => root.findAllByType(type)[0];
+  const fill = async (form, question, answer) => {
+    await act(async () => input(form, 'input').props.onChange({ target: { value: question } }));
+    await act(async () => input(form, 'textarea').props.onChange({ target: { value: answer } }));
+    await act(async () => form.props.onSubmit({ preventDefault() {} }));
+    await settle(act);
+  };
+  const form = title => view.root.findAll(n => n.type === 'form' && n.props['aria-label'] === title)[0];
+  await click('수정', cards().find(c => text(c).includes('예시 지원동기 질문')));
+  await fill(form('질문 수정'), '고친 지원동기 질문', '고친 답변');
+  assert.equal(puts.at(-1)[1].data.ESSAY_QUESTIONS.find(q => q.id === 'e-motive').q, '고친 지원동기 질문');
+  assert.equal(puts.at(-1)[1].data.ESSAY_QUESTIONS.find(q => q.id === 'e-motive').a, '고친 답변');
+  assert.ok(questions().includes('고친 지원동기 질문') && !questions().includes('예시 지원동기 질문'));
+  const before = cards().length;
+  await click('수정', cards().at(-1));
+  await fill(form('질문 수정'), '고친 역질문', '역질문 답변');
+  assert.equal(cards().length, before);
+  assert.equal(questions().at(-1), '고친 역질문');
+  assert.ok(button('삭제', cards().at(-1)), '이제 진짜 문항이라 지울 수 있다');
+
+  // 추가: 묶음을 골라 넣으면 그 묶음 끝에 붙는다
+  await click('+ 질문 추가');
+  await act(async () => view.root.findAll(n => n.type === 'select' && n.props.value === 'resume')[0].props.onChange({ target: { value: 'intro' } }));
+  await fill(form('질문 추가'), '새로 넣은 질문', '새 답변');
+  assert.equal(cards().length, before + 1);
+  assert.deepEqual(questions().slice(0, 2), ['예시 자기소개 질문', '새로 넣은 질문']);
+  assert.ok(button('+ 질문 추가'));
   remote.docs['prep-plan'] = data; forgetPrivate();
 
   // 단계별 질문 문서는 없어도 열린다(본 질문만 보인다). 준비 자료가 없거나 권한이 없으면 알린다

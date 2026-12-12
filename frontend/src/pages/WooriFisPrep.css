@@ -1,3 +1,8 @@
 /* 우리FIS 면접 준비에만 있는 것(한 줄 소개). 나머지 양식은 InterviewHub.css를 같이 쓴다 */
 .wf-summary { display: grid; gap: 4px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); line-height: 1.6; word-break: keep-all; }
 .wf-summary span { font-size: 13px; color: var(--text-secondary); }
+
+/* 질문 추가: 넣을 묶음 고르기 */
+.wf-add { margin-bottom: 14px; }
+.wf-add-group { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; color: var(--text-secondary); }
+.wf-add-group select { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card, #fff); font: inherit; }

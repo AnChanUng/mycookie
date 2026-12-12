@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
-import { ANSWER_TEMPLATE, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
+import { ANSWER_TEMPLATES, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
 import '../pages/InterviewHub.css';
 
 // 소유자 전용 면접 화면(면접 준비, 우리FIS 면접, 기업별 면접)이 같이 쓰는 부품. 양식을 고칠 때는 여기만 고친다
@@ -51,19 +51,24 @@ export function Toolbar({ query, setQuery, depth, setDepth, hideDone, setHideDon
 
 const emphasized = line => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 
-/** 두괄식 답변 템플릿 안내. 접었다 펼 수 있고, 글을 복사할 수 있다 */
+/** 답변 템플릿 안내. 상자 하나 안에 두괄식과 두 가지로 답하기를 나란히 둔다. 접었다 펼 수 있고, 글을 복사할 수 있다 */
 export function AnswerTemplate({ open = false }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(answerTemplateText()); setCopied(true); } catch { setCopied(false); }
+  const [copied, setCopied] = useState('');
+  const copy = async id => {
+    try { await navigator.clipboard.writeText(answerTemplateText(id)); setCopied(id); } catch { setCopied(''); }
   };
   return <details className="ih-template" open={open}>
-    <summary>두괄식 답변 템플릿</summary>
-    <ol>{ANSWER_TEMPLATE.map(([label, line]) => <li key={label}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>
-    <p className="ih-template-foot">
-      <button type="button" className="ih-ghost" onClick={copy}>템플릿 복사</button>
-      <span role="status">{copied ? '복사했어요.' : ''}</span>
-    </p>
+    <summary>답변 템플릿</summary>
+    <div className="ih-template-grid">
+      {ANSWER_TEMPLATES.map(({ id, name, lines }) => <section key={id} aria-label={`${name} 템플릿`}>
+        <h3>{name}</h3>
+        <ol>{lines.map(([label, line]) => <li key={label}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>
+        <p className="ih-template-foot">
+          <button type="button" className="ih-ghost" onClick={() => copy(id)}>{name} 복사</button>
+          <span role="status">{copied === id ? '복사했어요.' : ''}</span>
+        </p>
+      </section>)}
+    </div>
   </details>;
 }
 
@@ -83,14 +88,15 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
     <div className="ih-edit-actions">
       <button type="submit" disabled={saving || !form.question.trim()}>{saving ? '저장 중…' : '저장'}</button>
       {/* 쓰던 답이 있으면 지우지 않고 아래에 붙인다 */}
-      <button type="button" className="ih-ghost" onClick={() => setForm({ ...form, answer: [form.answer.trimEnd(), answerTemplateText()].filter(Boolean).join('\n\n') })}>두괄식 템플릿 넣기</button>
+      {ANSWER_TEMPLATES.map(({ id, name }) => <button key={id} type="button" className="ih-ghost"
+        onClick={() => setForm({ ...form, answer: [form.answer.trimEnd(), answerTemplateText(id)].filter(Boolean).join('\n\n') })}>{name} 템플릿 넣기</button>)}
       <button type="button" className="ih-ghost" onClick={onCancel}>취소</button>
     </div>
   </form>;
 }
 
 /** 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습) */
-export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false, onRemove = null }) {
+export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -128,12 +134,9 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
       {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
       <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
-      {!edits && onRemove && <span className="ih-edit-btns">
-        <button type="button" className="ih-ghost ih-delete" aria-label={`${card.question} 삭제`} onClick={onRemove}>삭제</button>
-      </span>}
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
-        <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>
+        {!card.fixed && <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>}
       </span>}
     </div>
     {answerOpen && <Answer item={card} />}
