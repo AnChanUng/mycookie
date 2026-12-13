@@ -49,7 +49,7 @@ const QUICK = [
 
 function QuickStart({ user, dateLabel, learning, resume }) {
   const wrong = learning?.wrongOpen || 0;
-  const greet = user?.nickname ? `${dateLabel}, ${user.nickname}님` : '개발자 취업 준비, 마이쿠키';
+  const greet = user?.nickname ? `${dateLabel}, ${user.nickname}님` : '개발자 올인원 학습 플랫폼, 마이쿠키';
   return (
     <div className="mn-intro mn-qs">
       <p className="mn-eyebrow">{greet}</p>
