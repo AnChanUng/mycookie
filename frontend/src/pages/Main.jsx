@@ -2,11 +2,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { account, onAccountChange } from '../sync';
 import { useRecordsVersion } from '../hooks/useExamProgress';
-import { useMembership } from '../membership';
 import { quoteForDay } from '../data/quotes';
 import LineIcon from '../components/LineIcon';
 import HeroShowcase from '../components/HeroShowcase';
-import { buildNotes } from '../heroNotes';
 import { continueTarget } from '../continueTarget';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
@@ -22,7 +20,7 @@ import './Main.css';
 const FIELDS = [
   { to: '/web', art: 'web', tone: 'var(--tone-web)', name: '웹 개발', sub: '웹노트로 개념을 읽고, 개념 문제와 실무형 문제로 확인해요', tags: ['HTTP', 'Spring', 'JPA', '실무형 50문제'], wide: true },
   { to: '/exam', art: 'exam', tone: 'var(--tone-exam)', name: '전공필기', sub: '운영체제, 네트워크, DB 기업별 기출' },
-  { to: '/interview', art: 'interview', tone: 'var(--tone-interview)', name: '면접 연습', sub: '녹음하며 실전처럼 답해요' },
+  { to: '/interview', art: 'interview', tone: 'var(--tone-interview)', name: '면접 연습', sub: '면접 질문과 모범답안으로 연습해요' },
   { to: '/ai', art: 'ai', tone: 'var(--tone-ai)', name: 'AI', sub: '딥러닝, 머신러닝, 빅데이터' },
   { to: '/aptitude', art: 'aptitude', tone: 'var(--tone-aptitude)', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
   { to: '/certifications', art: 'cert', tone: 'var(--tone-cert)', name: '자격증', sub: '추천 자격증과 시험 달력' },
@@ -91,7 +89,6 @@ function QuickStart({ user, dateLabel, learning, resume }) {
 export default function Main() {
   useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const user = account();
-  const { membership } = useMembership();
   const [learning, setLearning] = useState(null);
   // 다른 기기 기록을 받아 합쳤거나 계정이 바뀌면 다시 센다
   const records = useRecordsVersion();
@@ -115,7 +112,7 @@ export default function Main() {
       <section className="mn-hero ds-rise" aria-labelledby="mn-hero-title">
         <QuickStart user={user} dateLabel={dateLabel} learning={learning} resume={resume} />
         {/* 실시간 순위와 휴대폰 알림 화면을 10초마다 번갈아 보여 준다 */}
-        <HeroShowcase notes={buildNotes({ learning, membership })} />
+        <HeroShowcase />
       </section>
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}

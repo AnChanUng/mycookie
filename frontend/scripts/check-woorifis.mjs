@@ -51,16 +51,16 @@ try {
   // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 화면에서 고치거나 지우는 단추가 없다
   assert.equal(builtin().length, PREP_TOPICS.length);
   assert.ok(builtin().every(c => button('꼬리질문', c) && !button('수정', c) && !button('삭제', c)));
-  assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘', '예시 첫 질문', '예시 둘째 주제 질문',
-    '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?']);
-  assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '본인의 장단점', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
+  assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘',
+    '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?', '예시 첫 질문', '예시 둘째 주제 질문']);
+  assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['인성 질문', '자기소개서 질문']);
   assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
   assert.equal(answers(), 0);
   // 들어오자마자 답변 템플릿이 펼쳐져 있다
   assert.equal(view.root.find(n => n.props.className === 'ih-template').props.open, true);
 
   // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
-  const project = () => cards()[5];
+  const project = () => cards().find(c => text(c).includes('예시 첫 질문'));
   assert.ok(text(project()).includes('말하기 전 확인: 예시 확인'));
   await click('모범답안', project());
   assert.equal(answers(), 1);
@@ -97,12 +97,19 @@ try {
   assert.equal(cards().length, total);
 
   // 왼쪽 메뉴: 묶음을 누르면 그 묶음만, 주소로도 고른다
-  await click('프로젝트 경험');
+  // 메뉴는 인성 질문과 자기소개서 질문 둘뿐이다. 예전 묶음 이름으로 들어온 주소는 그 묶음이 속한 쪽을 연다
+  const menu = () => view.root.findAll(n => n.type === 'button' && String(n.props.className).includes('ih-tab')).map(t => text(t).replace(/\d+$/, ''));
+  assert.deepEqual(menu(), ['전체', '인성 질문', '자기소개서 질문']);
+  await click('자기소개서 질문');
   assert.equal(cards().length, data.PROJECT_TOPICS.length);
+  await click('인성 질문');
+  assert.equal(cards().length, total - data.PROJECT_TOPICS.length);
   await click('전체');
   assert.equal(cards().length, total);
+  await render('?group=' + encodeURIComponent('프로젝트 경험'));
+  assert.equal(cards().length, data.PROJECT_TOPICS.length);
   await render('?group=' + encodeURIComponent('이력서 내용'));
-  assert.deepEqual(questions(), ['예시 문항 질문 하나', '예시 문항 질문 둘']);
+  assert.equal(cards().length, total - data.PROJECT_TOPICS.length);
 
   // 답변 글로도 찾는다
   await render('');
@@ -133,6 +140,8 @@ try {
   // 삭제: 확인을 받고 서버 문서에서 그 문항을 빼 저장한다. 화면에서도 바로 사라지고, 자리만 잡아 둔 카드에는 삭제 단추가 없다
   const puts = [];
   api.put = async (url, body) => { puts.push([url, body]); remote.docs['prep-plan'] = body.data; return { data: { updatedAt: '2026-01-02T00:00:00Z' } }; };
+  // 역질문 자리(자료에 없을 때 자리만 잡아 두는 카드, 문항을 넣으면 그 문항)는 인성 질문의 맨 끝이다
+  const reverse = () => cards().findLast(c => !text(c).includes('예시 첫 질문') && !text(c).includes('예시 둘째 주제 질문'));
   const trait = () => cards().find(c => text(c).includes('예시 장점 질문'));
   window.confirm = () => false;
   await click('삭제', trait());
@@ -145,8 +154,8 @@ try {
   assert.ok(puts[0][0].endsWith('/private/docs/prep-plan') && !puts[0][1].data.ESSAY_QUESTIONS.some(q => q.id === 'e-trait'));
   assert.equal(puts[0][1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length);
   assert.equal(cards().length, total - 1);
-  assert.ok(!trait() && !view.root.findAllByType('h2').some(h => text(h).startsWith('본인의 장단점')));
-  assert.ok(!button('삭제', cards().at(-1)));
+  assert.ok(!trait());
+  assert.ok(!button('삭제', reverse()));
   await click('삭제', cards().find(c => text(c).includes('예시 첫 질문')));
   await settle(act);
   assert.equal(puts[1][1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length - 1);
@@ -166,11 +175,11 @@ try {
   assert.equal(puts.at(-1)[1].data.ESSAY_QUESTIONS.find(q => q.id === 'e-motive').a, '고친 답변');
   assert.ok(questions().includes('고친 지원동기 질문') && !questions().includes('예시 지원동기 질문'));
   const before = cards().length;
-  await click('수정', cards().at(-1));
+  await click('수정', reverse());
   await fill(form('질문 수정'), '고친 역질문', '역질문 답변');
   assert.equal(cards().length, before);
-  assert.equal(questions().at(-1), '고친 역질문');
-  assert.ok(button('삭제', cards().at(-1)), '이제 진짜 문항이라 지울 수 있다');
+  assert.ok(text(reverse()).includes('고친 역질문'));
+  assert.ok(button('삭제', reverse()), '이제 진짜 문항이라 지울 수 있다');
 
   // 붙여 넣어 한 번에 추가: 글머리표 줄이 질문, 아래가 답변, 들여 쓴 글머리표는 꼬리질문. 제목으로 묶음을 고른다
   const { parseOutline } = await server.ssrLoadModule('/src/data/planCards.js');
