@@ -37,6 +37,8 @@ public class WeeklyReads {
     static final int MIN_PICKS = 3;
     static final int MAX_CANDIDATES = 60;
     static final int PER_COMPANY = 2;
+    // 이 요일부터는 이번 주에 나온 글로 한 번 다시 고른다
+    static final DayOfWeek MIDWEEK = DayOfWeek.THURSDAY;
 
     private final NewsArticleRepository articles;
     private final WeeklyPickRepository picks;
@@ -63,18 +65,37 @@ public class WeeklyReads {
         return LocalDate.ofInstant(now, SEOUL).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
-    /** 이번 주 추천이 아직 없을 때만 고른다. 새로 저장했으면 true */
+    /**
+     * 이번 주 추천이 아직 없으면 고른다. 새로 저장했으면 true.
+     * 월요일에 고른 추천은 지난주 글이라 주 후반에는 오래돼 보인다. 그래서 목요일부터는 고른 글이 모두 이번 주 전에 나온 글이고
+     * 이번 주에 새 글이 충분히 나왔으면, 이번 주 글에서 한 번 다시 고른다(다시 고른 뒤에는 이번 주 글이 들어 있어 더 부르지 않는다)
+     */
     public boolean refreshIfMissing(Instant now) {
         LocalDate week = weekOf(now);
-        if (picks.existsByWeekStart(week)) return false;
-        return refresh(week, now);
+        if (!picks.existsByWeekStart(week)) return refresh(week, now);
+        if (LocalDate.ofInstant(now, SEOUL).getDayOfWeek().getValue() < MIDWEEK.getValue()) return false;
+        Instant weekStart = week.atStartOfDay(SEOUL).toInstant();
+        List<Long> picked = picks.findByWeekStartOrderByRankAsc(week).stream().map(WeeklyPick::getArticleId).toList();
+        boolean fresh = articles.findAllById(picked).stream().anyMatch(a -> a.getPublishedAt() != null && !a.getPublishedAt().isBefore(weekStart));
+        if (fresh || !curator.available()) return false;
+        List<NewsArticle> pool = recent(now, Duration.between(weekStart, now));
+        return pool.size() >= MIN_PICKS && store(week, pool);
     }
 
     public boolean refresh(LocalDate week, Instant now) {
         if (!curator.available()) return false;
         List<NewsArticle> pool = recent(now, Duration.ofDays(7));
         if (pool.size() < MIN_PICKS) pool = recent(now, Duration.ofDays(14));
+        // 지난주에 이미 추천한 글은 빼고 고른다(그러고도 고를 글이 모자라면 그대로 둔다)
+        Set<Long> before = picks.findByWeekStartOrderByRankAsc(week.minusWeeks(1)).stream().map(WeeklyPick::getArticleId).collect(Collectors.toSet());
+        List<NewsArticle> unseen = pool.stream().filter(a -> !before.contains(a.getId())).toList();
+        if (unseen.size() >= MIN_PICKS) pool = unseen;
         if (pool.size() < MIN_PICKS) return false;
+        return store(week, pool);
+    }
+
+    // 후보 글에서 골라 그 주 추천으로 저장한다. 고르지 못하면 있던 추천을 그대로 둔다
+    private boolean store(LocalDate week, List<NewsArticle> pool) {
 
         List<ReadsCurator.Candidate> candidates = pool.stream()
                 .map(a -> new ReadsCurator.Candidate(a.getId(), a.getCompany(), a.getTitle(), a.getSummary())).toList();
