@@ -137,14 +137,23 @@ function Prep({ docs: loaded }) {
   const [hideCores, setHideCores] = useState(true);
   const [focus, setFocus] = useState(null);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
-  const visible = filterPlan(onlyDepth(inTab, depths), { query, hideDone, completed });
-  const hiddenCards = hideDone ? filterPlan(onlyDepth(inTab, depths), { query, hideDone: false, completed }).length - visible.length : 0;
+  // 단계 필터로 꼬리질문이 대표 위치에 올라와도 실제 문항 ID로 수정·삭제·완료한다.
+  const scoped = onlyDepth(inTab, depths).map(c => c.answerId ? { ...c, id: c.answerId } : c);
+  const visible = filterPlan(scoped, { query, hideDone, completed });
+  const hiddenCards = hideDone ? filterPlan(scoped, { query, hideDone: false, completed }).length - visible.length : 0;
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
     // 완료 숨기기를 켰으면 완료한 꼬리질문도 건너뛴다
-    const deck = focusDeck(visible).filter(d => !(hideDone && d.followupIndex > 0 && completed.includes(d.id)));
-    if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === cardId && d.followupIndex === 0)) });
+    const deck = focusDeck(visible).filter(d => !hideDone || !completed.includes(d.id));
+    if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === cardId)) });
   };
+
+  const removeFromFocus = async id => {
+    const card = all.find(c => c.id === id);
+    if (!await edits.save({ id, deleted: true })) return null;
+    return card ? [id, ...card.followups.map(f => f.id)] : [id];
+  };
+  const followIds = practice.flatMap(c => c.followups.map(f => f.id));
 
   return <>
     {/* 한 줄 소개와 제출 안내가 자료에 없으면 빈 상자를 그리지 않는다 */}
@@ -164,6 +173,7 @@ function Prep({ docs: loaded }) {
           <label className="ih-check"><input type="checkbox" checked={hideCores} onChange={e => setHideCores(e.target.checked)} /> 핵심어 가리기</label>
         </Toolbar>
         <CompletionStatus status={status} retry={retry} />
+        <p className="ih-status" role="status">꼬리질문 완료 {followIds.filter(id => completed.includes(id)).length}/{followIds.length}</p>
 
         {!showAll && <p className="ih-intro">실전 질문 위주로 표시해요. 숨긴 질문과 학습 기록은 기존 공통 CS·중복 질문 포함을 켜면 확인할 수 있어요.</p>}
         <AnswerTemplate open />
@@ -186,7 +196,7 @@ function Prep({ docs: loaded }) {
           </ul>
         </details>
       </div>
-      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
+      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onDelete={removeFromFocus} deleting={removal.busy} deleteError={removal.error} onClose={() => setFocus(null)} />}
     </div>
   </>;
 }

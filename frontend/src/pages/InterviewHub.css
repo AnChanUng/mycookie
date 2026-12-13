@@ -132,6 +132,7 @@
 .ih-card-actions .ih-edit-btns button:hover, .ih-card-actions .ih-edit-btns button:focus-visible { color: var(--ds-text-1, var(--text-primary)); text-decoration: underline; background: none; }
 .ih-card-actions .ih-edit-btns .ih-delete:hover, .ih-card-actions .ih-edit-btns .ih-delete:focus-visible { color: var(--ds-red); }
 .ih-follow .ih-link-btn + .ih-link-btn { margin-left: var(--ds-s3); color: var(--ds-text-3); text-decoration: none; }
+.ih-follow .ih-link-btn.ih-follow-delete { color: var(--ds-red); }
 .ih-follow .ih-link-btn + .ih-link-btn:hover { color: var(--ds-text-1, var(--text-primary)); text-decoration: underline; }
 .ih-add-btn { min-height: 40px; margin: var(--ds-s4) 0 0; padding: 0 var(--ds-s4); border: 1px dashed var(--ds-brand); border-radius: var(--ds-r-md); background: transparent; color: var(--ds-brand); font: inherit; font-size: var(--ds-fs-body); font-weight: 700; cursor: pointer; }
 .ih-add-btn:hover { background: var(--ds-brand-soft); }

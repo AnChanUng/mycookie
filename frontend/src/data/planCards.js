@@ -17,10 +17,10 @@ export function planData(docs) {
     const [first, ...rest] = t.questions;
     const id = `project:${t.id}`;
     return { ...step(id, first.d, first), category: label('project'), group: t.org, topic: t.title, cores: list(t.cores),
-      followups: rest.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
+      followups: rest.flatMap((q, i) => q?.deleted ? [] : [step(`${id}-${i + 1}`, q.d, q)]) };
   });
   const essay = list(plan.ESSAY_QUESTIONS).map(q => ({ ...step(`essay:${q.id}`, undefined, q), category: label('essay'), group: q.category, topic: q.category, flow: q.flow,
-    cores: list(q.cores), followups: list(q.followups).map((f, i) => step(`essay:${q.id}-${i + 1}`, undefined, f)) }));
+    cores: list(q.cores), followups: list(q.followups).flatMap((f, i) => f?.deleted ? [] : [step(`essay:${q.id}-${i + 1}`, undefined, f)]) }));
   // CS: 본 질문이 1단계, 단계별 질문 문서가 2, 3단계
   const cs = list(plan.CS_QUESTIONS).map(q => ({ ...step(`cs:${q.id}`, 1, q), category: label('cs'), group: q.area, topic: q.area,
     cores: list(q.cores), followups: list(depth[q.id]).map((f, i) => step(`cs:${q.id}-${i + 2}`, i + 2, f)) }));
@@ -233,11 +233,11 @@ export function withEdit(plan, cardId, { question, answer }) {
   const owner = id.slice(0, cut);
   const n = Number(id.slice(cut + 1));
   if (cut < 1 || !Number.isInteger(n) || n < 1) return null;
-  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === owner && list(q.followups)[n - 1])) {
+  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === owner && list(q.followups)[n - 1] && !q.followups[n - 1].deleted)) {
     return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === owner
       ? { ...q, followups: q.followups.map((f, i) => (i === n - 1 ? { ...f, q: question, a: answer } : f)) } : q)) };
   }
-  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === owner && list(t.questions)[n])) {
+  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === owner && list(t.questions)[n] && !t.questions[n].deleted)) {
     return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === owner
       ? { ...t, questions: t.questions.map((f, i) => (i === n ? { ...f, q: question, a: answer } : f)) } : t)) };
   }
@@ -256,7 +256,7 @@ export function withoutCard(plan, cardId) {
   return next.length === list(plan[field]).length ? null : { ...plan, [field]: next };
 }
 
-/** 꼬리질문 하나를 뺀 새 문서. id는 카드 id 뒤에 -순번이 붙은 값이다. 뺄 것이 없으면 null */
+/** 질문과 답변을 제거하되 빈 삭제 표시로 기존 순번을 예약한다. 뒤 문항의 학습 ID를 유지한다. */
 export function withoutFollowup(plan, followupId) {
   if (!plan) return null;
   const [kind, ...rest] = String(followupId).split(':');
@@ -266,11 +266,11 @@ export function withoutFollowup(plan, followupId) {
   const owner = id.slice(0, cut);
   const n = Number(id.slice(cut + 1));
   if (cut < 1 || !Number.isInteger(n) || n < 1) return null;
-  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === owner && list(q.followups)[n - 1])) {
-    return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === owner ? { ...q, followups: q.followups.filter((_, i) => i !== n - 1) } : q)) };
+  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === owner && list(q.followups)[n - 1] && !q.followups[n - 1].deleted)) {
+    return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === owner ? { ...q, followups: q.followups.map((f, i) => i === n - 1 ? { deleted: true } : f) } : q)) };
   }
-  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === owner && list(t.questions)[n])) {
-    return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === owner ? { ...t, questions: t.questions.filter((_, i) => i !== n) } : t)) };
+  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === owner && list(t.questions)[n] && !t.questions[n].deleted)) {
+    return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === owner ? { ...t, questions: t.questions.map((f, i) => i === n ? { deleted: true } : f) } : t)) };
   }
   return null;
 }
@@ -286,6 +286,6 @@ export function groupsOf(cards) {
 export function filterPlan(cards, { group = 'all', query = '', hideDone = false, completed = [] } = {}) {
   const done = new Set(completed);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return cards.filter(card => (group === 'all' || card.group === group) && (!hideDone || !done.has(card.id))
+  return cards.filter(card => (group === 'all' || card.group === group) && (!hideDone || !done.has(card.id) || card.followups.some(f => !done.has(f.id)))
     && words.every(w => [card.topic, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
 }
