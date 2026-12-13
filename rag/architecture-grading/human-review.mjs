@@ -19,8 +19,9 @@ function prepare() {
     for (const row of read(file)) {
       const q = questions.find(q => q.id === row.id && q.version === row.version);
       check(q && typeof row.answer === 'string', '문항 버전 또는 답안 형식 오류');
-      const answer = row.answer.trim();
-      if (!answer) continue;
+      // 실제 채점은 원문을 그대로 쓰므로 앞뒤 공백을 지우지 않고, 빈 답안인지 볼 때만 지운다
+      const answer = row.answer;
+      if (!answer.trim()) continue;
       const id = createHash('sha256').update(JSON.stringify([q.id, q.version, answer])).digest('hex').slice(0, 20);
       cases.set(id, {id, question: q.id, version: q.version, scenario: q.scenario, criteria: q.criteria, answer});
     }

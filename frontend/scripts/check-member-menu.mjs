@@ -126,7 +126,9 @@ try {
   assert.ok(view.root.findAllByType('h2').some(heading => text(heading) === '한눈에 보기'));
   const profile = view.root.findByProps({ 'aria-label': '내 프로필 요약' });
   assert.ok(text(profile).includes('프로필 꾸미기'));
-  assert.ok(!text(profile).includes('근황 공유'), '설정을 켜기 전에는 로그인 상태에서도 근황 공유를 숨긴다');
+  // 근황 공유는 VITE_FRIEND_UPDATE_ENABLED=true일 때만 보인다(기본은 꺼짐). 켜고 돌려도 검사가 맞게 설정값을 따른다
+  const friendUpdateEnabled = server.config.env.VITE_FRIEND_UPDATE_ENABLED === 'true';
+  assert.equal(text(profile).includes('근황 공유'), friendUpdateEnabled, '근황 공유는 설정을 켰을 때만 로그인 상태에서 보인다');
   assert.ok(/누적 125문제/.test(text(view.toJSON())), '내 계정에 누적 문제 수가 보인다');
   assert.ok(text(view.toJSON()).includes('16기 대전 4반'), '교육생 배지가 보인다');
   // 풀이 기록과 전공노트 진도는 '내 학습'으로 옮겼고, 내 계정에는 바로가기만 둔다
