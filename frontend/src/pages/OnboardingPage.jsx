@@ -48,7 +48,7 @@ function Onboarding() {
 
       <Section id="about" no="01" title="마이쿠키 한눈에 보기">
         <p>
-          마이쿠키(<a href="https://mycookie.dev">mycookie.dev</a>)는 개발자 취업 준비생을 위한 학습 사이트입니다.
+          마이쿠키(<a href="https://mycookie.dev">mycookie.dev</a>)는 개발자 올인원 학습 플랫폼입니다.
           컴퓨터공학 전공 지식, 기술면접, 기업별 전공필기, 코딩테스트, 실시간 CS 대결을 한곳에서 공부할 수 있습니다.
         </p>
         <p>
