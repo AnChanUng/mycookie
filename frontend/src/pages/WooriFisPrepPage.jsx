@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withoutCard, withoutFollowup } from '../data/planCards';
+import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withTargetedFollowups, withoutCard, withoutFollowup } from '../data/planCards';
 import { PREP_TOPICS } from '../data/prepTopics';
+import { TARGETED_FOLLOWUPS, focusCompanyCards } from '../data/companyPractice';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { writePrivate } from '../privateDocs';
@@ -23,6 +24,7 @@ export default function WooriFisPrepPage() {
     <header className="ih-head">
       <Link to={privatePath()} className="back-link">← 면접 준비</Link>
       <h1>우리FIS 면접 준비</h1>
+      <p className="ih-intro">제출 서류와 실제 경험을 중심으로 면접을 연습해요. 기술 개념은 <Link to={privatePath()}>전체 면접 준비</Link>에서 학습할 수 있어요.</p>
     </header>
     <PrivateDocs keys={DOCS} optional={OPTIONAL} what="면접 준비 자료를">{docs => <Prep docs={docs} />}</PrivateDocs>
   </div>;
@@ -72,7 +74,11 @@ function Prep({ docs: loaded }) {
   const [saved, setSaved] = useState(null);
   const [removal, setRemoval] = useState({ busy: false, error: '' });
   const docs = useMemo(() => (saved ? { ...loaded, 'prep-plan': saved } : loaded), [loaded, saved]);
-  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: withBuiltin(studyFlow(plan), PREP_TOPICS, docs['prep-plan']?.BUILTIN_EDITS) }; }, [docs]);
+  const { meta, all } = useMemo(() => {
+    const plan = planData(docs);
+    const edited = docs['prep-plan']?.BUILTIN_EDITS || {};
+    return { meta: plan.meta, all: withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited) };
+  }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
     if (!next || removal.busy) return false;
@@ -118,10 +124,12 @@ function Prep({ docs: loaded }) {
   const ids = useMemo(() => all.flatMap(c => [c.id, ...c.followups.map(f => f.id)]), [all]);
   const { completed, status, toggle, retry } = useChanungCompletion(account(), ids, '', { bank: 'woorifis-completion-v1' });
   const [params, setParams] = useSearchParams();
-  // 왼쪽 메뉴는 인성 질문과 자기소개서 질문 둘로만 나눈다
-  const groups = PREP_TABS.map(name => ({ id: name, name, count: all.filter(c => tabOf(c) === name).length })).filter(g => g.count);
+  // 실전 목록과 전체 목록은 보기만 달라지고 학습 기록은 같은 ID를 사용한다.
+  const [showAll, setShowAll] = useState(false);
+  const practice = useMemo(() => focusCompanyCards(all, showAll), [all, showAll]);
+  const groups = PREP_TABS.map(name => ({ id: name, name, count: practice.filter(c => tabOf(c) === name).length })).filter(g => g.count);
   const group = tabFor(params.get('group'), all);
-  const inTab = group === 'all' ? all : all.filter(c => tabOf(c) === group);
+  const inTab = group === 'all' ? practice : practice.filter(c => tabOf(c) === group);
   const [query, setQuery] = useState('');
   const [depths, setDepths] = useState([]);
   const [hideDone, setHideDone] = useState(false);
@@ -146,16 +154,18 @@ function Prep({ docs: loaded }) {
     </div>}
     <div className="ih-layout">
       <SideTabs label="공부 순서" groups={[
-        { label: '공부 순서', current: group, choose: go, items: [{ id: 'all', name: '전체', count: all.length }, ...groups] },
+        { label: '공부 순서', current: group, choose: go, items: [{ id: 'all', name: '전체', count: practice.length }, ...groups] },
       ]} />
 
       <div className="ih-main">
         <Toolbar query={query} setQuery={setQuery} depths={depths} setDepths={setDepths} hideDone={hideDone} setHideDone={setHideDone}
-          done={all.filter(c => completed.includes(c.id)).length} total={all.length} canFocus={visible.length > 0} openFocus={() => openFocus()}>
+          done={practice.filter(c => completed.includes(c.id)).length} total={practice.length} canFocus={visible.length > 0} openFocus={() => openFocus()}>
+          <label className="ih-check"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> 기존 공통 CS·중복 질문 포함</label>
           <label className="ih-check"><input type="checkbox" checked={hideCores} onChange={e => setHideCores(e.target.checked)} /> 핵심어 가리기</label>
         </Toolbar>
         <CompletionStatus status={status} retry={retry} />
 
+        {!showAll && <p className="ih-intro">실전 질문 위주로 표시해요. 숨긴 질문과 학습 기록은 기존 공통 CS·중복 질문 포함을 켜면 확인할 수 있어요.</p>}
         <AnswerTemplate open />
         {removal.error && <p role="alert">{removal.error}</p>}
         <AddQuestion key={group} add={add} addMany={addMany} saving={removal.busy} />
