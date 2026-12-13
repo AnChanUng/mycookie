@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, filterPlan, groupsOf, parseOutline, planData, studyFlow, withAdded, withEdit, withImported, withReplaced, withoutCard } from '../data/planCards';
+import { ADD_GROUPS, filterPlan, groupsOf, parseOutline, planData, studyFlow, withAdded, withBuiltin, withEdit, withImported, withReplaced, withoutCard } from '../data/planCards';
+import { PREP_TOPICS } from '../data/prepTopics';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { writePrivate } from '../privateDocs';
@@ -71,7 +72,7 @@ function Prep({ docs: loaded }) {
   const [saved, setSaved] = useState(null);
   const [removal, setRemoval] = useState({ busy: false, error: '' });
   const docs = useMemo(() => (saved ? { ...loaded, 'prep-plan': saved } : loaded), [loaded, saved]);
-  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: studyFlow(plan) }; }, [docs]);
+  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: withBuiltin(studyFlow(plan), PREP_TOPICS) }; }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
     if (!next || removal.busy) return false;
@@ -149,7 +150,7 @@ function Prep({ docs: loaded }) {
         {groupsOf(visible).map(g => <section key={g.id} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.count}</small></h2>
           {visible.filter(c => c.group === g.id).map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
-            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} />)}
+            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={card.builtin ? null : edits} />)}
         </section>)}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
