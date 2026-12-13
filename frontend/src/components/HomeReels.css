@@ -11,10 +11,16 @@
 @container (min-width: 1012px) { .rl-shelf { --rl-cols: 4; } }
 @container (min-width: 1268px) { .rl-shelf { --rl-cols: 5; } }
 @container (min-width: 1524px) { .rl-shelf { --rl-cols: 6; } }
-.rl-arrow { position: absolute; z-index: 2; top: 46%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ds-line); border-radius: 50%; background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 3px 12px #0003; cursor: pointer; }
+.rl-arrow { position: absolute; z-index: 2; top: 46%; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--ds-line); border-radius: 50%; background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 3px 12px #0003; cursor: pointer; }
 .rl-arrow:hover { color: var(--ds-brand); }
 /* 다음으로 넘기는 단추는 눈에 띄게 칠한다 */
 .rl-arrow--next { border-color: transparent; background: var(--ds-brand); color: #fff; }
+/* 두 단추 모두 그림 위에서 또렷하게: 흰 테두리와 번지는 빛 */
+.rl-arrow { box-shadow: 0 0 0 4px rgb(255 255 255 / .55), 0 8px 22px rgb(var(--ds-shadow-tint) / .35); }
+.rl-arrow:active { transform: scale(.94); }
+/* 다음 단추는 옆으로 더 있다는 것을 알리려고 살짝 움직인다(움직임 줄이기를 켠 사람에게는 멈춘다) */
+@keyframes rl-nudge { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(5px); } 88% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: no-preference) { .rl-arrow--next { animation: rl-nudge 2.4s var(--ds-ease) infinite; } .rl-arrow--next:hover { animation: none; } }
 .rl-arrow--next:hover { color: #fff; filter: brightness(.94); }
 .rl-arrow--previous { left: 10px; }
 .rl-arrow--previous svg { transform: rotate(180deg); }
@@ -31,9 +37,13 @@
 .rl-carousel::before { left: 0; background: linear-gradient(to right, var(--ds-bg), transparent); }
 .rl-carousel::after { right: 0; background: linear-gradient(to left, var(--ds-bg), transparent); }
 .rl-carousel.has-previous::before, .rl-carousel.has-next::after { opacity: 1; }
-/* 위치 막대: 전체 중 지금 보이는 구간 */
-.rl-track { position: relative; height: 4px; margin: 0 2px; border-radius: var(--ds-r-full); background: var(--ds-surface-3); overflow: hidden; }
-.rl-track i { position: absolute; top: 0; bottom: 0; border-radius: inherit; background: var(--ds-brand); transition: left var(--ds-fast) linear; }
+/* 쪽 점: 제목 줄 오른쪽, 더 보기 앞에 둔다. 지금 쪽은 길게 칠한다 */
+.rl-dots { display: flex; align-items: center; align-self: center; gap: 6px; margin-left: auto; }
+.rl-dots + .mn-section-more { margin-left: 4px; }
+.rl-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: var(--ds-r-full); background: var(--ds-line-strong); cursor: pointer; transition: width var(--ds-fast), background var(--ds-fast); }
+.rl-dot:hover { background: var(--ds-text-3); }
+.rl-dot[aria-current='true'] { width: 22px; background: var(--ds-brand); }
+.rl-dot:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 3px; }
 /* 영상 아래 "이 문제 풀어 보기": 같은 내용의 사이트 문제 검색으로 간다 */
 .rl-practice { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); color: var(--ds-brand); font-size: 14px; font-weight: 700; text-decoration: none; }
 /* 영상 아래 작은 조회수(서버가 인스타그램에서 받아 둔 숫자) */
