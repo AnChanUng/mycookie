@@ -159,7 +159,7 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
   </article>;
 }
 
-/** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있다 */
+/** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있고, edits.followupDelete가 켜져 있으면 지울 수도 있다 */
 function Followup({ item, edits = null }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -176,6 +176,7 @@ function Followup({ item, edits = null }) {
     <p className="ih-follow-q">{item.question}</p>
     <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
     {edits && <button type="button" className="ih-link-btn" aria-label={`${item.question} 수정`} onClick={() => setForm({ question: item.question, answer: item.answer })}>수정</button>}
+    {edits?.followupDelete && <button type="button" className="ih-link-btn ih-follow-delete" aria-label={`${item.question} 삭제`} disabled={edits.saving} onClick={() => edits.save({ id: item.id, deleted: true })}>삭제</button>}
     {open && <Answer item={item} />}
   </li>;
 }

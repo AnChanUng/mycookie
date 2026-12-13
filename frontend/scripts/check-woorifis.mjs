@@ -48,9 +48,9 @@ try {
   const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
-  // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 고칠 수는 있지만 지우는 단추는 없다
+  // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 고치고 지울 수 있다
   assert.equal(builtin().length, PREP_TOPICS.length);
-  assert.ok(builtin().every(c => button('꼬리질문', c) && button('수정', c) && !button('삭제', c)));
+  assert.ok(builtin().every(c => button('꼬리질문', c) && button('수정', c) && button('삭제', c)));
   {
     // 기본 카드와 그 꼬리질문을 고치면 고친 글만 문서의 BUILTIN_EDITS에 남고, 화면에는 고친 글이 보인다
     const cardsMod = await server.ssrLoadModule('/src/data/planCards.js');
@@ -60,7 +60,23 @@ try {
     const shown = cardsMod.withBuiltin([], PREP_TOPICS, next.BUILTIN_EDITS)[0];
     assert.deepEqual([shown.question, shown.answer, shown.followups[1].question, shown.followups[1].answer, shown.followups[1].depth], ['고친 질문', '고친 답', '고친 꼬리', '고친 꼬리 답', first.followups[1].depth]);
     assert.equal(shown.followups[0].answer, first.followups[0].answer, '고치지 않은 글은 그대로다');
+    // 꼬리질문을 지우면 그 줄만 빠지고 뒤 꼬리질문의 id는 그대로다. 카드를 지우면 카드가 빠진다
+    const cut = cardsMod.withoutFollowup(next, first.followups[0].id);
+    const after = cardsMod.withBuiltin([], PREP_TOPICS, cut.BUILTIN_EDITS)[0];
+    assert.equal(after.followups.length, first.followups.length - 1);
+    assert.deepEqual([after.followups[0].id, after.followups[0].question], [first.followups[1].id, '고친 꼬리']);
+    assert.equal(cardsMod.withBuiltin([], PREP_TOPICS, cardsMod.withoutCard(cut, first.id).BUILTIN_EDITS).length, PREP_TOPICS.length - 1);
+    // 서버 문서의 꼬리질문도 지울 수 있다
+    const doc = { ESSAY_QUESTIONS: [{ id: 'a', q: '질문', followups: [{ q: '하나' }, { q: '둘' }] }], PROJECT_TOPICS: [{ id: 'p', questions: [{ q: '대표' }, { q: '단계 하나' }, { q: '단계 둘' }] }] };
+    assert.deepEqual(cardsMod.withoutFollowup(doc, 'essay:a-1').ESSAY_QUESTIONS[0].followups, [{ q: '둘' }]);
+    assert.deepEqual(cardsMod.withoutFollowup(doc, 'project:p-2').PROJECT_TOPICS[0].questions.map(q => q.q), ['대표', '단계 하나']);
+    assert.equal(cardsMod.withoutFollowup(doc, 'essay:a-9'), null);
   }
+  // 꼬리질문을 펼치면 줄마다 수정과 삭제 단추가 있다
+  await click('꼬리질문', builtin()[0]);
+  const followDeletes = builtin()[0].findAll(n => n.type === 'button' && String(n.props.className || '').includes('ih-follow-delete'));
+  assert.ok(followDeletes.length > 0 && followDeletes.every(b => String(b.props['aria-label']).endsWith('삭제')));
+  await click('꼬리질문', builtin()[0]);
   assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘',
     '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?', '예시 첫 질문', '예시 둘째 주제 질문']);
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['인성 질문', '자기소개서 질문']);
