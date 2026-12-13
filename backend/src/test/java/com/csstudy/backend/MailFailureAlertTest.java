@@ -36,7 +36,7 @@ class MailFailureAlertTest {
     }
 
     private void fail(String to, String kind, String reason, Instant at) {
-        failures.save(MailFailure.builder().at(at).recipient(to).kind(kind).subject("[나의쿠키] 제목").reason(reason).build());
+        failures.save(MailFailure.builder().at(at).recipient(to).kind(kind).subject("[마이쿠키] 제목").reason(reason).build());
     }
 
     @Test

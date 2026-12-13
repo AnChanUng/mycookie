@@ -31,7 +31,7 @@
 .header--v2 .study-count-new { top: 3px; right: 3px; border-color: var(--ds-surface); }
 .header--v2 .member-menu-actions { position: static; }
 
-/* 취업 준비 펼침: 두 묶음(나의쿠키 안, 바깥 사이트) */
+/* 취업 준비 펼침: 두 묶음(마이쿠키 안, 바깥 사이트) */
 .hd2-panel .ct-inner { display: grid; gap: 10px; }
 .hd2-panel .ct-title { margin-top: 6px; }
 .hd2-panel .ct-title small { margin-left: 6px; font-weight: 500; color: var(--ds-text-3); }

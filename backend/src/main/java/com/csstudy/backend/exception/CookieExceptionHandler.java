@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * 나의쿠키 전체 예외 처리. 어떤 오류든 {@link ErrorResponse}({@code {code, error}}) 한 가지 모양으로 돌려준다.
+ * 마이쿠키 전체 예외 처리. 어떤 오류든 {@link ErrorResponse}({@code {code, error}}) 한 가지 모양으로 돌려준다.
  *
  * <ul>
  *   <li>{@link CookieException}: 우리가 정한 오류. 코드의 상태와 문구를 그대로 쓴다</li>

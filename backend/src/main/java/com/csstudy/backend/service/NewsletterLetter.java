@@ -52,7 +52,7 @@ public class NewsletterLetter {
         String studyUrl = baseUrl + "/web-essentials#" + main.id();
 
         Doc doc = new Doc();
-        doc.title("나의쿠키 웹 필수지식 #" + (Math.floorMod(index, items.size()) + 1) + " | " + main.topic());
+        doc.title("마이쿠키 웹 필수지식 #" + (Math.floorMod(index, items.size()) + 1) + " | " + main.topic());
         doc.line("오늘 함께 볼 주제는 **" + main.title() + "**입니다.");
         doc.line("출근길이나 등굣길에 5분만 읽고, 마지막에 문제를 풀며 내 말로 정리해 보세요.");
         doc.button("문제 풀러 가기", studyUrl);
@@ -115,10 +115,10 @@ public class NewsletterLetter {
         doc.line("읽기만 하면 금방 잊어버려요. 지금 바로 문제를 풀고 내 답을 적어 보세요.");
         doc.button("문제 풀러 가기", studyUrl);
         doc.link("오늘의 CS 5문제도 풀기", baseUrl + "/");
-        doc.footer("이 메일은 나의쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
+        doc.footer("이 메일은 마이쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
                 "수신 거부", unsubscribeUrl);
 
-        return new Letter("[나의쿠키] " + main.title() + " | 웹 필수지식", doc.text.toString(), doc.html());
+        return new Letter("[마이쿠키] " + main.title() + " | 웹 필수지식", doc.text.toString(), doc.html());
     }
 
     private static final String[] MARKS = {"①", "②", "③", "④"};
@@ -137,7 +137,7 @@ public class NewsletterLetter {
         NewsletterDailySets.Cs cs = set.cs();
         int section = 1;
         Doc doc = new Doc();
-        doc.title("나의쿠키 오늘의 학습 #" + set.day() + " | " + set.theme());
+        doc.title("마이쿠키 오늘의 학습 #" + set.day() + " | " + set.theme());
         doc.line("오늘의 주제는 **" + set.theme() + "**입니다. 문제를 먼저 풀고, 관련 자료를 읽은 뒤 정답을 확인해 보세요.");
 
         doc.heading(section++ + ". 오늘의 문제 · " + q.title());
@@ -148,7 +148,7 @@ public class NewsletterLetter {
         // 로그인한 계정의 '내 학습'에 풀이가 남는다(메일 주소로 계정을 짐작해 연결하지 않는다)
         String dailyUrl = baseUrl + "/daily/" + set.day();
         for (int i = 0; i < q.options().size(); i++) doc.option(MARKS[i], q.options().get(i), dailyUrl + "?pick=" + (i + 1));
-        doc.note("보기를 누르면 나의쿠키에서 바로 채점하고 정답과 해설을 보여 줘요. 로그인해 두면 '내 학습'에 풀이가 남아요.");
+        doc.note("보기를 누르면 마이쿠키에서 바로 채점하고 정답과 해설을 보여 줘요. 로그인해 두면 '내 학습'에 풀이가 남아요.");
 
         if (cs != null) {
             doc.heading(section++ + ". 오늘의 CS · " + cs.title());
@@ -179,15 +179,15 @@ public class NewsletterLetter {
         if (concepts != null && !concepts.isEmpty()) {
             doc.heading("이 문제에 나온 개념 한 줄 정리");
             for (NewsletterConcepts.Concept c : concepts) doc.concept(c.term(), c.summary(), baseUrl + "/concepts/" + c.slug());
-            doc.note("개념 이름을 누르면 나의쿠키에서 자세한 설명, 심화 학습 질문, 근거가 되는 공식 문서를 볼 수 있어요.");
+            doc.note("개념 이름을 누르면 마이쿠키에서 자세한 설명, 심화 학습 질문, 근거가 되는 공식 문서를 볼 수 있어요.");
         }
 
         // 정답과 해설은 메일에 싣지 않고 사이트 채점 화면에서 보여 준다. 그 화면은 오늘의 문제부터 시작해 같은 주제의 연습 문제 5개로 이어진다
         boolean hasPractice = set.practice() != null && !set.practice().isEmpty();
-        doc.button(hasPractice ? "나의쿠키에서 정답 확인하고 5문제 더 풀기" : "나의쿠키에서 정답 확인하기", dailyUrl);
-        doc.footer("이 메일은 나의쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
+        doc.button(hasPractice ? "마이쿠키에서 정답 확인하고 5문제 더 풀기" : "마이쿠키에서 정답 확인하기", dailyUrl);
+        doc.footer("이 메일은 마이쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
                 "수신 거부", unsubscribeUrl);
-        return new Letter("[나의쿠키] 오늘의 학습 #" + set.day() + " | " + set.theme(), doc.text.toString(), doc.html());
+        return new Letter("[마이쿠키] 오늘의 학습 #" + set.day() + " | " + set.theme(), doc.text.toString(), doc.html());
     }
 
     // 글자 본문과 HTML 본문을 함께 만든다

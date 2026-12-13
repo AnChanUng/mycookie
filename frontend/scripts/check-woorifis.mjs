@@ -34,16 +34,23 @@ try {
   };
   const button = (label, root = view.root) => root.findAllByType('button').find(b => text(b).startsWith(label));
   const click = async (label, root) => { const b = button(label, root); assert.ok(b, label); await act(async () => b.props.onClick()); };
-  const cards = () => view.root.findAllByType('article');
+  // 화면 코드에 기본으로 둔 프로젝트 주제 카드는 따로 센다(서버 문서로 만든 카드만 아래 검사 대상이다)
+  const builtin = () => view.root.findAllByType('article').filter(a => String(a.props.id).startsWith('ih-builtin:'));
+  const cards = () => view.root.findAllByType('article').filter(a => !String(a.props.id).startsWith('ih-builtin:'));
   const answers = () => view.root.findAll(n => n.props.className === 'ih-answer').length;
   const dialog = () => view.root.find(n => n.props.role === 'dialog');
 
   // 한 줄 순서: 자기소개 → 지원동기 → 이력서 내용(그 밖의 문항) → 프로젝트 경험 → 마지막 할 말 → 궁금한 것. CS와 발표는 없다
   await render('');
+  // 화면 코드에 기본으로 둔 프로젝트 주제도 카드로 나온다
+  const { PREP_TOPICS } = await server.ssrLoadModule('/src/data/prepTopics.js');
   const total = data.ESSAY_QUESTIONS.length + data.PROJECT_TOPICS.length + 1;
   const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
+  // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 화면에서 고치거나 지우는 단추가 없다
+  assert.equal(builtin().length, PREP_TOPICS.length);
+  assert.ok(builtin().every(c => button('꼬리질문', c) && !button('수정', c) && !button('삭제', c)));
   assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘', '예시 첫 질문', '예시 둘째 주제 질문',
     '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?']);
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['자기소개', '지원동기', '본인의 장단점', '이력서 내용', '프로젝트 경험', '마지막 할 말', '우리에게 궁금한 것']);
@@ -63,6 +70,10 @@ try {
 
   // 핵심어 가리기와 볼 단계
   const check = label => view.root.findAllByType('label').find(l => text(l).includes(label)).findByType('input');
+  // 핵심어는 가린 채로 시작하고, 끄면 보인다
+  assert.equal(check('핵심어 가리기').props.checked, true);
+  assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
+  await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: false } }));
   assert.ok(view.root.findAll(n => n.props.className === 'ih-cores').length > 0);
   await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: true } }));
   assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
@@ -104,7 +115,7 @@ try {
   await act(async () => cards()[0].findByType('input').props.onChange());
   await act(async () => check('완료 숨기기').props.onChange({ target: { checked: true } }));
   assert.equal(cards().length, total - 1);
-  assert.ok(text(view.root.find(n => n.props.className === 'ih-progress')).startsWith(`완료 1/${total}`));
+  assert.ok(text(view.root.find(n => n.props.className === 'ih-progress')).startsWith(`완료 1/${total + PREP_TOPICS.length}`));
   await act(async () => check('완료 숨기기').props.onChange({ target: { checked: false } }));
 
   // 하나씩 보기: 질문마다 한 장이고, 마지막 장 다음은 첫 장으로, 첫 장 이전은 마지막 장으로 돈다
@@ -203,6 +214,23 @@ try {
   assert.equal(cards().length, before + 3);
   assert.deepEqual(questions().slice(0, 2), ['예시 자기소개 질문', '새로 넣은 질문']);
   assert.ok(button('+ 질문 추가'));
+
+  // 붙여 넣으면서 지금 있는 문항을 모두 지우고 그 글만 남길 수 있다(묻고 나서 바꾼다)
+  await click('붙여 넣어 한 번에 추가');
+  await act(async () => form('붙여 넣어 한 번에 추가').findByType('textarea').props.onChange({ target: { value: '* 남길 질문\n남길 답' } }));
+  await act(async () => form('붙여 넣어 한 번에 추가').findAll(n => n.type === 'input' && n.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } }));
+  assert.ok(button('모두 지우고 1개로 바꾸기', form('붙여 넣어 한 번에 추가')));
+  window.confirm = () => false;
+  const putsBefore = puts.length;
+  await act(async () => form('붙여 넣어 한 번에 추가').props.onSubmit({ preventDefault() {} }));
+  await settle(act);
+  assert.equal(puts.length, putsBefore, '묻는 창에서 취소하면 저장하지 않는다');
+  window.confirm = () => true;
+  await act(async () => form('붙여 넣어 한 번에 추가').props.onSubmit({ preventDefault() {} }));
+  await settle(act);
+  const replaced = puts.at(-1)[1].data;
+  assert.deepEqual([replaced.ESSAY_QUESTIONS.map(q => q.q), replaced.PROJECT_TOPICS, replaced.CS_QUESTIONS, replaced.WOORIFIS_META], [['남길 질문'], [], [], {}]);
+  assert.deepEqual(questions(), ['남길 질문', '마지막으로 우리에게 궁금한 것이 있나요?']);
   remote.docs['prep-plan'] = data; forgetPrivate();
 
   // 단계별 질문 문서는 없어도 열린다(본 질문만 보인다). 준비 자료가 없거나 권한이 없으면 알린다

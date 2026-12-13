@@ -62,7 +62,7 @@ public class EmailAccountService {
         if (users.existsByEmail(email)) throw bad("다른 계정에서 사용 중인 이메일입니다.");
         cooldown(user, EmailToken.Purpose.VERIFY_EMAIL);
         String token = issue(user, EmailToken.Purpose.VERIFY_EMAIL, email, VERIFY_TTL);
-        mail.send(email, "[나의쿠키] 이메일 인증",
+        mail.send(email, "[마이쿠키] 이메일 인증",
                 user.getNickname() + "님, 아래 링크를 눌러 이메일 인증을 마쳐 주세요. 24시간 동안 유효합니다.\n\n"
                         + link("/auth/verify-email", token)
                         + "\n\n직접 요청하지 않았다면 이 메일을 무시하세요.");
@@ -87,7 +87,7 @@ public class EmailAccountService {
         users.findByEmail(email).flatMap(found -> users.findForUpdate(found.getId())).ifPresent(user -> {
             if (recentlySent(user, EmailToken.Purpose.RESET_PASSWORD)) return;
             String token = issue(user, EmailToken.Purpose.RESET_PASSWORD, email, RESET_TTL);
-            mail.send(email, "[나의쿠키] 비밀번호 재설정",
+            mail.send(email, "[마이쿠키] 비밀번호 재설정",
                     user.getNickname() + "님, 아래 링크에서 새 비밀번호를 정해 주세요. 30분 동안 한 번만 쓸 수 있습니다.\n\n"
                             + link("/auth/reset-password", token)
                             + "\n\n직접 요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않습니다.");

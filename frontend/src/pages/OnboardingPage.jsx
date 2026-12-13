@@ -22,10 +22,10 @@ function Onboarding() {
     <div className="ob">
       <header className="ob-hero">
         <OnboardingTabs />
-        <p className="ob-eyebrow">나의쿠키</p>
+        <p className="ob-eyebrow">마이쿠키</p>
         <h1>신입 개발자 온보딩</h1>
         <p className="ob-lead">
-          나의쿠키에 오신 걸 환영합니다. 이 페이지 하나로 나의쿠키가 무엇이고, 어떻게 생겼고, 어디서부터 손대면 되는지 알 수 있게 정리했습니다.
+          마이쿠키에 오신 걸 환영합니다. 이 페이지 하나로 마이쿠키가 무엇이고, 어떻게 생겼고, 어디서부터 손대면 되는지 알 수 있게 정리했습니다.
           위에서부터 순서대로 읽되, 모르는 부분은 넘어가도 괜찮습니다.
         </p>
         <nav className="ob-toc" aria-label="목차">
@@ -46,13 +46,13 @@ function Onboarding() {
         </div>
       </section>
 
-      <Section id="about" no="01" title="나의쿠키 한눈에 보기">
+      <Section id="about" no="01" title="마이쿠키 한눈에 보기">
         <p>
-          나의쿠키(<a href="https://mycookie.dev">mycookie.dev</a>)는 개발자 취업 준비생을 위한 학습 사이트입니다.
+          마이쿠키(<a href="https://mycookie.dev">mycookie.dev</a>)는 개발자 취업 준비생을 위한 학습 사이트입니다.
           컴퓨터공학 전공 지식, 기술면접, 기업별 전공필기, 코딩테스트, 실시간 CS 대결을 한곳에서 공부할 수 있습니다.
         </p>
         <p>
-          나의쿠키는 <b>삼성 청년 SW·AI 아카데미(SSAFY)</b>에서 시작했어요. 처음에는 전공시험을 준비하면서 친한 형과 같이 공부하려고 만든 개인 사이트였어요.
+          마이쿠키는 <b>삼성 청년 SW·AI 아카데미(SSAFY)</b>에서 시작했어요. 처음에는 전공시험을 준비하면서 친한 형과 같이 공부하려고 만든 개인 사이트였어요.
           그러다 반 친구들(SSAFY 16기 대전 4반)에게도 공유하게 되었고, 우리 서비스를 더 잘 만들어 줄 멋진 팀원을 만나 지금은 <b>2명이 함께 개발</b>하고 있습니다.
         </p>
         <div className="ob-cards">
@@ -213,7 +213,7 @@ npm run check:today-cs        # 데이터 검사는 check:* 하나씩 돌릴 수
       </Section>
 
       <Section id="env" no="07" title="환경과 브랜치">
-        <p>나의쿠키는 같은 코드를 세 곳에서 돌립니다. 어느 브랜치가 어디로 가는지만 기억하면 됩니다.</p>
+        <p>마이쿠키는 같은 코드를 세 곳에서 돌립니다. 어느 브랜치가 어디로 가는지만 기억하면 됩니다.</p>
         <table className="ob-table">
           <thead><tr><th>환경</th><th>브랜치</th><th>주소</th><th>DB</th><th>용도</th></tr></thead>
           <tbody>
@@ -280,7 +280,7 @@ npm run check:today-cs        # 데이터 검사는 check:* 하나씩 돌릴 수
 
         <h3>용어 정리</h3>
         <table className="ob-table">
-          <thead><tr><th>용어</th><th>뜻</th><th>나의쿠키에서는</th></tr></thead>
+          <thead><tr><th>용어</th><th>뜻</th><th>마이쿠키에서는</th></tr></thead>
           <tbody>
             <tr><td>이슈(Issue)</td><td>할 일, 버그, 아이디어를 적는 게시글</td><td>제목 머리말 <code>[기능]</code> <code>[개선]</code> <code>[버그]</code> <code>[인프라]</code>, 같은 이름의 라벨</td></tr>
             <tr><td>브랜치(Branch)</td><td>본 코드에서 갈라져 나온 작업 공간</td><td><code>dev</code>에서 따서 작업</td></tr>
@@ -362,7 +362,7 @@ git push origin v0.24.0`}</pre>
       </Section>
 
       <Section id="ai" no="11" title="AI와 함께 일하기">
-        <p>나의쿠키는 AI 코딩 도구(Claude Code, Codex)를 적극적으로 씁니다. 사람과 AI가 같은 규칙으로 일하도록 정해 둔 것들입니다.</p>
+        <p>마이쿠키는 AI 코딩 도구(Claude Code, Codex)를 적극적으로 씁니다. 사람과 AI가 같은 규칙으로 일하도록 정해 둔 것들입니다.</p>
         <ul className="ob-list">
           <li><b>규칙은 <code>CLAUDE.md</code>에:</b> AI는 작업 전에 이 파일을 읽습니다. 지켜야 할 규칙이 생기면 여기에 적습니다.</li>
           <li><b>AI 작업도 PR로:</b> AI가 만든 브랜치(<code>claude/...</code>, <code>codex/...</code>)도 사람이 리뷰한 뒤 머지합니다. 테스트 결과와 확인한 화면을 PR에 남기게 합니다.</li>
@@ -390,7 +390,7 @@ git push origin v0.24.0`}</pre>
       </Section>
 
       <Section id="blog" no="13" title="기술 블로그">
-        <p>나의쿠키를 만들면서 겪은 일(홈서버 구축, AI 워크플로우 등)을 기술 블로그에 정리합니다. 나의쿠키 관련 글(태그 "나의쿠키")을 올리면 이 목록에 자동으로 나타납니다.</p>
+        <p>마이쿠키를 만들면서 겪은 일(홈서버 구축, AI 워크플로우 등)을 기술 블로그에 정리합니다. 마이쿠키 관련 글(태그 "마이쿠키")을 올리면 이 목록에 자동으로 나타납니다.</p>
         <BlogPosts />
       </Section>
 
@@ -404,7 +404,7 @@ git push origin v0.24.0`}</pre>
 
 
       <footer className="ob-foot">
-        <Link to="/">나의쿠키 첫 화면으로</Link>
+        <Link to="/">마이쿠키 첫 화면으로</Link>
       </footer>
     </div>
   );

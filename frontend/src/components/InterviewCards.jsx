@@ -139,7 +139,8 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       <label className="ih-done"><input type="checkbox" aria-label={`${card.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>
     </div>
     {card.parent && <p className="ih-parent">앞 질문: {card.parent}</p>}
-    <h3 className="ih-question">{card.question}</h3>
+    {/* 질문을 누르면 그 질문부터 하나씩 보기로 들어가 바로 답해 볼 수 있다 */}
+    <h3 className="ih-question"><button type="button" className="ih-question-btn" onClick={startFocus}>{card.question}</button></h3>
     {card.cores?.length > 0 && !hideCores && <p className="ih-cores">{card.cores.join(' → ')}</p>}
     {card.check && <p className="ih-check-note">{card.check}</p>}
     <div className="ih-card-actions">
@@ -207,16 +208,32 @@ function Answer({ item, big = false }) {
 
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
 // loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
-// toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다
-export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false }) {
+/** 하나씩 보기에서 모범답안을 보기 전에 내 답을 직접 써 보는 칸. 쓴 글은 이 브라우저에만 남아 다음에 열어도 이어 쓴다 */
+function Draft({ id }) {
+  const key = `ih-draft:${id}`;
+  const [text, setText] = useState(() => { try { return localStorage.getItem(key) || ''; } catch { return ''; } });
+  const write = value => {
+    setText(value);
+    try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* 저장 공간이 없으면 화면에서만 쓴다 */ }
+  };
+  return <label className="ih-focus-draft">내 답 써 보기
+    <textarea rows={5} value={text} onChange={e => write(e.target.value)} placeholder="모범답안을 보기 전에 직접 써 보세요. 이 기기에만 저장돼요." />
+  </label>;
+}
+
+// toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
+// 대표 질문 장에서는 카드처럼 핵심어, 말하기 전 확인, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
+  const [followOpen, setFollowOpen] = useState(false);
   const dialog = useRef(null);
   const item = deck[index];
   const go = useCallback(step => {
     setIndex(i => (loop ? (i + step + deck.length) % deck.length : Math.min(deck.length - 1, Math.max(0, i + step))));
     setShown(false);
+    setFollowOpen(false);
   }, [deck.length, loop]);
   const shuffle = () => {
     const next = [...deck];
@@ -227,6 +244,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     setDeck(next);
     setIndex(0);
     setShown(false);
+    setFollowOpen(false);
   };
 
   useEffect(() => {
@@ -240,7 +258,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     const onKey = e => {
       // Tab은 이 창 안에서만 돈다(뒤에 가려진 화면의 단추로 초점이 빠지지 않게)
       if (e.key === 'Tab') {
-        const stops = [...(dialog.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]') || [])];
+        const stops = [...(dialog.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, a[href]') || [])];
         if (!stops.length) return;
         const at = stops.indexOf(document.activeElement);
         const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at === stops.length - 1 ? 0 : at + 1);
@@ -248,6 +266,8 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
         stops[next].focus();
         return;
       }
+      // 내 답을 쓰는 동안에는 화살표와 스페이스가 글자 입력으로 쓰이게 둔다(Esc는 닫는다)
+      if (e.target?.tagName === 'TEXTAREA' && e.key !== 'Escape') return;
       if (e.target instanceof HTMLInputElement) return;
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') go(1);
@@ -259,6 +279,8 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
   }, [go, onClose]);
 
   if (!item) return null;
+  // 꼬리질문 장에는 followups가 없다(대표 질문 장에서만 목록을 편다)
+  const follows = item.followups || [];
   return <div className="ih-focus" role="dialog" aria-modal="true" aria-label="하나씩 보기" tabIndex={-1} ref={dialog}>
     <div className="ih-focus-bar">
       <span className="ih-focus-count">{index + 1} / {deck.length}</span>
@@ -273,9 +295,16 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     <div className="ih-focus-stage">
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
       <h2 className="ih-focus-q">{item.question}</h2>
+      {item.cores?.length > 0 && !hideCores && <p className="ih-cores ih-focus-cores">{item.cores.join(' → ')}</p>}
+      {item.check && <p className="ih-check-note ih-focus-check">{item.check}</p>}
+      <Draft key={item.id} id={item.id} />
       {shown
         ? <Answer item={item} big />
         : <button type="button" className="ih-focus-reveal" onClick={() => setShown(true)}>답변 보기</button>}
+      {follows.length > 0 && <div className="ih-focus-follow">
+        <button type="button" className="ih-focus-more" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${follows.length}`}</button>
+        {followOpen && <ol className="ih-followups">{follows.map(f => <Followup key={f.id} item={f} />)}</ol>}
+      </div>}
     </div>
     <div className="ih-focus-nav">
       <button type="button" disabled={!loop && index === 0} onClick={() => go(-1)}>← 이전</button>

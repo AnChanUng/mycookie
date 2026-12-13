@@ -8,7 +8,7 @@ body .hd2-panel { border-bottom: 0; border-radius: 0 0 28px 28px; box-shadow: 0 
 body .hd2-panel .ct-inner { padding-top: 22px; padding-bottom: 26px; }
 body .hd2-panel .ct-title { font-size: 14px; font-weight: 800; letter-spacing: -0.02em; color: var(--ds-text); }
 
-/* 나의쿠키 안 화면: 첫 화면 분야 카드처럼 연한 분야색을 돌아가며 */
+/* 마이쿠키 안 화면: 첫 화면 분야 카드처럼 연한 분야색을 돌아가며 */
 .hd2-panel .ct-grid:first-of-type > :nth-child(8n + 1) { --tone: var(--tone-aptitude); }
 .hd2-panel .ct-grid:first-of-type > :nth-child(8n + 2) { --tone: var(--tone-cert); }
 .hd2-panel .ct-grid:first-of-type > :nth-child(8n + 3) { --tone: var(--tone-interview); }

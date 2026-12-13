@@ -102,8 +102,8 @@ public class NewsletterService {
         s.setConfirmAttempts(0);
         s.setConfirmSentAt(now);
         subscribers.saveAndFlush(s);
-        mail.send(email, "[나의쿠키] 학습 메일 인증 번호 " + code,
-                "나의쿠키 학습 메일 인증 번호\n\n인증 번호: " + code
+        mail.send(email, "[마이쿠키] 학습 메일 인증 번호 " + code,
+                "마이쿠키 학습 메일 인증 번호\n\n인증 번호: " + code
                         + "\n\n구독 창에 이 6자리 번호를 입력하면 구독이 시작돼요. 10분 동안 유효합니다."
                         + "\n구독하면 평일(월~금) 아침 8시 30분에 오늘의 문제와 관련 기술블로그를 보내 드려요."
                         + "\n\n직접 신청하지 않았다면 이 메일을 무시하세요. 번호를 입력하지 않으면 메일이 가지 않습니다.");
@@ -171,8 +171,8 @@ public class NewsletterService {
         s.setConfirmAttempts(0);
         s.setConfirmSentAt(now);
         subscribers.saveAndFlush(s);
-        mail.send(email, "[나의쿠키] 학습 메일 구독 해지 인증 번호 " + code,
-                "나의쿠키 학습 메일 구독 해지 인증 번호\n\n인증 번호: " + code
+        mail.send(email, "[마이쿠키] 학습 메일 구독 해지 인증 번호 " + code,
+                "마이쿠키 학습 메일 구독 해지 인증 번호\n\n인증 번호: " + code
                         + "\n\n구독 해지 창에 이 6자리 번호를 입력하면 바로 해지되고, 이메일 주소도 지워져요. 10분 동안 유효합니다."
                         + "\n\n직접 요청하지 않았다면 이 메일을 무시하세요. 번호를 입력하지 않으면 구독은 그대로 이어집니다.");
     }
@@ -235,8 +235,8 @@ public class NewsletterService {
     @org.springframework.context.event.EventListener
     public void onMailDelivery(MailDelivery delivery) {
         String subject = delivery.subject();
-        boolean daily = subject.startsWith("[나의쿠키] 오늘의 학습 #");
-        boolean fallback = subject.contains("웹 필수지식") && subject.startsWith("[나의쿠키]");
+        boolean daily = subject.startsWith("[마이쿠키] 오늘의 학습 #");
+        boolean fallback = subject.contains("웹 필수지식") && subject.startsWith("[마이쿠키]");
         if (!daily && !fallback) return;
         try {
             tx.executeWithoutResult(status -> subscribers.findByEmailForUpdate(delivery.to()).ifPresent(s -> {

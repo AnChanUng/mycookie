@@ -16,6 +16,14 @@ const fetchLive = () => (inFlight ||= api.get('/reels', { timeout: 8000 })
   .then(({ data }) => data?.items || [])
   .catch(() => null)
   .finally(() => { inFlight = null; }));
+// 한 번에 보이는 너비를 한 쪽으로 쳐서 전체 쪽 수와 지금 쪽을 센다. 끝까지 넘겼으면 마지막 쪽이다
+function pageOf(list) {
+  const view = list.clientWidth || 1;
+  const pages = Math.max(1, Math.ceil((list.scrollWidth - 1) / view));
+  const atEnd = list.scrollLeft + view >= list.scrollWidth - 1;
+  return { pages, page: atEnd ? pages - 1 : Math.min(pages - 1, Math.round(list.scrollLeft / view)) };
+}
+
 export default function HomeReels() {
   // 주소가 아직 없는 편(썸네일 카드)은 서버가 실패했을 때(down)만 보여 준다. 서버를 기다리는 동안과 서버가 답한 뒤에는
   // 주소가 생긴 편만 재생기로 보여, 오후 6시 공개 직후 카드 하나만 재생기들 사이에 섞여 보이지 않게 한다
@@ -44,13 +52,15 @@ export default function HomeReels() {
   }, [now, live]);
   const reels = publishedReels(now, live.list, { needUrl: !live.down });
   const shelf = useRef(null);
-  const [edges, setEdges] = useState({ previous: false, next: false });
+  // previous, next: 그쪽으로 더 넘길 것이 있는지. pages, page: 한 번에 보이는 만큼을 한 쪽으로 쳤을 때 전체 쪽 수와 지금 쪽(위의 점에 쓴다)
+  const [edges, setEdges] = useState({ previous: false, next: false, pages: 1, page: 0 });
   useEffect(() => {
     const list = shelf.current;
     if (!list) return undefined;
     const measure = () => setEdges({
       previous: list.scrollLeft > 1,
       next: list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
+      ...pageOf(list),
     });
     measure();
     const observer = new ResizeObserver(measure);
@@ -61,6 +71,12 @@ export default function HomeReels() {
       list.removeEventListener('scroll', measure);
     };
   }, [reels.length]);
+
+  // 점을 누르면 그 쪽으로 간다
+  function goPage(page) {
+    const list = shelf.current;
+    list.scrollTo({ left: page * list.clientWidth });
+  }
 
   function moveShelf(direction) {
     const list = shelf.current;
@@ -77,9 +93,14 @@ export default function HomeReels() {
     <div className="mn-section-head">
       <h2 id="rl-title">Shorts</h2>
       <span className="mn-note">신입 백엔드 면접</span>
+      {/* 몇 쪽이 있고 지금 어디인지 보여 주는 점(제목 줄 오른쪽, 더 보기 앞). 한 쪽에 다 보이면 그리지 않는다 */}
+      {edges.pages > 1 && <div className="rl-dots" role="group" aria-label="Shorts 쪽 고르기">
+        {Array.from({ length: edges.pages }, (_, i) => <button key={i} type="button" className="rl-dot" aria-label={`${i + 1}번째 쪽, 전체 ${edges.pages}쪽`}
+          aria-current={i === edges.page ? 'true' : undefined} onClick={() => goPage(i)} />)}
+      </div>}
       <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer" className="mn-section-more">인스타그램에서 보기 <LineIcon name="chevron" size={14} /></a>
     </div>
-    <div className="rl-carousel">
+    <div className={`rl-carousel${edges.previous ? ' has-previous' : ''}${edges.next ? ' has-next' : ''}`}>
     <ul ref={shelf} className="rl-shelf">
       {reels.map(r => <li key={r.id} className="rl-item">
         {reelEmbedUrl(r) ? <ReelEmbed reel={r} /> : <ReelCard reel={r} />}
@@ -98,6 +119,8 @@ export default function HomeReels() {
 // 인스타그램 공식 재생기. 높이를 고정하면 내용(좋아요 줄)이 잘리거나 재생기 안에 스크롤 막대가 생겨,
 // 재생기가 부모 창에 보내는 높이 알림(MEASURE, 인스타그램 embed.js가 쓰는 것과 같은 메시지)에 맞춰 iframe 높이를 바꾼다.
 // 알림이 오기 전이나 오지 않을 때는 카드 너비로 어림한 높이를 쓴다(estimateEmbedHeight)
+// 재생기를 카드보다 넓게 그린 뒤 이 비율로 줄여 보여 준다(재생기가 326px보다 좁으면 잘리기 때문에 카드만 작게 한다)
+const SCALE = 0.72;
 function ReelEmbed({ reel }) {
   const box = useRef(null);
   const frame = useRef(null);
@@ -119,10 +142,11 @@ function ReelEmbed({ reel }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const height = measured ?? estimateEmbedHeight(width);
-  return <div ref={box} className="rl-embed">
-    <iframe ref={frame} src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width={width} height={height}
-      style={{ height }} scrolling="no" loading="lazy"
+  const inner = Math.round(width / SCALE);
+  const height = measured ?? estimateEmbedHeight(inner);
+  return <div ref={box} className="rl-embed" style={{ height: Math.ceil(height * SCALE) }}>
+    <iframe ref={frame} src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width={inner} height={height}
+      style={{ width: inner, height, transform: `scale(${SCALE})` }} scrolling="no" loading="lazy"
       allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
   </div>;
 }

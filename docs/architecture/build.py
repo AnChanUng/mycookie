@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""나의쿠키 전체 구조도(architecture.svg)를 만든다.
+"""마이쿠키 전체 구조도(architecture.svg)를 만든다.
 
 사용자 요청, 개발과 배포, 데이터, 모니터링, 외부 연동, 백업을 한 장에 그린다.
 브랜드 아이콘은 simple-icons(npm, CC0) 패키지의 SVG를 그대로 넣는다.

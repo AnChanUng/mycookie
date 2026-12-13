@@ -64,7 +64,7 @@ try {
   };
 
   await visit('/certifications');
-  assert.equal(document.title, '추천 자격증 | 나의쿠키');
+  assert.equal(document.title, '추천 자격증 | 마이쿠키');
   assert.equal(meta('name', 'robots'), 'index, follow');
   assert.equal(canonical(), `${SITE_URL}/certifications`);
   assert.equal(meta('property', 'og:title'), document.title);
@@ -72,7 +72,7 @@ try {
   assert.equal(meta('property', 'og:url'), `${SITE_URL}/certifications`);
 
   await visit('/web/test');
-  assert.equal(document.title, '테스트 기업 필기 문제집 | 나의쿠키', '화면 훅이 경로 기본값을 덮어써야 한다');
+  assert.equal(document.title, '테스트 기업 필기 문제집 | 마이쿠키', '화면 훅이 경로 기본값을 덮어써야 한다');
   assert.equal(meta('name', 'description'), '테스트 설명');
   assert.equal(meta('name', 'twitter:description'), '테스트 설명');
   assert.equal(canonical(), `${SITE_URL}/exam/test`);
@@ -80,7 +80,7 @@ try {
 
   await visit('/gate');
   assert.equal(meta('name', 'robots'), 'noindex, nofollow', 'RoleGate 화면은 noindex');
-  assert.equal(document.title, '막힌 화면 | 나의쿠키');
+  assert.equal(document.title, '막힌 화면 | 마이쿠키');
 
   await visit('/no-such-page');
   assert.equal(meta('name', 'robots'), 'noindex, nofollow', '없는 주소는 noindex');

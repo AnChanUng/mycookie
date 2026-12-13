@@ -123,7 +123,7 @@ function Flow({ kind, onClose, onSwitch }) {
     {kind === 'subscribe' && step === 'email' && <div className="hs-preview" aria-label="받는 내용">
       <div className="hs-preview-head">
         <img src="/brand-cookie.svg" alt="" width="22" height="22" />
-        <b>나의쿠키</b><em>오늘의 학습</em><small>08:30</small>
+        <b>마이쿠키</b><em>오늘의 학습</em><small>08:30</small>
       </div>
       <ul>
         {PREVIEW.map(p => <li key={p.tag} style={{ '--tone': p.tone }}><i>{p.tag}</i><span>{p.text}</span></li>)}

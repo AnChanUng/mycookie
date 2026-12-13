@@ -1,7 +1,7 @@
 apiVersion: 1
 providers:
   - name: mycookie
-    folder: 나의쿠키
+    folder: 마이쿠키
     type: file
     disableDeletion: true
     allowUiUpdates: false
