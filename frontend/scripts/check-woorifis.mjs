@@ -63,6 +63,10 @@ try {
 
   // 핵심어 가리기와 볼 단계
   const check = label => view.root.findAllByType('label').find(l => text(l).includes(label)).findByType('input');
+  // 핵심어는 가린 채로 시작하고, 끄면 보인다
+  assert.equal(check('핵심어 가리기').props.checked, true);
+  assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
+  await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: false } }));
   assert.ok(view.root.findAll(n => n.props.className === 'ih-cores').length > 0);
   await act(async () => check('핵심어 가리기').props.onChange({ target: { checked: true } }));
   assert.equal(view.root.findAll(n => n.props.className === 'ih-cores').length, 0);
@@ -203,6 +207,23 @@ try {
   assert.equal(cards().length, before + 3);
   assert.deepEqual(questions().slice(0, 2), ['예시 자기소개 질문', '새로 넣은 질문']);
   assert.ok(button('+ 질문 추가'));
+
+  // 붙여 넣으면서 지금 있는 문항을 모두 지우고 그 글만 남길 수 있다(묻고 나서 바꾼다)
+  await click('붙여 넣어 한 번에 추가');
+  await act(async () => form('붙여 넣어 한 번에 추가').findByType('textarea').props.onChange({ target: { value: '* 남길 질문\n남길 답' } }));
+  await act(async () => form('붙여 넣어 한 번에 추가').findAll(n => n.type === 'input' && n.props.type === 'checkbox')[0].props.onChange({ target: { checked: true } }));
+  assert.ok(button('모두 지우고 1개로 바꾸기', form('붙여 넣어 한 번에 추가')));
+  window.confirm = () => false;
+  const putsBefore = puts.length;
+  await act(async () => form('붙여 넣어 한 번에 추가').props.onSubmit({ preventDefault() {} }));
+  await settle(act);
+  assert.equal(puts.length, putsBefore, '묻는 창에서 취소하면 저장하지 않는다');
+  window.confirm = () => true;
+  await act(async () => form('붙여 넣어 한 번에 추가').props.onSubmit({ preventDefault() {} }));
+  await settle(act);
+  const replaced = puts.at(-1)[1].data;
+  assert.deepEqual([replaced.ESSAY_QUESTIONS.map(q => q.q), replaced.PROJECT_TOPICS, replaced.CS_QUESTIONS, replaced.WOORIFIS_META], [['남길 질문'], [], [], {}]);
+  assert.deepEqual(questions(), ['남길 질문', '마지막으로 우리에게 궁금한 것이 있나요?']);
   remote.docs['prep-plan'] = data; forgetPrivate();
 
   // 단계별 질문 문서는 없어도 열린다(본 질문만 보인다). 준비 자료가 없거나 권한이 없으면 알린다
