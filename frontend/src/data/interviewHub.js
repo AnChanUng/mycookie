@@ -134,7 +134,7 @@ export function topicCards(doc, topics, place) {
     const qs = [...t.levels].filter(l => l && Number.isFinite(l.depth)).sort((a, b) => a.depth - b.depth)
       .flatMap(l => (Array.isArray(l.questions) ? l.questions : []).map((q, i) => ({
         id: `${doc}:${t.id}-${l.depth}-${i}`, depth: l.depth, question: text(q?.q),
-        answer: text(q?.answer), format: q?.format === 'markdown' ? 'markdown' : 'lines', intent: text(q?.intent), points: list(q?.points), note: text(q?.note),
+        answer: text(q?.answer), format: q?.format === 'markdown' ? 'markdown' : 'lines', intent: text(q?.intent), points: list(q?.points), note: text(q?.note), cores: list(q?.cores),
       })))
       .filter(q => q.question);
     const category = place(t, qs);
@@ -200,9 +200,9 @@ export function onlyDepth(cards, depths) {
     const [first, ...rest] = [card, ...card.followups].filter(q => picked.has(q.depth));
     if (!first) return [];
     if (first === card) return [{ ...card, followups: rest }];
-    const { question, answer, format, note, intent, points, depth } = first;
+    const { question, answer, format, note, intent, points, depth, cores } = first;
     // id는 학습 완료 기록용으로 카드 것을 두고, 답변 핵심어를 찾을 때 쓸 원래 질문 id를 따로 남긴다
-    return [{ ...card, question, answer, format, note, intent, points, depth, answerId: first.id, parent: card.question, followups: rest }];
+    return [{ ...card, question, answer, format, note, intent, points, depth, cores, answerId: first.id, parent: card.question, followups: rest }];
   });
 }
 

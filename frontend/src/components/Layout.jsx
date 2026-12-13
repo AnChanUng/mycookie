@@ -79,8 +79,8 @@ const privateIdOf = p => {
   return code ? decodePrivateId(code) : null;
 };
 const PRIVATE_NAV = [
-  { to: PRIVATE_BASE, label: '면접 준비', match: p => isPrivateArea(p) && !privateIdOf(p) },
-  { to: privatePath('resume-deck'), label: '이력서 꼬리질문', match: p => ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
+  { to: PRIVATE_BASE, label: '면접 준비', match: (p, search) => isPrivateArea(p) && !privateIdOf(p) && new URLSearchParams(search).get('c') !== 'resume' },
+  { to: `${PRIVATE_BASE}?c=resume`, label: '이력서 꼬리질문', match: (p, search) => (isPrivateArea(p) && !privateIdOf(p) && new URLSearchParams(search).get('c') === 'resume') || ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
   { to: privatePath('company-interviews'), label: '기업별 면접', match: p => privateIdOf(p) === 'company-interviews' },
   { to: privatePath('woorifis'), label: '우리FIS 면접', match: p => privateIdOf(p) === 'woorifis' },
 ];
@@ -144,7 +144,7 @@ export default function Layout() {
           {privateNav && (
             <nav className="nav-links hd2-nav" aria-label="취업 준비 메뉴">
               {PRIVATE_NAV.map(n => {
-                const on = n.match(location.pathname);
+                const on = n.match(location.pathname, location.search);
                 return <Link key={n.label} to={n.to} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}>{n.label}</Link>;
               })}
             </nav>
