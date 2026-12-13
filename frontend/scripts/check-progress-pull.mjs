@@ -22,7 +22,7 @@ const users = { A: { id: 1, nickname: 'A', token: 'A' }, B: { id: 2, nickname: '
 let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const sync = await server.ssrLoadModule('/src/sync.js');
+  const sync = await server.ssrLoadModule('/src/sync.ts');
   const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.js');
   const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.js');
   const { collectLearning } = await server.ssrLoadModule('/src/learningStats.js');

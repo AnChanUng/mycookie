@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import api from './api';
 import { membershipHeaders } from './membership';
 import { setMyProfile } from './profileStore';
+import type { Account, Profile } from './types/account';
+
+type ProfileEdit = Pick<Profile, 'avatar' | 'bio' | 'goal' | 'interests' | 'theme' | 'frame'>;
 
 // 내 계정 화면이 쓰는 내 프로필(대표 아이콘, 소개, 테마, 테두리 등) 불러오기와 저장
-export const EMPTY_PROFILE = { avatar: null, bio: null, goal: null, interests: [], theme: null, frame: null, owned: [] };
-const normalize = data => ({ ...EMPTY_PROFILE, ...data, interests: Array.isArray(data?.interests) ? data.interests : [], owned: Array.isArray(data?.owned) ? data.owned : [] });
+export const EMPTY_PROFILE: Profile = { avatar: null, bio: null, goal: null, interests: [], theme: null, frame: null, owned: [] };
+const normalize = (data?: Partial<Profile> | null): Profile => ({ ...EMPTY_PROFILE, ...data, interests: Array.isArray(data?.interests) ? data.interests : [], owned: Array.isArray(data?.owned) ? data.owned : [] });
 
-export function useProfileData(user) {
+export function useProfileData(user?: Account | null) {
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -20,7 +23,7 @@ export function useProfileData(user) {
     return () => controller.abort();
   }, [user?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const save = async ({ avatar, bio, goal, interests, theme, frame }) => {
+  const save = async ({ avatar, bio, goal, interests, theme, frame }: ProfileEdit): Promise<void> => {
     const { data } = await api.put('/me/profile', { avatar, bio, goal, interests, theme, frame }, { headers: membershipHeaders(), timeout: 15000 });
     setProfile(normalize(data));
     setMyProfile(data);
