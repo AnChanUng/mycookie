@@ -90,7 +90,7 @@ services:
     mem_limit: 256m
     user: "472"
     # 홈서버 안에서는 127.0.0.1:3000으로 연다. 바깥에서는 사이트의 Cloudflare 터널이 grafana:3000으로 붙고,
-    # Cloudflare Access(허락한 이메일만)와 Grafana 로그인 두 겹으로 막는다(docs/monitoring.md "어디서나 보기")
+    # Cloudflare Access(허락한 이메일만)와 Grafana 로그인 두 겹으로 막는다(docs/monitoring.md "접근 제어")
     ports: ["127.0.0.1:3000:3000"]
     networks: [default, tunnel]
     environment:

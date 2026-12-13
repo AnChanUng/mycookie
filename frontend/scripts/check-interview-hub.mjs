@@ -47,7 +47,7 @@ try {
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
     assert.ok(hub.TECH_CATEGORIES.some(c => c.id === t.category), t.id);
-    assert.ok(t.levels.every(l => l.depth >= 1 && l.depth <= 3), t.id);
+    assert.ok(t.levels.length > 0 && t.levels.every(l => l.depth >= 1 && l.depth <= 3 && l.questions.length > 0), `${t.id}: 단계마다 질문이 있어야 한다`);
     for (const l of t.levels) for (const q of l.questions) {
       assert.ok(q.q.trim() && q.answer.trim(), t.id);
     }

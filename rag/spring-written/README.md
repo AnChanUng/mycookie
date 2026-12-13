@@ -45,6 +45,6 @@ SpringWrittenPractice는 HTTP 요청을 받고 SpringWrittenRubrics는 서버 �
 
 3. terms 안의 조건은 모두 필요하다. 한 조건 안의 | 는 선택이다. alternatives는 통째로 대신 인정할 조건 묶음들이다. reject는 해당 문장을 제외하고 contradiction은 답안 전체에서 해당 항목의 가점을 막는다. 이 세 필드는 선택이다. 각 패턴은 소문자로 변환한 답안에 적용한다.
 4. {{inject}} 같은 이름은 같은 폴더의 synonyms.json에서 읽는다. 사전의 단어는 정규식 특수문자까지 글자 그대로 처리한다. 다른 문항에서도 쓸 표현만 사전에 넣고, 문항별 표현은 조건에 직접 적는다. 새 그룹을 만들 때 영문은 소문자로 쓴다.
-5. backend에서 Gradle 래퍼로 test --tests '*SpringWritten*Test'를 실행하고 빌드·재배포한다. 목록 화면은 서버의 문항을 읽는다. 정답·오답의 기대 항목은 src/test/resources/spring-written-paraphrases.json에도 추가하면 자동으로 검사된다.
+5. 문항 수가 바뀌면 src/test/java의 SpringWrittenLearningTest에 적힌 문항 수 기대값도 같이 고친다. 그다음 backend에서 Gradle 래퍼로 test --tests '*SpringWritten*Test'를 실행하고 빌드·재배포한다. 목록 화면은 서버의 문항을 읽는다. 정답·오답의 기대 항목은 src/test/resources/spring-written-paraphrases.json에도 추가하면 자동으로 검사된다.
 
 검증 기준은 #735의 90f1189다. 전후에 SpringWrittenEvaluationTest의 결과에 grade 전체를 포함해 build/reports/spring-written 아래 development.json과 independent.json을 구조적으로 비교했다. 200개 총점, 1,000개 항목, 426개 인용이 모두 동일했다. 기대 총점 일치는 각각 96/100과 90/100이었다. 이 비교는 기존 판정이 유지되는지를 확인한다.

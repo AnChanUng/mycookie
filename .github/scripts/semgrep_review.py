@@ -16,13 +16,8 @@ def report(data, status, blocking, emit=print):
     errors = data.get('errors', [])
     failed = (status not in (0, 1) or any(e.get('level') != 'warn' for e in errors)
               or (blocking and bool(errors)) or (status == 1 and not findings))
-    for finding in findings[:50]:
-        level = 'error' if blocking else 'warning'
-        path = escape(finding['path'])
-        line = max(1, int(finding['start']['line']))
-        rule = escape(finding['check_id'])
-        emit(f'::{level} file={path},line={line},title=Semgrep::{rule} 규칙에 해당합니다. 코드와 규칙을 확인해 주세요.')
-    # 검사 오류는 종류, 파일, 줄만 알린다(오류 문구에 코드가 섞일 수 있어 문구는 내보내지 않는다)
+    # 검사 오류는 종류, 파일, 줄만 알린다(오류 문구에 코드가 섞일 수 있어 문구는 내보내지 않는다).
+    # 단계마다 warning 표시는 10개까지만 보이므로 발견 항목보다 먼저 내보낸다
     for error in errors[:10]:
         kind = error.get('type', 'unknown')
         kind = kind[0] if isinstance(kind, list) and kind else kind
@@ -30,6 +25,12 @@ def report(data, status, blocking, emit=print):
         line = (spans[0].get('start') or {}).get('line', '')
         path = spans[0].get('file') or error.get('path', '')
         emit(f"::warning title=Semgrep 검사 오류::{escape(kind)} {escape(error.get('level', ''))} {escape(path)} {escape(line)} {escape(error.get('rule_id', ''))}")
+    for finding in findings[:50]:
+        level = 'error' if blocking else 'warning'
+        path = escape(finding['path'])
+        line = max(1, int(finding['start']['line']))
+        rule = escape(finding['check_id'])
+        emit(f'::{level} file={path},line={line},title=Semgrep::{rule} 규칙에 해당합니다. 코드와 규칙을 확인해 주세요.')
     if failed:
         emit('::error title=Semgrep::검사를 완료하지 못했습니다. 검사 오류나 규칙 다운로드 상태를 확인해 주세요.')
     elif errors:
