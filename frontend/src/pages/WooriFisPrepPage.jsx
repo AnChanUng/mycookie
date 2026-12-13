@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, filterPlan, groupsOf, parseOutline, planData, studyFlow, withAdded, withEdit, withImported, withoutCard } from '../data/planCards';
+import { ADD_GROUPS, filterPlan, groupsOf, parseOutline, planData, studyFlow, withAdded, withEdit, withImported, withReplaced, withoutCard } from '../data/planCards';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { writePrivate } from '../privateDocs';
@@ -31,17 +31,20 @@ export default function WooriFisPrepPage() {
 function AddQuestion({ group, add, addMany, saving }) {
   const [form, setForm] = useState(null);
   const [paste, setPaste] = useState(null);
+  const [replace, setReplace] = useState(false);
   const [flow, setFlow] = useState(ADD_GROUPS.find(g => g.name === group)?.id || 'resume');
   if (paste !== null) {
     const found = parseOutline(paste);
     const count = found.questions.length + found.topics.length;
     const follow = found.questions.reduce((n, q) => n + q.followups.length, 0) + found.topics.reduce((n, t) => n + t.questions.length - 1, 0);
-    return <form className="ih-edit-form wf-add" aria-label="붙여 넣어 한 번에 추가" onSubmit={async e => { e.preventDefault(); if (count && await addMany(found)) setPaste(null); }}>
+    return <form className="ih-edit-form wf-add" aria-label="붙여 넣어 한 번에 추가" onSubmit={async e => { e.preventDefault(); if (count && await addMany(found, replace)) { setPaste(null); setReplace(false); } }}>
       <label>준비한 글 붙여 넣기<textarea rows={12} value={paste} onChange={e => setPaste(e.target.value)} autoFocus
         placeholder={'* 질문\n답변 글\n   * 꼬리질문\n   꼬리질문 답변\n* 다음 질문\n답변 글'} /></label>
       <p className="wf-add-hint" role="status">글머리표(*)로 시작하는 줄이 질문, 그 아래가 답변이에요. 들여 쓴 글머리표는 꼬리질문이 돼요. 번호가 붙은 주제와 Depth 줄 아래의 질문은 프로젝트 경험에 단계별로 들어가요. 질문 {count}개, 꼬리질문 {follow}개를 찾았어요.</p>
+      {/* 준비한 글만 남기고 싶을 때: 지금 있는 문항을 모두 지우고 붙여 넣은 글로 바꾼다 */}
+      <label className="ih-check wf-replace"><input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} /> 지금 있는 문항을 모두 지우고 이 글만 남기기</label>
       <div className="ih-edit-actions">
-        <button type="submit" disabled={saving || !count}>{saving ? '저장 중…' : `${count}개 추가`}</button>
+        <button type="submit" disabled={saving || !count}>{saving ? '저장 중…' : replace ? `모두 지우고 ${count}개로 바꾸기` : `${count}개 추가`}</button>
         <button type="button" className="ih-ghost" onClick={() => setPaste(null)}>취소</button>
       </div>
     </form>;
@@ -95,7 +98,13 @@ function Prep({ docs: loaded }) {
       return store(withoutCard(plan, row.id));
     },
   };
-  const addMany = found => store(withImported(docs['prep-plan'], found, `pasted-${Date.now().toString(36)}`));
+  // 모두 지우고 바꾸기는 되돌릴 수 없어 한 번 묻는다
+  const addMany = (found, replace = false) => {
+    const id = `pasted-${Date.now().toString(36)}`;
+    if (!replace) return store(withImported(docs['prep-plan'], found, id));
+    if (!window.confirm('지금 있는 문항과 답변을 모두 지우고 붙여 넣은 글만 남길까요? 되돌릴 수 없어요.')) return false;
+    return store(withReplaced(docs['prep-plan'], found, id));
+  };
   const add = (flow, row) => store(withAdded(docs['prep-plan'], flow, row, `added-${Date.now().toString(36)}`));
   const ids = useMemo(() => all.map(c => c.id), [all]);
   const { completed, status, toggle, retry } = useChanungCompletion(account(), ids, '', { bank: 'woorifis-completion-v1' });
@@ -105,7 +114,8 @@ function Prep({ docs: loaded }) {
   const [query, setQuery] = useState('');
   const [depths, setDepths] = useState([]);
   const [hideDone, setHideDone] = useState(false);
-  const [hideCores, setHideCores] = useState(false);
+  // 핵심어는 가린 채로 시작한다(먼저 떠올려 보고, 필요할 때 켜서 본다)
+  const [hideCores, setHideCores] = useState(true);
   const [focus, setFocus] = useState(null);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
   const visible = filterPlan(onlyDepth(all, depths), { group, query, hideDone, completed });
@@ -152,7 +162,7 @@ function Prep({ docs: loaded }) {
           </ul>
         </details>
       </div>
-      {focus && <FocusMode loop deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
+      {focus && <FocusMode loop hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
     </div>
   </>;
 }
