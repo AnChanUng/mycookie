@@ -82,9 +82,11 @@ try {
   const click = async (label, root) => { assert.ok(button(label, root), label); await act(async () => { await button(label, root).props.onClick(); }); };
   await render();
   assert.ok(t(view.toJSON()).includes('오늘의 복습 용어'));
+  assert.ok(!view.root.findAllByProps({ className: 'gl-stats' }).length, '목록 탭의 개수와 중복되는 통계는 그리지 않는다');
   const cards = () => view.root.findAllByType('article');
   assert.equal(cards().length, sample.length);
   const s3 = () => cards().find(c => t(c).includes('AWS S3'));
+  assert.ok(!s3().findAll(n => String(n.props.className).startsWith('gl-rating')).length, '복습 버튼이 보여 주는 상태를 배지로 반복하지 않는다');
   await click('모범답변 보기', s3());
   assert.ok(t(s3()).includes('AWS 객체 스토리지'));
   await click('잘 알아요', s3());

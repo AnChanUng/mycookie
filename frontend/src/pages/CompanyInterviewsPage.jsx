@@ -32,7 +32,6 @@ export default function CompanyInterviewsPage() {
     </header>
     {prep.archived('woorifis') && <section className="ih-card" aria-label="완료한 면접 준비">
       <h2>완료한 면접 준비</h2><Link to={privatePath('woorifis')}>우리FIS 준비 질문과 답변 →</Link>
-      <p className="ci-meta">기존 준비 문답과 학습 기록을 그대로 열 수 있어요. 실제 면접에서 받은 질문과는 구분됩니다.</p>
     </section>}
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 소유자 계정으로 로그인했는지 확인해 주세요.</p>}
@@ -72,14 +71,11 @@ function Companies({ companies }) {
         </div>
         <button type="button" className="ih-focus-btn" onClick={() => setFocus({ start: 0 })}>하나씩 보기</button>
       </div>
-      {picked.track && <p><Link to={privatePath('interviews') + '?track=' + encodeURIComponent(picked.track)}>지인 복기 원본 · 상세 답변과 꼬리질문 보기 →</Link></p>}
+      {picked.track && <p><Link to={privatePath('interviews') + '?track=' + encodeURIComponent(picked.track)}>상세 답변과 꼬리질문 →</Link></p>}
       {picked.note && <p className="ih-intro">{picked.note}</p>}
       <ol className="ci-questions">
         {picked.questions.map((q, i) => <li key={i} className="ih-card">
-          <div className="ih-card-top">
-            <span className="ih-num">{String(i + 1).padStart(2, '0')}</span>
-            {q.tag && <span className="ih-tag ih-tag--soft">{q.tag}</span>}
-          </div>
+          {q.tag && <div className="ih-card-top"><span className="ih-tag ih-tag--soft">{q.tag}</span></div>}
           <h3 className="ih-question">{q.q}</h3>
           <GlossaryCapture item={{ id: `${picked.id}-${i}`, question: q.q, topic: picked.name }} />
           {q.answer && <details className="ih-answer"><summary>답변 보기</summary><p>{q.answer}</p></details>}

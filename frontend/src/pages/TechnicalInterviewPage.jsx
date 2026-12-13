@@ -68,11 +68,10 @@ function InterviewWorkspace({ back, INTERVIEW_TRACKS, TECHNICAL_INTERVIEW, INTER
   };
   return <div className="cs-notes technical-interview-notes">
     <header className="notes-heading">
-      <div><Link to={back.to}>{back.label}</Link><h1>{source.name}</h1><p>{INTERVIEW_TRACKS.length}개 자료 / 총 {TECHNICAL_INTERVIEW.length}개 질문</p></div>
+      <div><Link to={back.to}>{back.label}</Link><h1>{source.name}</h1></div>
       <div className="notes-progress"><strong>학습 완료 {completed.length} / {TECHNICAL_INTERVIEW.length}</strong><progress value={completed.length} max={TECHNICAL_INTERVIEW.length} aria-label="기술면접 학습 완료" /></div>
-      <Link to="/account">내 계정 →</Link>
     </header>
-    <div className="notes-save-status" role="status">{storageError ? '브라우저 저장이 차단되어 완료 표시를 유지하지 못합니다.' : '학습 완료 표시는 현재 브라우저에 저장됩니다. 기술면접 연습은 티어 풀이 수에 포함되지 않습니다.'}</div>
+    <div className="notes-save-status" role="status">{storageError ? '브라우저에 학습 기록을 저장하지 못했습니다.' : '학습 완료 기록은 이 브라우저에 저장됩니다.'}</div>
     <div className="tech-note-toolbar">
       <div className="tech-note-tracks" aria-label="면접 자료 선택">
         {INTERVIEW_TRACKS.map(item => <button type="button" className="exam-btn sm" key={item.id} aria-pressed={track === item.id} onClick={() => chooseTrack(item.id)}>{item.name}<span>{TECHNICAL_INTERVIEW.filter(q => q.source === item.id).length}개 질문</span></button>)}
@@ -101,7 +100,7 @@ function InterviewWorkspace({ back, INTERVIEW_TRACKS, TECHNICAL_INTERVIEW, INTER
         </nav>
       </aside>
       <div className="notes-content">
-        <p className="notes-list-intro">질문 출처: {source.file}<br />내 말로 먼저 답한 뒤 ‘답 보기’로 예시를 확인하고 학습 완료를 체크하세요. 답변과 꼬리질문은 학습을 위해 새로 작성했으며 회사의 공식 정답을 뜻하지 않습니다.</p>
+        <p className="notes-list-intro">출처: {source.file}<br />답변과 꼬리질문은 학습용 예시이며 회사의 공식 정답이 아닙니다.</p>
         {selected && hideDone && completed.includes(selected.id) && <p className="notes-empty">이 링크의 질문은 학습 완료되어 숨겨져 있습니다. ‘완료한 질문 숨기기’를 해제하면 다시 볼 수 있습니다.</p>}
         {categories.map(title => {
           const list = visible.filter(q => q.category === title);

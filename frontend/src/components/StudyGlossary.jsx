@@ -120,13 +120,13 @@ function GlossaryEditor({ initial, saving, error, close, submit }) {
         <button type="button" disabled={!form.term.trim() || saving || drafting} onClick={reference}>기본 설명 찾기</button>
         <button type="button" disabled={!form.term.trim() || saving || drafting} onClick={ask}>{drafting ? '초안 작성 중…' : 'AI 답변 초안'}</button>
       </div>
-      <small>AI 요청에는 입력한 용어만 전송하며 기존 챗봇 한도를 사용해요. 개인정보는 입력하지 마세요.</small>
+      <small>AI에는 용어만 전송됩니다. 챗봇 한도 사용 · 개인정보 입력 금지</small>
       {remaining !== null && <small>오늘 남은 AI 질문 {remaining}회</small>}
       {aiError && <p role="alert" className="gl-error">{aiError}</p>}
       <label>모범답변<textarea rows={5} maxLength={3000} required value={form.answer} disabled={saving || drafting} onChange={e => {
         const answer = e.target.value; setForm(f => ({ ...f, answer, origin: f.origin === 'ai-checked' ? 'ai' : f.origin === 'reference' ? 'manual' : f.origin }));
       }} placeholder="핵심 정의와 특징을 2~3문장으로 정리하세요." /></label>
-      {form.origin === 'ai' && <p className="gl-warning">AI 초안이에요. 출처가 있더라도 내용의 정확성을 직접 확인해 주세요.</p>}
+      {form.origin === 'ai' && <p className="gl-warning">AI 초안은 정확성을 확인한 뒤 저장하세요.</p>}
       <SourceLinks sources={form.sources} />
       {(form.origin === 'ai' || form.origin === 'ai-checked') && <label className="gl-check"><input type="checkbox" checked={form.origin === 'ai-checked'} onChange={e => change('origin', e.target.checked ? 'ai-checked' : 'ai')} /> 검토 완료로 표시</label>}
       {form.related && <small>연결 질문: {form.related.question}</small>}
@@ -154,10 +154,9 @@ export function GlossaryCard({ row }) {
   const glossary = useGlossary();
   const [shown, setShown] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const rating = RATINGS[row.rating] || RATINGS.unknown;
   const mastered = isMastered(row);
   return <article className="gl-card">
-    <div className="gl-card-head"><h3>{row.term}</h3><span className={'gl-rating gl-rating--' + (mastered ? 'known' : row.rating)}>{mastered ? '학습 완료' : rating}</span></div>
+    <h3>{row.term}</h3>
     <div className="gl-actions">
       <button type="button" aria-expanded={shown} onClick={() => setShown(v => !v)}>{shown ? '답변 숨기기' : '모범답변 보기'}</button>
       <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)} aria-label={row.term + ' 수정'}>수정</button>
@@ -168,7 +167,7 @@ export function GlossaryCard({ row }) {
       <SourceLinks sources={row.sources} />
       {row.related && <small>연결 질문: {row.related.path ? <Link to={row.related.path}>{row.related.question}</Link> : row.related.question}</small>}</div>}
     {!mastered && <div className="gl-review" aria-label={row.term + ' 학습 상태'}>{Object.entries(RATINGS).map(([id, label]) =>
-      <button key={id} type="button" disabled={glossary.saving} aria-pressed={row.rating === id} onClick={() => glossary.rate(row.id, id)}>{label}</button>)}</div>}
+      <button key={id} type="button" disabled={glossary.saving} aria-pressed={row.rating === id} title={{ unknown: '10분 후 복습', learning: '1일 후 복습', known: '1·3·7·14일 간격 복습' }[id]} onClick={() => glossary.rate(row.id, id)}>{label}</button>)}</div>}
     {!mastered && !!row.lastReviewedAt && <small className="gl-next">{row.dueAt ? `다음 복습: ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요.'}</small>}
     <label className="gl-mastered"><input type="checkbox" checked={mastered} disabled={glossary.saving}
       aria-label={row.term + ' 학습 완료'} onChange={e => glossary.complete(row.id, e.target.checked)} />
@@ -184,7 +183,7 @@ export function TodayGlossary() {
   if (!glossary || glossary.status !== 'ready') return null;
   const rows = dueTerms(glossary.rows, now);
   return <section className="gl-today" aria-label="오늘의 복습 용어">
-    <div><h2>오늘의 복습 용어 <span>{rows.length}개</span></h2><p>{rows.length ? '답을 떠올린 뒤 확인하고 학습 상태를 기록하세요.' : '지금 복습할 용어를 모두 확인했어요.'}</p></div>
+    <h2>오늘의 복습 용어 <span>{rows.length}개</span></h2>
     <Link to={privatePath('study-glossary')} className="gl-primary">용어집 열기</Link>
     {rows.length > 0 && <div className="gl-today-terms">{rows.map(r => <Link key={r.id} to={privatePath('study-glossary') + '?term=' + encodeURIComponent(r.id)}>{r.term}</Link>)}</div>}
   </section>;
