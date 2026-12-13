@@ -232,7 +232,7 @@ export default function Landing() {
 
       <section className="lp-statement">
         <h2 data-reveal>무엇부터 할지 고민하는 시간보다<br /><em>한 문제 더 푸는 시간</em>이 많아지도록</h2>
-        <p data-reveal>전공, 웹 개발, AI, 인적성, 면접까지 취업 준비에 필요한 것을 한곳에 모았어요.</p>
+        <p data-reveal>전공, 웹 개발, AI, 인적성, 면접까지 개발자 공부에 필요한 것을 한곳에 모았어요.</p>
       </section>
 
       <div id="lp-scenes">

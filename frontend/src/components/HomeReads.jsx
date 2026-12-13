@@ -112,7 +112,7 @@ export default function HomeReads() {
   return <section className="mn-section rd" aria-labelledby="rd-title">
     <div className="mn-section-head">
       <h2 id="rd-title">이번 주 읽을거리</h2>
-      <span className="mn-note">{picks ? '취업 준비에 도움 될 기술블로그 글을 골랐어요' : '기업 기술블로그 새 글'}</span>
+      <span className="mn-note">{picks ? '읽어 볼 만한 기술블로그 글을 골랐어요' : '기업 기술블로그 새 글'}</span>
       <Link to="/tech-blogs" className="mn-section-more">전체 보기 <LineIcon name="chevron" size={14} /></Link>
     </div>
     <div className="rd-grid">
