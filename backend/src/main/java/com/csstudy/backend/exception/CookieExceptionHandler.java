@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -43,6 +44,13 @@ public class CookieExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e) {
         log.warn("DB 제약 위반: {}", e.getMostSpecificCause().getClass().getSimpleName());
+        return ResponseEntity.status(CookieErrorCode.CONFLICT.status()).body(ErrorResponse.of(CookieErrorCode.CONFLICT));
+    }
+
+    // 같은 행을 두 요청이 동시에 고쳐 뒤 요청이 밀린 경우(@Version). 먼저 저장된 값은 그대로 남는다
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleStale(OptimisticLockingFailureException e) {
+        log.debug("동시 수정 충돌: {}", e.getClass().getSimpleName());
         return ResponseEntity.status(CookieErrorCode.CONFLICT.status()).body(ErrorResponse.of(CookieErrorCode.CONFLICT));
     }
 

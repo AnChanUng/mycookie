@@ -37,6 +37,22 @@ class SpringWrittenPracticeTest {
         assertEquals(1, grader.grade("di", new SpringWrittenPractice.Answer("스프링 없이 단위 테스트한다.")).score());
     }
 
+    @Test void oppositeClaimsAreSeparatedFromCorrectOnes() throws Exception {
+        var grader = new SpringWrittenPractice(mapper);
+        assertEquals(1, score(grader, "di", "필수 의존성이 누락되면 정상적으로 생성할 수 없다."));
+        assertEquals(0, score(grader, "di", "필수 의존성이 누락되어도 정상적으로 생성된다."));
+        assertEquals(0, score(grader, "proxy", "프록시가 어드바이스를 실행한다. 프록시가 어드바이스를 실행하지 않는다."));
+        assertEquals(1, score(grader, "proxy", "프록시가 어드바이스를 실행한다."));
+        assertEquals(0, score(grader, "proxy", "this는 프록시를 직접 호출한다."));
+        assertEquals(1, score(grader, "proxy", "this는 대상 객체를 직접 호출한다."));
+        assertEquals(2, score(grader, "proxy",
+            "프록시가 어드바이스를 실행한다. 내부 호출은 프록시를 우회해 어드바이스가 적용되지 않는다."));
+    }
+
+    private static int score(SpringWrittenPractice grader, String question, String answer) {
+        return grader.grade(question, new SpringWrittenPractice.Answer(answer)).score();
+    }
+
     @Test void evaluateAndExportReferenceVectors() throws Exception {
         var grader = new SpringWrittenPractice(mapper);
         var references = new ArrayList<Map<String,Object>>();
