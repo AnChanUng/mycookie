@@ -112,7 +112,8 @@ function Prep({ docs: loaded }) {
     return store(withReplaced(docs['prep-plan'], found, id));
   };
   const add = (flow, row) => store(withAdded(docs['prep-plan'], flow, row, `added-${Date.now().toString(36)}`));
-  const ids = useMemo(() => all.map(c => c.id), [all]);
+  // 꼬리질문(단계별 질문)도 하나씩 학습 완료를 표시한다
+  const ids = useMemo(() => all.flatMap(c => [c.id, ...c.followups.map(f => f.id)]), [all]);
   const { completed, status, toggle, retry } = useChanungCompletion(account(), ids, '', { bank: 'woorifis-completion-v1' });
   const [params, setParams] = useSearchParams();
   // 왼쪽 메뉴는 인성 질문과 자기소개서 질문 둘로만 나눈다
@@ -127,9 +128,11 @@ function Prep({ docs: loaded }) {
   const [focus, setFocus] = useState(null);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
   const visible = filterPlan(onlyDepth(inTab, depths), { query, hideDone, completed });
+  const hiddenCards = hideDone ? filterPlan(onlyDepth(inTab, depths), { query, hideDone: false, completed }).length - visible.length : 0;
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
-    const deck = focusDeck(visible);
+    // 완료 숨기기를 켰으면 완료한 꼬리질문도 건너뛴다
+    const deck = focusDeck(visible).filter(d => !(hideDone && d.followupIndex > 0 && completed.includes(d.id)));
     if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === cardId && d.followupIndex === 0)) });
   };
 
@@ -157,8 +160,9 @@ function Prep({ docs: loaded }) {
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.list.length}</small></h2>
           {g.list.map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
-            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} />)}
+            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} follow={{ completed, toggle, hideDone }} />)}
         </section>)}
+        {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료한 질문 {hiddenCards}개를 숨겼어요. 완료 숨기기를 끄면 다시 보여요.</p>}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
         <details className="ih-manage">
@@ -170,7 +174,7 @@ function Prep({ docs: loaded }) {
           </ul>
         </details>
       </div>
-      {focus && <FocusMode loop hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
+      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
     </div>
   </>;
 }

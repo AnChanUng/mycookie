@@ -76,6 +76,23 @@ try {
   await click('꼬리질문', builtin()[0]);
   const followDeletes = builtin()[0].findAll(n => n.type === 'button' && String(n.props.className || '').includes('ih-follow-delete'));
   assert.ok(followDeletes.length > 0 && followDeletes.every(b => String(b.props['aria-label']).endsWith('삭제')));
+  // 꼬리질문마다 학습 완료를 표시할 수 있고, 완료 숨기기를 켜면 완료한 꼬리질문이 빠지고 숨긴 수를 알려 준다
+  {
+    const follows = () => builtin()[0].findAll(n => n.type === 'li' && String(n.props.className || '').startsWith('ih-follow'));
+    const before = follows().length;
+    const box = follows()[0].find(n => n.type === 'input' && n.props.type === 'checkbox');
+    assert.equal(box.props.checked, false);
+    await act(async () => box.props.onChange());
+    assert.equal(follows()[0].find(n => n.type === 'input').props.checked, true);
+    assert.ok(text(builtin()[0]).includes('완료 1'));
+    const hide = view.root.findAll(n => n.type === 'label' && text(n).includes('완료 숨기기'))[0].find(n => n.type === 'input');
+    await act(async () => hide.props.onChange({ target: { checked: true } }));
+    assert.equal(follows().length, before - 1);
+    assert.ok(text(builtin()[0]).includes('완료한 꼬리질문 1개를 숨겼어요'));
+    await act(async () => view.root.findAll(n => n.type === 'label' && text(n).includes('완료 숨기기'))[0].find(n => n.type === 'input').props.onChange({ target: { checked: false } }));
+    await act(async () => follows()[0].find(n => n.type === 'input').props.onChange());
+    assert.equal(follows()[0].find(n => n.type === 'input').props.checked, false);
+  }
   await click('꼬리질문', builtin()[0]);
   assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘',
     '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?', '예시 첫 질문', '예시 둘째 주제 질문']);
@@ -87,7 +104,8 @@ try {
 
   // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
   const project = () => cards().find(c => text(c).includes('예시 첫 질문'));
-  assert.ok(text(project()).includes('말하기 전 확인: 예시 확인'));
+  // 주제에 적어 둔 말하기 전 확인 글은 카드에 보여 주지 않는다
+  assert.ok(!text(view.toJSON()).includes('말하기 전 확인'));
   await click('모범답안', project());
   assert.equal(answers(), 1);
   assert.ok(text(project()).includes('예시 첫 답변') && text(project()).includes('예시 준비 메모'));
