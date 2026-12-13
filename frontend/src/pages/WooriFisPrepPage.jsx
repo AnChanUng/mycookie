@@ -78,6 +78,8 @@ function Prep({ docs: loaded }) {
     if (!next || removal.busy) return false;
     setRemoval({ busy: true, error: '' });
     try {
+      // 이제 쓰지 않는 주제별 확인 글(check)은 저장할 때 문서에서도 지운다
+      if (Array.isArray(next.PROJECT_TOPICS)) next = { ...next, PROJECT_TOPICS: next.PROJECT_TOPICS.map(topic => { const copy = { ...topic }; delete copy.check; return copy; }) };
       await writePrivate('prep-plan', next, account()?.token);
       forgetPrivate('prep-plan');
       setSaved(next);

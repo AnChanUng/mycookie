@@ -25,7 +25,7 @@ export function planData(docs) {
   const cs = list(plan.CS_QUESTIONS).map(q => ({ ...step(`cs:${q.id}`, 1, q), category: label('cs'), group: q.area, topic: q.area,
     cores: list(q.cores), followups: list(depth[q.id]).map((f, i) => step(`cs:${q.id}-${i + 2}`, i + 2, f)) }));
   const slideCards = slides.map(s => ({ ...step(`slide:${s.no}`, undefined, { q: s.title, a: s.script }), category: label('pt'), group: '발표 대본',
-    topic: `슬라이드 ${s.no}`, source: `${s.time}, ${s.seconds}초`, check: s.point, answerLabel: '대본', followups: [] }));
+    topic: `슬라이드 ${s.no}`, source: `${s.time}, ${s.seconds}초`, answerLabel: '대본', followups: [] }));
   const after = list(pt.after).map((q, i) => ({ ...step(`pt-after:${i + 1}`, undefined, q), category: label('pt'), group: '발표 뒤 질문', topic: '발표 뒤 질문', followups: [] }));
 
   return {
