@@ -216,7 +216,7 @@ export default function Landing() {
         <div className="lp-hero-shade" aria-hidden="true" />
         <div className="lp-hero-inner">
           <p className="lp-hero-brand lp-rise">마이쿠키</p>
-          <h1 className="lp-rise">개발자 취업 준비,<br />여기서 끝까지</h1>
+          <h1 className="lp-rise">개발자 올인원<br />학습 플랫폼</h1>
           <p className="lp-hero-sub lp-rise">전공필기부터 기술면접까지, 풀고 기록하고 다시 보는 곳</p>
           <div className="lp-cta lp-rise">
             <Link to={start} className="lp-btn white">{signedIn ? '내 학습 이어가기' : '무료로 시작하기'}</Link>
@@ -232,7 +232,7 @@ export default function Landing() {
 
       <section className="lp-statement">
         <h2 data-reveal>무엇부터 할지 고민하는 시간보다<br /><em>한 문제 더 푸는 시간</em>이 많아지도록</h2>
-        <p data-reveal>전공, 웹 개발, AI, 인적성, 면접까지 취업 준비에 필요한 것을 한곳에 모았어요.</p>
+        <p data-reveal>전공, 웹 개발, AI, 인적성, 면접까지 개발자 공부에 필요한 것을 한곳에 모았어요.</p>
       </section>
 
       <div id="lp-scenes">
