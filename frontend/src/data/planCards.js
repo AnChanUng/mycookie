@@ -156,6 +156,11 @@ export function withImported(plan, { questions, topics }, idBase) {
   return { ...plan, ESSAY_QUESTIONS: [...list(plan?.ESSAY_QUESTIONS), ...essays], PROJECT_TOPICS: [...list(plan?.PROJECT_TOPICS), ...projects] };
 }
 
+/** 지금 있는 문항과 한 줄 소개를 모두 지우고, 나눈 문항과 주제만 남긴 새 문서 */
+export function withReplaced(plan, found, idBase) {
+  return withImported({ ...plan, WOORIFIS_META: {}, ESSAY_QUESTIONS: [], PROJECT_TOPICS: [], CS_QUESTIONS: [], PT_PLAN: {} }, found, idBase);
+}
+
 /** 카드의 질문과 답변을 바꾼 새 문서. 자리만 잡아 둔 카드는 그 묶음의 새 문항으로 넣는다. 바꿀 것이 없으면 null */
 export function withEdit(plan, cardId, { question, answer }) {
   if (!plan) return null;
