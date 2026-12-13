@@ -2,11 +2,9 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { account, onAccountChange } from '../sync';
 import { useRecordsVersion } from '../hooks/useExamProgress';
-import { useMembership } from '../membership';
 import { quoteForDay } from '../data/quotes';
 import LineIcon from '../components/LineIcon';
 import HeroShowcase from '../components/HeroShowcase';
-import { buildNotes } from '../heroNotes';
 import { continueTarget } from '../continueTarget';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
@@ -91,7 +89,6 @@ function QuickStart({ user, dateLabel, learning, resume }) {
 export default function Main() {
   useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const user = account();
-  const { membership } = useMembership();
   const [learning, setLearning] = useState(null);
   // 다른 기기 기록을 받아 합쳤거나 계정이 바뀌면 다시 센다
   const records = useRecordsVersion();
@@ -115,7 +112,7 @@ export default function Main() {
       <section className="mn-hero ds-rise" aria-labelledby="mn-hero-title">
         <QuickStart user={user} dateLabel={dateLabel} learning={learning} resume={resume} />
         {/* 실시간 순위와 휴대폰 알림 화면을 10초마다 번갈아 보여 준다 */}
-        <HeroShowcase notes={buildNotes({ learning, membership })} />
+        <HeroShowcase />
       </section>
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
