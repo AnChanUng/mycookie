@@ -66,6 +66,23 @@ export function studyFlow({ cards }) {
   return FLOW.flatMap(f => placed.get(f.id).map(card => ({ ...card, group: f.name })));
 }
 
+/**
+ * 화면 코드에 기본으로 둔 프로젝트 주제(data/prepTopics.js)를 프로젝트 경험 묶음의 카드로 만들어 끼워 넣는다.
+ * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 기본 카드는 builtin이라 화면에서 고치거나 지우지 않는다
+ */
+export function withBuiltin(flow, topics) {
+  const have = new Set(flow.map(c => c.topic));
+  const cards = list(topics).filter(t => !have.has(t.title)).map(t => {
+    const id = `builtin:${t.id}`;
+    const follow = list(t.levels).flatMap(l => list(l.questions).map(q => ({ ...q, d: l.depth })));
+    return { ...step(id, undefined, { q: t.question, a: t.answer }), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true,
+      followups: follow.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
+  });
+  // 프로젝트 경험 묶음 끝(마지막 할 말 앞)에 둔다
+  const at = flow.findIndex(c => ['마지막 할 말', '우리에게 궁금한 것'].includes(c.group));
+  return at < 0 ? [...flow, ...cards] : [...flow.slice(0, at), ...cards, ...flow.slice(at)];
+}
+
 /** 화면에서 문항을 새로 넣을 수 있는 묶음(프로젝트 경험은 주제 단위 자료라 자료 관리에서 넣는다) */
 export const ADD_GROUPS = FLOW.filter(f => f.id !== 'project').map(({ id, name }) => ({ id, name }));
 
