@@ -4,13 +4,13 @@
 //   검사:   npm run check:sitemap (파일이 목록과 다르거나 막아야 할 경로가 들어가면 실패)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SITE_URL, seoFor, sitemapPaths } from '../src/seo.js';
-import { COMPANIES, companyPath, hubOf } from '../src/data/examQuestions.js';
+import { companyPath, indexedCompanies } from '../src/data/examQuestions.js';
 
 const file = new URL('../public/sitemap.xml', import.meta.url);
 const PRIORITY = { '/': '1.0', '/cs': '0.9', '/notes': '0.9', '/web-essentials': '0.9', '/exam': '0.8', '/topics': '0.8', '/intro': '0.7', '/certifications': '0.7' };
 
 // 기업 문제집은 메뉴가 쓰는 주소로 넣는다(옛 메뉴로 넘겨 주는 주소는 뺀다)
-const companies = COMPANIES.filter(c => c.ready && hubOf(c) !== 'ssafy').map(companyPath);
+const companies = indexedCompanies().map(companyPath);
 const paths = [...new Set([...sitemapPaths(), ...companies])];
 
 const blocked = paths.filter(p => !seoFor(p).index);
