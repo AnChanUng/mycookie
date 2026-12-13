@@ -10,13 +10,13 @@ const labels = { saved: '저장됨', pending: '검수 대기', confirmed: '오�
 export function ReviewQueue() {
   const [open, setOpen] = useState(false);
   const token = useSyncExternalStore(onAccountChange, currentToken, () => '');
-  return <details className="admin-public-metrics" onToggle={e => setOpen(e.currentTarget.open)}>
+  return <details className="admin-public-metrics admin-review-queue" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>Spring 서술형 오판 검수</summary>
     {open && token && <Attempts key={token} token={token} admin />}
   </details>;
 }
 
-export function Attempts({ token, question, busy, onRewrite, onDelete, admin = false }) {
+export function Attempts({ token, question, busy, onRewrite, onDelete, revision = 0, admin = false }) {
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
   const [data, setData] = useState(null);
@@ -34,7 +34,8 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, admin = f
       })
       .catch(() => { if (!controller.signal.aborted) setError('목록을 불러오지 못했어요.'); });
     return () => controller.abort();
-  }, [path, token, page, reload]);
+  // revision은 새 답안을 저장했을 때 바뀐다. 목록만 다시 읽어 작성 중인 신고 사유 입력을 지우지 않는다
+  }, [path, token, page, reload, revision]);
 
   function refresh(next = 0) {
     setData(null);
@@ -66,13 +67,13 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, admin = f
     {error && <p role="alert">{error}</p>}
     {data?.items.length === 0 && <p>{admin ? '대기 중인 신고가 없습니다.' : '저장한 답안이 없습니다.'}</p>}
     {data?.items.map(entry => <details key={entry.id} className="architecture-scenario">
-      <summary>{new Date(entry.created).toLocaleString()} · {entry.grade.score}/5점 · {labels[entry.status]}</summary>
+      <summary>{new Date(entry.created).toLocaleString()}, {entry.grade.score}/5점, {labels[entry.status]}</summary>
       <p>{entry.prompt}</p>
       <blockquote>{entry.answer}</blockquote>
-      <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.evidence ? '1점' : '0점'} · {i.criterion}
+      <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.evidence ? '1점' : '0점'}, {i.criterion}
         {i.evidence && <blockquote>{i.evidence}</blockquote>}</li>)}</ul>
-      {entry.reason && <p>신고 사유 · {entry.reason}</p>}
-      {entry.review && <p>검수 의견 · {entry.review}</p>}
+      {entry.reason && <p>신고 사유: {entry.reason}</p>}
+      {entry.review && <p>검수 의견: {entry.review}</p>}
       {!admin && <>
         <button disabled={busy || saving} onClick={() => onRewrite(entry)}>고쳐 쓰고 비교하기</button>
         <button disabled={busy || saving} onClick={() => change(entry, 'delete')}>기록 삭제</button>

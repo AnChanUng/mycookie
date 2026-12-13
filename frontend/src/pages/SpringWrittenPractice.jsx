@@ -65,7 +65,7 @@ function Practice({ token }) {
       }}>{questions.map((q, i) => <option key={q.id} value={i}>{q.title}</option>)}</select></label>
       <h2>{question.title}</h2><p>{question.prompt}</p>
       {previous && <aside className="architecture-scenario">
-        <strong>이전 답안 · {previous.grade.score}/5점</strong>
+        <strong>이전 답안, {previous.grade.score}/5점</strong>
         <blockquote>{previous.answer}</blockquote>
         <button disabled={busy} onClick={() => setPrevious(null)}>비교 종료</button>
       </aside>}
@@ -86,10 +86,10 @@ function Practice({ token }) {
           {item.evidence ? <blockquote>{item.evidence}</blockquote> : <p>{item.hint}</p>}
         </li>)}</ul>
         {result.score < 5 && question.note && <p><a target="_blank" rel="noreferrer"
-          href={'/web-essentials#' + question.note}>관련 웹노트 복습하기 ↗</a></p>}
+          href={'/web-essentials#web-' + question.note}>관련 웹노트 복습하기 ↗</a></p>}
         <p>{question.source.replace(/\s*·\s*/g, ', ')}, <a target="_blank" rel="noreferrer" href={question.url}>Spring 공식 설명 읽기</a></p>
       </section>}
-      {token && <Attempts key={question.id + ':' + revision} token={token} question={question.id}
+      {token && <Attempts key={question.id} revision={revision} token={token} question={question.id}
         busy={busy} onDelete={id => {
           if (previous?.id === id) setPrevious(null);
           setRequestId(null);
@@ -106,7 +106,7 @@ function Practice({ token }) {
 
 function Change({ item, previous }) {
   const old = previous.grade.items.find(other => item.criterion === other.criterion);
-  if (!old) return <strong> · 기준 변경</strong>;
+  if (!old) return <strong> (기준 변경)</strong>;
   if (Boolean(old.evidence) === Boolean(item.evidence)) return null;
-  return <strong>{item.evidence ? ' · 새로 충족' : ' · 다시 확인'}</strong>;
+  return <strong>{item.evidence ? ' (새로 충족)' : ' (다시 확인)'}</strong>;
 }
