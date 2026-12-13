@@ -47,7 +47,7 @@ const CAREER_GROUPS = [
     { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서', icon: 'medal', tone: 'var(--tone-cert, #2f9a63)' },
   ] },
   { title: '면접과 코칭', items: [
-    { to: '/interview', name: '면접 공통질문 연습', desc: '녹음하며 실전처럼', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
+    { to: '/interview', name: '면접 공통질문 연습', desc: '자기소개부터 마지막 한마디까지', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
     { to: '/study-coach', name: 'AI 학습 코치', desc: '베타, 공부 계획 세우기', icon: 'bolt', tone: 'var(--tone-ai, #d0458a)' },
   ] },
   { title: '실무 감각', items: [
