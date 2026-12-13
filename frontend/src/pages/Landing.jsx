@@ -157,8 +157,7 @@ function Screen({ kind }) {
     <div className="ls ls-iv">
       <span className="ls-chip">운영체제</span>
       <strong>프로세스와 스레드는 메모리 측면에서 무엇이 다른가요?</strong>
-      <div className="ls-wave">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ animationDelay: `${(i % 6) * 0.12}s` }} />)}</div>
-      <span className="ls-rec"><b /> 내 답변 녹음 중 0:12</span>
+      <span className="ls-rec">모범답안</span>
       <span className="ls-answer">스레드는 같은 프로세스의 코드, 데이터, 힙을 함께 쓰고 스택만 따로 가져요.</span>
     </div>
   );
