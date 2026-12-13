@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withoutCard } from '../data/planCards';
+import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withoutCard, withoutFollowup } from '../data/planCards';
 import { PREP_TOPICS } from '../data/prepTopics';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
@@ -90,11 +90,16 @@ function Prep({ docs: loaded }) {
   };
   // 카드의 수정, 삭제 단추가 부르는 저장. 삭제는 되돌릴 수 없어 한 번 묻는다
   const edits = {
-    rows: [], saving: removal.busy, followups: true,
+    rows: [], saving: removal.busy, followups: true, followupDelete: true,
     save: row => {
       const plan = docs['prep-plan'];
       if (!row.deleted) return store(withEdit(plan, row.id, row));
       const card = all.find(c => c.id === row.id);
+      if (!card) {
+        const follow = all.flatMap(c => c.followups).find(f => f.id === row.id);
+        if (!window.confirm(`"${follow?.question || '이'}" 꼬리질문을 지울까요? 답변도 함께 지워지고 되돌릴 수 없어요.`)) return false;
+        return store(withoutFollowup(plan, row.id));
+      }
       if (!window.confirm(`"${card?.question || '이'}" 질문을 자료에서 완전히 지울까요? 꼬리질문과 답변도 함께 지워지고 되돌릴 수 없어요.`)) return false;
       return store(withoutCard(plan, row.id));
     },

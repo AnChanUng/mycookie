@@ -60,6 +60,7 @@
 
 .ih-status { margin: var(--ds-s2) 0 0; font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
 .ih-intro { margin: var(--ds-s4) 0 0; padding: var(--ds-s3) var(--ds-s4); border-radius: var(--ds-r-lg); background: var(--ds-brand-soft); color: var(--ds-text-2); font-size: var(--ds-fs-body); line-height: 1.6; word-break: keep-all; }
+.ih-follow-delete { margin-left: var(--ds-s3); color: var(--ds-red); }
 .ih-link-btn { padding: 0; border: 0; background: none; color: var(--ds-brand); font: inherit; font-size: var(--ds-fs-small); cursor: pointer; text-decoration: underline; }
 
 /* 두괄식 답변 템플릿 */
