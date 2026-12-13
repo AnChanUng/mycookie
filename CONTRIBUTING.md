@@ -104,9 +104,13 @@ feat: 버그 제보 양식을 세 칸으로 나눔
 | 검사 | 하는 일 |
 | --- | --- |
 | 백엔드 테스트 | `./gradlew test` |
-| 화면 린트, 빌드, 데이터 검사 | `npm run lint`, `npm run build`, `check:*` 전부 |
+| 화면 린트, 빌드, 데이터 검사 | `npm run lint`, `npm run typecheck`, `npm run build`, `check:*` 전부 |
 | 위험도 검사 | 바뀐 파일로 위험도를 정하고 승인 조건 확인(기존 DB 엔티티를 고치거나 지우면 🔴 높음, 새 엔티티 추가는 🟡 중간) |
 | PR 규칙 검사 | 제목 형식, 브랜치 이름, 병합 방향 |
+
+### TypeScript
+
+화면 코드는 JavaScript에서 TypeScript로 조금씩 옮기는 중입니다. 새 파일은 `.ts`, `.tsx`로 만들고, 기존 파일은 고치는 김에 옮깁니다. 타입은 `npm run typecheck`로 검사합니다. Node로 바로 읽는 검사 스크립트(`frontend/scripts`)가 불러오는 파일을 옮길 때는 그 스크립트가 여전히 도는지 함께 확인합니다.
 
 ## 8. AI 에이전트에게 일을 맡길 때
 
