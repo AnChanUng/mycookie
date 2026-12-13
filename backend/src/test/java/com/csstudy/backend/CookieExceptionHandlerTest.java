@@ -28,6 +28,7 @@ class CookieExceptionHandlerTest {
         @GetMapping("/cookie-message") void cookieMessage() { throw new CookieException(CookieErrorCode.INVALID_REQUEST, "날짜 형식이 달라요."); }
         @GetMapping("/status") void status() { throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자만 볼 수 있어요."); }
         @GetMapping("/status-plain") void statusPlain() { throw new ResponseStatusException(HttpStatus.NOT_FOUND); }
+        @GetMapping("/stale") void stale() { throw new org.springframework.orm.ObjectOptimisticLockingFailureException("SpringAttempt", 1L); }
         @GetMapping("/db") void db() { throw new DataIntegrityViolationException("duplicate key value violates unique constraint users_nickname_key"); }
         @GetMapping("/bug") void bug() { throw new IllegalStateException("password=secret 내부 상태"); }
         @PostMapping("/json") Map<String, Object> json(@RequestBody Map<String, Object> body) { return body; }
@@ -61,6 +62,7 @@ class CookieExceptionHandlerTest {
 
     @Test
     void internalDetailsNeverLeak() throws Exception {
+        mvc.perform(get("/stale")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
         mvc.perform(get("/db")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"))
                 .andExpect(content().string(not(containsString("users_nickname_key"))));
         mvc.perform(get("/bug")).andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
