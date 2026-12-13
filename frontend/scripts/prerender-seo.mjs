@@ -1,10 +1,11 @@
 // 검색 로봇용 정적 HTML. 빌드 뒤(dist) 공개 화면마다 제목, 설명, 본문 글을 담은 HTML을 만든다.
 // 사람이 열면 React가 #root를 그대로 다시 그리므로 화면은 같고, 로봇은 자바스크립트 없이도 본문을 읽는다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/prerender-seo.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor } from '../src/seo.js';
 import { WEB_ESSENTIALS } from '../src/data/webEssentials.js';
 import { CS_NOTES } from '../src/data/csNotes.js';
+import { companyDescription, companyPath, companyTitle, indexedCompanies } from '../src/data/examQuestions.js';
 
 const dist = new URL('../dist/', import.meta.url);
 const template = readFileSync(new URL('index.html', dist), 'utf8');
@@ -36,10 +37,22 @@ const BODY = {
   '/notes': `<h1>전공노트: 컴퓨터공학 · 백엔드 면접 정리</h1><p>컴퓨터공학 전공 공부와 백엔드 공부에 필요한 핵심 개념을 면접 답변 형태로 정리했습니다.</p>${CS_NOTES.map(s => `<section><h2>${esc(s.title)}</h2>${qa(s.items)}</section>`).join('')}`,
 };
 
-function page(path) {
-  const { title, description, index } = seoFor(path);
+// 기업 문제집 본문: 화면 위쪽 소개와 같은 내용(문항 수, 출제 범위, 출처 성격, 과목)을 담는다
+function companyBody(c) {
+  const sections = Object.values(c.sections || {});
+  return `<h1>${esc(companyTitle(c))}</h1><p>${esc(c.meta)}</p><p>${esc(c.lede)}</p>`
+    + (c.source ? `<h2>${esc(c.source.label)}</h2><p>${esc(c.source.detail)}</p>` : '')
+    + (sections.length ? `<h2>과목 구성</h2><ul>${sections.map(s => `<li>${esc(s.name)}${s.sub ? `: ${esc(s.sub)}` : ''}${s.count ? ` (${s.count}문항)` : ''}</li>`).join('')}</ul>` : '')
+    + (c.setsDescription ? `<p>${esc(c.setsDescription)}</p>` : '');
+}
+
+function page(path, override) {
+  const { title, description, index } = override || seoFor(path);
   const url = SITE_URL + (path === '/' ? '/' : path);
-  const body = BODY[path] || `<h1>${esc(title.replace(` | ${SITE_NAME}`, ''))}</h1><p>${esc(description)}</p>`;
+  const base = override?.body || BODY[path] || `<h1>${esc(title.replace(` | ${SITE_NAME}`, ''))}</h1><p>${esc(description)}</p>`;
+  // 허브 화면(/exam, /web 등)에는 소속 문제집 링크를 달아 로봇이 따라갈 수 있게 한다
+  const children = override ? [] : indexedCompanies().filter(c => companyPath(c).startsWith(`${path}/`));
+  const body = base + (children.length ? `<h2>문제집</h2><ul>${children.map(c => `<li><a href="${companyPath(c)}">${esc(companyTitle(c))}</a></li>`).join('')}</ul>` : '');
   let html = template
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(description)}`)
@@ -60,4 +73,12 @@ for (const path of paths) {
   const file = path === '/' ? 'index.html' : `${path.slice(1)}.html`;
   writeFileSync(new URL(file, dist), page(path));
 }
-console.log(`검색용 HTML ${paths.length}개를 만들었습니다.`);
+// 기업 문제집(/exam/cu 등)도 주소마다 HTML을 만든다. 없으면 nginx가 홈 HTML을 내보내 제목과 정규 주소가 홈으로 읽힌다
+const companies = indexedCompanies();
+for (const c of companies) {
+  const path = companyPath(c);
+  const file = new URL(`${path.slice(1)}.html`, dist);
+  mkdirSync(new URL('.', file), { recursive: true });
+  writeFileSync(file, page(path, { title: `${companyTitle(c)} | ${SITE_NAME}`, description: companyDescription(c), index: true, body: companyBody(c) }));
+}
+console.log(`검색용 HTML ${paths.length + companies.length}개를 만들었습니다.`);

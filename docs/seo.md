@@ -9,7 +9,8 @@
 - `frontend/public/robots.txt`, `frontend/public/sitemap.xml`, `frontend/public/og-image.png`
 - `frontend/scripts/prerender-seo.mjs`: `npm run build` 마지막에 공개 화면마다 `dist/<경로>.html`을 만든다.
   제목, 설명과 함께 본문 글(웹 필수지식 전체 문답, 전공노트 전체)을 미리 넣어 자바스크립트를 실행하지 않는 검색 로봇도 읽게 한다.
-  사람이 열면 React가 같은 자리를 다시 그린다
+  사람이 열면 React가 같은 자리를 다시 그린다.
+  사이트맵에 넣는 기업 문제집(`/exam/cu` 등)도 `dist/<허브>/<문제집>.html`을 만든다. 없으면 nginx가 홈 HTML을 내보내 원본 HTML의 제목과 정규 주소가 홈으로 읽힌다. 제목과 설명은 화면과 같은 `companyTitle`, `companyDescription`(`examQuestions.js`)을 쓴다.
 - `frontend/vercel.json`: `cleanUrls`로 `/notes` 요청에 `notes.html`을 준다. `mycookie.dev`가 아닌 주소와 개인 페이지, 메일 링크에는 `X-Robots-Tag: noindex`
 - 검색어 목표: 컴퓨터공학(컴공) 전공 공부, 웹개발 공부, 백엔드 공부, CS 기술면접. 제목, 설명, 메인 소개 문장에 넣어 두었다
 
