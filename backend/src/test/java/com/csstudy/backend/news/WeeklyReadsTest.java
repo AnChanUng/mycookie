@@ -117,4 +117,43 @@ class WeeklyReadsTest {
                 .andExpect(jsonPath("$.items[0].reason").value("지난주 추천"))
                 .andExpect(jsonPath("$.weekStart").value(lastWeek.toString()));
     }
+
+    @Test
+    void fromThursdayStalePicksAreReplacedOnceWithThisWeeksPosts() throws Exception {
+        picks.deleteAll();
+        articles.deleteAll();
+        java.time.LocalDate week = java.time.LocalDate.of(2026, 12, 7);
+        Instant monday = week.atStartOfDay(WeeklyReads.SEOUL).toInstant();
+        String[][] sources = {{"kakao", "카카오"}, {"kakaopay", "카카오페이"}, {"kakaobank", "카카오뱅크"}, {"line", "LINE"}};
+        List<NewsArticle> old = new ArrayList<>();
+        List<NewsArticle> fresh = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            old.add(articles.save(NewsArticle.builder().sourceKey(sources[i][0]).company(sources[i][1]).sourceName("기술 블로그")
+                    .url("https://example.com/old/" + i).urlHash("old-" + i).title("지난주 글 " + i).summary("요약")
+                    .publishedAt(monday.minus(Duration.ofDays(2 + i))).fetchedAt(monday).build()));
+            fresh.add(articles.save(NewsArticle.builder().sourceKey(sources[i][0]).company(sources[i][1]).sourceName("기술 블로그")
+                    .url("https://example.com/new/" + i).urlHash("new-" + i).title("이번 주 글 " + i).summary("요약")
+                    .publishedAt(monday.plus(Duration.ofHours(20 + i * 12))).fetchedAt(monday).build()));
+        }
+        for (int i = 0; i < 3; i++) picks.save(WeeklyPick.builder().weekStart(week).rank(i + 1).articleId(old.get(i).getId()).reason("지난주 글").topics("").build());
+
+        // 수요일까지는 월요일에 고른 추천을 그대로 둔다
+        assertThat(weekly.refreshIfMissing(monday.plus(Duration.ofDays(2).plusHours(8)))).isFalse();
+        verify(curator, never()).choose(anyList());
+
+        // 목요일부터는 이번 주에 나온 글만 후보로 한 번 다시 고른다
+        when(curator.choose(anyList())).thenAnswer(call -> {
+            List<ReadsCurator.Candidate> candidates = call.getArgument(0);
+            assertThat(candidates).extracting(ReadsCurator.Candidate::title).allMatch(title -> title.startsWith("이번 주 글"));
+            return candidates.stream().limit(3).map(c -> new ReadsCurator.Pick(c.id(), "이번 주 글이에요", List.of())).toList();
+        });
+        Instant thursday = monday.plus(Duration.ofDays(3).plusHours(8));
+        assertThat(weekly.refreshIfMissing(thursday)).isTrue();
+        List<Long> freshIds = fresh.stream().map(NewsArticle::getId).toList();
+        assertThat(picks.findByWeekStartOrderByRankAsc(week)).hasSize(3).extracting(WeeklyPick::getArticleId).allMatch(freshIds::contains);
+
+        // 이번 주 글이 들어간 뒤에는 다시 부르지 않는다
+        assertThat(weekly.refreshIfMissing(thursday.plus(Duration.ofDays(1)))).isFalse();
+        verify(curator, times(1)).choose(anyList());
+    }
 }
