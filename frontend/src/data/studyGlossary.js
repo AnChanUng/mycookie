@@ -2,7 +2,7 @@
 export const GLOSSARY_KEY = 'study-glossary';
 const DAY = 86_400_000;
 const INTERVALS = [1, 3, 7, 14];
-export const RATINGS = { unknown: '모름', learning: '헷갈림', known: '이해 완료' };
+export const RATINGS = { unknown: '모름', learning: '헷갈림', known: '잘 알아요' };
 
 const starters = [
   ['s3', 'AWS S3', '버킷에 객체를 저장하고 객체 키로 식별하는 AWS 객체 스토리지 서비스입니다. HTTP API로 저장·조회하며 파일, 백업, 로그 등 다양한 데이터를 저장할 수 있습니다.', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html'],
@@ -49,13 +49,23 @@ export function reviewTerm(rows, id, rating, now = Date.now()) {
   if (!rows.some(row => row.id === id)) throw new Error('이미 삭제된 용어예요.');
   return rows.map(row => {
     if (row.id !== id) return row;
+    if (isMastered(row)) throw new Error('복습하려면 완료 체크를 해제해 주세요.');
     const streak = rating === 'known' ? Math.min(4, Math.max(0, row.streak || 0) + 1) : 0;
     const delay = rating === 'unknown' ? 10 * 60_000 : rating === 'learning' ? DAY : INTERVALS[streak - 1] * DAY;
     return { ...row, rating, streak, dueAt: now + delay, lastReviewedAt: now };
   });
 }
+// 기존 학습 상태와 별도로 관리하여 완료 체크를 취소해도 복습 기록이 남는다.
+export const isMastered = row => row.mastered === true;
+export function setMastered(rows, id, mastered) {
+  if (!rows.some(row => row.id === id)) throw new Error('이미 삭제된 용어예요.');
+  if (typeof mastered !== 'boolean') throw new Error('완료 상태를 확인해 주세요.');
+  return rows.map(row => row.id !== id || isMastered(row) === mastered ? row : {
+    ...row, mastered, ...(!mastered ? { dueAt: 0 } : {}),
+  });
+}
 export function dueTerms(rows, now = Date.now(), limit = 10) {
-  return rows.filter(row => (row.dueAt || 0) <= now)
+  return rows.filter(row => !isMastered(row) && (row.dueAt || 0) <= now)
     .sort((a, b) => (a.dueAt || 0) - (b.dueAt || 0) || (a.addedAt || 0) - (b.addedAt || 0) || a.id.localeCompare(b.id))
     .slice(0, limit);
 }

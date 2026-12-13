@@ -5,7 +5,7 @@ import { account } from '../sync';
 import { readPrivate, writePrivate, privateProblem } from '../privateDocs';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { privatePath } from '../privatePath';
-import { GLOSSARY_KEY, RATINGS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources } from '../data/studyGlossary';
+import { GLOSSARY_KEY, RATINGS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources, isMastered, setMastered } from '../data/studyGlossary';
 import { GlossaryContext, useGlossary } from '../hooks/studyGlossaryContext';
 import './StudyGlossary.css';
 
@@ -58,6 +58,7 @@ export function GlossaryProvider({ children }) {
   const edit = row => { setState(s => ({ ...s, error: '' })); setDialog(row); };
   const value = { ...state, saving, reload, open, edit,
     rate: (id, rating) => mutate(rows => reviewTerm(rows, id, rating)),
+    complete: (id, mastered) => mutate(rows => setMastered(rows, id, mastered)),
     remove: id => mutate(rows => {
       if (!rows.some(r => r.id === id)) throw new Error('이미 삭제된 용어예요.');
       return rows.filter(r => r.id !== id);
@@ -154,8 +155,9 @@ export function GlossaryCard({ row }) {
   const [shown, setShown] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const rating = RATINGS[row.rating] || RATINGS.unknown;
+  const mastered = isMastered(row);
   return <article className="gl-card">
-    <div className="gl-card-head"><h3>{row.term}</h3><span className={'gl-rating gl-rating--' + row.rating}>{rating}</span></div>
+    <div className="gl-card-head"><h3>{row.term}</h3><span className={'gl-rating gl-rating--' + (mastered ? 'known' : row.rating)}>{mastered ? '학습 완료' : rating}</span></div>
     <div className="gl-actions">
       <button type="button" aria-expanded={shown} onClick={() => setShown(v => !v)}>{shown ? '답변 숨기기' : '모범답변 보기'}</button>
       <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)} aria-label={row.term + ' 수정'}>수정</button>
@@ -165,9 +167,13 @@ export function GlossaryCard({ row }) {
     {shown && <div className="gl-answer"><p>{row.answer}</p>{row.origin === 'ai' && <small className="gl-warning">미검증 AI 초안</small>}
       <SourceLinks sources={row.sources} />
       {row.related && <small>연결 질문: {row.related.path ? <Link to={row.related.path}>{row.related.question}</Link> : row.related.question}</small>}</div>}
-    <div className="gl-review" aria-label={row.term + ' 학습 상태'}>{Object.entries(RATINGS).map(([id, label]) =>
-      <button key={id} type="button" disabled={glossary.saving} aria-pressed={row.rating === id} onClick={() => glossary.rate(row.id, id)}>{label}</button>)}</div>
-    {!!row.lastReviewedAt && <small className="gl-next">다음 복습: {new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}</small>}
+    {!mastered && <div className="gl-review" aria-label={row.term + ' 학습 상태'}>{Object.entries(RATINGS).map(([id, label]) =>
+      <button key={id} type="button" disabled={glossary.saving} aria-pressed={row.rating === id} onClick={() => glossary.rate(row.id, id)}>{label}</button>)}</div>}
+    {!mastered && !!row.lastReviewedAt && <small className="gl-next">{row.dueAt ? `다음 복습: ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요.'}</small>}
+    <label className="gl-mastered"><input type="checkbox" checked={mastered} disabled={glossary.saving}
+      aria-label={row.term + ' 학습 완료'} onChange={e => glossary.complete(row.id, e.target.checked)} />
+      <span>완전히 이해함 <small>{mastered ? '체크 해제 시 다시 복습' : '체크하면 복습 목록에서 숨기기'}</small></span>
+    </label>
   </article>;
 }
 

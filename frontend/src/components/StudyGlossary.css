@@ -13,7 +13,7 @@
 .gl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .gl-toolbar input, .gl-toolbar select, .gl-dialog input:not([type='checkbox']), .gl-dialog textarea { min-width: 0; padding: 10px 12px; border: 1px solid var(--gl-line); border-radius: 8px; color: var(--gl-ink); background: var(--gl-surface); font: inherit; }
 .gl-toolbar input { flex: 1 1 180px; }
-.gl-tabs { display: flex; gap: 3px; border: 1px solid var(--gl-line); padding: 3px; border-radius: 9px; background: var(--gl-soft); }
+.gl-tabs { display: flex; flex-wrap: wrap; gap: 3px; border: 1px solid var(--gl-line); padding: 3px; border-radius: 9px; background: var(--gl-soft); }
 .gl-tabs button, .gl-actions button, .gl-review button, .gl-confirm button, .gl-dialog header button, .gl-clear { background: var(--gl-surface); border: 1px solid var(--gl-line); color: var(--gl-ink); font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
 .gl-tabs button { background: transparent; border-color: transparent; font-weight: 600; }
 .gl-tabs button[aria-pressed='true'] { background: var(--gl-surface); border-color: var(--gl-line); color: var(--gl-ink); }
@@ -33,6 +33,9 @@
 .gl-answer small { display: block; margin-top: 6px; }
 .gl-review { border-top: 1px solid var(--gl-line); padding-top: 10px; }
 .gl-review button[aria-pressed='true'] { border-color: var(--gl-teal); box-shadow: inset 0 0 0 1px var(--gl-teal); font-weight: 700; }
+.gl-mastered { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 8px; background: var(--gl-soft); border: 1px solid var(--gl-line); font-size: 13px; font-weight: 700; cursor: pointer; }
+.gl-mastered input { width: 17px; height: 17px; margin: 0; flex: 0 0 auto; accent-color: var(--gl-teal); }
+.gl-mastered small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--gl-muted); }
 .gl-next, .gl-foot, .gl-dialog small { color: var(--gl-muted); font-size: 12px; line-height: 1.6; }
 .gl-foot { margin-top: 18px; }
 .gl-sources { margin-top: 6px; font-size: 12px; }
