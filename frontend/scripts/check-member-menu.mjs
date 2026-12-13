@@ -18,8 +18,8 @@ const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join
 const mount = async Component => { await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Component))); }); };
 const unmount = async () => { await act(() => view.unmount()); view = null; };
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
-  const { saveNickname } = await server.ssrLoadModule('/src/nickname.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
+  const { saveNickname } = await server.ssrLoadModule('/src/nickname.ts');
   const { changeNickname } = await server.ssrLoadModule('/src/sync.js');
   const { default: Menu } = await server.ssrLoadModule('/src/components/MemberMenu.jsx');
   const { default: Rank } = await server.ssrLoadModule('/src/components/SolveRank.jsx');

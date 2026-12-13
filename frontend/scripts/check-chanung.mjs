@@ -16,7 +16,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
  const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.jsx');
  const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const remote=mockPrivateApi(api,FIXTURES,async()=>({data:{available:true}}));
  const {CHANUNG_QUESTIONS:qs,INTERVIEW_STAGES:stages}=FIXTURES['interview-answers'];
  const groups=FIXTURES['portfolio-followups'].PORTFOLIO_GROUPS;

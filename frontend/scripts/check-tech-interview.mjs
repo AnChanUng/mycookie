@@ -17,7 +17,7 @@ const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join
 let view;
 const flush = () => act(async () => {});
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { default: Page } = await server.ssrLoadModule('/src/pages/TechInterviewPage.jsx');
 
   const topics = [

@@ -36,7 +36,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 let view;
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.defaults.adapter = async config => ({ data: { available: false }, status: 200, statusText: 'OK', headers: {}, config });
   const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.jsx');
   await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); });

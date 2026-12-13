@@ -13,7 +13,7 @@ let view;const errors=[],originalError=console.error;
 console.error=(...a)=>{if(!String(a[0]).startsWith('react-test-renderer is deprecated'))errors.push(a.join(' '));};
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {default:Page}=await server.ssrLoadModule('/src/pages/MajorPage.jsx');
  let tier='BRONZE',fail=false;const requests=[];
  api.defaults.adapter=async config=>{

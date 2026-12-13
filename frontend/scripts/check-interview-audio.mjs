@@ -40,7 +40,7 @@ const text = node => typeof node === 'string' ? node : (node?.children || []).ma
 let view, recording, requestCount = 0;
 try {
   const { default: Audio } = await server.ssrLoadModule('/src/components/InterviewAudio.jsx');
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.get = async () => ({ data: { available: true } });
   api.post = async (path, data, options) => {
     requestCount++; assert.equal(options.headers.Authorization, 'Bearer test-token');

@@ -13,7 +13,7 @@ console.error=(...a)=>{if(!String(a[0]).startsWith('react-test-renderer is depre
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 let view;
 try {
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.jsx');
  const top=Array.from({length:8},(_,i)=>({rank:i+1,nickname:'사용자'+(i+1),count:100-i,me:i===7}));
  api.defaults.adapter=async config=>{

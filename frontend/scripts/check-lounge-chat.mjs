@@ -27,7 +27,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 const originalTimeout=setTimeout;
 let midnight;
 try {
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  let deferred;let duelRequest;
  const posts=[];
  const presenceRequests=[];

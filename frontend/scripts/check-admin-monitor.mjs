@@ -11,7 +11,7 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom',l
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 let view;
 try {
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {default:Admin}=await server.ssrLoadModule('/src/pages/AdminPage.jsx');
  let denied=false;
  api.defaults.adapter=async config=>{

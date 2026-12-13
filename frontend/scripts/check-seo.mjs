@@ -38,7 +38,7 @@ try {
   const { applySeo, usePageMeta, seoFor, sitemapPaths, SITE_URL } = await server.ssrLoadModule('/src/seo.js');
   const { default: RoleGate } = await server.ssrLoadModule('/src/components/RoleGate.jsx');
   const { default: NotFoundPage } = await server.ssrLoadModule('/src/pages/NotFoundPage.jsx');
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.defaults.adapter = async () => { throw new Error('offline'); };
 
   // Layout과 같은 순서: 경로 기본값은 레이아웃 효과로 먼저 쓴다
