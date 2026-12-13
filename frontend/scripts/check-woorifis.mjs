@@ -97,8 +97,15 @@ try {
     assert.equal(cardsMod.withBuiltin([], PREP_TOPICS, cardsMod.withoutCard(cut, first.id).BUILTIN_EDITS).length, PREP_TOPICS.length - 1);
     // 서버 문서의 꼬리질문도 지울 수 있다
     const doc = { ESSAY_QUESTIONS: [{ id: 'a', q: '질문', followups: [{ q: '하나' }, { q: '둘' }] }], PROJECT_TOPICS: [{ id: 'p', questions: [{ q: '대표' }, { q: '단계 하나' }, { q: '단계 둘' }] }] };
-    assert.deepEqual(cardsMod.withoutFollowup(doc, 'essay:a-1').ESSAY_QUESTIONS[0].followups, [{ q: '둘' }]);
-    assert.deepEqual(cardsMod.withoutFollowup(doc, 'project:p-2').PROJECT_TOPICS[0].questions.map(q => q.q), ['대표', '단계 하나']);
+    const removedEssay = cardsMod.withoutFollowup(doc, 'essay:a-1');
+    assert.deepEqual(removedEssay.ESSAY_QUESTIONS[0].followups, [{ deleted: true }, { q: '둘' }]);
+    assert.deepEqual(cardsMod.planData({ 'prep-plan': removedEssay }).cards.essay[0].followups.map(f => [f.id, f.question]), [['essay:a-2', '둘']]);
+    assert.equal(cardsMod.withoutFollowup(removedEssay, 'essay:a-1'), null);
+    assert.equal(cardsMod.withEdit(removedEssay, 'essay:a-1', { question: '삭제됨', answer: '' }), null);
+    assert.equal(cardsMod.withEdit(removedEssay, 'essay:a-2', { question: '수정', answer: '' }).ESSAY_QUESTIONS[0].followups[1].q, '수정');
+    const removedProject = cardsMod.withoutFollowup(doc, 'project:p-1');
+    assert.deepEqual(removedProject.PROJECT_TOPICS[0].questions, [{ q: '대표' }, { deleted: true }, { q: '단계 둘' }]);
+    assert.deepEqual(cardsMod.planData({ 'prep-plan': removedProject }).cards.project[0].followups.map(f => [f.id, f.question]), [['project:p-2', '단계 둘']]);
     assert.equal(cardsMod.withoutFollowup(doc, 'essay:a-9'), null);
   }
   // 꼬리질문을 펼치면 줄마다 수정과 삭제 단추가 있다
@@ -213,6 +220,40 @@ try {
   // 삭제: 확인을 받고 서버 문서에서 그 문항을 빼 저장한다. 화면에서도 바로 사라지고, 자리만 잡아 둔 카드에는 삭제 단추가 없다
   const puts = [];
   api.put = async (url, body) => { puts.push([url, body]); remote.docs['prep-plan'] = body.data; return { data: { updatedAt: '2026-01-02T00:00:00Z' } }; };
+  // 하나씩 보기: 펼친 꼬리질문 체크와 삭제, 삭제 취소, 뒤 질문 완료 기록 보존.
+  await click('여기서부터 하나씩', project());
+  await click('꼬리질문 2', dialog());
+  const focusFollows = () => dialog().findAll(n => n.type === 'li' && String(n.props.className || '').startsWith('ih-follow'));
+  const nextBox = () => focusFollows().find(n => text(n).includes('예시 꼬리 질문 셋')).findByType('input');
+  await act(async () => nextBox().props.onChange());
+  assert.equal(nextBox().props.checked, true);
+  window.confirm = () => false;
+  await click('삭제', focusFollows()[0]);
+  assert.equal(puts.length, 0);
+  assert.equal(focusFollows().length, 2);
+  window.confirm = () => true;
+  await click('삭제', focusFollows()[0]);
+  await settle(act);
+  assert.equal(puts.length, 1);
+  assert.equal(focusFollows().length, 1);
+  assert.equal(nextBox().props.checked, true);
+  assert.deepEqual(puts[0][1].data.PROJECT_TOPICS[0].questions[1], { deleted: true });
+  await click('닫기', dialog());
+  // Depth 3으로 대표 위치에 올린 질문도 실제 꼬리질문만 삭제한다.
+  await pick('Depth 3');
+  const promoted = cards().find(c => text(c).includes('예시 꼬리 질문 셋'));
+  assert.equal(promoted.findByType('input').props.checked, true);
+  await click('여기서부터 하나씩', promoted);
+  assert.ok(text(dialog()).includes('예시 꼬리 질문 셋'));
+  await click('삭제', dialog());
+  await settle(act);
+  const remainingDialogs = view.root.findAll(n => n.props.role === 'dialog');
+  if (remainingDialogs.length) await click('닫기', remainingDialogs[0]);
+  assert.equal(puts.at(-1)[1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length);
+  assert.deepEqual(puts.at(-1)[1].data.PROJECT_TOPICS[0].questions[2], { deleted: true });
+  await pick('전체');
+  assert.ok(project());
+  puts.length = 0;
   // 역질문 자리(자료에 없을 때 자리만 잡아 두는 카드, 문항을 넣으면 그 문항)는 인성 질문의 맨 끝이다
   const reverse = () => cards().findLast(c => !text(c).includes('예시 첫 질문') && !text(c).includes('예시 둘째 주제 질문'));
   const trait = () => cards().find(c => text(c).includes('예시 장점 질문'));
