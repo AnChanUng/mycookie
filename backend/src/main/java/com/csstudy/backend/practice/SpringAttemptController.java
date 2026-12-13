@@ -1,7 +1,10 @@
 package com.csstudy.backend.practice;
 
-import com.csstudy.backend.service.AdminAuth;
+import com.csstudy.backend.entity.AccountRole.Role;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.service.RoleService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,10 +16,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
-import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/practice/spring-written")
@@ -32,15 +33,15 @@ class SpringAttemptController {
     private final SpringAttemptRepository repository;
     private final SpringWrittenPractice practice;
     private final AuthService auth;
-    private final AdminAuth admin;
+    private final RoleService roles;
     private final ObjectMapper mapper;
 
     SpringAttemptController(SpringAttemptRepository repository, SpringWrittenPractice practice,
-                            AuthService auth, AdminAuth admin, ObjectMapper mapper) {
+                            AuthService auth, RoleService roles, ObjectMapper mapper) {
         this.repository = repository;
         this.practice = practice;
         this.auth = auth;
-        this.admin = admin;
+        this.roles = roles;
         this.mapper = mapper;
     }
 
@@ -64,7 +65,7 @@ class SpringAttemptController {
 
     private SpringAttempt own(UUID id, HttpServletRequest request) {
         return repository.findByIdAndOwnerId(id, auth.requireUser(request).getId())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+            .orElseThrow(() -> new CookieException(CookieErrorCode.SPRING_WRITTEN_ATTEMPT_NOT_FOUND));
     }
 
     @PostMapping("/{question}/attempts")
@@ -76,7 +77,7 @@ class SpringAttemptController {
         if (prior.isPresent()) {
             var saved = prior.get();
             if (!saved.question.equals(question) || !saved.answer.equals(input.answer))
-                throw new ResponseStatusException(HttpStatus.CONFLICT);
+                throw new CookieException(CookieErrorCode.SPRING_WRITTEN_ATTEMPT_DUPLICATED);
             return entry(saved);
         }
         var result = practice.grade(question, new SpringWrittenPractice.Answer(input.answer));
@@ -110,7 +111,7 @@ class SpringAttemptController {
     @Transactional
     Entry report(@PathVariable UUID id, @Valid @RequestBody Comment comment, HttpServletRequest request) {
         var attempt = own(id, request);
-        if (!"saved".equals(attempt.status)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if (!"saved".equals(attempt.status)) throw new CookieException(CookieErrorCode.SPRING_WRITTEN_REPORT_CLOSED);
         attempt.reason = comment.text.strip();
         attempt.status = "pending";
         return entry(attempt);
@@ -118,16 +119,17 @@ class SpringAttemptController {
 
     @GetMapping("/reports")
     Entries pending(@RequestParam(defaultValue = "0") int page, HttpServletRequest request) {
-        admin.require(null, request);
+        roles.require(request, Role.ADMIN);
         return entries(repository.findByStatusOrderByCreatedAscIdAsc("pending", PageRequest.of(Math.max(0, page), 10)));
     }
 
     @PostMapping("/reports/{id}")
     @Transactional
     Entry resolve(@PathVariable UUID id, @Valid @RequestBody Review review, HttpServletRequest request) {
-        admin.require(null, request);
-        var attempt = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!"pending".equals(attempt.status)) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        roles.require(request, Role.ADMIN);
+        var attempt = repository.findById(id)
+            .orElseThrow(() -> new CookieException(CookieErrorCode.SPRING_WRITTEN_ATTEMPT_NOT_FOUND));
+        if (!"pending".equals(attempt.status)) throw new CookieException(CookieErrorCode.SPRING_WRITTEN_REPORT_CLOSED);
         attempt.status = review.decision;
         attempt.review = review.text.strip();
         return entry(attempt);

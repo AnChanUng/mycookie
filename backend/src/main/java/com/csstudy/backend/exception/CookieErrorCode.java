@@ -45,6 +45,9 @@ public enum CookieErrorCode {
 
     // Spring 서술형 연습
     SPRING_WRITTEN_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "문항을 찾을 수 없어요."),
+    SPRING_WRITTEN_ATTEMPT_NOT_FOUND(HttpStatus.NOT_FOUND, "저장한 답안을 찾을 수 없어요. 목록을 새로고침해 주세요."),
+    SPRING_WRITTEN_ATTEMPT_DUPLICATED(HttpStatus.CONFLICT, "같은 요청으로 이미 다른 답안이 저장되어 있어요. 답안을 다시 제출해 주세요."),
+    SPRING_WRITTEN_REPORT_CLOSED(HttpStatus.CONFLICT, "이미 신고했거나 검수가 끝난 답안이에요. 목록을 새로고침해 주세요."),
 
     // 학습 메일
     NEWSLETTER_CODE_WRONG(HttpStatus.BAD_REQUEST, "인증 번호가 맞지 않아요. 메일의 6자리 번호를 다시 확인해 주세요."),

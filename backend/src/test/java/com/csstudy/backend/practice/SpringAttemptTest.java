@@ -1,8 +1,11 @@
 package com.csstudy.backend.practice;
 
 import com.csstudy.backend.entity.User;
-import com.csstudy.backend.service.AdminAuth;
+import com.csstudy.backend.entity.AccountRole.Role;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.service.AuthService;
+import com.csstudy.backend.service.RoleService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
@@ -12,7 +15,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.server.ResponseStatusException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -26,8 +28,8 @@ class SpringAttemptTest {
     @Test void historyAndReviewArePrivateAndRetrySafe() throws Exception {
         var mapper = new ObjectMapper().findAndRegisterModules();
         var auth = mock(AuthService.class);
-        var admin = mock(AdminAuth.class);
-        var api = new SpringAttemptController(repository, new SpringWrittenPractice(mapper), auth, admin, mapper);
+        var roles = mock(RoleService.class);
+        var api = new SpringAttemptController(repository, new SpringWrittenPractice(mapper), auth, roles, mapper);
         var owner = new MockHttpServletRequest();
         var other = new MockHttpServletRequest();
         var user = User.builder().nickname("writer").password("test").build();
@@ -45,19 +47,28 @@ class SpringAttemptTest {
         assertEquals(1, api.history("di", 0, owner).items().size());
         assertTrue(api.history("di", 0, other).items().isEmpty());
         var comment = new SpringAttemptController.Comment("세 번째 기준을 확인해 주세요.");
-        assertThrows(ResponseStatusException.class, () -> api.report(id, comment, other));
-        assertThrows(ResponseStatusException.class, () -> api.delete(id, other));
+        assertEquals(CookieErrorCode.SPRING_WRITTEN_ATTEMPT_NOT_FOUND,
+            assertThrows(CookieException.class, () -> api.report(id, comment, other)).getErrorCode());
+        assertEquals(CookieErrorCode.SPRING_WRITTEN_ATTEMPT_NOT_FOUND,
+            assertThrows(CookieException.class, () -> api.delete(id, other)).getErrorCode());
+        assertEquals(CookieErrorCode.SPRING_WRITTEN_ATTEMPT_DUPLICATED, assertThrows(CookieException.class,
+            () -> api.save("di", new SpringAttemptController.Save(id, "다른 답안"), owner)).getErrorCode());
         assertTrue(api.pending(0, owner).items().isEmpty());
         api.report(id, comment, owner);
         em.flush();
-        assertThrows(ResponseStatusException.class, () -> api.report(id, comment, owner));
+        assertEquals(CookieErrorCode.SPRING_WRITTEN_REPORT_CLOSED,
+            assertThrows(CookieException.class, () -> api.report(id, comment, owner)).getErrorCode());
         assertEquals(id, api.pending(0, owner).items().get(0).id());
         var decision = new SpringAttemptController.Review("upheld", "근거가 확인됩니다.");
-        doThrow(new SecurityException()).when(admin).require(null, other);
-        assertThrows(SecurityException.class, () -> api.pending(0, other));
-        assertThrows(SecurityException.class, () -> api.resolve(id, decision, other));
+        when(roles.require(other, Role.ADMIN)).thenThrow(new CookieException(CookieErrorCode.ROLE_REQUIRED));
+        assertEquals(CookieErrorCode.ROLE_REQUIRED,
+            assertThrows(CookieException.class, () -> api.pending(0, other)).getErrorCode());
+        assertEquals(CookieErrorCode.ROLE_REQUIRED,
+            assertThrows(CookieException.class, () -> api.resolve(id, decision, other)).getErrorCode());
         api.resolve(id, decision, owner);
         em.flush();
+        assertEquals(CookieErrorCode.SPRING_WRITTEN_REPORT_CLOSED,
+            assertThrows(CookieException.class, () -> api.resolve(id, decision, owner)).getErrorCode());
         em.clear();
         assertEquals(decision.text(), api.history("di", 0, owner).items().get(0).review());
         assertTrue(api.pending(0, owner).items().isEmpty());
