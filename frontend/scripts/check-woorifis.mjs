@@ -48,9 +48,19 @@ try {
   const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
-  // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 화면에서 고치거나 지우는 단추가 없다
+  // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 고칠 수는 있지만 지우는 단추는 없다
   assert.equal(builtin().length, PREP_TOPICS.length);
-  assert.ok(builtin().every(c => button('꼬리질문', c) && !button('수정', c) && !button('삭제', c)));
+  assert.ok(builtin().every(c => button('꼬리질문', c) && button('수정', c) && !button('삭제', c)));
+  {
+    // 기본 카드와 그 꼬리질문을 고치면 고친 글만 문서의 BUILTIN_EDITS에 남고, 화면에는 고친 글이 보인다
+    const cardsMod = await server.ssrLoadModule('/src/data/planCards.js');
+    const first = cardsMod.withBuiltin([], PREP_TOPICS)[0];
+    const next = cardsMod.withEdit(cardsMod.withEdit({ ESSAY_QUESTIONS: [] }, first.id, { question: '고친 질문', answer: '고친 답' }), first.followups[1].id, { question: '고친 꼬리', answer: '고친 꼬리 답' });
+    assert.deepEqual(Object.keys(next.BUILTIN_EDITS), [first.id, first.followups[1].id]);
+    const shown = cardsMod.withBuiltin([], PREP_TOPICS, next.BUILTIN_EDITS)[0];
+    assert.deepEqual([shown.question, shown.answer, shown.followups[1].question, shown.followups[1].answer, shown.followups[1].depth], ['고친 질문', '고친 답', '고친 꼬리', '고친 꼬리 답', first.followups[1].depth]);
+    assert.equal(shown.followups[0].answer, first.followups[0].answer, '고치지 않은 글은 그대로다');
+  }
   assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘',
     '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?', '예시 첫 질문', '예시 둘째 주제 질문']);
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['인성 질문', '자기소개서 질문']);

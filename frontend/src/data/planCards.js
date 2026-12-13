@@ -68,15 +68,16 @@ export function studyFlow({ cards }) {
 
 /**
  * 화면 코드에 기본으로 둔 프로젝트 주제(data/prepTopics.js)를 프로젝트 경험 묶음의 카드로 만들어 끼워 넣는다.
- * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 기본 카드는 builtin이라 화면에서 고치거나 지우지 않는다
+ * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 기본 카드는 지울 수 없고(fixed), 화면에서 고친 질문과 답변은 서버 문서의 BUILTIN_EDITS(카드 id → { q, a })에 따로 두었다가 덮어 보여 준다
  */
-export function withBuiltin(flow, topics) {
+export function withBuiltin(flow, topics, edited = {}) {
+  const own = (id, row) => { const e = edited?.[id]; return e ? { ...row, q: e.q ?? row.q, a: e.a ?? row.a } : row; };
   const have = new Set(flow.map(c => c.topic));
   const cards = list(topics).filter(t => !have.has(t.title)).map(t => {
     const id = `builtin:${t.id}`;
     const follow = list(t.levels).flatMap(l => list(l.questions).map(q => ({ ...q, d: l.depth })));
-    return { ...step(id, undefined, { q: t.question, a: t.answer }), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true,
-      followups: follow.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
+    return { ...step(id, undefined, own(id, { q: t.question, a: t.answer })), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true, fixed: true,
+      followups: follow.map((q, i) => step(`${id}-${i + 1}`, q.d, own(`${id}-${i + 1}`, q))) };
   });
   // 프로젝트 경험 묶음 끝(마지막 할 말 앞)에 둔다
   const at = flow.findIndex(c => ['마지막 할 말', '우리에게 궁금한 것'].includes(c.group));
@@ -191,6 +192,8 @@ export function withEdit(plan, cardId, { question, answer }) {
   if (cardId === REVERSE.id) return withAdded(plan, 'reverse', { question, answer }, 'reverse');
   const [kind, ...rest] = String(cardId).split(':');
   const id = rest.join(':');
+  // 화면 코드에 기본으로 둔 주제의 카드와 꼬리질문은 고친 글만 따로 적어 둔다
+  if (kind === 'builtin' && id) return { ...plan, BUILTIN_EDITS: { ...(plan.BUILTIN_EDITS || {}), [cardId]: { q: question, a: answer } } };
   if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === id)) {
     return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === id ? { ...q, q: question, a: answer } : q)) };
   }

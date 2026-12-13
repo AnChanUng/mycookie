@@ -72,7 +72,7 @@ function Prep({ docs: loaded }) {
   const [saved, setSaved] = useState(null);
   const [removal, setRemoval] = useState({ busy: false, error: '' });
   const docs = useMemo(() => (saved ? { ...loaded, 'prep-plan': saved } : loaded), [loaded, saved]);
-  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: withBuiltin(studyFlow(plan), PREP_TOPICS) }; }, [docs]);
+  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: withBuiltin(studyFlow(plan), PREP_TOPICS, docs['prep-plan']?.BUILTIN_EDITS) }; }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
     if (!next || removal.busy) return false;
@@ -152,7 +152,7 @@ function Prep({ docs: loaded }) {
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.list.length}</small></h2>
           {g.list.map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
-            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={card.builtin ? null : edits} />)}
+            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} />)}
         </section>)}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
