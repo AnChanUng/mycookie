@@ -4,7 +4,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 
-// 기술 블로그 읽기(/tech-blogs): 기술 블로그만 불러오기, 가장 새 글 셋, 날짜 묶음, 회사 · 검색, 나중에 읽기 · 읽은 글
+// 기술 블로그 읽기(/tech-blogs): 기술 블로그만 불러오기, 대표 글 하나와 번호 목록, 날짜 묶음, 회사 · 검색, 나중에 읽기 · 읽은 글
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), clear: () => m.clear() }; };
 globalThis.localStorage = memory(); globalThis.sessionStorage = memory();
@@ -56,7 +56,13 @@ try {
   }));
   const calls = [];
   let fail = false;
+  let picks = null;
   api.defaults.adapter = async config => {
+    // 이번 주 읽을거리 추천은 따로 답한다(없으면 404)
+    if (String(config.url).endsWith('/news/picks')) {
+      if (!picks) throw Object.assign(new Error('none'), { response: { status: 404 } });
+      return { data: { items: picks }, status: 200, statusText: 'OK', headers: {}, config };
+    }
     const p = config.params || {};
     calls.push(p);
     if (fail) throw Object.assign(new Error('offline'), { response: { status: 500 } });
@@ -67,16 +73,18 @@ try {
     const slice = pool.slice(page * size, page * size + size);
     return { data: { items: slice, page, size, total: pool.length, hasMore: (page + 1) * size < pool.length, companies: COMPANIES }, status: 200, statusText: 'OK', headers: {}, config };
   };
-  const titleLinks = () => view.root.findAll(n => n.type === 'a' && /tb-(title|feature-title)/.test(String(n.props.className || '')));
+  const titleLinks = () => view.root.findAll(n => n.type === 'a' && /tb-(title|lead-title|side-title)/.test(String(n.props.className || '')));
   const button = label => view.root.findAll(n => n.type === 'button' && text(n).startsWith(label))[0];
   const all = () => text(view.toJSON());
 
-  // 처음: 기술 블로그만 20개, 가장 새 글 셋은 크게, 나머지는 날짜 묶음으로
+  // 처음: 기술 블로그만 20개, 가장 새 글 하나는 크게, 다음 넷은 번호 목록, 나머지는 날짜 묶음으로
   await mount(Page);
   assert.deepEqual(calls[0], { kind: 'tech', page: 0, size: 20 });
   assert.equal(titleLinks().length, 20);
-  assert.equal(view.root.findAll(n => n.type === 'li' && String(n.props.className || '').startsWith('tb-feature')).length, 3);
-  assert.ok(all().includes('따끈한 새 글') && all().includes('최근 7일'), '날짜 묶음 제목');
+  const cls = name => view.root.findAll(n => typeof n.type === 'string' && String(n.props.className || '').split(' ').includes(name));
+  assert.equal(cls('tb-lead').length, 1, '대표 글 하나');
+  assert.equal(cls('tb-side-item').length, 4, '번호 목록 넷');
+  assert.ok(all().includes('새로 올라온 글') && all().includes('최신 글') && all().includes('최근 7일'), '추천이 없으면 다음 새 글, 그 아래 날짜 묶음');
   assert.equal(titleLinks()[0].props.target, '_blank');
   assert.equal(titleLinks()[0].props.rel, 'noopener noreferrer');
   for (const name of ['전체', ...COMPANIES]) assert.ok(button(name), `${name} 칩`);
@@ -100,7 +108,7 @@ try {
   assert.deepEqual(calls.at(-1), { kind: 'tech', page: 0, size: 20, company: '토스' });
   assert.ok(titleLinks().every(a => text(a).startsWith('토스')));
   assert.ok(all().includes('결과 25개'));
-  assert.equal(all().includes('따끈한 새 글'), false);
+  assert.equal(cls('tb-lead').length, 0);
 
   // 검색: 잠깐 멈추면 q로 다시 불러온다
   const input = () => view.root.find(n => n.type === 'input');
@@ -146,6 +154,18 @@ try {
   assert.deepEqual(calls.at(-1), { kind: 'newsroom', page: 0, size: 20 });
   await unmount();
 
+  // 이번 주 읽을거리 추천이 있으면 대표 글 옆에 고른 이유와 함께 보이고, 뉴스룸에서는 쓰지 않는다
+  picks = [1, 2, 3].map(n => ({ id: `p${n}`, company: '배민', source: '배민 기술 블로그', title: `추천 글 ${n}`, url: `https://blog.example/pick/${n}`, publishedAt: day(n), imageUrl: 'https://img.example/a.png', reason: `고른 이유 ${n}` }));
+  await mount(Page);
+  assert.ok(all().includes('이번 주 읽을거리') && all().includes('고른 이유 2'));
+  assert.equal(titleLinks().length, 23, '대표 글 하나, 추천 셋, 나머지 열아홉');
+  assert.equal(view.root.findAll(n => n.type === 'img').every(i => i.props.referrerPolicy === 'no-referrer' && i.props.alt === ''), true);
+  await unmount();
+  await mount(Page, '/tech-blogs?kind=newsroom');
+  assert.equal(all().includes('이번 주 읽을거리'), false);
+  await unmount();
+  picks = null;
+
   // 실패하면 안내와 다시 시도
   fail = true;
   await mount(Page);
@@ -153,7 +173,7 @@ try {
   await unmount();
 
   assert.deepEqual(errors, []);
-  console.log('Tech blogs passed: tech and newsroom kinds, tech-only list by default, featured three, date groups, company and search filters, saved and read shelves on this device, URL state, error state. No live network.');
+  console.log('Tech blogs passed: tech and newsroom kinds, tech-only list by default, lead article with numbered side list or weekly picks, date groups, company and search filters, saved and read shelves on this device, URL state, error state. No live network.');
 } finally {
   console.error = originalError;
   await server.close();

@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
-import { HubHeader } from '../components/Hub';
 import { daysAgo, formatNewsDate, newsDateGroup, relativeNewsDate } from '../newsFormat';
 import { addToShelf, clearShelf, loadShelf, SHELF_KEYS, toggleShelf } from '../techBlogShelf';
 import './TechBlogs.css';
 
 // 기술 블로그(/tech-blogs). 국내 IT 기업 기술 블로그의 새 글을 서버가 매일 모아 두면(RSS) 최신순으로 읽기 좋게 보여 준다.
+// 잡지처럼 가장 새 글 하나를 대표 이미지와 함께 크게, 옆에는 이번 주 읽을거리(추천이 없으면 다음 새 글)를, 아래에는 최신 글을 줄 목록으로 보여 준다.
 // 제목 · 짧은 요약 · 날짜만 보여 주고 원문은 새 탭에서 연다. "나중에 읽기"와 "읽은 글"은 이 기기에 기억한다.
 // 위쪽에서 기술블로그와 뉴스룸(기업의 서비스, 실적, 채용 소식)을 고른다(?kind=newsroom). 예전 기업 소식(/news)은 이 화면의 뉴스룸으로 넘어온다.
 // 주소의 ?kind=, ?company=, ?q=, ?tab=으로 종류, 회사, 검색어, 탭을 바로 열 수 있다
 const PAGE_SIZE = 20;
 const KINDS = [
-  { key: 'tech', label: '기술블로그', title: '기업 기술블로그', eyebrow: '웹 기본기', example: 'Kafka, 테스트',
+  { key: 'tech', label: '기술블로그', title: '기업 기술블로그', example: 'Kafka, 테스트',
     desc: '국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다.' },
-  { key: 'newsroom', label: '뉴스룸', title: '기업 뉴스룸', eyebrow: '기업 분석', example: '채용, AI',
+  { key: 'newsroom', label: '뉴스룸', title: '기업 뉴스룸', example: '채용, AI',
     desc: '기업 뉴스룸의 새 소식(서비스, 실적, 채용)을 매일 아침 모아요. 지원할 회사를 알아보거나 면접을 준비할 때 읽어 보세요.' },
 ];
 const TABS = [
@@ -42,7 +42,7 @@ const usefulSummary = item => {
 
 function CompanyMark({ company, size }) {
   return (
-    <span className={`tb-mark${size === 'lg' ? ' tb-mark--lg' : ''}`} style={{ '--tb-brand': brandColor(company) }} aria-hidden="true">
+    <span className={`tb-mark${size ? ` tb-mark--${size}` : ''}`} style={{ '--tb-brand': brandColor(company) }} aria-hidden="true">
       {[...(company || '?')][0]}
     </span>
   );
@@ -75,22 +75,65 @@ function TitleLink({ item, onOpen, className }) {
   );
 }
 
-function FeaturedCard({ item, now, saved, read, onOpen, onToggleSave }) {
+// 대표 이미지 칸. 회사 색 타일을 먼저 깔고 이미지가 다 불러와지면 그 위에 띄운다. 이미지가 없거나 못 불러오면 타일만 남는다
+function Thumb({ item, className }) {
+  const [state, setState] = useState('wait'); // wait, ready, broken
+  const photo = /^https:\/\//.test(item.imageUrl || '') && state !== 'broken';
+  return (
+    <span className={`tb-thumb ${className}${photo && state === 'ready' ? ' has-img' : ''}`} style={{ '--tb-brand': brandColor(item.company) }} aria-hidden="true">
+      <b>{item.company}</b>
+      {photo && <img src={item.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+        onLoad={e => setState(e.currentTarget.naturalWidth > 1 ? 'ready' : 'broken')} onError={() => setState('broken')} />}
+    </span>
+  );
+}
+
+function Meta({ item, now, read, children }) {
+  return (
+    <div className="tb-meta">
+      <CompanyMark company={item.company} size="sm" />
+      <b>{item.company}</b>
+      <time dateTime={item.publishedAt} title={formatNewsDate(item.publishedAt)}>{relativeNewsDate(item.publishedAt, now)}</time>
+      {read ? <span className="tb-read-mark">읽음</span> : daysAgo(item.publishedAt, now) <= 2 && <span className="tb-new">NEW</span>}
+      {children}
+    </div>
+  );
+}
+
+// 맨 위 대표 글 하나
+function LeadArticle({ item, now, saved, read, onOpen, onToggleSave }) {
   const summary = usefulSummary(item);
   return (
-    <li className={`tb-feature${read ? ' is-read' : ''}`} style={{ '--tb-brand': brandColor(item.company) }}>
-      <div className="tb-feature-top">
-        <CompanyMark company={item.company} size="lg" />
-        <span className="tb-feature-company"><b>{item.company}</b><span>{item.source}</span></span>
-        <SaveButton saved={saved} onClick={() => onToggleSave(item)} />
-      </div>
-      <TitleLink item={item} onOpen={onOpen} className="tb-feature-title" />
-      {summary && <p className="tb-feature-summary">{summary}</p>}
-      <div className="tb-foot">
-        <time dateTime={item.publishedAt} title={formatNewsDate(item.publishedAt)}>{relativeNewsDate(item.publishedAt, now)}</time>
-        {read ? <span className="tb-read-mark">읽음</span> : daysAgo(item.publishedAt, now) <= 2 && <span className="tb-new">NEW</span>}
-      </div>
-    </li>
+    <article className={`tb-lead${read ? ' is-read' : ''}`}>
+      <Thumb item={item} className="tb-lead-thumb" />
+      <TitleLink item={item} onOpen={onOpen} className="tb-lead-title" />
+      {summary && <p className="tb-lead-summary">{summary}</p>}
+      <Meta item={item} now={now} read={read}><SaveButton saved={saved} onClick={() => onToggleSave(item)} /></Meta>
+    </article>
+  );
+}
+
+// 대표 글 옆 번호 목록. 추천 글이면 고른 이유를 한 줄 붙인다
+function SideList({ title, items, now, rowProps }) {
+  return (
+    <section className="tb-side" aria-label={title}>
+      <h2 className="tb-side-head">{title}</h2>
+      <ol className="tb-side-list">
+        {items.map((item, i) => {
+          const { read, onOpen } = rowProps(item);
+          return (
+            <li key={item.url} className={`tb-side-item${read ? ' is-read' : ''}`}>
+              <span className="tb-side-no" aria-hidden="true">{i + 1}</span>
+              <div className="tb-side-body">
+                <TitleLink item={item} onOpen={onOpen} className="tb-side-title" />
+                {item.reason && <p className="tb-side-reason">{item.reason}</p>}
+                <Meta item={item} now={now} read={read} />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
@@ -98,20 +141,12 @@ function ArticleRow({ item, now, saved, read, onOpen, onToggleSave }) {
   const summary = usefulSummary(item);
   return (
     <li className={`tb-row${read ? ' is-read' : ''}`}>
-      <CompanyMark company={item.company} />
       <div className="tb-row-body">
-        <div className="tb-meta">
-          <b>{item.company}</b><span className="tb-source">{item.source}</span>
-          {!read && daysAgo(item.publishedAt, now) <= 2 && <span className="tb-new">NEW</span>}
-        </div>
+        <Meta item={item} now={now} read={read}><SaveButton saved={saved} onClick={() => onToggleSave(item)} /></Meta>
         <TitleLink item={item} onOpen={onOpen} className="tb-title" />
         {summary && <p className="tb-summary">{summary}</p>}
-        <div className="tb-foot">
-          <time dateTime={item.publishedAt} title={formatNewsDate(item.publishedAt)}>{relativeNewsDate(item.publishedAt, now)}</time>
-          {read && <span className="tb-read-mark">읽음</span>}
-        </div>
       </div>
-      <SaveButton saved={saved} onClick={() => onToggleSave(item)} />
+      <Thumb item={item} className="tb-row-thumb" />
     </li>
   );
 }
@@ -198,6 +233,16 @@ export default function TechBlogsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey, attempt]);
 
+  // 이번 주 읽을거리(매주 골라 둔 추천). 셋보다 적거나 못 불러오면 쓰지 않는다
+  const [picks, setPicks] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    api.get('/news/picks', { timeout: 15000 })
+      .then(({ data }) => { const list = (data?.items || []).filter(p => p?.url && p?.title).slice(0, 4); if (alive && list.length >= 3) setPicks(list); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const loading = state.key !== listKey;
   const items = loading ? [] : state.items;
   const { hasMore, total, companies, error } = state;
@@ -214,22 +259,30 @@ export default function TechBlogsPage() {
   };
   const retry = () => { setState(s => ({ ...s, key: null, error: false })); setAttempt(n => n + 1); };
 
-  // 처음 화면(회사 · 검색 없이 새 글)에서는 가장 새 글 셋을 크게 보여 준다
-  const showFeatured = tab === 'new' && !company && !q && items.length > 3;
-  const featured = showFeatured ? items.slice(0, 3) : [];
-  const rest = showFeatured ? items.slice(3) : items;
+  // 처음 화면(회사 · 검색 없이 새 글)에서는 가장 새 글 하나를 크게, 옆에는 추천(기술블로그만) 또는 다음 새 글 넷을 둔다
+  const showLead = tab === 'new' && !company && !q && items.length > 5;
+  const lead = showLead ? items[0] : null;
+  const usePicks = showLead && kind === 'tech' && !!picks;
+  const side = !showLead ? [] : usePicks ? picks : items.slice(1, 5);
+  // 추천으로 이미 보여 준 글은 아래 목록에서 뺀다
+  const rest = !showLead ? items : usePicks ? items.slice(1).filter(i => !picks.some(p => p.url === i.url)) : items.slice(5);
   const counts = { new: null, saved: shelf.saved.length, read: shelf.read.length };
 
   return (
     <div className="tb fade-in">
-      <HubHeader art="news" tone="var(--tone-news)" back={{ to: '/web', label: '웹 개발' }} eyebrow={kindInfo.eyebrow} title={kindInfo.title} desc={kindInfo.desc} />
-
-      <div className="tb-kinds" role="group" aria-label="글 종류">
-        {KINDS.map(k => (
-          <button key={k.key} type="button" aria-pressed={kind === k.key} className={kind === k.key ? 'on' : ''}
-            onClick={() => { update({ kind: k.key === 'tech' ? '' : k.key, company: '', q: '', tab: '' }); setDraft(''); }}>{k.label}</button>
-        ))}
-      </div>
+      <header className="tb-head">
+        <div className="tb-head-text">
+          <Link to="/web" className="back-link">← 웹 개발</Link>
+          <h1>{kindInfo.title}</h1>
+          <p>{kindInfo.desc}</p>
+        </div>
+        <div className="tb-kinds" role="group" aria-label="글 종류">
+          {KINDS.map(k => (
+            <button key={k.key} type="button" aria-pressed={kind === k.key} className={kind === k.key ? 'on' : ''}
+              onClick={() => { update({ kind: k.key === 'tech' ? '' : k.key, company: '', q: '', tab: '' }); setDraft(''); }}>{k.label}</button>
+          ))}
+        </div>
+      </header>
 
       <div className="tb-toolbar">
         <div className="tb-tabs" role="group" aria-label="보기">
@@ -263,14 +316,15 @@ export default function TechBlogsPage() {
           <button type="button" className="tb-link" onClick={() => { update({ company: '', q: '' }); setDraft(''); }}>모두 보기</button>
         </p>}
 
-        {featured.length > 0 && <section aria-label="가장 새 글">
-          <h2 className="tb-group-title">따끈한 새 글</h2>
-          <ul className="tb-features">{featured.map(item => <FeaturedCard key={item.url} item={item} now={now} {...rowProps(item)} />)}</ul>
-        </section>}
+        {lead && <div className="tb-top">
+          <LeadArticle item={lead} now={now} {...rowProps(lead)} />
+          <SideList title={usePicks ? '이번 주 읽을거리' : '새로 올라온 글'} items={side} now={now} rowProps={rowProps} />
+        </div>}
+        {lead && rest.length > 0 && <h2 className="tb-section">최신 글</h2>}
 
         <GroupedList items={rest} now={now} rowProps={rowProps} />
 
-        {loading && <ul className="tb-list tb-skeleton" aria-hidden="true">{[0, 1, 2, 3].map(i => <li key={i} className="tb-row"><span className="tb-mark" /><div className="tb-row-body"><span /><span /><span /></div></li>)}</ul>}
+        {loading && <ul className="tb-list tb-skeleton" aria-hidden="true">{[0, 1, 2, 3].map(i => <li key={i} className="tb-row"><div className="tb-row-body"><span /><span /><span /></div><span className="tb-thumb tb-row-thumb" /></li>)}</ul>}
         {loading && <p className="sr-only" role="status">글을 불러오는 중…</p>}
         {!loading && error && <p className="tb-empty" role="alert">글을 불러오지 못했어요. <button type="button" className="tb-link" onClick={retry}>다시 시도</button></p>}
         {!loading && !error && items.length === 0 && <p className="tb-empty">{q || company ? '찾는 글이 없어요. 다른 말로 찾아보세요.' : '아직 모인 글이 없어요. 매일 아침에 새 글을 모아요.'}</p>}
