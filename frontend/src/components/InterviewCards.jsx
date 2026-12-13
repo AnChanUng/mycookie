@@ -207,16 +207,19 @@ function Answer({ item, big = false }) {
 
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
 // loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
-// toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다
-export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false }) {
+// toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
+// 대표 질문 장에서는 카드처럼 핵심어, 말하기 전 확인, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
+  const [followOpen, setFollowOpen] = useState(false);
   const dialog = useRef(null);
   const item = deck[index];
   const go = useCallback(step => {
     setIndex(i => (loop ? (i + step + deck.length) % deck.length : Math.min(deck.length - 1, Math.max(0, i + step))));
     setShown(false);
+    setFollowOpen(false);
   }, [deck.length, loop]);
   const shuffle = () => {
     const next = [...deck];
@@ -227,6 +230,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     setDeck(next);
     setIndex(0);
     setShown(false);
+    setFollowOpen(false);
   };
 
   useEffect(() => {
@@ -259,6 +263,8 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
   }, [go, onClose]);
 
   if (!item) return null;
+  // 꼬리질문 장에는 followups가 없다(대표 질문 장에서만 목록을 편다)
+  const follows = item.followups || [];
   return <div className="ih-focus" role="dialog" aria-modal="true" aria-label="하나씩 보기" tabIndex={-1} ref={dialog}>
     <div className="ih-focus-bar">
       <span className="ih-focus-count">{index + 1} / {deck.length}</span>
@@ -273,9 +279,15 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     <div className="ih-focus-stage">
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
       <h2 className="ih-focus-q">{item.question}</h2>
+      {item.cores?.length > 0 && !hideCores && <p className="ih-cores ih-focus-cores">{item.cores.join(' → ')}</p>}
+      {item.check && <p className="ih-check-note ih-focus-check">{item.check}</p>}
       {shown
         ? <Answer item={item} big />
         : <button type="button" className="ih-focus-reveal" onClick={() => setShown(true)}>답변 보기</button>}
+      {follows.length > 0 && <div className="ih-focus-follow">
+        <button type="button" className="ih-focus-more" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${follows.length}`}</button>
+        {followOpen && <ol className="ih-followups">{follows.map(f => <Followup key={f.id} item={f} />)}</ol>}
+      </div>}
     </div>
     <div className="ih-focus-nav">
       <button type="button" disabled={!loop && index === 0} onClick={() => go(-1)}>← 이전</button>

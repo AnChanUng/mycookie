@@ -194,10 +194,17 @@ try {
   const q = () => text(dialog().find(n => n.props.className === 'ih-focus-q'));
   assert.equal(q(), '인덱스는 어떻게 조회를 빠르게 하나요?');
   assert.ok(text(dialog()).includes('Depth 1, 개념과 동작 원리'));
+  // 대표 질문 장에서 꼬리질문 목록을 펴 볼 수 있고, 넘기면 다시 접힌다
+  const more = () => dialog().findAll(n => n.type === 'button' && n.props.className === 'ih-focus-more');
+  assert.ok(!text(dialog()).includes('인덱스를 많이 만들면 무엇을 잃나요?'));
+  assert.equal(more()[0].props['aria-expanded'], false);
+  await act(async () => more()[0].props.onClick());
+  assert.ok(text(dialog()).includes('인덱스를 많이 만들면 무엇을 잃나요?') && more()[0].props['aria-expanded'] === true);
   await act(async () => dialog().find(n => n.props.className === 'ih-focus-reveal').props.onClick());
   assert.ok(text(dialog()).includes('B+Tree'), '답변이 크게 보인다');
   await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
   assert.equal(q(), '인덱스를 많이 만들면 무엇을 잃나요?');
+  assert.equal(more().length, 0, '꼬리질문 장에는 목록 단추가 없다');
   assert.ok(text(dialog()).includes('Depth 2, 선택 이유와 트레이드오프'));
   assert.equal(dialog().findAll(n => n.props.className === 'ih-focus-reveal').length, 1, '넘기면 답변은 다시 가린다');
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
