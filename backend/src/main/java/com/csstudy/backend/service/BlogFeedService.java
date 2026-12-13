@@ -26,7 +26,7 @@ import java.util.List;
 // 글을 올리면 다음 갱신 때 신규 개발자 안내 페이지에 자동으로 나타난다.
 // 블로그에 닿지 않으면 마지막으로 읽은 목록을 그대로 돌려준다(재시작 직후라면 빈 목록).
 // 블로그에는 알고리즘 풀이 같은 개인 글도 있어서, 제목이나 카테고리, 태그에 키워드가 들어간
-// 글만 보여준다(기본 "마이쿠키,나의쿠키,홈서버"). 예전 글의 태그 "나의쿠키"도 계속 보여 준다.
+// 글만 보여준다(기본 "마이쿠키,홈서버").
 @Slf4j
 @Service
 public class BlogFeedService {
@@ -46,7 +46,7 @@ public class BlogFeedService {
     // 생성자가 둘이라 스프링이 쓸 것을 지정한다(없으면 백엔드가 켜지지 않는다)
     @Autowired
     public BlogFeedService(@Value("${app.blog.rss-url:https://cookie.tistory.com/rss}") String feedUrl,
-                           @Value("${app.blog.keywords:마이쿠키,나의쿠키,홈서버}") String keywords) {
+                           @Value("${app.blog.keywords:마이쿠키,홈서버}") String keywords) {
         this(feedUrl, keywords, defaultHttp(), Clock.systemUTC());
     }
 

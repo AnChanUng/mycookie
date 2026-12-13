@@ -30,7 +30,7 @@
 <rect x="1095" y="40" width="320" height="190" rx="14" fill="#fff" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
 <rect x="1095" y="40" width="320" height="8" rx="4" fill="#16A34A"/>
 <text x="1119" y="84" font-size="14" font-weight="700" fill="#16A34A" text-anchor="start">11월</text>
-<text x="1119" y="116" font-size="19" font-weight="800" fill="#0F172A" text-anchor="start">누구나 쓰는 나의쿠키</text>
+<text x="1119" y="116" font-size="19" font-weight="800" fill="#0F172A" text-anchor="start">누구나 쓰는 마이쿠키</text>
 <text x="1119" y="152" font-size="14.5" font-weight="500" fill="#475569" text-anchor="start">개발자 취업 준비 전반으로</text>
 <text x="1119" y="178" font-size="14.5" font-weight="500" fill="#475569" text-anchor="start">mycookie.dev 정식 오픈</text>
 <text x="1119" y="204" font-size="14.5" font-weight="500" fill="#475569" text-anchor="start">홈서버, 개발 워크플로</text>

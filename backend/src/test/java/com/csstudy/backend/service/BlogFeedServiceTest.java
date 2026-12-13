@@ -42,9 +42,9 @@ class BlogFeedServiceTest {
             <rss version="2.0"><channel>
               <item><title>홈서버 구축하기</title><link>https://cookie.tistory.com/258</link><category>DevOps</category></item>
               <item><title>[MST] 섬 연결하기 (Java)</title><link>https://cookie.tistory.com/200</link><category>Problem Solving/java</category></item>
-              <item><title>CI 도입기</title><link>https://cookie.tistory.com/260</link><category>DevOps</category><category>나의쿠키</category></item>
+              <item><title>CI 도입기</title><link>https://cookie.tistory.com/260</link><category>DevOps</category><category>마이쿠키</category></item>
             </channel></rss>""";
-        var posts = BlogFeedService.parse(BlogFeedService.utf8(rss), BlogFeedService.splitKeywords("나의쿠키, 홈서버"));
+        var posts = BlogFeedService.parse(BlogFeedService.utf8(rss), BlogFeedService.splitKeywords("마이쿠키, 홈서버"));
         assertThat(posts).extracting(BlogFeedService.Post::title).containsExactly("홈서버 구축하기", "CI 도입기");
         assertThat(posts.get(1).category()).isEqualTo("DevOps");
         assertThat(BlogFeedService.parse(BlogFeedService.utf8(rss), BlogFeedService.splitKeywords(""))).hasSize(3);
