@@ -96,6 +96,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
+      # TypeScript로 옮긴 파일의 타입 검사
+      - run: npm run typecheck
       - run: npm run build
       # package.json의 check:* 검사를 모두 돌린다(목록을 따로 두지 않아 새 검사가 빠지지 않는다)
       - name: 데이터 검사

@@ -23,8 +23,8 @@ const unmount = async () => { await act(() => view.unmount()); view = null; };
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.js');
   const { default: Page } = await server.ssrLoadModule('/src/pages/TechBlogsPage.jsx');
-  const fmt = await server.ssrLoadModule('/src/newsFormat.js');
-  const shelf = await server.ssrLoadModule('/src/techBlogShelf.js');
+  const fmt = await server.ssrLoadModule('/src/newsFormat.ts');
+  const shelf = await server.ssrLoadModule('/src/techBlogShelf.ts');
 
   // 날짜 글자: 한국 시간 기준으로 오늘 · 어제 · n일 전 · n주 전, 한 달이 넘으면 날짜
   const NOW = Date.parse('2026-11-27T03:00:00Z'); // 한국 시간 11월 27일 낮 12시
