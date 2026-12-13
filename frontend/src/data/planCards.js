@@ -83,6 +83,13 @@ export function withBuiltin(flow, topics) {
   return at < 0 ? [...flow, ...cards] : [...flow.slice(0, at), ...cards, ...flow.slice(at)];
 }
 
+// 왼쪽 메뉴는 둘로만 나눈다: 프로젝트 경험(자기소개서와 발표에 쓴 경험에서 나오는 질문)과 그 밖의 인성 질문.
+// 카드의 group(자기소개, 지원동기 …)은 한 줄로 늘어놓는 순서와 문항을 넣을 묶음에 그대로 쓴다
+export const PREP_TABS = ['인성 질문', '자기소개서 질문'];
+export const tabOf = card => (card.group === '프로젝트 경험' ? PREP_TABS[1] : PREP_TABS[0]);
+/** 주소에 남아 있을 수 있는 예전 묶음 이름도 받아 메뉴 이름으로 바꾼다. 모르는 값이면 all */
+export const tabFor = (value, cards) => (PREP_TABS.includes(value) ? value : (cards.find(c => c.group === value) ? tabOf({ group: value }) : 'all'));
+
 /** 화면에서 문항을 새로 넣을 수 있는 묶음(프로젝트 경험은 주제 단위 자료라 자료 관리에서 넣는다) */
 export const ADD_GROUPS = FLOW.filter(f => f.id !== 'project').map(({ id, name }) => ({ id, name }));
 
