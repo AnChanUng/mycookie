@@ -48,6 +48,21 @@ try {
   const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
+  // 실전 보기에서는 일반 개념만 묻는 기본 질문을 접고, 전체 보기에서는 원래 질문이 돌아온다.
+  const { focusCompanyCards, TARGETED_FOLLOWUPS } = await server.ssrLoadModule('/src/data/companyPractice.js');
+  const { withTargetedFollowups } = await server.ssrLoadModule('/src/data/planCards.js');
+  const demo = { id: 'project:sample', topic: 'AWS S3', question: '업로드 경험?', followups: [] };
+  const enriched = withTargetedFollowups([demo], TARGETED_FOLLOWUPS);
+  assert.ok(enriched[0].followups.some(f => f.question === 'AWS S3란 무엇인가요?' && f.depth === 1));
+  assert.ok(enriched[0].followups.some(f => f.question.includes('100GB') && f.depth === 3));
+  assert.equal(enriched[0].id, demo.id);
+  const original = { id: 'builtin:example', topic: '암호화', builtin: true, followups: [{ id: 'f1', depth: 1 }, { id: 'f2', depth: 3 }] };
+  assert.deepEqual(focusCompanyCards([original])[0].followups.map(f => f.id), ['f2']);
+  assert.equal(focusCompanyCards([original], true)[0], original);
+  assert.deepEqual(focusCompanyCards([{ ...demo, topic: '암호화' }, original]).map(c => c.id), [demo.id]);
+  const showAll = view.root.findAllByType('label').find(l => text(l).includes('기존 공통 CS·중복 질문 포함')).findByType('input');
+  assert.equal(showAll.props.checked, false);
+  await act(async () => showAll.props.onChange({ target: { checked: true } }));
   // 기본 주제는 프로젝트 경험 묶음에 카드로 나오고, 고치고 지울 수 있다
   assert.equal(builtin().length, PREP_TOPICS.length);
   assert.ok(builtin().every(c => button('꼬리질문', c) && button('수정', c) && button('삭제', c)));
