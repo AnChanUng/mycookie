@@ -40,7 +40,6 @@ export default function WooriFisPrepPage() {
       <div className="wf-prep-heading"><h1>우리FIS 면접 준비</h1>
         {prep.status === 'ready' && <button type="button" className="ih-link-btn" disabled={changing} onClick={changeArchive}>{archived ? '다시 준비하기' : '면접 완료 · 기업별 면접으로 이동'}</button>}</div>
       {archiveError && <p role="alert">{archiveError}</p>}
-      <p className="ih-intro">제출 서류와 실제 경험을 중심으로 면접을 연습해요. 기술 개념은 <Link to={privatePath()}>전체 면접 준비</Link>에서 학습할 수 있어요.</p>
     </header>
     <TodayGlossary />
     <PrivateDocs keys={DOCS} optional={OPTIONAL} what="면접 준비 자료를">{docs => <Prep docs={docs} />}</PrivateDocs>
@@ -172,13 +171,7 @@ function Prep({ docs: loaded }) {
   };
   const followIds = practice.flatMap(c => c.followups.map(f => f.id));
 
-  return <>
-    {/* 한 줄 소개와 제출 안내가 자료에 없으면 빈 상자를 그리지 않는다 */}
-    {(meta.keyline || meta.submitted || meta.certs.length > 0) && <div className="wf-summary">
-      {meta.keyline && <strong>{meta.keyline}</strong>}
-      <span>{[meta.submitted, ...meta.certs].filter(Boolean).join(', ')}</span>
-    </div>}
-    <div className="ih-layout">
+  return <div className="ih-layout">
       <SideTabs label="공부 순서" groups={[
         { label: '공부 순서', current: group, choose: go, items: [{ id: 'all', name: '전체', count: practice.length }, ...groups] },
       ]} />
@@ -192,20 +185,23 @@ function Prep({ docs: loaded }) {
         <CompletionStatus status={status} retry={retry} />
         <p className="ih-status" role="status">꼬리질문 완료 {followIds.filter(id => completed.includes(id)).length}/{followIds.length}</p>
 
-        {!showAll && <p className="ih-intro">실전 질문 위주로 표시해요. 숨긴 질문과 학습 기록은 기존 공통 CS·중복 질문 포함을 켜면 확인할 수 있어요.</p>}
-        <AnswerTemplate open />
+        <AnswerTemplate />
         {removal.error && <p role="alert">{removal.error}</p>}
         <AddQuestion key={group} add={add} addMany={addMany} saving={removal.busy} />
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.list.length}</small></h2>
-          {g.list.map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
+          {g.list.map(card => <Card key={card.id} card={card} hideCores={hideCores}
             done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} follow={{ completed, toggle, hideDone }} />)}
         </section>)}
-        {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료한 질문 {hiddenCards}개를 숨겼어요. 완료 숨기기를 끄면 다시 보여요.</p>}
+        {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료 질문 {hiddenCards}개 숨김</p>}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
         <details className="ih-manage">
           <summary>다른 자료</summary>
+          {(meta.keyline || meta.submitted || meta.certs.length > 0) && <div className="wf-summary">
+            {meta.keyline && <strong>{meta.keyline}</strong>}
+            <span>{[meta.submitted, ...meta.certs].filter(Boolean).join(', ')}</span>
+          </div>}
           <ul>
             <li><Link to={BASE + '/companies'}>기업 선택</Link></li>
             <li><Link to={BASE + '/experience'}>경험 정리</Link></li>
@@ -214,6 +210,5 @@ function Prep({ docs: loaded }) {
         </details>
       </div>
       {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onDelete={removeFromFocus} deleting={removal.busy} deleteError={removal.error} onClose={() => setFocus(null)} />}
-    </div>
-  </>;
+    </div>;
 }

@@ -110,14 +110,7 @@ function Hub({ docs }) {
   if (tab === PERSONAL_CATEGORY.id) sections.push([PERSONAL_CATEGORY.name, visible]);
 
   // 왼쪽에 카테고리 탭, 오른쪽에 질문 목록(좁은 화면에서는 탭이 위로 올라간다)
-  return <><ol className="ih-priority" aria-label="준비 순서">
-    <li><strong>자기소개서</strong><span>쓴 문장마다 꼬리질문이 나와요</span></li>
-    <li><button type="button" className="ih-link-btn" onClick={() => choose(RESUME_CATEGORY.id)}>이력서, 포트폴리오</button><span>경험별 꼬리질문</span></li>
-    <li><button type="button" className="ih-link-btn" onClick={() => choose(RESUME_CATEGORY.id)}>거기 나온 CS</button><span>포트폴리오 기술</span></li>
-    <li><button type="button" className="ih-link-btn" onClick={() => choose('all')}>기본 지식</button><span>CS, 웹, 서버</span></li>
-    <li className="ih-priority-side"><button type="button" className="ih-link-btn" onClick={() => choose(PERSONAL_CATEGORY.id)}>인성 {counts.personal}개</button><span>매번 나오니 함께</span></li>
-  </ol>
-  <div className="ih-layout">
+  return <div className="ih-layout">
     <SideTabs label="면접 질문 카테고리" groups={[
       { label: '기술', current: tab, choose, items: TABS.filter(t => t.id === 'all' || counts[t.id]).map(t => ({ ...t, count: t.id === 'all' ? techTotal : counts[t.id] })) },
       { label: '이력서, 인성', sub: true, current: tab, choose, items: [RESUME_CATEGORY, PERSONAL_CATEGORY].map(t => ({ ...t, count: counts[t.id] })) },
@@ -128,24 +121,20 @@ function Hub({ docs }) {
       done={doneCount} total={tabCards.length} canFocus={visible.length > 0} openFocus={() => openFocus()} />
     <CompletionStatus status={status} retry={retry} />
 
-    {tab === RESUME_CATEGORY.id && <p className="ih-intro">포트폴리오 기술마다 Depth 1, 2, 3 순서로 답해 보세요.
-      {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck') + '?edit=1'}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
-    {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요. 필요 없는 질문은 지우고, 내 답으로 고치고, 새 질문을 추가해 나만의 목록으로 만드세요.</p>}
-    {/* 경험을 묻는 질문이 나오는 인성, 이력서 탭에만 둔다. 답을 직접 쓰는 인성 탭에서는 펼쳐 둔다 */}
-    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} open={tab === PERSONAL_CATEGORY.id} />}
+    {tab === RESUME_CATEGORY.id && !hasDeck && <p className="ih-intro">경험별 질문을 <Link to={privatePath('resume-deck') + '?edit=1'}>등록하기</Link></p>}
+    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} />}
     {tab === PERSONAL_CATEGORY.id && <PersonalAdd edits={edits} />}
     {tab === PERSONAL_CATEGORY.id && edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
     {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
       <h2>{title}<small>{list.length}</small></h2>
-      {list.map((card, i) => <Card key={card.id} card={card} index={i} edits={card.category === 'personal' && edits.ready ? edits : null}
+      {list.map(card => <Card key={card.id} card={card} edits={card.category === 'personal' && edits.ready ? edits : null}
         done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
     </section> : null)}
     {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
     <details className="ih-manage">
       <summary>자료 고치기</summary>
-      <p>인성 질문은 인성 탭에서 바로 지우고 고칠 수 있어요. 이력서 꼬리질문은 아래 화면에서 고쳐요.</p>
       <ul>
         <li><Link to={privatePath('resume-deck') + '?edit=1'}>이력서 꼬리질문 자료 편집</Link></li>
         <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처, ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
@@ -154,7 +143,7 @@ function Hub({ docs }) {
 
     </div>
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
-  </div></>;
+  </div>;
 }
 
 /** 인성 탭 맨 위의 질문 추가. 누르면 입력 칸이 열리고, 저장하면 목록 끝에 붙는다 */

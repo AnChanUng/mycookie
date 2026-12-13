@@ -86,9 +86,10 @@ export function AnswerTemplate({ open = false }) {
 
 /** 학습 완료 기록이 어디에 저장되는지 알리는 한 줄 */
 export function CompletionStatus({ status, retry }) {
+  if (status === 'saved') return null;
   return <p className="ih-status" role="status">{({
     guest: '학습 완료는 이 브라우저에만 남아요.', loading: '학습 완료 기록을 불러오는 중…', saving: '학습 완료 기록을 저장하는 중…',
-    saved: '학습 완료 기록이 계정에 저장돼요.', error: '계정 저장에 실패했어요. 이 기기에 보관하고 다시 시도해요.',
+    error: '계정 저장에 실패했어요. 이 기기에 보관하고 다시 시도해요.',
     expired: '로그인이 만료됐어요. 다시 로그인하면 기록을 불러와요.',
   })[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>;
 }
@@ -112,7 +113,7 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
  * 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습).
  * follow({ completed, toggle, hideDone })를 주면 꼬리질문마다 학습 완료를 표시하고, hideDone이면 완료한 꼬리질문을 숨긴다
  */
-export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null }) {
+export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -134,36 +135,30 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
   const followDone = follow ? card.followups.filter(f => follow.completed.includes(f.id)).length : 0;
   const shownFollowups = follow?.hideDone ? card.followups.filter(f => !follow.completed.includes(f.id)) : card.followups;
   const answerLabel = card.answerLabel || '모범답안';
-  const steps = [...new Set(card.followups.map(f => f.depth))].filter(Boolean);
   return <article className={`ih-card${done ? ' is-done' : ''}`} id={`ih-${card.id}`}>
     <div className="ih-card-top">
-      <span className="ih-num">{String(index + 1).padStart(2, '0')}</span>
       <span className="ih-tag">{card.topic}</span>
       {card.depth > 0 && <span className={`ih-depth ih-depth--${card.depth}`}>{depthName(card.depth)}</span>}
-      {n > 0 && <span className="ih-tag ih-tag--soft">꼬리질문 {n}{followDone > 0 ? `, 완료 ${followDone}` : ''}</span>}
       {card.source && <span className="ih-tag ih-tag--soft">{card.source}</span>}
       <label className="ih-done"><input type="checkbox" aria-label={`${card.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>
     </div>
     {card.parent && <p className="ih-parent">앞 질문: {card.parent}</p>}
     {/* 질문을 누르면 그 질문부터 하나씩 보기로 들어가 바로 답해 볼 수 있다 */}
-    <h3 className="ih-question"><button type="button" className="ih-question-btn" onClick={startFocus}>{card.question}</button></h3>
+    <h3 className="ih-question"><button type="button" className="ih-question-btn" title="이 질문부터 하나씩 보기" onClick={startFocus}>{card.question}</button></h3>
     {card.cores?.length > 0 && !hideCores && <p className="ih-cores">{card.cores.join(' → ')}</p>}
     <div className="ih-card-actions">
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
-      {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
-      <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
-      <GlossaryCapture item={card} />
+      {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}{followDone ? ` · 완료 ${followDone}` : ''}</button>}
+      {!answerOpen && <GlossaryCapture item={card} />}
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
         {!card.fixed && <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>}
       </span>}
     </div>
     {answerOpen && <Answer item={card} />}
-    {answerOpen && edits && <p className="ih-answer-edit"><button type="button" onClick={() => setForm({ question: card.question, answer: card.answer })}>{answerLabel} 수정</button></p>}
     {followOpen && <ol className="ih-followups">{shownFollowups.map(f => <Followup key={f.id} item={f} edits={edits?.followups ? edits : null}
       done={follow ? follow.completed.includes(f.id) : null} toggleDone={() => follow.toggle(f.id)} />)}</ol>}
     {followOpen && shownFollowups.length < n && <p className="ih-hidden-note">완료한 꼬리질문 {n - shownFollowups.length}개를 숨겼어요.</p>}
-    {!followOpen && steps.length > 0 && <ul className="ih-depth-preview" aria-label="꼬리질문 단계">{steps.map(d => <li key={d} className={`ih-depth ih-depth--${d}`}>{depthName(d)}</li>)}</ul>}
   </article>;
 }
 
@@ -186,7 +181,7 @@ function Followup({ item, edits = null, done = null, toggleDone, onDelete = null
     <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
     {edits && <button type="button" className="ih-link-btn" aria-label={`${item.question} 수정`} onClick={() => setForm({ question: item.question, answer: item.answer })}>수정</button>}
     {(edits?.followupDelete || onDelete) && <button type="button" className="ih-link-btn ih-follow-delete" aria-label={`${item.question} 삭제`} disabled={edits?.saving || deleting} onClick={() => onDelete ? onDelete(item.id) : edits.save({ id: item.id, deleted: true })}>삭제</button>}
-    <GlossaryCapture item={item} />
+    {!open && <GlossaryCapture item={item} />}
     {open && <Answer item={item} />}
   </li>;
 }
@@ -337,7 +332,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       {deleteError && <p role="alert" className="ih-edit-error">{deleteError}</p>}
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
       <h2 className="ih-focus-q">{item.question}</h2>
-      <GlossaryCapture item={item} />
+      {!shown && <GlossaryCapture item={item} />}
       {item.cores?.length > 0 && !hideCores && <p className="ih-cores ih-focus-cores">{item.cores.join(' → ')}</p>}
       <Draft key={item.id} id={item.id} />
       {shown

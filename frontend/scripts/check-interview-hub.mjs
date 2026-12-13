@@ -148,6 +148,8 @@ try {
     await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   };
   await mount('/x');
+  assert.equal(view.root.findAllByProps({ className: 'ih-priority' }).length, 0, '카테고리와 중복되는 준비 순서는 그리지 않는다');
+  assert.equal(view.root.findAllByProps({ className: 'ih-num' }).length, 0, '장식용 번호를 표시하지 않는다');
   for (const key of ['resume-deck', 'tech-interview', 'official-interview-edits']) assert.ok(requested.some(u => u.endsWith(`/private/docs/${key}`)), key);
   for (const key of ['interview-answers', 'portfolio-topics', 'answer-cores']) assert.ok(remote.calls.some(u => u.endsWith(`/private/docs/${key}`)), key);
   assert.equal(text(view.root.find(n => n.props['aria-label'] === '다른 자료')), '트러블슈팅 기록', '첫 화면에 다른 자료 바로가기를 함께 둔다');
@@ -214,13 +216,13 @@ try {
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props.role === 'dialog').length, 0);
 
-  // 인성 탭: 두괄식 답변 템플릿을 펼쳐 두고, 질문 추가 칸에서 눌러 답변에 넣는다
+  // 인성 탭: 접힌 답변 템플릿과 질문 추가 칸에서 템플릿 삽입 기능을 유지한다
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
   // 상자 하나 안에 두괄식과 두 가지 템플릿이 함께 있다
   const template = view.root.find(n => n.props.className === 'ih-template');
   assert.deepEqual(template.findAllByType('h3').map(text), ['두괄식', '두 가지']);
   assert.ok(text(template).includes('두 가지로 답변드리겠습니다.') && text(template).includes('둘째, ○○입니다.'));
-  assert.equal(template.props.open, true);
+  assert.equal(template.props.open, false);
   for (const line of ['힘들었던 경험은 ○○입니다.', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.']) assert.ok(text(template).includes(line), line);
   assert.equal(text(template.findAllByType('strong')[0]), '○○입니다.');
   // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
@@ -254,7 +256,7 @@ try {
   const k8s = view.root.find(n => n.type === 'article' && n.props.id === 'ih-portfolio-tech:sample-tech-1-0');
   await act(async () => k8s.find(n => n.type === 'button' && text(n) === '꼬리질문 2').props.onClick());
   assert.ok(text(k8s).includes('Depth 1') && text(k8s).includes('Depth 2') && text(k8s).includes('Depth 3'));
-  await act(async () => k8s.find(n => n.type === 'button' && text(n) === '여기서부터 하나씩').props.onClick());
+  await act(async () => k8s.findByProps({ className: 'ih-question-btn' }).props.onClick());
   for (const depth of [1, 2, 3]) {
     assert.ok(text(dialog()).includes(`Depth ${depth}`));
     assert.equal(q(), PORTFOLIO_TECH_TOPICS.find(topic => topic.id === 'sample-tech').levels[depth - 1].questions[0].q);

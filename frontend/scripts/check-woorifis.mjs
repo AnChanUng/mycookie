@@ -135,8 +135,8 @@ try {
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['인성 질문', '자기소개서 질문']);
   assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
   assert.equal(answers(), 0);
-  // 들어오자마자 답변 템플릿이 펼쳐져 있다
-  assert.equal(view.root.find(n => n.props.className === 'ih-template').props.open, true);
+  // 질문을 먼저 볼 수 있게 답변 템플릿은 접은 상태로 시작한다
+  assert.equal(view.root.find(n => n.props.className === 'ih-template').props.open, false);
 
   // 경력 카드: 주제 하나가 카드 하나, 나머지 질문은 꼬리질문이다
   const project = () => cards().find(c => text(c).includes('예시 첫 질문'));
@@ -221,7 +221,7 @@ try {
   const puts = [];
   api.put = async (url, body) => { puts.push([url, body]); remote.docs['prep-plan'] = body.data; return { data: { updatedAt: '2026-01-02T00:00:00Z' } }; };
   // 하나씩 보기: 펼친 꼬리질문 체크와 삭제, 삭제 취소, 뒤 질문 완료 기록 보존.
-  await click('여기서부터 하나씩', project());
+  await act(async () => project().findByProps({ className: 'ih-question-btn' }).props.onClick());
   await click('꼬리질문 2', dialog());
   const focusFollows = () => dialog().findAll(n => n.type === 'li' && String(n.props.className || '').startsWith('ih-follow'));
   const nextBox = () => focusFollows().find(n => text(n).includes('예시 꼬리 질문 셋')).findByType('input');
@@ -243,7 +243,7 @@ try {
   await pick('Depth 3');
   const promoted = cards().find(c => text(c).includes('예시 꼬리 질문 셋'));
   assert.equal(promoted.findByType('input').props.checked, true);
-  await click('여기서부터 하나씩', promoted);
+  await act(async () => promoted.findByProps({ className: 'ih-question-btn' }).props.onClick());
   assert.ok(text(dialog()).includes('예시 꼬리 질문 셋'));
   await click('삭제', dialog());
   await settle(act);
@@ -318,11 +318,12 @@ try {
   assert.deepEqual(pasted.map(q => [q.flow, q.q, q.a, q.followups.length]), [['closing', '마지막 할말 예시', '붙여 넣은 마지막 답', 0], ['resume', '붙여 넣은 그 밖의 질문', '그 밖의 답', 1]]);
   assert.ok(button('꼬리질문 1', cards().find(c => text(c).includes('붙여 넣은 그 밖의 질문'))));
 
-  // 모범답안을 열면 그 아래에서도 고칠 수 있고, 꼬리질문의 질문과 답변도 고친다
+  // 답변을 열어도 수정 버튼은 하나만 유지하고, 꼬리질문도 수정한다
   const topic = () => cards().find(c => text(c).includes('예시 둘째 주제 질문')) || cards().find(c => button('꼬리질문', c));
   const withFollow = () => cards().find(c => button('꼬리질문', c));
   await click('모범답안', withFollow());
-  assert.ok(button('모범답안 수정', withFollow()));
+  assert.ok(button('수정', withFollow()));
+  assert.ok(!button('모범답안 수정', withFollow()));
   await click('꼬리질문', withFollow());
   const follow = withFollow().findAll(n => n.type === 'li' && String(n.props.className).startsWith('ih-follow'))[0];
   await click('수정', follow);
