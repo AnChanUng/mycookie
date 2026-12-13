@@ -17,7 +17,7 @@ export function planData(docs) {
     const [first, ...rest] = t.questions;
     const id = `project:${t.id}`;
     return { ...step(id, first.d, first), category: label('project'), group: t.org, topic: t.title, cores: list(t.cores),
-      check: t.check ? `말하기 전 확인: ${t.check}` : '', followups: rest.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
+      followups: rest.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
   });
   const essay = list(plan.ESSAY_QUESTIONS).map(q => ({ ...step(`essay:${q.id}`, undefined, q), category: label('essay'), group: q.category, topic: q.category, flow: q.flow,
     cores: list(q.cores), followups: list(q.followups).map((f, i) => step(`essay:${q.id}-${i + 1}`, undefined, f)) }));
