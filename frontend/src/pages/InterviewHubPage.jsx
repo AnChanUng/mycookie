@@ -90,7 +90,8 @@ function Hub({ docs }) {
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
   const visible = filterCards(onlyDepth(cards, depths), { tab, query, hideDone, completed });
-  const doneCount = cards.filter(c => completed.includes(c.id)).length;
+  const tabCards = filterCards(cards, { tab });
+  const doneCount = tabCards.filter(c => completed.includes(c.id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
   const openFocus = (startCardId = null) => {
@@ -122,11 +123,11 @@ function Hub({ docs }) {
 
     <div className="ih-main">
     <Toolbar query={query} setQuery={setQuery} depths={depths} setDepths={setDepths} hideDone={hideDone} setHideDone={setHideDone}
-      done={doneCount} total={cards.length} canFocus={visible.length > 0} openFocus={() => openFocus()} />
+      done={doneCount} total={tabCards.length} canFocus={visible.length > 0} openFocus={() => openFocus()} />
     <CompletionStatus status={status} retry={retry} />
 
     {tab === RESUME_CATEGORY.id && <p className="ih-intro">포트폴리오 기술마다 Depth 1, 2, 3 순서로 답해 보세요.
-      {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck')}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
+      {!hasDeck && <> 경험별 질문은 <Link to={privatePath('resume-deck') + '?edit=1'}>이력서 꼬리질문</Link>에서 등록할 수 있어요.</>}</p>}
     {tab === PERSONAL_CATEGORY.id && <p className="ih-intro">늘 나오는 질문이라 핵심만 확인해요. 필요 없는 질문은 지우고, 내 답으로 고치고, 새 질문을 추가해 나만의 목록으로 만드세요.</p>}
     {/* 경험을 묻는 질문이 나오는 인성, 이력서 탭에만 둔다. 답을 직접 쓰는 인성 탭에서는 펼쳐 둔다 */}
     {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} open={tab === PERSONAL_CATEGORY.id} />}
@@ -144,7 +145,7 @@ function Hub({ docs }) {
       <summary>자료 고치기</summary>
       <p>인성 질문은 인성 탭에서 바로 지우고 고칠 수 있어요. 이력서 꼬리질문은 아래 화면에서 고쳐요.</p>
       <ul>
-        <li><Link to={privatePath('resume-deck')}>이력서 꼬리질문 자료</Link></li>
+        <li><Link to={privatePath('resume-deck') + '?edit=1'}>이력서 꼬리질문 자료 편집</Link></li>
         <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처, ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
       </ul>
     </details>

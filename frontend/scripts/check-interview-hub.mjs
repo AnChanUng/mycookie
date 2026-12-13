@@ -81,7 +81,7 @@ try {
     { id: 'gc', title: 'GC 튜닝', levels: [{ depth: 1, questions: [{ q: 'GC는 언제 도나요?' }] }] },
   ];
   const deck = [{ id: 's3', title: 'S3 적재', source: '경력', levels: [
-    { depth: 1, questions: [{ q: 'S3 적재는 어떻게 동작하나요?' }] },
+    { depth: 1, questions: [{ q: 'S3 적재는 어떻게 동작하나요?', answer: '**객체 스토리지**에 업로드합니다. 버킷에 저장합니다.', cores: ['버킷'] }] },
     { depth: 4, questions: [{ q: '파일이 100배로 늘면?' }] },
     { depth: 5, questions: [{ q: '심화 질문은 다음에 연습해요' }] },
   ] }, { bad: true }];
@@ -262,6 +262,15 @@ try {
   }
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
 
+  // 메뉴 바로가기와 동일한 URL에서 이력서와 포트폴리오만 보인다.
+  await act(async () => view.unmount());
+  await mount('/x?c=resume');
+  assert.equal(questions().length, PORTFOLIO_TECH_TOPICS.length + 1);
+  assert.ok(!questions().some(q => q.includes('JVM') || q === '자기소개'));
+  const resumeCard = view.root.find(n => n.type === 'article' && n.props.id === 'ih-resume-deck:s3-1-0');
+  await act(async () => resumeCard.find(n => n.type === 'button' && text(n) === '모범답안').props.onClick());
+  assert.deepEqual(resumeCard.findAll(n => n.type === 'strong' && n.props.className === 'answer-core').map(text), ['객체 스토리지', '버킷']);
+  assert.ok(!text(resumeCard).includes('**'));
   // 공식 질문 문서가 서버에 없으면 목록을 열지 않고 알린다. 핵심어 문서는 없어도 연다. 권한이 없으면 서버 문구를 보여 준다
   view.unmount();
   delete remote.docs['answer-cores']; forgetPrivate();

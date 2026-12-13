@@ -188,12 +188,17 @@ function Followup({ item, edits = null, done = null, toggleDone }) {
   </li>;
 }
 
-function CoreText({ text, id }) {
+function CoreText({ text, id, phrases = [] }) {
   const cores = useContext(AnswerCores);
-  return coreParts(text, id, cores).map((part, i) => part.bold ? <span className="answer-core" key={i}>{part.text}</span> : part.text);
+  const merged = { [id]: [...(cores?.[id] || []), ...(phrases || [])].filter(phrase => typeof phrase === 'string' && phrase.length > 0) };
+  return text.split(/(\*\*[^*]+\*\*)/g).map((segment, i) =>
+    segment.startsWith('**') && segment.endsWith('**') && segment.length > 4
+      ? <strong className="answer-core" key={i}>{segment.slice(2, -2)}</strong>
+      : <span key={i}>{coreParts(segment, id, merged).map((part, j) => part.bold
+        ? <strong className="answer-core" key={j}>{part.text}</strong> : part.text)}</span>);
 }
 
-const strongAsCore = { strong: ({ children }) => <span className="answer-core">{children}</span> };
+const strongAsCore = { strong: ({ children }) => <strong className="answer-core">{children}</strong> };
 
 /** 모범답안. 답이 없으면 준비 포인트나 메모를 보여 준다 */
 function Answer({ item, big = false }) {
@@ -201,13 +206,18 @@ function Answer({ item, big = false }) {
   const empty = !item.answer && !item.points?.length && !item.note && !item.intent;
   // 단계별 보기에서 대표로 올라온 질문은 카드 id가 아니라 원래 질문 id로 핵심어를 찾는다
   const coreId = item.answerId ?? item.id;
+  // 지정된 핵심어가 없는 일반 문답은 두괄식 첫 문장만 강조한다. 마크다운의 명시적 강조는 그대로 둔다.
+  const marked = [...(cores?.[coreId] || []), ...(item.cores || [])].filter(phrase => typeof phrase === 'string' && phrase && item.answer?.includes(phrase));
+  const lead = item.answer?.trim().split(/\n|(?<=[.!?。])\s/)[0] || '';
+  const phrases = marked.length || item.answer?.includes('**') || item.format === 'markdown' || lead.length > 100
+    ? marked : [...marked, lead].filter(Boolean);
   return <div className={`ih-answer${big ? ' ih-answer--big' : ''}`}>
     {item.intent && <p className="ih-answer-note"><strong>면접관 의도</strong> {item.intent}</p>}
     {item.answer && (item.format === 'markdown'
-      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, coreId, cores)}</ReactMarkdown></div>
+      ? <div className="ih-answer-body"><ReactMarkdown components={strongAsCore}>{coreMarkdown(item.answer, coreId, { [coreId]: marked })}</ReactMarkdown></div>
       : item.format === 'original'
-        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={coreId} /></div>
-        : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>)}</div>)}
+        ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={coreId} phrases={phrases} /></div>
+        : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}><CoreText text={l} id={coreId} phrases={phrases} /></p>)}</div>)}
     {item.points?.length > 0 && <><p className="ih-answer-label">답변 포인트</p><ul>{item.points.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
     {item.note && <p className="ih-answer-note"><strong>준비 메모</strong> {item.note}</p>}
     {empty && <p className="ih-answer-note">아직 적어 둔 답변이 없어요.</p>}

@@ -69,10 +69,13 @@ function PrivateChanung({ id }) {
   if (dataAdmin) return <Suspense fallback={<p role="status">자료 관리를 불러오는 중…</p>}><PrivateData back={{ to: BASE, label: '← 면접 준비' }} /></Suspense>;
   if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }}
     extras={<p><Link to={privatePath('data')}>자료 관리</Link></p>} /></Suspense>;
+  // 예전 학습 주소도 통합 페이지의 이력서 탭으로 연다. 편집 화면만 명시적으로 유지한다.
+  const editResume = new URLSearchParams(search).get('edit') === '1';
+  if ((techInterview || resumeDeck) && !editResume) return <Navigate to={{ pathname: BASE, search: '?c=resume', hash }} replace />;
   if (techInterview) return <Suspense fallback={<p role="status">이력서 면접을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 찬웅 전용 페이지' }} title="이력서 면접" resumeOnly recording={false}
     depthNames={interviewDepthNames} maxDepth={3}
     intro="이력서에 적은 경험을 Depth 1 개념, Depth 2 선택 이유, Depth 3 한계와 검증 순서로 연습해요." /></Suspense>;
-  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE, label: '← 면접 준비' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
+  if (resumeDeck) return <Suspense fallback={<p role="status">이력서 꼬리질문을 불러오는 중…</p>}><TechInterview back={{ to: BASE + '?c=resume', label: '← 이력서 꼬리질문' }} doc="resume-deck" title="이력서 꼬리질문" recording={false}
     depthNames={interviewDepthNames} maxDepth={3}
     intro="이력서와 포트폴리오 경험에서 개념, 선택 이유, 한계와 검증을 Depth 1~3으로 연습해요." /></Suspense>;
   if (portfolioInterview) return <Navigate to={privatePath('tech-interview')} replace />;
