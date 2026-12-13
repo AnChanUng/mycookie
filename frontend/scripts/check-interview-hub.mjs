@@ -194,6 +194,10 @@ try {
   const q = () => text(dialog().find(n => n.props.className === 'ih-focus-q'));
   assert.equal(q(), '인덱스는 어떻게 조회를 빠르게 하나요?');
   assert.ok(text(dialog()).includes('Depth 1, 개념과 동작 원리'));
+  // 모범답안을 보기 전에 내 답을 직접 써 볼 수 있다
+  assert.equal(dialog().findAllByType('textarea').length, 1);
+  await act(async () => dialog().findByType('textarea').props.onChange({ target: { value: '내가 쓴 답' } }));
+  assert.equal(dialog().findByType('textarea').props.value, '내가 쓴 답');
   // 대표 질문 장에서 꼬리질문 목록을 펴 볼 수 있고, 넘기면 다시 접힌다
   const more = () => dialog().findAll(n => n.type === 'button' && n.props.className === 'ih-focus-more');
   assert.ok(!text(dialog()).includes('인덱스를 많이 만들면 무엇을 잃나요?'));

@@ -152,6 +152,14 @@
 .ih-focus-reveal { padding: 16px 32px; border: 2px dashed var(--ds-brand); border-radius: var(--ds-r-xl); background: var(--ds-brand-soft); color: var(--ds-brand); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
 .ih-answer--big { padding: 24px 28px; font-size: clamp(18px, 2vw, 23px); line-height: 1.8; }
 .ih-answer--big .ih-answer-note { font-size: 0.85em; }
+/* 내 답 써 보기 */
+.ih-focus-draft { display: grid; gap: var(--ds-s2); margin: 0 0 var(--ds-s5); font-size: var(--ds-fs-small); font-weight: 700; color: var(--ds-text-2); }
+.ih-focus-draft textarea { padding: var(--ds-s3) var(--ds-s4); border: 1px solid var(--ds-line); border-radius: var(--ds-r-lg); background: var(--ds-surface-2); color: var(--ds-text); font: inherit; font-size: clamp(16px, 1.6vw, 19px); font-weight: 400; line-height: 1.7; resize: vertical; }
+.ih-focus-draft textarea:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 1px; }
+/* 카드의 질문은 누르면 하나씩 보기로 들어가는 단추다. 글 모양은 제목 그대로 둔다 */
+.ih-question-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; word-break: keep-all; cursor: pointer; }
+.ih-question-btn:hover { color: var(--ds-brand); }
+.ih-question-btn:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 2px; border-radius: var(--ds-r-sm); }
 /* 대표 질문 장의 핵심어, 말하기 전 확인, 꼬리질문 목록 */
 .ih-focus-q:has(+ .ih-focus-cores), .ih-focus-q:has(+ .ih-focus-check) { margin-bottom: var(--ds-s4); }
 .ih-focus-cores, .ih-focus-check { margin: 0 0 var(--ds-s4); font-size: clamp(16px, 1.6vw, 20px); }
