@@ -4,13 +4,14 @@
 .rl-shelf::-webkit-scrollbar { display: none; }
 /* 줄 너비에 들어가는 장수만큼 카드 너비를 나눠, 줄 끝 카드가 반쯤 잘려 보이지 않게 한다.
    인스타그램 재생기는 326px보다 좁아지면 오른쪽이 잘리므로, 재생기는 그보다 넓게 그린 뒤 통째로 줄여서(HomeReels.jsx의 SCALE) 보여 준다.
-   그래서 카드는 240px까지 작아질 수 있다. 줄이 좁으면(휴대폰) 240px 카드를 옆으로 넘겨 본다 */
+   그래서 카드는 240px까지 작아질 수 있다. 줄이 좁으면(휴대폰) 240px 카드를 옆으로 넘겨 본다.
+   넓은 화면에서는 한 줄에 놓는 장수를 줄여 카드가 270px보다 작아지지 않게 한다 */
 .rl-carousel { --rl-gap: 16px; --rl-cols: 0; }
 @container (min-width: 500px) { .rl-shelf { --rl-cols: 2; } }
-@container (min-width: 756px) { .rl-shelf { --rl-cols: 3; } }
-@container (min-width: 1012px) { .rl-shelf { --rl-cols: 4; } }
-@container (min-width: 1268px) { .rl-shelf { --rl-cols: 5; } }
-@container (min-width: 1524px) { .rl-shelf { --rl-cols: 6; } }
+@container (min-width: 880px) { .rl-shelf { --rl-cols: 3; } }
+@container (min-width: 1200px) { .rl-shelf { --rl-cols: 4; } }
+@container (min-width: 1520px) { .rl-shelf { --rl-cols: 5; } }
+@container (min-width: 1840px) { .rl-shelf { --rl-cols: 6; } }
 .rl-arrow { position: absolute; z-index: 2; top: 46%; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--ds-line); border-radius: 50%; background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 3px 12px #0003; cursor: pointer; }
 .rl-arrow:hover { color: var(--ds-brand); }
 /* 다음으로 넘기는 단추는 눈에 띄게 칠한다 */
@@ -32,6 +33,7 @@
 /* 줄 끝에 다음 카드가 조금 걸쳐 보이게 해서(0.4장) 옆으로 더 있다는 것이 바로 보이게 한다 */
 .rl-item:has(.rl-embed) { width: 240px; }
 @container (min-width: 500px) { .rl-item:has(.rl-embed) { width: max(240px, calc((100cqw - 4px - var(--rl-cols) * var(--rl-gap)) / (var(--rl-cols) + 0.4))); } }
+@container (min-width: 880px) { .rl-item:has(.rl-embed) { width: max(270px, calc((100cqw - 4px - var(--rl-cols) * var(--rl-gap)) / (var(--rl-cols) + 0.4))); } }
 /* 더 넘길 것이 있는 쪽 끝은 흐리게 한다 */
 .rl-carousel::before, .rl-carousel::after { content: ''; position: absolute; z-index: 1; top: 0; bottom: 28px; width: 56px; pointer-events: none; opacity: 0; transition: opacity var(--ds-fast); }
 .rl-carousel::before { left: 0; background: linear-gradient(to right, var(--ds-bg), transparent); }

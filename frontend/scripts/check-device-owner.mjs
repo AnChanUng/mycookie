@@ -14,7 +14,7 @@ globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchE
 // sync.js만 불러오므로 의존성 미리 훑기는 끈다(검사가 끝나 서버를 닫을 때 훑기가 끊겨 실패로 끝나지 않게)
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 try {
-  const { _claimDeviceRecordsForTest: claim, deviceRecords } = await server.ssrLoadModule('/src/sync.js');
+  const { _claimDeviceRecordsForTest: claim, deviceRecords } = await server.ssrLoadModule('/src/sync.ts');
   const solvedTwo = JSON.stringify({ stats: { 1: { c: 1 }, 2: { c: 0 } }, history: [], marks: {} });
 
   // 한 번도 로그인하지 않고 푼 기록(주인 없음)은 첫 계정이 이어 받는다

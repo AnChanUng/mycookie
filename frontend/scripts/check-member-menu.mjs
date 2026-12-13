@@ -20,7 +20,7 @@ const unmount = async () => { await act(() => view.unmount()); view = null; };
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { saveNickname } = await server.ssrLoadModule('/src/nickname.ts');
-  const { changeNickname } = await server.ssrLoadModule('/src/sync.js');
+  const { changeNickname } = await server.ssrLoadModule('/src/sync.ts');
   const { default: Menu } = await server.ssrLoadModule('/src/components/MemberMenu.jsx');
   const { default: Rank } = await server.ssrLoadModule('/src/components/SolveRank.jsx');
   const { default: AccountPage } = await server.ssrLoadModule('/src/pages/AccountPage.jsx');

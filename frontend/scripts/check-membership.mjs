@@ -35,7 +35,7 @@ try{
   assert.equal(requests.length,0,'paused page must not fetch any PDFs or membership');
   await act(()=>view.unmount());view=null;
  }
- const {changeNickname}=await server.ssrLoadModule('/src/sync.js');
+ const {changeNickname}=await server.ssrLoadModule('/src/sync.ts');
  localStorage.setItem('sync:account',JSON.stringify({nickname:'before',token:'same-token'}));
  fail=true;
  await assert.rejects(changeNickname('duplicate'));
