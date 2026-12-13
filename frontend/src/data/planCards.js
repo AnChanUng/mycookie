@@ -66,9 +66,12 @@ export function studyFlow({ cards }) {
   return FLOW.flatMap(f => placed.get(f.id).map(card => ({ ...card, group: f.name })));
 }
 
+// 글에서 만든 짧은 값(같은 글이면 늘 같다)
+const textKey = text => { let h = 5381; for (const ch of String(text)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); };
+
 /**
  * 화면 코드에 기본으로 둔 프로젝트 주제(data/prepTopics.js)를 프로젝트 경험 묶음의 카드로 만들어 끼워 넣는다.
- * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 화면에서 고친 질문과 답변, 지운 표시는 서버 문서의 BUILTIN_EDITS(카드 id → { q, a } 또는 { deleted })에 따로 두었다가 덮어 보여 준다. 꼬리질문 id는 지우기 전 순번으로 매겨 지운 뒤에도 바뀌지 않는다
+ * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 화면에서 고친 질문과 답변, 지운 표시는 서버 문서의 BUILTIN_EDITS(카드 id → { q, a } 또는 { deleted })에 따로 두었다가 덮어 보여 준다. 꼬리질문 id는 원래 질문 글로 만들어, 질문을 더하거나 지워도 다른 꼬리질문의 id가 바뀌지 않는다
  */
 export function withBuiltin(flow, topics, edited = {}) {
   const own = (id, row) => { const e = edited?.[id]; return e ? { ...row, q: e.q ?? row.q, a: e.a ?? row.a } : row; };
@@ -78,7 +81,7 @@ export function withBuiltin(flow, topics, edited = {}) {
     const id = `builtin:${t.id}`;
     const follow = list(t.levels).flatMap(l => list(l.questions).map(q => ({ ...q, d: l.depth })));
     return { ...step(id, undefined, own(id, { q: t.question, a: t.answer })), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true,
-      followups: follow.map((q, i) => ({ q, fid: `${id}-${i + 1}` })).filter(f => !gone(f.fid)).map(f => step(f.fid, f.q.d, own(f.fid, f.q))) };
+      followups: follow.map(q => ({ q, fid: `${id}-${textKey(q.q)}` })).filter(f => !gone(f.fid)).map(f => step(f.fid, f.q.d, own(f.fid, f.q))) };
   });
   // 프로젝트 경험 묶음 끝(마지막 할 말 앞)에 둔다
   const at = flow.findIndex(c => ['마지막 할 말', '우리에게 궁금한 것'].includes(c.group));
