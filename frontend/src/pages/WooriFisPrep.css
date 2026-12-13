@@ -12,3 +12,5 @@
 .wf-paste-btn { margin: 4px 0 14px; padding: 0; border: 0; background: none; color: var(--text-tertiary); font: inherit; font-size: 13px; cursor: pointer; }
 .wf-paste-btn:hover, .wf-paste-btn:focus-visible { color: var(--text-primary); text-decoration: underline; }
 .wf-add-hint { margin: 0; font-size: 13px; color: var(--text-secondary); }
+
+.wf-prep-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }

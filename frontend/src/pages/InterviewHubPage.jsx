@@ -5,6 +5,7 @@ import { account } from '../sync';
 import { privatePath } from '../privatePath';
 import { BACKEND_TOPICS } from '../data/backendQuestions';
 import { AnswerCores } from '../answerCore';
+import { TodayGlossary } from '../components/StudyGlossary';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
@@ -59,6 +60,7 @@ export default function InterviewHubPage({ back, extras = null }) {
       <h1>면접 준비</h1>
       {extras}
     </header>
+    <TodayGlossary />
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {/* 일부만 받은 채로 열면 학습 완료 기록에서 그 질문들이 빠질 수 있어, 모두 받은 뒤에만 연다 */}
     {state.status === 'empty' && <p role="status">서버에 아직 자료가 없어요({state.missing.map(docLabel).join(', ')}). <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.</p>}

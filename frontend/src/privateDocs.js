@@ -18,6 +18,8 @@ export const PRIVATE_DOCS = [
   { key: 'company-interviews', label: '기업별 면접 질문' },
   // 화면에서 직접 고쳐 서버에만 있는 문서. 전체 내려받기와 복원에서 빠지지 않게 여기에도 둔다
   { key: 'resume-deck', label: '이력서 꼬리질문' },
+  { key: 'study-glossary', label: '기술 용어집' },
+  { key: 'company-prep-state', label: '기업 면접 준비 상태' },
   { key: 'tech-interview', label: '예전 이력서 면접 자료' },
   { key: 'webnote-interview', label: '웹노트 질문지' },
   { key: 'official-interview-edits', label: '공식 질문 편집 내용' },

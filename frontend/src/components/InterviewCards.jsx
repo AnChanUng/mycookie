@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { GlossaryCapture } from './StudyGlossary';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
 import { ANSWER_TEMPLATES, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
 import '../pages/InterviewHub.css';
@@ -151,6 +152,7 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
       {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
       <button type="button" className="ih-ghost" onClick={startFocus}>여기서부터 하나씩</button>
+      <GlossaryCapture item={card} />
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
         {!card.fixed && <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>}
@@ -184,6 +186,7 @@ function Followup({ item, edits = null, done = null, toggleDone, onDelete = null
     <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
     {edits && <button type="button" className="ih-link-btn" aria-label={`${item.question} 수정`} onClick={() => setForm({ question: item.question, answer: item.answer })}>수정</button>}
     {(edits?.followupDelete || onDelete) && <button type="button" className="ih-link-btn ih-follow-delete" aria-label={`${item.question} 삭제`} disabled={edits?.saving || deleting} onClick={() => onDelete ? onDelete(item.id) : edits.save({ id: item.id, deleted: true })}>삭제</button>}
+    <GlossaryCapture item={item} />
     {open && <Answer item={item} />}
   </li>;
 }
@@ -221,6 +224,7 @@ function Answer({ item, big = false }) {
     {item.points?.length > 0 && <><p className="ih-answer-label">답변 포인트</p><ul>{item.points.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
     {item.note && <p className="ih-answer-note"><strong>준비 메모</strong> {item.note}</p>}
     {empty && <p className="ih-answer-note">아직 적어 둔 답변이 없어요.</p>}
+    <GlossaryCapture item={item} />
   </div>;
 }
 
@@ -333,6 +337,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       {deleteError && <p role="alert" className="ih-edit-error">{deleteError}</p>}
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
       <h2 className="ih-focus-q">{item.question}</h2>
+      <GlossaryCapture item={item} />
       {item.cores?.length > 0 && !hideCores && <p className="ih-cores ih-focus-cores">{item.cores.join(' → ')}</p>}
       <Draft key={item.id} id={item.id} />
       {shown
