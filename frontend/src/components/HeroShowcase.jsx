@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
 import HomeRank from './HomeRank';
+import { buildNotes } from '../heroNotes';
 import './HeroShowcase.css';
 
 // 첫 화면 히어로 오른쪽: 실시간 순위와 "휴대폰 잠금화면 알림"을 10초마다 번갈아 보여 준다.
-// 알림은 실제로 일어나지 않은 남의 일을 꾸며 보여 주지 않는다. 로그인해서 기록이 있으면 내 기록으로,
-// 없으면 마이쿠키로 할 수 있는 일을 알림 모양으로 보여 준다.
+// 알림은 마이쿠키가 해 주는 일을 소개한다(heroNotes.js). 휴대폰 화면이 다시 나올 때마다 다음 세 가지로 넘어간다.
 // 마우스를 올리거나 키보드로 들어오면 멈추고, 움직임 줄이기 설정이면 자동으로 넘기지 않는다
 const SWITCH_MS = 10000;
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-export default function HeroShowcase({ notes }) {
+export default function HeroShowcase() {
   const [view, setView] = useState('rank');
+  // 휴대폰 화면이 나온 횟수. 나올 때마다 소개할 기능 세 가지를 바꾼다
+  const [round, setRound] = useState(0);
+  const show = next => { setView(next); if (next === 'phone') setRound(r => r + 1); };
+  const notes = buildNotes(round);
   const [hold, setHold] = useState(false);
   const [calm] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
     if (hold || calm) return undefined;
-    const timer = setTimeout(() => setView(v => (v === 'rank' ? 'phone' : 'rank')), SWITCH_MS);
+    const timer = setTimeout(() => show(view === 'rank' ? 'phone' : 'rank'), SWITCH_MS);
     return () => clearTimeout(timer);
   }, [view, hold, calm]);
 
@@ -29,7 +33,7 @@ export default function HeroShowcase({ notes }) {
     <div className="hsc-tabs" role="group" aria-label="오른쪽 화면 고르기">
       {[['rank', '실시간 순위'], ['phone', '마이쿠키 알림']].map(([key, label]) => (
         <button key={key} type="button" className={view === key ? 'on' : ''} aria-pressed={view === key}
-          onClick={() => setView(key)}>
+          onClick={() => { if (key !== view) show(key); }}>
           {label}
           {view === key && !calm && <i key={`${view}${hold}`} className="hsc-bar" aria-hidden="true" />}
         </button>
@@ -58,7 +62,7 @@ function useNow() {
 function Phone({ notes }) {
   const now = useNow();
   const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-  return <div className="hph" aria-label="마이쿠키 알림이 쌓인 휴대폰 화면" role="img">
+  return <div className="hph" aria-label={`마이쿠키 기능 소개: ${notes.map(n => `${n.app}, ${n.text}`).join(' ')}`} role="img">
     <div className="hph-screen">
       <div className="hph-status"><b>{time}</b><span className="hph-island" /><span className="hph-sys"><i /><i /><i /><i /><em /></span></div>
       <p className="hph-date">{now.getMonth() + 1}월 {now.getDate()}일 {WEEKDAYS[now.getDay()]}요일</p>
