@@ -4,8 +4,9 @@ import '../pages/CsNotesPage.css';
 
 const STATUS = { solved: '해결', open: '진행 중', note: '관찰' };
 // 개발하면서 겪은 기술 문제 기록. 데이터는 잠금을 푼 뒤에만 불러온다.
-// 기술면접 노트처럼 왼쪽에 분야별 목록, 오른쪽에 분야별 본문을 둔다
-const troubleGroup = area => area.split(', ')[0];
+// 기술면접 노트처럼 왼쪽에 카테고리별 목록, 오른쪽에 카테고리별 본문을 둔다
+const CATEGORIES = ['AI', 'Infra', 'DB', 'Backend', 'Frontend', 'CI/CD', 'Security', 'Test'];
+const troubleGroup = t => t.category || '기타';
 
 export default function TroubleLog({ back = null }) {
   const [items, setItems] = useState(null);
@@ -20,10 +21,11 @@ export default function TroubleLog({ back = null }) {
   }, []);
   if (failed) return <div className="fade-in"><p role="alert">기록을 불러오지 못했습니다. 새로고침해 주세요.</p></div>;
   if (!items) return <div className="fade-in"><p role="status">기록을 불러오는 중…</p></div>;
-  const groups = [...new Set(items.map(t => troubleGroup(t.area)))];
+  const groups = [...CATEGORIES, ...new Set(items.map(troubleGroup).filter(g => !CATEGORIES.includes(g)))]
+    .filter(g => items.some(t => troubleGroup(t) === g));
   const q = query.trim().toLowerCase();
-  const visible = items.filter(t => (!group || troubleGroup(t.area) === group)
-    && (!q || [t.title, t.area, t.symptom, t.cause, t.fix, t.result, t.lesson].some(v => v?.toLowerCase().includes(q))));
+  const visible = items.filter(t => (!group || troubleGroup(t) === group)
+    && (!q || [t.category, t.title, t.area, t.symptom, t.cause, t.fix, t.result, t.lesson].some(v => v?.toLowerCase().includes(q))));
   const open = items.filter(t => t.status === 'open').length;
   const choose = id => {
     setSelected(id);
@@ -35,21 +37,21 @@ export default function TroubleLog({ back = null }) {
         <div>
           {back && <Link to={back.to}>{back.label}</Link>}
           <h1>트러블슈팅 기록</h1>
-          <p>개발하면서 실제로 겪은 기술 문제와 원인, 해결, 측정 결과 · 전체 {items.length}건 · 해결 {items.length - open}건 · 진행 중 {open}건</p>
+          <p>개발하면서 실제로 겪은 기술 문제와 원인, 해결, 측정 결과. 전체 {items.length}건, 해결 {items.length - open}건, 진행 중 {open}건</p>
         </div>
       </header>
       <div className="notes-layout">
         <aside className="notes-index">
           <div className="notes-filters">
             <input type="search" aria-label="기록 검색" value={query} onChange={e => setQuery(e.target.value)} placeholder="기록 검색…" />
-            <select aria-label="분야" value={group} onChange={e => setGroup(e.target.value)}>
-              <option value="">전체 분야</option>
+            <select aria-label="카테고리" value={group} onChange={e => setGroup(e.target.value)}>
+              <option value="">전체 카테고리</option>
               {groups.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
           <nav className="notes-questions" aria-label="트러블슈팅 목록">
             {groups.map(g => {
-              const list = visible.filter(t => troubleGroup(t.area) === g);
+              const list = visible.filter(t => troubleGroup(t) === g);
               if (!list.length) return null;
               return <section key={g}><h2>{g}<small>{list.length}건</small></h2><ul>{list.map(t => (
                 <li key={t.id} className={selected === t.id ? 'is-selected' : ''}>
@@ -64,14 +66,14 @@ export default function TroubleLog({ back = null }) {
         </aside>
         <div className="notes-content">
           {groups.map(g => {
-            const list = visible.filter(t => troubleGroup(t.area) === g);
+            const list = visible.filter(t => troubleGroup(t) === g);
             if (!list.length) return null;
-            return <section className="notes-subject" key={g} aria-labelledby={`trouble-group-${g}`}>
-              <h2 id={`trouble-group-${g}`} className="notes-subject-title">{g}<small>{list.length}건</small></h2>
+            return <section className="notes-subject" key={g} aria-labelledby={`trouble-group-${g.replace(/\W/g, '')}`}>
+              <h2 id={`trouble-group-${g.replace(/\W/g, '')}`} className="notes-subject-title">{g}<small>{list.length}건</small></h2>
               {list.map(t => (
                 <article key={t.id} id={`trouble-${t.id}`} className="notes-detail-card" aria-label={t.title}>
                   <div className="notes-detail-top">
-                    <span><time dateTime={t.date}>{t.date}</time> · {t.area}</span>
+                    <span><span className="exam-tag" style={{ marginRight: 8 }}>{troubleGroup(t)}</span><time dateTime={t.date}>{t.date}</time>, {t.area}</span>
                     <span className={`exam-tag${t.status === 'open' ? ' soon' : ''}`}>{STATUS[t.status] || t.status}</span>
                   </div>
                   <h3 className="notes-question">{t.title}</h3>
@@ -99,7 +101,7 @@ export default function TroubleLog({ back = null }) {
               ))}
             </section>;
           })}
-          {!visible.length && <div className="notes-empty"><h2>표시할 기록이 없습니다.</h2><p>검색어나 분야를 바꿔 보세요.</p></div>}
+          {!visible.length && <div className="notes-empty"><h2>표시할 기록이 없습니다.</h2><p>검색어나 카테고리를 바꿔 보세요.</p></div>}
         </div>
       </div>
     </div>
