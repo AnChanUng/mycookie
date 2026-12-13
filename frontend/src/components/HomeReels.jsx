@@ -44,13 +44,16 @@ export default function HomeReels() {
   }, [now, live]);
   const reels = publishedReels(now, live.list, { needUrl: !live.down });
   const shelf = useRef(null);
-  const [edges, setEdges] = useState({ previous: false, next: false });
+  // previous, next: 그쪽으로 더 넘길 것이 있는지. at, size: 전체 중 지금 보이는 구간(0~1, 아래 위치 막대에 쓴다)
+  const [edges, setEdges] = useState({ previous: false, next: false, at: 0, size: 1 });
   useEffect(() => {
     const list = shelf.current;
     if (!list) return undefined;
     const measure = () => setEdges({
       previous: list.scrollLeft > 1,
       next: list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
+      at: list.scrollWidth ? list.scrollLeft / list.scrollWidth : 0,
+      size: list.scrollWidth ? Math.min(1, list.clientWidth / list.scrollWidth) : 1,
     });
     measure();
     const observer = new ResizeObserver(measure);
@@ -79,7 +82,7 @@ export default function HomeReels() {
       <span className="mn-note">신입 백엔드 면접</span>
       <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer" className="mn-section-more">인스타그램에서 보기 <LineIcon name="chevron" size={14} /></a>
     </div>
-    <div className="rl-carousel">
+    <div className={`rl-carousel${edges.previous ? ' has-previous' : ''}${edges.next ? ' has-next' : ''}`}>
     <ul ref={shelf} className="rl-shelf">
       {reels.map(r => <li key={r.id} className="rl-item">
         {reelEmbedUrl(r) ? <ReelEmbed reel={r} /> : <ReelCard reel={r} />}
@@ -91,6 +94,8 @@ export default function HomeReels() {
       aria-label="이전 Shorts 보기" onClick={() => moveShelf(-1)}><LineIcon name="chevron" size={22} /></button>}
     {edges.next && <button type="button" className="rl-arrow rl-arrow--next"
       aria-label="다음 Shorts 보기" onClick={() => moveShelf(1)}><LineIcon name="chevron" size={22} /></button>}
+    {/* 옆으로 더 있다는 것과 지금 위치를 보여 주는 막대(다 보이면 그리지 않는다) */}
+    {edges.size < 1 && <div className="rl-track" aria-hidden="true"><i style={{ left: `${edges.at * 100}%`, width: `${edges.size * 100}%` }} /></div>}
     </div>
   </section>;
 }
@@ -98,6 +103,8 @@ export default function HomeReels() {
 // 인스타그램 공식 재생기. 높이를 고정하면 내용(좋아요 줄)이 잘리거나 재생기 안에 스크롤 막대가 생겨,
 // 재생기가 부모 창에 보내는 높이 알림(MEASURE, 인스타그램 embed.js가 쓰는 것과 같은 메시지)에 맞춰 iframe 높이를 바꾼다.
 // 알림이 오기 전이나 오지 않을 때는 카드 너비로 어림한 높이를 쓴다(estimateEmbedHeight)
+// 재생기를 카드보다 넓게 그린 뒤 이 비율로 줄여 보여 준다(재생기가 326px보다 좁으면 잘리기 때문에 카드만 작게 한다)
+const SCALE = 0.72;
 function ReelEmbed({ reel }) {
   const box = useRef(null);
   const frame = useRef(null);
@@ -119,10 +126,11 @@ function ReelEmbed({ reel }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const height = measured ?? estimateEmbedHeight(width);
-  return <div ref={box} className="rl-embed">
-    <iframe ref={frame} src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width={width} height={height}
-      style={{ height }} scrolling="no" loading="lazy"
+  const inner = Math.round(width / SCALE);
+  const height = measured ?? estimateEmbedHeight(inner);
+  return <div ref={box} className="rl-embed" style={{ height: Math.ceil(height * SCALE) }}>
+    <iframe ref={frame} src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width={inner} height={height}
+      style={{ width: inner, height, transform: `scale(${SCALE})` }} scrolling="no" loading="lazy"
       allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
   </div>;
 }
