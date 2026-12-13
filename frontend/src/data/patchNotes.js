@@ -9,7 +9,7 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.1.6', date: '2026-12-12', status: 'dev',
+    version: '2.1.6', date: '2026-12-12', status: 'released',
     title: '읽기 쉬운 글자, 작아진 승급 알림, 다른 기기 기록 이어 보기',
     summary: '옅은 보조 글자가 진해지고, 승급 축하가 작은 카드로 바뀌고, 새 기기에서도 학습 기록이 바로 보입니다.',
     items: [
