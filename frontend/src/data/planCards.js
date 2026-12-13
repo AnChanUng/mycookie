@@ -17,7 +17,7 @@ export function planData(docs) {
     const [first, ...rest] = t.questions;
     const id = `project:${t.id}`;
     return { ...step(id, first.d, first), category: label('project'), group: t.org, topic: t.title, cores: list(t.cores),
-      check: t.check ? `말하기 전 확인: ${t.check}` : '', followups: rest.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
+      followups: rest.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
   });
   const essay = list(plan.ESSAY_QUESTIONS).map(q => ({ ...step(`essay:${q.id}`, undefined, q), category: label('essay'), group: q.category, topic: q.category, flow: q.flow,
     cores: list(q.cores), followups: list(q.followups).map((f, i) => step(`essay:${q.id}-${i + 1}`, undefined, f)) }));
@@ -68,15 +68,17 @@ export function studyFlow({ cards }) {
 
 /**
  * 화면 코드에 기본으로 둔 프로젝트 주제(data/prepTopics.js)를 프로젝트 경험 묶음의 카드로 만들어 끼워 넣는다.
- * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 기본 카드는 builtin이라 화면에서 고치거나 지우지 않는다
+ * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 화면에서 고친 질문과 답변, 지운 표시는 서버 문서의 BUILTIN_EDITS(카드 id → { q, a } 또는 { deleted })에 따로 두었다가 덮어 보여 준다. 꼬리질문 id는 지우기 전 순번으로 매겨 지운 뒤에도 바뀌지 않는다
  */
-export function withBuiltin(flow, topics) {
+export function withBuiltin(flow, topics, edited = {}) {
+  const own = (id, row) => { const e = edited?.[id]; return e ? { ...row, q: e.q ?? row.q, a: e.a ?? row.a } : row; };
   const have = new Set(flow.map(c => c.topic));
-  const cards = list(topics).filter(t => !have.has(t.title)).map(t => {
+  const gone = id => !!edited?.[id]?.deleted;
+  const cards = list(topics).filter(t => !have.has(t.title) && !gone(`builtin:${t.id}`)).map(t => {
     const id = `builtin:${t.id}`;
     const follow = list(t.levels).flatMap(l => list(l.questions).map(q => ({ ...q, d: l.depth })));
-    return { ...step(id, undefined, { q: t.question, a: t.answer }), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true,
-      followups: follow.map((q, i) => step(`${id}-${i + 1}`, q.d, q)) };
+    return { ...step(id, undefined, own(id, { q: t.question, a: t.answer })), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true,
+      followups: follow.map((q, i) => ({ q, fid: `${id}-${i + 1}` })).filter(f => !gone(f.fid)).map(f => step(f.fid, f.q.d, own(f.fid, f.q))) };
   });
   // 프로젝트 경험 묶음 끝(마지막 할 말 앞)에 둔다
   const at = flow.findIndex(c => ['마지막 할 말', '우리에게 궁금한 것'].includes(c.group));
@@ -191,6 +193,8 @@ export function withEdit(plan, cardId, { question, answer }) {
   if (cardId === REVERSE.id) return withAdded(plan, 'reverse', { question, answer }, 'reverse');
   const [kind, ...rest] = String(cardId).split(':');
   const id = rest.join(':');
+  // 화면 코드에 기본으로 둔 주제의 카드와 꼬리질문은 고친 글만 따로 적어 둔다
+  if (kind === 'builtin' && id) return { ...plan, BUILTIN_EDITS: { ...(plan.BUILTIN_EDITS || {}), [cardId]: { q: question, a: answer } } };
   if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === id)) {
     return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === id ? { ...q, q: question, a: answer } : q)) };
   }
@@ -217,10 +221,31 @@ export function withEdit(plan, cardId, { question, answer }) {
 export function withoutCard(plan, cardId) {
   const [kind, ...rest] = String(cardId).split(':');
   const id = rest.join(':');
+  // 화면 코드에 기본으로 둔 주제의 카드와 꼬리질문은 지운 표시만 남긴다
+  if (kind === 'builtin' && id && plan) return { ...plan, BUILTIN_EDITS: { ...(plan.BUILTIN_EDITS || {}), [cardId]: { deleted: true } } };
   const field = kind === 'essay' ? 'ESSAY_QUESTIONS' : kind === 'project' ? 'PROJECT_TOPICS' : '';
   if (!field || !plan) return null;
   const next = list(plan[field]).filter(item => String(item.id) !== id);
   return next.length === list(plan[field]).length ? null : { ...plan, [field]: next };
+}
+
+/** 꼬리질문 하나를 뺀 새 문서. id는 카드 id 뒤에 -순번이 붙은 값이다. 뺄 것이 없으면 null */
+export function withoutFollowup(plan, followupId) {
+  if (!plan) return null;
+  const [kind, ...rest] = String(followupId).split(':');
+  const id = rest.join(':');
+  if (kind === 'builtin') return withoutCard(plan, followupId);
+  const cut = id.lastIndexOf('-');
+  const owner = id.slice(0, cut);
+  const n = Number(id.slice(cut + 1));
+  if (cut < 1 || !Number.isInteger(n) || n < 1) return null;
+  if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === owner && list(q.followups)[n - 1])) {
+    return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === owner ? { ...q, followups: q.followups.filter((_, i) => i !== n - 1) } : q)) };
+  }
+  if (kind === 'project' && list(plan.PROJECT_TOPICS).some(t => String(t.id) === owner && list(t.questions)[n])) {
+    return { ...plan, PROJECT_TOPICS: plan.PROJECT_TOPICS.map(t => (String(t.id) === owner ? { ...t, questions: t.questions.filter((_, i) => i !== n) } : t)) };
+  }
+  return null;
 }
 
 /** 영역 안의 주제와 개수. 자료에 나온 순서를 지킨다 */

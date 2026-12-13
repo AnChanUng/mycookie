@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withoutCard } from '../data/planCards';
+import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withoutCard, withoutFollowup } from '../data/planCards';
 import { PREP_TOPICS } from '../data/prepTopics';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
@@ -72,7 +72,7 @@ function Prep({ docs: loaded }) {
   const [saved, setSaved] = useState(null);
   const [removal, setRemoval] = useState({ busy: false, error: '' });
   const docs = useMemo(() => (saved ? { ...loaded, 'prep-plan': saved } : loaded), [loaded, saved]);
-  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: withBuiltin(studyFlow(plan), PREP_TOPICS) }; }, [docs]);
+  const { meta, all } = useMemo(() => { const plan = planData(docs); return { meta: plan.meta, all: withBuiltin(studyFlow(plan), PREP_TOPICS, docs['prep-plan']?.BUILTIN_EDITS) }; }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
     if (!next || removal.busy) return false;
@@ -90,11 +90,16 @@ function Prep({ docs: loaded }) {
   };
   // 카드의 수정, 삭제 단추가 부르는 저장. 삭제는 되돌릴 수 없어 한 번 묻는다
   const edits = {
-    rows: [], saving: removal.busy, followups: true,
+    rows: [], saving: removal.busy, followups: true, followupDelete: true,
     save: row => {
       const plan = docs['prep-plan'];
       if (!row.deleted) return store(withEdit(plan, row.id, row));
       const card = all.find(c => c.id === row.id);
+      if (!card) {
+        const follow = all.flatMap(c => c.followups).find(f => f.id === row.id);
+        if (!window.confirm(`"${follow?.question || '이'}" 꼬리질문을 지울까요? 답변도 함께 지워지고 되돌릴 수 없어요.`)) return false;
+        return store(withoutFollowup(plan, row.id));
+      }
       if (!window.confirm(`"${card?.question || '이'}" 질문을 자료에서 완전히 지울까요? 꼬리질문과 답변도 함께 지워지고 되돌릴 수 없어요.`)) return false;
       return store(withoutCard(plan, row.id));
     },
@@ -107,7 +112,8 @@ function Prep({ docs: loaded }) {
     return store(withReplaced(docs['prep-plan'], found, id));
   };
   const add = (flow, row) => store(withAdded(docs['prep-plan'], flow, row, `added-${Date.now().toString(36)}`));
-  const ids = useMemo(() => all.map(c => c.id), [all]);
+  // 꼬리질문(단계별 질문)도 하나씩 학습 완료를 표시한다
+  const ids = useMemo(() => all.flatMap(c => [c.id, ...c.followups.map(f => f.id)]), [all]);
   const { completed, status, toggle, retry } = useChanungCompletion(account(), ids, '', { bank: 'woorifis-completion-v1' });
   const [params, setParams] = useSearchParams();
   // 왼쪽 메뉴는 인성 질문과 자기소개서 질문 둘로만 나눈다
@@ -122,9 +128,11 @@ function Prep({ docs: loaded }) {
   const [focus, setFocus] = useState(null);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
   const visible = filterPlan(onlyDepth(inTab, depths), { query, hideDone, completed });
+  const hiddenCards = hideDone ? filterPlan(onlyDepth(inTab, depths), { query, hideDone: false, completed }).length - visible.length : 0;
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
-    const deck = focusDeck(visible);
+    // 완료 숨기기를 켰으면 완료한 꼬리질문도 건너뛴다
+    const deck = focusDeck(visible).filter(d => !(hideDone && d.followupIndex > 0 && completed.includes(d.id)));
     if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === cardId && d.followupIndex === 0)) });
   };
 
@@ -152,8 +160,9 @@ function Prep({ docs: loaded }) {
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.list.length}</small></h2>
           {g.list.map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
-            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={card.builtin ? null : edits} />)}
+            done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} follow={{ completed, toggle, hideDone }} />)}
         </section>)}
+        {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료한 질문 {hiddenCards}개를 숨겼어요. 완료 숨기기를 끄면 다시 보여요.</p>}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
         <details className="ih-manage">
@@ -165,7 +174,7 @@ function Prep({ docs: loaded }) {
           </ul>
         </details>
       </div>
-      {focus && <FocusMode loop hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
+      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
     </div>
   </>;
 }

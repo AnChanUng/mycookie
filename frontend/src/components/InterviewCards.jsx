@@ -107,8 +107,11 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
   </form>;
 }
 
-/** 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습) */
-export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false }) {
+/**
+ * 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습).
+ * follow({ completed, toggle, hideDone })를 주면 꼬리질문마다 학습 완료를 표시하고, hideDone이면 완료한 꼬리질문을 숨긴다
+ */
+export function Card({ card, index, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -127,6 +130,8 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
     <QuestionForm title="질문 수정" form={form} setForm={setForm} onSubmit={submitEdit} onCancel={() => setForm(null)} saving={edits.saving} />
   </article>;
   const n = card.followups.length;
+  const followDone = follow ? card.followups.filter(f => follow.completed.includes(f.id)).length : 0;
+  const shownFollowups = follow?.hideDone ? card.followups.filter(f => !follow.completed.includes(f.id)) : card.followups;
   const answerLabel = card.answerLabel || '모범답안';
   const steps = [...new Set(card.followups.map(f => f.depth))].filter(Boolean);
   return <article className={`ih-card${done ? ' is-done' : ''}`} id={`ih-${card.id}`}>
@@ -134,7 +139,7 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
       <span className="ih-num">{String(index + 1).padStart(2, '0')}</span>
       <span className="ih-tag">{card.topic}</span>
       {card.depth > 0 && <span className={`ih-depth ih-depth--${card.depth}`}>{depthName(card.depth)}</span>}
-      {n > 0 && <span className="ih-tag ih-tag--soft">꼬리질문 {n}</span>}
+      {n > 0 && <span className="ih-tag ih-tag--soft">꼬리질문 {n}{followDone > 0 ? `, 완료 ${followDone}` : ''}</span>}
       {card.source && <span className="ih-tag ih-tag--soft">{card.source}</span>}
       <label className="ih-done"><input type="checkbox" aria-label={`${card.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>
     </div>
@@ -154,13 +159,15 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
     </div>
     {answerOpen && <Answer item={card} />}
     {answerOpen && edits && <p className="ih-answer-edit"><button type="button" onClick={() => setForm({ question: card.question, answer: card.answer })}>{answerLabel} 수정</button></p>}
-    {followOpen && <ol className="ih-followups">{card.followups.map(f => <Followup key={f.id} item={f} edits={edits?.followups ? edits : null} />)}</ol>}
+    {followOpen && <ol className="ih-followups">{shownFollowups.map(f => <Followup key={f.id} item={f} edits={edits?.followups ? edits : null}
+      done={follow ? follow.completed.includes(f.id) : null} toggleDone={() => follow.toggle(f.id)} />)}</ol>}
+    {followOpen && shownFollowups.length < n && <p className="ih-hidden-note">완료한 꼬리질문 {n - shownFollowups.length}개를 숨겼어요.</p>}
     {!followOpen && steps.length > 0 && <ul className="ih-depth-preview" aria-label="꼬리질문 단계">{steps.map(d => <li key={d} className={`ih-depth ih-depth--${d}`}>{depthName(d)}</li>)}</ul>}
   </article>;
 }
 
-/** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있다 */
-function Followup({ item, edits = null }) {
+/** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있고, edits.followupDelete가 켜져 있으면 지울 수도 있다. done이 null이 아니면 학습 완료 칸을 둔다 */
+function Followup({ item, edits = null, done = null, toggleDone }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(null);
   const submit = async e => {
@@ -171,11 +178,13 @@ function Followup({ item, edits = null }) {
   if (form) return <li className="ih-follow">
     <QuestionForm title="꼬리질문 수정" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} />
   </li>;
-  return <li className={item.depth ? `ih-follow ih-follow--${item.depth}` : 'ih-follow'}>
+  return <li className={`ih-follow${item.depth ? ` ih-follow--${item.depth}` : ''}${done ? ' is-done' : ''}`}>
     {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
+    {done !== null && <label className="ih-done ih-follow-done"><input type="checkbox" aria-label={`${item.question} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label>}
     <p className="ih-follow-q">{item.question}</p>
     <button type="button" className="ih-link-btn" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? '답변 접기' : '답변 보기'}</button>
     {edits && <button type="button" className="ih-link-btn" aria-label={`${item.question} 수정`} onClick={() => setForm({ question: item.question, answer: item.answer })}>수정</button>}
+    {edits?.followupDelete && <button type="button" className="ih-link-btn ih-follow-delete" aria-label={`${item.question} 삭제`} disabled={edits.saving} onClick={() => edits.save({ id: item.id, deleted: true })}>삭제</button>}
     {open && <Answer item={item} />}
   </li>;
 }
@@ -223,7 +232,7 @@ function Draft({ id }) {
 
 // toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
 // 대표 질문 장에서는 카드처럼 핵심어, 말하기 전 확인, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
-export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false }) {
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
@@ -281,6 +290,8 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
   if (!item) return null;
   // 꼬리질문 장에는 followups가 없다(대표 질문 장에서만 목록을 편다)
   const follows = item.followups || [];
+  // stepDone이면 꼬리질문은 카드가 아니라 그 꼬리질문에 학습 완료를 표시한다
+  const doneId = stepDone && item.followupIndex > 0 ? item.id : item.cardId;
   return <div className="ih-focus" role="dialog" aria-modal="true" aria-label="하나씩 보기" tabIndex={-1} ref={dialog}>
     <div className="ih-focus-bar">
       <span className="ih-focus-count">{index + 1} / {deck.length}</span>
@@ -288,7 +299,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       <span className="ih-tag ih-tag--soft">{item.topic}</span>
       {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
       <span className="ih-focus-spacer" />
-      {toggle && <label className="ih-done"><input type="checkbox" checked={completed.includes(item.cardId)} onChange={() => toggle(item.cardId)} /> 학습 완료</label>}
+      {toggle && <label className="ih-done"><input type="checkbox" checked={completed.includes(doneId)} onChange={() => toggle(doneId)} /> 학습 완료</label>}
       <button type="button" className="ih-ghost" onClick={shuffle}>섞기</button>
       <button type="button" className="ih-ghost" onClick={onClose} aria-label="하나씩 보기 닫기">닫기</button>
     </div>
