@@ -103,6 +103,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 `contrast-set.json`에는 6개 주제별 2개씩, 총 12개의 합성 답안이 있다. 앞 네 쌍은 문장의 조건을 바꿔 특정 항목만 뒤집히게 했고 뒤 두 쌍은 표현 또는 구현을 바꾸어도 같은 점수를 받아야 하는 예다. 기준 라벨을 먼저 고정했으며 모델 입력에 정답·예상 점수·다른 학생 답안을 보내지 않는다. 독립적인 사람 검수는 별도 절차다. 두 검수자가 아래 blind 양식을 각각 채운 뒤 불일치를 논의하여 하나의 합의본으로 만든다. 학생 답안 사용 시 비식별 처리한 자료만 검수자에게 제공한다.
 
 ```powershell
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 node prototype.mjs test
 node --test grade.test.mjs workflow.test.mjs
 node review-set.mjs blind | Out-File -Encoding utf8 blind.json

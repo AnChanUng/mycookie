@@ -86,4 +86,24 @@ class OwnerDocumentTest {
         mvc.perform(get("/api/v1/private/docs/portfolio-tech").header("Authorization", "Bearer " + owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value("t1"));
     }
+    @Test
+    void glossaryAndPreparationStateRemainOwnerOnly() throws Exception {
+        String ordinary = register("학습문서손님");
+        String owner = register("학습문서소유자");
+        roles.grant("학습문서소유자", Role.OWNER);
+        for (String key : new String[]{"study-glossary", "company-prep-state"}) {
+            String url = "/api/v1/private/docs/" + key;
+            String body = "{\"data\":{\"version\":1,\"terms\":[]}}";
+            mvc.perform(get(url)).andExpect(status().isUnauthorized());
+            mvc.perform(get(url).header("Authorization", "Bearer " + ordinary)).andExpect(status().isForbidden());
+            mvc.perform(put(url).header("Authorization", "Bearer " + ordinary)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+            mvc.perform(put(url).header("Authorization", "Bearer " + owner)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+            mvc.perform(get(url).header("Authorization", "Bearer " + owner))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.version").value(1))
+                    .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+        }
+    }
+
 }

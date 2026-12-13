@@ -1,0 +1,53 @@
+.gl-page, .gl-dialog, .gl-today { --gl-ink: var(--ds-text, #26363a); --gl-muted: var(--ds-text-3, #607477); --gl-line: var(--ds-line, #dbe4e3); --gl-surface: var(--ds-surface, #fff); --gl-soft: var(--ds-surface-2, #f5f8f7); --gl-teal: #286b63; }
+.gl-page { max-width: 1050px; margin: 0 auto; padding: 20px 16px 56px; color: var(--gl-ink); }
+.gl-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 24px; }
+.gl-page-head h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.035em; }
+.gl-primary { display: inline-flex; justify-content: center; align-items: center; background: var(--gl-teal, #286b63); color: #fff; border: 0; border-radius: 9px; padding: 11px 16px; text-decoration: none; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.gl-primary:hover { filter: brightness(.94); color: #fff; }
+.gl-primary:disabled, .gl-page button:disabled, .gl-dialog button:disabled { opacity: .6; cursor: not-allowed; }
+.gl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.gl-toolbar input, .gl-toolbar select, .gl-dialog input:not([type='checkbox']), .gl-dialog textarea { min-width: 0; padding: 10px 12px; border: 1px solid var(--gl-line); border-radius: 8px; color: var(--gl-ink); background: var(--gl-surface); font: inherit; }
+.gl-toolbar input { flex: 1 1 180px; }
+.gl-tabs { display: flex; flex-wrap: wrap; gap: 3px; border: 1px solid var(--gl-line); padding: 3px; border-radius: 9px; background: var(--gl-soft); }
+.gl-tabs button, .gl-actions button, .gl-review button, .gl-confirm button, .gl-dialog header button, .gl-clear { background: var(--gl-surface); border: 1px solid var(--gl-line); color: var(--gl-ink); font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
+.gl-tabs button { background: transparent; border-color: transparent; font-weight: 600; }
+.gl-tabs button[aria-pressed='true'] { background: var(--gl-surface); border-color: var(--gl-line); color: var(--gl-ink); }
+.gl-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
+.gl-card { display: grid; gap: 12px; background: var(--gl-surface); border: 1px solid var(--gl-line); border-radius: 12px; padding: 16px; min-width: 0; }
+.gl-card h3 { margin: 0; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.gl-actions, .gl-review, .gl-sources { display: flex; flex-wrap: wrap; gap: 7px; }
+.gl-actions button:focus-visible, .gl-review button:focus-visible, .gl-capture:focus-visible, .gl-primary:focus-visible { outline: 3px solid #70a69e; outline-offset: 2px; }
+.gl-actions button[aria-label$='삭제'] { color: var(--ds-red, #a43c35); }
+.gl-answer { padding: 13px; border-radius: 8px; background: var(--gl-soft); line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.gl-answer p { margin: 0; white-space: pre-wrap; font-weight: 500; }
+.gl-answer small { display: block; margin-top: 6px; }
+.gl-review { border-top: 1px solid var(--gl-line); padding-top: 10px; }
+.gl-review button[aria-pressed='true'] { border-color: var(--gl-teal); box-shadow: inset 0 0 0 1px var(--gl-teal); font-weight: 700; }
+.gl-mastered { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 8px; background: var(--gl-soft); border: 1px solid var(--gl-line); font-size: 13px; font-weight: 700; cursor: pointer; }
+.gl-mastered input { width: 17px; height: 17px; margin: 0; flex: 0 0 auto; accent-color: var(--gl-teal); }
+.gl-mastered small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--gl-muted); }
+.gl-next, .gl-dialog small { color: var(--gl-muted); font-size: 12px; line-height: 1.6; }
+.gl-sources { margin-top: 6px; font-size: 12px; }
+.gl-sources a { color: var(--ds-brand, #286b63); overflow-wrap: anywhere; }
+.gl-empty { padding: 36px 20px; color: var(--gl-muted); background: var(--gl-soft); border-radius: 12px; text-align: center; }
+.gl-confirm { padding: 10px; border: 1px solid var(--gl-line); border-radius: 8px; }
+.gl-confirm p { margin: 0 0 8px; font-size: 14px; }
+.gl-confirm button { margin-right: 6px; }
+.gl-dialog { width: min(520px, calc(100vw - 28px)); max-height: 90vh; padding: 22px; border: 1px solid var(--gl-line); border-radius: 15px; color: var(--gl-ink); background: var(--gl-surface); }
+.gl-dialog::backdrop { background: rgb(16 30 30 / .55); }
+.gl-dialog form { display: grid; gap: 12px; }
+.gl-dialog header { display: flex; justify-content: space-between; align-items: center; }
+.gl-dialog h2 { margin: 0; font-size: 22px; }
+.gl-dialog label:not(.gl-check) { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.gl-dialog textarea { resize: vertical; line-height: 1.6; }
+.gl-dialog .gl-check { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.gl-error { color: var(--ds-red, #a43c35); font-size: 14px; }
+.gl-warning { color: var(--gl-muted); font-size: 13px; margin: 0; }
+.gl-today { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 16px; margin: 16px 0; background: var(--gl-soft); border: 1px solid var(--gl-line); border-radius: 12px; }
+.gl-today h2 { margin: 0; font-size: 17px; }
+.gl-today h2 span { margin-left: 5px; font-size: 13px; color: var(--gl-muted); font-weight: 500; }
+.gl-today-terms { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; }
+.gl-today-terms a { padding: 5px 9px; border: 1px solid var(--gl-line); border-radius: 6px; color: var(--gl-ink); background: var(--gl-surface); font-size: 13px; text-decoration: none; }
+.gl-capture { padding: 5px 8px; background: transparent; color: var(--ds-brand, #286b63); border: 1px solid var(--ds-line, #dbe4e3); border-radius: 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.gl-capture:hover { text-decoration: underline; }
+@media(max-width: 600px) { .gl-grid { grid-template-columns: 1fr; } .gl-page-head { flex-wrap: wrap; gap: 8px; } .gl-today { grid-template-columns: 1fr auto; } }

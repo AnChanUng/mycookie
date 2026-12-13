@@ -72,7 +72,7 @@ jobs:
               minutes=$(( (now - since) / 60 ))
               text=$(printf '#### :white_check_mark: 사이트 복구\n%s 이 다시 열립니다. 약 %d분 동안 내려가 있었습니다(%s부터).' "$SITE" "$minutes" "$(kst "$since")")
             fi
-            echo up > .uptime/state
+            next=up
           else
             if [ "$state" != down ]; then
               since=$now
@@ -83,17 +83,20 @@ jobs:
               text=$(printf '#### :rotating_light: 사이트 아직 다운\n%d분째 열리지 않습니다(%s부터): %s' "$minutes" "$(kst "$since")" "$PROBLEMS")
               alerted=$now
             fi
-            echo "down $since $alerted" > .uptime/state
+            next="down $since $alerted"
           fi
-          cat .uptime/state
-          if [ -z "$text" ]; then exit 0; fi
+          echo "$next"
+          if [ -z "$text" ]; then echo "$next" > .uptime/state; exit 0; fi
           echo "$text"
           if [ -z "$WEBHOOK" ]; then
             echo "::notice::MATTERMOST_WEBHOOK_URL 시크릿이 없어 보내지 않았습니다"
+            echo "$next" > .uptime/state
             exit 0
           fi
+          # 전송에 성공한 뒤에만 새 상태를 적는다. 실패하면 직전 상태가 남아 다음 실행이 같은 알림을 다시 보낸다
           jq -n --arg text "$text" '{username: "사이트 감시", text: $text}' \
             | curl -sS --fail-with-body --max-time 20 -H 'Content-Type: application/json' -d @- "$WEBHOOK"
+          echo "$next" > .uptime/state
 
       - name: 상태 저장
         if: always()

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCompanyPrepState } from '../hooks/useCompanyPrepState';
 import PrivateDocs from '../components/PrivateDocs';
+import { TodayGlossary } from '../components/StudyGlossary';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
 import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withTargetedFollowups, withoutCard, withoutFollowup } from '../data/planCards';
 import { PREP_TOPICS } from '../data/prepTopics';
-import { TARGETED_FOLLOWUPS, focusCompanyCards } from '../data/companyPractice';
+import { TARGETED_FOLLOWUPS, QUESTION_ALIASES, focusCompanyCards } from '../data/companyPractice';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { writePrivate } from '../privateDocs';
@@ -20,12 +22,26 @@ const OPTIONAL = ['prep-plan-depth'];
 
 // 면접 준비 화면(InterviewHubPage)과 같은 양식이다. 카드와 메뉴는 components/InterviewCards.jsx를 같이 쓴다
 export default function WooriFisPrepPage() {
+  const prep = useCompanyPrepState();
+  const navigate = useNavigate();
+  const [changing, setChanging] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+  const archived = prep.archived('woorifis');
+  const changeArchive = async () => {
+    setChanging(true); setArchiveError('');
+    const ok = await prep.setArchived('woorifis', !archived);
+    setChanging(false);
+    if (!ok) setArchiveError('준비 상태를 변경하지 못했어요. 다시 시도해 주세요.');
+    else if (!archived) navigate(privatePath('company-interviews'));
+  };
   return <div className="ih-page fade-in">
     <header className="ih-head">
       <Link to={privatePath()} className="back-link">← 면접 준비</Link>
-      <h1>우리FIS 면접 준비</h1>
-      <p className="ih-intro">제출 서류와 실제 경험을 중심으로 면접을 연습해요. 기술 개념은 <Link to={privatePath()}>전체 면접 준비</Link>에서 학습할 수 있어요.</p>
+      <div className="wf-prep-heading"><h1>우리FIS 면접 준비</h1>
+        {prep.status === 'ready' && <button type="button" className="ih-link-btn" disabled={changing} onClick={changeArchive}>{archived ? '다시 준비하기' : '면접 완료 · 기업별 면접으로 이동'}</button>}</div>
+      {archiveError && <p role="alert">{archiveError}</p>}
     </header>
+    <TodayGlossary />
     <PrivateDocs keys={DOCS} optional={OPTIONAL} what="면접 준비 자료를">{docs => <Prep docs={docs} />}</PrivateDocs>
   </div>;
 }
@@ -77,7 +93,7 @@ function Prep({ docs: loaded }) {
   const { meta, all } = useMemo(() => {
     const plan = planData(docs);
     const edited = docs['prep-plan']?.BUILTIN_EDITS || {};
-    return { meta: plan.meta, all: withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited) };
+    return { meta: plan.meta, all: withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited, QUESTION_ALIASES) };
   }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
@@ -126,7 +142,7 @@ function Prep({ docs: loaded }) {
   const [params, setParams] = useSearchParams();
   // 실전 목록과 전체 목록은 보기만 달라지고 학습 기록은 같은 ID를 사용한다.
   const [showAll, setShowAll] = useState(false);
-  const practice = useMemo(() => focusCompanyCards(all, showAll), [all, showAll]);
+  const practice = useMemo(() => focusCompanyCards(all, showAll, docs['prep-plan']?.REVIEW_FOCUS), [all, showAll, docs]);
   const groups = PREP_TABS.map(name => ({ id: name, name, count: practice.filter(c => tabOf(c) === name).length })).filter(g => g.count);
   const group = tabFor(params.get('group'), all);
   const inTab = group === 'all' ? practice : practice.filter(c => tabOf(c) === group);
@@ -137,22 +153,25 @@ function Prep({ docs: loaded }) {
   const [hideCores, setHideCores] = useState(true);
   const [focus, setFocus] = useState(null);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
-  const visible = filterPlan(onlyDepth(inTab, depths), { query, hideDone, completed });
-  const hiddenCards = hideDone ? filterPlan(onlyDepth(inTab, depths), { query, hideDone: false, completed }).length - visible.length : 0;
+  // 단계 필터로 꼬리질문이 대표 위치에 올라와도 실제 문항 ID로 수정·삭제·완료한다.
+  const scoped = onlyDepth(inTab, depths).map(c => c.answerId ? { ...c, id: c.answerId } : c);
+  const visible = filterPlan(scoped, { query, hideDone, completed });
+  const hiddenCards = hideDone ? filterPlan(scoped, { query, hideDone: false, completed }).length - visible.length : 0;
   const go = next => setParams(next === 'all' ? {} : { group: next }, { replace: true });
   const openFocus = (cardId = null) => {
     // 완료 숨기기를 켰으면 완료한 꼬리질문도 건너뛴다
-    const deck = focusDeck(visible).filter(d => !(hideDone && d.followupIndex > 0 && completed.includes(d.id)));
-    if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === cardId && d.followupIndex === 0)) });
+    const deck = focusDeck(visible).filter(d => !hideDone || !completed.includes(d.id));
+    if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === cardId)) });
   };
 
-  return <>
-    {/* 한 줄 소개와 제출 안내가 자료에 없으면 빈 상자를 그리지 않는다 */}
-    {(meta.keyline || meta.submitted || meta.certs.length > 0) && <div className="wf-summary">
-      {meta.keyline && <strong>{meta.keyline}</strong>}
-      <span>{[meta.submitted, ...meta.certs].filter(Boolean).join(', ')}</span>
-    </div>}
-    <div className="ih-layout">
+  const removeFromFocus = async id => {
+    const card = all.find(c => c.id === id);
+    if (!await edits.save({ id, deleted: true })) return null;
+    return card ? [id, ...card.followups.map(f => f.id)] : [id];
+  };
+  const followIds = practice.flatMap(c => c.followups.map(f => f.id));
+
+  return <div className="ih-layout">
       <SideTabs label="공부 순서" groups={[
         { label: '공부 순서', current: group, choose: go, items: [{ id: 'all', name: '전체', count: practice.length }, ...groups] },
       ]} />
@@ -164,21 +183,25 @@ function Prep({ docs: loaded }) {
           <label className="ih-check"><input type="checkbox" checked={hideCores} onChange={e => setHideCores(e.target.checked)} /> 핵심어 가리기</label>
         </Toolbar>
         <CompletionStatus status={status} retry={retry} />
+        <p className="ih-status" role="status">꼬리질문 완료 {followIds.filter(id => completed.includes(id)).length}/{followIds.length}</p>
 
-        {!showAll && <p className="ih-intro">실전 질문 위주로 표시해요. 숨긴 질문과 학습 기록은 기존 공통 CS·중복 질문 포함을 켜면 확인할 수 있어요.</p>}
-        <AnswerTemplate open />
+        <AnswerTemplate />
         {removal.error && <p role="alert">{removal.error}</p>}
         <AddQuestion key={group} add={add} addMany={addMany} saving={removal.busy} />
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.list.length}</small></h2>
-          {g.list.map((card, i) => <Card key={card.id} card={card} index={i} hideCores={hideCores}
+          {g.list.map(card => <Card key={card.id} card={card} hideCores={hideCores}
             done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} follow={{ completed, toggle, hideDone }} />)}
         </section>)}
-        {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료한 질문 {hiddenCards}개를 숨겼어요. 완료 숨기기를 끄면 다시 보여요.</p>}
+        {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료 질문 {hiddenCards}개 숨김</p>}
         {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
         <details className="ih-manage">
           <summary>다른 자료</summary>
+          {(meta.keyline || meta.submitted || meta.certs.length > 0) && <div className="wf-summary">
+            {meta.keyline && <strong>{meta.keyline}</strong>}
+            <span>{[meta.submitted, ...meta.certs].filter(Boolean).join(', ')}</span>
+          </div>}
           <ul>
             <li><Link to={BASE + '/companies'}>기업 선택</Link></li>
             <li><Link to={BASE + '/experience'}>경험 정리</Link></li>
@@ -186,7 +209,6 @@ function Prep({ docs: loaded }) {
           </ul>
         </details>
       </div>
-      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
-    </div>
-  </>;
+      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onDelete={removeFromFocus} deleting={removal.busy} deleteError={removal.error} onClose={() => setFocus(null)} />}
+    </div>;
 }

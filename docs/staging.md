@@ -16,6 +16,6 @@
 2. `dev`가 갱신되면 홈서버가 바뀐 스테이징을 배포합니다. 스테이징에서 로그인과 변경한 기능을 확인합니다.
 3. GitHub Actions가 갱신한 `dev` → `master` 배포 PR을 관리자가 병합합니다. 홈서버는 기본 5분 간격으로 브랜치를 확인해 바뀐 환경을 다시 배포합니다.
 
-자동 배포는 `backend/`나 `frontend/`가 바뀐 경우에만 컨테이너를 다시 띄웁니다. 애플리케이션 Compose 설정(`deploy/homeserver/docker-compose.yml`)만 바뀐 PR은 병합 뒤 홈서버에서 `deploy/homeserver/deploy.sh --force`로 다시 배포해야 적용됩니다.
+자동 배포는 `backend/`나 `frontend/`가 바뀐 경우에만 컨테이너를 다시 띄웁니다. 애플리케이션 Compose 설정(`deploy/homeserver/docker-compose.yml`)만 바뀐 PR은 병합 뒤 홈서버에서 `deploy/homeserver/deploy.sh --force`로 다시 배포해야 적용됩니다. 코드와 Compose 설정을 함께 바꾼 PR도 같습니다. 예를 들어 `frontend/` 코드와 백엔드의 Compose 환경값을 함께 바꾸면 자동 배포는 프런트엔드만 다시 띄우므로, 백엔드에 새 설정을 적용하려면 `--force`로 다시 배포합니다.
 
 홈서버 구성 개요는 [홈서버 가이드](homeserver.md), 브랜치와 병합 규칙은 [기여 가이드](../CONTRIBUTING.md)를 참고하세요. 예전 클라우드 환경에서 홈서버로 옮긴 과정은 [이전 기록](blog/2026-11-gram-onprem/post.md)에 있습니다.

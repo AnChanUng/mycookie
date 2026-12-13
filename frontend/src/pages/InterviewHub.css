@@ -11,17 +11,7 @@
 .ih-depth--1, .ih-follow--1 { --ih-d: var(--tone-web); }
 .ih-depth--2, .ih-follow--2 { --ih-d: var(--tone-exam); }
 .ih-depth--3, .ih-follow--3 { --ih-d: var(--tone-interview); }
-.ih-depth-preview { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--ds-s3) 0 0; padding: 0; list-style: none; }
 
-/* 준비 순서 */
-.ih-priority { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--ds-s2); margin: var(--ds-s4) 0 0; padding: 0; list-style: none; counter-reset: ihp; }
-.ih-priority li { counter-increment: ihp; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--ds-s2); align-items: baseline; padding: var(--ds-s3) var(--ds-s4); border: 1px solid var(--ds-line); border-radius: var(--ds-r-lg); background: var(--ds-surface); }
-.ih-priority li::before { content: counter(ihp); grid-row: span 2; font-size: var(--ds-fs-small); font-weight: 800; color: var(--ds-brand); font-variant-numeric: tabular-nums; }
-.ih-priority li.ih-priority-side { counter-increment: none; border-style: dashed; background: transparent; }
-.ih-priority li.ih-priority-side::before { content: '+'; }
-.ih-priority strong, .ih-priority .ih-link-btn { font-size: var(--ds-fs-body); font-weight: 700; color: var(--ds-text); text-decoration: none; text-align: left; }
-.ih-priority .ih-link-btn:hover { color: var(--ds-brand); }
-.ih-priority span { grid-column: 2; font-size: var(--ds-fs-caption); color: var(--ds-text-2); word-break: keep-all; }
 
 /* 왼쪽 카테고리 탭 + 오른쪽 질문 목록 */
 .ih-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--ds-s6); align-items: start; margin-top: var(--ds-s5); }
@@ -87,7 +77,6 @@
 .ih-card.is-done { opacity: 0.6; }
 .ih-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ih-card-top .ih-done { margin-left: auto; }
-.ih-num { font-size: var(--ds-fs-caption); font-weight: 700; color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
 .ih-tag { padding: 2px 10px; border-radius: var(--ds-r-full); background: var(--ds-brand-soft); color: var(--ds-brand); font-size: var(--ds-fs-caption); font-weight: 700; }
 .ih-tag--soft { background: var(--ds-surface-3); color: var(--ds-text-2); font-weight: 600; }
 .ih-parent { margin: var(--ds-s3) 0 calc(-1 * var(--ds-s2)); font-size: var(--ds-fs-small); color: var(--ds-text-3); word-break: keep-all; }
@@ -132,6 +121,7 @@
 .ih-card-actions .ih-edit-btns button:hover, .ih-card-actions .ih-edit-btns button:focus-visible { color: var(--ds-text-1, var(--text-primary)); text-decoration: underline; background: none; }
 .ih-card-actions .ih-edit-btns .ih-delete:hover, .ih-card-actions .ih-edit-btns .ih-delete:focus-visible { color: var(--ds-red); }
 .ih-follow .ih-link-btn + .ih-link-btn { margin-left: var(--ds-s3); color: var(--ds-text-3); text-decoration: none; }
+.ih-follow .ih-link-btn.ih-follow-delete { color: var(--ds-red); }
 .ih-follow .ih-link-btn + .ih-link-btn:hover { color: var(--ds-text-1, var(--text-primary)); text-decoration: underline; }
 .ih-add-btn { min-height: 40px; margin: var(--ds-s4) 0 0; padding: 0 var(--ds-s4); border: 1px dashed var(--ds-brand); border-radius: var(--ds-r-md); background: transparent; color: var(--ds-brand); font: inherit; font-size: var(--ds-fs-body); font-weight: 700; cursor: pointer; }
 .ih-add-btn:hover { background: var(--ds-brand-soft); }
@@ -162,6 +152,7 @@
 .ih-focus-draft textarea:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 1px; }
 /* 카드의 질문은 누르면 하나씩 보기로 들어가는 단추다. 글 모양은 제목 그대로 둔다 */
 .ih-question-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; word-break: keep-all; cursor: pointer; }
+.ih-question-btn::after { content: "↗" / ""; margin-left: .45em; font-size: .74em; font-weight: 500; color: var(--ds-text-3); }
 .ih-question-btn:hover { color: var(--ds-brand); }
 .ih-question-btn:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 2px; border-radius: var(--ds-r-sm); }
 /* 대표 질문 장의 핵심어, 꼬리질문 목록 */
@@ -182,9 +173,6 @@
 @media (max-width: 760px) {
   .ih-layout { grid-template-columns: minmax(0, 1fr); gap: var(--ds-s3); margin-top: var(--ds-s4); }
   .ih-tabs { position: static; padding: var(--ds-s2); }
-  /* 준비 순서는 한 줄로 두고 옆으로 넘겨 본다 */
-  .ih-priority { display: flex; overflow-x: auto; }
-  .ih-priority li { flex: none; }
   .ih-side-label { display: none; }
   .ih-tab-row { display: flex; gap: 4px; overflow-x: auto; }
   .ih-tab-row--sub { padding-top: 4px; }
@@ -214,23 +202,17 @@
   .ih-tabs { padding: 15px; max-height: calc(100dvh - 96px); overflow-y: auto; }
   .ih-side-label { font-size: 14px; }
   .ih-tab { padding: 10px 12px; font-size: 17px; }
-  .ih-tab small, .ih-tag, .ih-num, .ih-depth, .ih-seg span, .ih-parent, .ih-template-label { font-size: 15px; }
+  .ih-tab small, .ih-tag, .ih-depth, .ih-seg span, .ih-parent, .ih-template-label { font-size: 15px; }
   .ih-toolbar input[type='search'], .ih-focus-btn { font-size: 17px; }
   .ih-check, .ih-done, .ih-progress { font-size: 16px; }
   .ih-section h2 { font-size: 22px; }
   .ih-card { margin-bottom: var(--ds-s4); padding: var(--ds-s6); }
-  .ih-card-top, .ih-card-actions, .ih-depth-preview { gap: 8px; }
+  .ih-card-top, .ih-card-actions { gap: 8px; }
   .ih-tag, .ih-depth { padding: 3px 10px; }
   .ih-cores { font-size: 17px; }
-  .ih-template summary, .ih-template li p, .ih-intro, .ih-priority strong, .ih-priority .ih-link-btn { font-size: 17px; }
-  .ih-priority span { font-size: 14px; }
+  .ih-template summary, .ih-template li p, .ih-intro { font-size: 17px; }
   .ih-question { margin: 13px 0 15px; font-size: 21px; }
   .ih-card-actions button { padding: 8px 15px; font-size: 16px; }
   .ih-card .ih-answer { padding: 17px 20px; font-size: 19px; }
   .ih-follow-q { font-size: 18px; }
 }
-
-/* 답변 아래의 수정 단추 */
-.ih-answer-edit { margin: var(--ds-s2) 0 0; text-align: right; }
-.ih-answer-edit button { padding: 0; border: 0; background: none; color: var(--ds-text-3); font: inherit; font-size: var(--ds-fs-small); cursor: pointer; }
-.ih-answer-edit button:hover, .ih-answer-edit button:focus-visible { color: var(--ds-text-1, var(--text-primary)); text-decoration: underline; }

@@ -9,6 +9,17 @@ const TYPES = 'https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=4
 const HTTP = 'https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2';
 
 const question = (d, q, a, source) => ({ d, q, a, tip: source ? '참고: ' + source : '' });
+// 표현이 달라도 같은 개념·상황을 묻는 경우 실전 보기에서만 접는다.
+// 전체 보기와 학습 기록의 기존 질문 ID는 그대로 유지한다.
+export const QUESTION_ALIASES = [
+  [/Bucket과 Object Key/i, /Bucket.*Object.*Key/i],
+  [/RDBMS 적재와 S3 적재/i, /RDBMS.*S3.*적재/i],
+  [/100GB.*20GB/i, /100GB.*20GB/i],
+  [/적재 결과가 원본과 일치/i, /원본과 같은지/],
+  [/32bit와 64bit System DSN/i, /32bit와 64bit DSN/i],
+  [/ODBC와 JDBC의 차이/i, /ODBC와 JDBC.*다른/i],
+  [/long 자료형이 항상 같은 크기/i, /long 크기가 왜/i],
+];
 export const TARGETED_FOLLOWUPS = [
   {
     id: 'object-storage', match: /\bS3\b/i,
@@ -18,7 +29,7 @@ export const TARGETED_FOLLOWUPS = [
       question(1, 'Multipart Upload란 무엇인가요?', '하나의 객체를 여러 Part로 나누어 업로드하고 마지막에 완료 API로 합치는 방식입니다. 실패한 Part를 다시 전송할 수 있고 병렬 업로드도 가능합니다.', S3),
       question(2, 'RDBMS 적재와 S3 적재는 어떻게 다른가요?', 'RDBMS는 스키마가 있는 테이블에 레코드를 저장하며 트랜잭션을 사용할 수 있습니다. S3는 데이터를 파일 등 객체로 직렬화해 업로드하며 일반 객체를 행 단위로 수정하지 않습니다.', S3_OBJECT),
       question(3, '100GB 업로드 중 20GB 지점에서 네트워크가 끊기면 어떻게 대응하겠습니까?', 'Multipart Upload라면 성공한 Part를 다시 보낼 필요가 없습니다. Upload ID와 Part 번호를 관리하고 실패한 Part를 재시도합니다. S3가 애플리케이션의 재시작을 자동으로 복구하는 것은 아닙니다.', S3),
-      question(3, '프로세스 자체가 종료된 경우 업로드를 어떻게 복구하겠습니까?', 'Upload ID, 원본 및 Part 정보를 복구할 수 있게 기록하고 ListParts로 완료된 Part를 조회합니다. 재전송 가능한 원본이 있어야 하며 모든 Part가 올라간 뒤 완료 API를 호출합니다. 포기할 경우 중단 API로 정리합니다.', S3),
+      question(3, '프로세스 자체가 종료된 경우 업로드를 어떻게 복구하겠습니까?', 'Upload ID, 원본, Part 번호와 성공한 Part의 ETag를 별도로 기록합니다. ListParts는 서버 상태를 대조하는 데 사용하고, 기록한 Part 정보를 바탕으로 완료 API를 호출합니다. 재전송 가능한 원본이 필요하며 포기할 경우 중단 API로 정리합니다.', S3),
       question(3, '적재 결과가 원본과 일치하는지 어떻게 확인하겠습니까?', '전송 무결성은 체크섬으로, 데이터 정합성은 레코드 수와 키별 검증 등으로 구분해 확인합니다. Multipart ETag를 전체 객체의 MD5로 단정하지 않습니다.', S3_INTEGRITY),
     ],
   },
@@ -58,8 +69,16 @@ const OVERLAP = [
   [/환경 재현/, /Docker|환경.*표준화|환경 재현/i],
   [/CI\/CD/, /PR 위험도|CI\/CD/i],
 ];
-export function focusCompanyCards(cards, showAll = false) {
+export function focusCompanyCards(cards, showAll = false, reviewFocus) {
   if (showAll) return cards;
+  if (reviewFocus && Array.isArray(reviewFocus.hiddenCards) && Array.isArray(reviewFocus.hiddenQuestions)) {
+    const hiddenCards = new Set(reviewFocus.hiddenCards);
+    const hiddenQuestions = new Set(reviewFocus.hiddenQuestions);
+    return cards.filter(card => !hiddenCards.has(card.id)).map(card => ({
+      ...card,
+      followups: card.followups.filter(f => !hiddenQuestions.has(f.id) && !f.duplicate),
+    }));
+  }
   const submitted = cards.filter(c => !c.builtin);
   const focused = cards.filter(c => !c.builtin || !OVERLAP.some(([builtin, actual]) =>
     builtin.test(c.topic) && submitted.some(s => actual.test(s.topic))));

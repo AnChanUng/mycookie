@@ -52,7 +52,7 @@ try {
   const day = n => new Date(Date.now() - n * 86400000).toISOString();
   const make = (company, n, from = 1, age = 0) => Array.from({ length: n }, (_, i) => ({
     id: from + i, company, source: `${company} 기술 블로그`, title: `${company} 글 ${from + i}`, url: `https://blog.example/${company}/${from + i}`,
-    summary: `${company}에서 ${from + i}번째로 쓴 꽤 긴 요약 문장입니다. 읽고 싶게 만듭니다.`, publishedAt: day(age + i),
+    summary: `${company}에서 ${from + i}번째로 쓴 꽤 긴 요약 문장입니다. 읽고 싶게 만듭니다.`, publishedAt: day(age + i), imageUrl: `https://img.example/${from + i}.png`,
   }));
   const calls = [];
   let fail = false;
@@ -159,7 +159,10 @@ try {
   await mount(Page);
   assert.ok(all().includes('이번 주 읽을거리') && all().includes('고른 이유 2'));
   assert.equal(titleLinks().length, 23, '대표 글 하나, 추천 셋, 나머지 열아홉');
-  assert.equal(view.root.findAll(n => n.type === 'img').every(i => i.props.referrerPolicy === 'no-referrer' && i.props.alt === ''), true);
+  // 대표 글과 목록 글의 썸네일이 실제로 그려진 뒤에 속성을 본다(이미지가 하나도 없으면 every가 그냥 통과한다)
+  const thumbs = view.root.findAll(n => n.type === 'img');
+  assert.ok(thumbs.length >= 2, '대표 글과 목록 글에 썸네일이 있다');
+  assert.equal(thumbs.every(i => i.props.referrerPolicy === 'no-referrer' && i.props.alt === ''), true);
   await unmount();
   await mount(Page, '/tech-blogs?kind=newsroom');
   assert.equal(all().includes('이번 주 읽을거리'), false);

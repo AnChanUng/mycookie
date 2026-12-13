@@ -5,7 +5,7 @@ import { grade, selectiveGrade } from './grade.mjs';
 import { performance } from 'node:perf_hooks';
 
 const [output, ...modes] = process.argv.slice(2);
-if (!output || !modes.length || modes.some(m => !['direct','example','selective'].includes(m))) {
+if (!output || !modes.length || new Set(modes).size !== modes.length || modes.some(m => !['direct','example','selective'].includes(m))) {
   throw Error('사용법: node compare.mjs <새 실험 또는 이어쓸 jsonl 경로> direct example selective');
 }
 const pairs = read('contrast-set.json');
