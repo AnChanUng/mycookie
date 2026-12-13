@@ -60,6 +60,10 @@ try {
     const shown = cardsMod.withBuiltin([], PREP_TOPICS, next.BUILTIN_EDITS)[0];
     assert.deepEqual([shown.question, shown.answer, shown.followups[1].question, shown.followups[1].answer, shown.followups[1].depth], ['고친 질문', '고친 답', '고친 꼬리', '고친 꼬리 답', first.followups[1].depth]);
     assert.equal(shown.followups[0].answer, first.followups[0].answer, '고치지 않은 글은 그대로다');
+    // 꼬리질문 id는 질문 글로 만들어 주제 안에서 겹치지 않고, 앞에 질문을 더해도 바뀌지 않는다
+    for (const c of cardsMod.withBuiltin([], PREP_TOPICS)) assert.equal(new Set(c.followups.map(f => f.id)).size, c.followups.length, c.topic);
+    const grown = PREP_TOPICS.map((t, i) => (i ? t : { ...t, levels: [{ depth: 1, questions: [{ q: '새 용어 질문', a: '답' }] }, ...t.levels] }));
+    assert.equal(cardsMod.withBuiltin([], grown)[0].followups[1].id, first.followups[0].id);
     // 꼬리질문을 지우면 그 줄만 빠지고 뒤 꼬리질문의 id는 그대로다. 카드를 지우면 카드가 빠진다
     const cut = cardsMod.withoutFollowup(next, first.followups[0].id);
     const after = cardsMod.withBuiltin([], PREP_TOPICS, cut.BUILTIN_EDITS)[0];
