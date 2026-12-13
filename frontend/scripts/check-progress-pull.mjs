@@ -21,7 +21,7 @@ const text = n => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(text).jo
 const users = { A: { id: 1, nickname: 'A', token: 'A' }, B: { id: 2, nickname: 'B', token: 'B' } };
 let view;
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const sync = await server.ssrLoadModule('/src/sync.js');
   const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.js');
   const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.js');

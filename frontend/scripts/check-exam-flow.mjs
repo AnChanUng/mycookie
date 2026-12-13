@@ -23,7 +23,7 @@ const button=label=>view.root.findAllByType('button').find(b=>text(b)===label);
 const click=async b=>{assert.ok(b,'button missing');assert.ok(!b.props.disabled,'button disabled');await act(()=>b.props.onClick());};
 const stored=()=>JSON.parse(localStorage.getItem('exam-progress:pearl'));
 try {
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const requests=[];
  api.defaults.adapter=async config=>{requests.push(config.url);return {data:{},status:200,statusText:'OK',headers:{},config};};
  const {CompanyExam,ReviewCard}=await server.ssrLoadModule('/src/pages/ExamCompanyPage.jsx');

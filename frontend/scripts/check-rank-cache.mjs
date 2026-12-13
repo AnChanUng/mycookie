@@ -14,7 +14,7 @@ const board=name=>({top:[{rank:1,count:10,nickname:name}],me:null,totalSolved:10
 const text=()=>JSON.stringify(view.toJSON());
 try {
  const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.jsx');
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  let resolve;
  api.get=()=>new Promise(r=>{resolve=r;});
  saved.set('rank:last:v1:visitor:test',JSON.stringify(board('cached-person')));

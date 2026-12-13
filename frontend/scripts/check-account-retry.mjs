@@ -30,7 +30,7 @@ try {
  records[pair[0][0].key].stats.removed={c:0,w:1,last:'w'};
  const retry=buildAccountRetry(records);
  assert.equal(retry.company.questions.length,4);assert.equal(new Set(retry.company.questions.map(q=>q.id)).size,4);
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const writes=[];let fail=false;
  api.defaults.adapter=async config=>{
   const key=config.url.split('/').at(-1);

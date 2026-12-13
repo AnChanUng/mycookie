@@ -129,7 +129,7 @@ try {
   assert.equal(focus[1].parent, 'Redis를 왜 썼나요?');
 
   // 화면: 서버 문서를 모두 받은 뒤 탭, 카드, 하나씩 보기가 나온다
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const requested = [];
   const hubDocs = async url => {
     requested.push(url);

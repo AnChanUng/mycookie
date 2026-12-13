@@ -23,7 +23,7 @@ try {
   const data = { ...FIXTURES['prep-plan'], ESSAY_QUESTIONS: [extra('e-last', '마무리', '예시 마지막 질문'), ...FIXTURES['prep-plan'].ESSAY_QUESTIONS,
     extra('e-motive', '지원동기', '예시 지원동기 질문'), extra('e-trait', '자기소개', '예시 장점 질문'), extra('e-intro', '자기소개', '예시 자기소개 질문')] };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const remote = mockPrivateApi(api);
   remote.docs['prep-plan'] = data;
   const { default: Page } = await server.ssrLoadModule('/src/pages/WooriFisPrepPage.jsx');

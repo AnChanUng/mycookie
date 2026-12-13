@@ -18,7 +18,7 @@ let view;
 const text = node => typeof node === 'string' ? node : (node?.children || []).map(text).join('');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { default: Page } = await server.ssrLoadModule('/src/pages/CsNotesPage.jsx');
   const { default: WebPage } = await server.ssrLoadModule('/src/pages/WebEssentialsPage.jsx');
   const { default: Account } = await server.ssrLoadModule('/src/pages/AccountPage.jsx');

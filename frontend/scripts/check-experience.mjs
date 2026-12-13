@@ -14,7 +14,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
  const {default:Page,filterExperiences}=await server.ssrLoadModule('/src/pages/ExperiencePage.jsx');
  const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
- const {default:api}=await server.ssrLoadModule('/src/api.js');const remote=mockPrivateApi(api);
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');const remote=mockPrivateApi(api);
  const {EXPERIENCES:all}=FIXTURES.experiences;const N=all.length;
  assert.ok(filterExperiences(all,'전체','예시 꼬리표나','전체').some(e=>e.id==='sample-b'));
  assert.equal(filterExperiences(all,'예시 분류 하나','','예시 조직 가').length,1);

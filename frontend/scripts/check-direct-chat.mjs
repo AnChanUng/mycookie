@@ -13,7 +13,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 let view;
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { default: Direct } = await server.ssrLoadModule('/src/components/DirectChat.jsx');
   const props = { participants: [{id:'other',nickname:'친구'}], self:'self' };
   await act(() => { view = TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Direct,props))); });

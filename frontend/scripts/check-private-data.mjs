@@ -39,7 +39,7 @@ try {
     ['/private/bank-data', { data: FIXTURES['private-banks'], updatedAt: '2026-12-01T00:00:00Z' }],
   ]);
   const puts = [];
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.get = async url => ({ data: store.get(url) || { data: null, updatedAt: null } });
   const put = async (url, body) => {
     puts.push(url);

@@ -14,7 +14,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 let view;
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { default: Shop } = await server.ssrLoadModule('/src/pages/PointShopPage.jsx');
   const avatars = ['🍩', '🍓', '🧸', '🐹', '🌸', '🎀', '🦋', '🦄', '👑', '🌷', '🔮', '🌌'];
   // 아이콘이 많아져도 쪽을 나누지 않고 한 줄에 모두 놓는다

@@ -14,8 +14,8 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 let view;
 try {
-  const { default: api, safePath, recentFailures } = await server.ssrLoadModule('/src/api.js');
-  const { bugContent } = await server.ssrLoadModule('/src/feedbackForm.js');
+  const { default: api, safePath, recentFailures } = await server.ssrLoadModule('/src/api.ts');
+  const { bugContent } = await server.ssrLoadModule('/src/feedbackForm.ts');
   const { default: FeedbackPage } = await server.ssrLoadModule('/src/pages/FeedbackPage.jsx');
 
   // 경로에서 개인정보가 될 수 있는 조각과 쿼리는 버린다

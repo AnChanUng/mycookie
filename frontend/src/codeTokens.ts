@@ -22,9 +22,12 @@ const KEYWORDS = new Set([
 const TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#(?!include|define|ifdef|ifndef|endif|pragma)[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\b\d+(?:\.\d+)?[fFlLuU]?\b)|([A-Za-z_@]\w*)/g;
 
 // 코드를 { cls, text } 조각으로 나눈다. cls가 없는 조각은 색을 입히지 않는다
-export function tokenize(code) {
+// 코드 조각 하나. cls가 없으면 색을 입히지 않는다
+export interface CodeToken { cls?: string; text: string }
+
+export function tokenize(code: unknown): CodeToken[] {
   const text = String(code ?? '');
-  const out = [];
+  const out: CodeToken[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {
     if (m.index > last) out.push({ text: text.slice(last, m.index) });
@@ -37,8 +40,8 @@ export function tokenize(code) {
 }
 
 // 줄 번호를 붙여 그리는 화면을 위해, 조각을 줄 단위로 다시 묶는다 (여러 줄 주석도 줄마다 색이 유지된다)
-export function tokenLines(code) {
-  const lines = [[]];
+export function tokenLines(code: unknown): CodeToken[][] {
+  const lines: CodeToken[][] = [[]];
   for (const t of tokenize(String(code ?? '').replace(/\r/g, ''))) {
     t.text.split('\n').forEach((part, i) => {
       if (i > 0) lines.push([]);

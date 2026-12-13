@@ -42,7 +42,7 @@ try {
   assert.equal(drawBugCases(BUG_HUNT.questions, {}, { wrongOnly: true }).length, 0);
   const completed = Object.fromEntries(BUG_HUNT.questions.slice(1).map(q => [q.id, { c: 1, w: 0, last: 'r' }]));
   assert.equal(drawBugCases(BUG_HUNT.questions, completed)[0], first.id, 'unseen questions take priority');
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const requests = [];
   api.defaults.adapter = async config => {
     requests.push(config);
