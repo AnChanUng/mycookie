@@ -19,7 +19,7 @@ const login = name => {
   window.dispatchEvent(new Event('sync:change'));
 };
 try {
-  const {default:api}=await server.ssrLoadModule('/src/api.js');
+  const {default:api}=await server.ssrLoadModule('/src/api.ts');
   const sync=await server.ssrLoadModule('/src/sync.js');
   const {useExamProgress,syncProgress}=await server.ssrLoadModule('/src/hooks/useExamProgress.js');
   const remote={A:{},B:{}};const writes=[];

@@ -6,7 +6,7 @@ globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};globalThis
 const s=await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});let v;const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{const {default:P}=await s.ssrLoadModule('/src/pages/DeloitteLoyaltyPage.jsx');
 const {forgetPrivate}=await s.ssrLoadModule('/src/hooks/usePrivateDoc.js');
-const {default:api}=await s.ssrLoadModule('/src/api.js');const remote=mockPrivateApi(api);
+const {default:api}=await s.ssrLoadModule('/src/api.ts');const remote=mockPrivateApi(api);
 const {LOYALTY_CARDS:cards,REVIEW_CARDS:reviews}=FIXTURES['prep-company'];
 const mount=async()=>{await act(async()=>{v=R.create(React.createElement(MemoryRouter,null,React.createElement(P)));});await settle(act);};
 await mount();assert.equal(v.root.findAllByType('article').length,cards.length+reviews.length);assert.equal(v.root.findAllByProps({className:'prep-answer'}).length,0);

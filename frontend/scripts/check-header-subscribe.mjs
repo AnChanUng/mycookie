@@ -16,7 +16,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 const flush = () => act(async () => {});
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const sent = [], verified = [], cancelAsked = [], cancelled = [];
   let failSend = false, failVerify = false;
   api.defaults.adapter = async config => {

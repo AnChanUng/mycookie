@@ -13,7 +13,7 @@ const login=u=>{if(u)localStorage.setItem('sync:account',JSON.stringify(u));else
 let view, progress, offline=false, hold=null;
 const settle=()=>new Promise(r=>setTimeout(r,25));
 try {
-  const {default:api}=await server.ssrLoadModule('/src/api.js');
+  const {default:api}=await server.ssrLoadModule('/src/api.ts');
   const {default:useProgress,mergeCompletion}=await server.ssrLoadModule('/src/hooks/useChanungCompletion.js');
   api.defaults.adapter=async config=>{
     const token=config.headers.Authorization.replace('Bearer ','');

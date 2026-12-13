@@ -30,7 +30,7 @@ console.error=(...args)=>{if(!String(args[0]).startsWith('react-test-renderer is
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
  const {default:Today}=await server.ssrLoadModule('/src/components/TodayCs.jsx');
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {buildAccountRetry}=await server.ssrLoadModule('/src/accountRetry.js');
  api.defaults.adapter=async config=>({data:{data:null},status:200,statusText:'OK',headers:{},config});
  const mount=async()=>{await act(async()=>{view=TestRenderer.create(React.createElement(Today), {createNodeMock: element => element.type === "dialog" ? {showModal(){shown++;},close(){closed++;}} : element.props["aria-haspopup"] === "dialog" ? {focus(){focused++;}} : null});});};

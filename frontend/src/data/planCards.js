@@ -88,6 +88,29 @@ export function withBuiltin(flow, topics, edited = {}) {
   return at < 0 ? [...flow, ...cards] : [...flow.slice(0, at), ...cards, ...flow.slice(at)];
 }
 
+/** 제출 서류와 관련있는 개념 및 상황형 꼬리질문을 기존 카드에 연결한다.
+ * 기존 질문 ID를 바꾸거나 저장 문서를 고치지 않는다. 질문은 일반 기술 설명만 사용한다.
+ */
+export function withTargetedFollowups(cards, recipes, edited = {}) {
+  const normalized = value => String(value || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+  return cards.map(card => {
+    if (card.builtin) return card;
+    const used = new Set([card.question, ...card.followups.map(f => f.question)].map(normalized));
+    const extra = list(recipes).filter(recipe => recipe.match.test(card.topic))
+      .flatMap(recipe => list(recipe.questions).flatMap(q => {
+        const id = `builtin:study-${recipe.id}-${textKey(card.id)}-${textKey(q.q)}`;
+        const edit = edited[id];
+        if (edit?.deleted) return [];
+        const row = { ...q, q: edit?.q ?? q.q, a: edit?.a ?? q.a };
+        const key = normalized(row.q);
+        if (used.has(key)) return [];
+        used.add(key);
+        return [step(id, q.d, row)];
+      }));
+    return extra.length ? { ...card, followups: [...card.followups, ...extra].sort((a, b) => (a.depth || 0) - (b.depth || 0)) } : card;
+  });
+}
+
 // 왼쪽 메뉴는 둘로만 나눈다: 프로젝트 경험(자기소개서와 발표에 쓴 경험에서 나오는 질문)과 그 밖의 인성 질문.
 // 카드의 group(자기소개, 지원동기 …)은 한 줄로 늘어놓는 순서와 문항을 넣을 묶음에 그대로 쓴다
 export const PREP_TABS = ['인성 질문', '자기소개서 질문'];

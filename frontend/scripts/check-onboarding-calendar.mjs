@@ -20,7 +20,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 const text = node => typeof node === 'string' ? node : (node?.children || []).map(text).join('');
 let view;
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { default: Onboarding } = await server.ssrLoadModule('/src/pages/OnboardingPage.jsx');
   const { default: DevLog } = await server.ssrLoadModule('/src/pages/DevLogPage.jsx');
   let offline = false, headerEditable = false;

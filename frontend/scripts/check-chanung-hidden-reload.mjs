@@ -14,7 +14,7 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},appType:
 let view;
 try {
  const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.jsx');
- const {default:api}=await server.ssrLoadModule('/src/api.js');mockPrivateApi(api,FIXTURES,async()=>({data:{available:true}}));
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');mockPrivateApi(api,FIXTURES,async()=>({data:{available:true}}));
  const V=FIXTURES['interview-snapshots'].versions[0].id;
  const mount=async path=>{if(view)await act(()=>view.unmount());await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,{initialEntries:[path]},React.createElement(Page)));});await settle(act);};
  for(const path of ['/chanung','/chanung?version='+V]) {

@@ -92,7 +92,7 @@
 .ih-tag--soft { background: var(--ds-surface-3); color: var(--ds-text-2); font-weight: 600; }
 .ih-parent { margin: var(--ds-s3) 0 calc(-1 * var(--ds-s2)); font-size: var(--ds-fs-small); color: var(--ds-text-3); word-break: keep-all; }
 .ih-question { margin: var(--ds-s3) 0; font-size: var(--ds-fs-lead); font-weight: 700; line-height: 1.5; word-break: keep-all; }
-.ih-cores { margin: calc(-1 * var(--ds-s1)) 0 var(--ds-s3); color: var(--ds-brand); font-size: var(--ds-fs-body); line-height: 1.6; word-break: keep-all; }
+.ih-cores { font-weight: 700; margin: calc(-1 * var(--ds-s1)) 0 var(--ds-s3); color: #285e62; font-size: var(--ds-fs-body); line-height: 1.6; word-break: keep-all; }
 .ih-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .ih-card-actions button, .ih-ghost { min-height: 36px; padding: 0 var(--ds-s3); border: 1px solid var(--ds-line); border-radius: var(--ds-r-md); background: var(--ds-surface-2); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); font-weight: 600; cursor: pointer; transition: border-color var(--ds-fast), color var(--ds-fast); }
 .ih-card-actions button:hover, .ih-ghost:hover { border-color: var(--ds-brand); }
@@ -103,6 +103,7 @@
 }
 
 .ih-answer { margin-top: var(--ds-s3); padding: var(--ds-s4); border-radius: var(--ds-r-lg); background: var(--ds-surface-2); font-size: var(--ds-fs-body); line-height: 1.75; word-break: keep-all; }
+.ih-answer-body .answer-core { color: #285e62; font-weight: 700; }
 .ih-answer-body p { margin: 0 0 var(--ds-s2); }
 .ih-answer-body p:last-child { margin-bottom: 0; }
 .ih-pre { white-space: pre-line; }

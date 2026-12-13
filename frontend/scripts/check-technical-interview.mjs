@@ -20,7 +20,7 @@ let view;
 const click = async label => { const button = view.root.findAllByType('button').find(node => text(node) === label); assert.ok(button, label); assert.ok(!button.props.disabled); await act(() => button.props.onClick()); };
 try {
   // 면접 복기 자료 화면: 서버 문서(지어낸 예시 자료로 흉내)를 받아 그린다
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
   const remote = mockPrivateApi(api);
   const questions = FIXTURES['others-interviews'].TECHNICAL_INTERVIEW;

@@ -19,10 +19,10 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 let view;
 const text = n => (typeof n === 'string' ? n : (n?.children || []).map(text).join(''));
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
   const { findPrivateBank, privateBankId } = await server.ssrLoadModule('/src/privateBankList.js');
-  const { encodePrivateId } = await server.ssrLoadModule('/src/privatePath.js');
+  const { encodePrivateId } = await server.ssrLoadModule('/src/privatePath.ts');
   // 권한 확인(/auth/me)은 문제집이 열린 계정으로 답하고, 그 밖의 요청은 빈 응답을 준다
   let me = { roles: [], nickname: 'example', privateBank: true };
   const tokens = [];

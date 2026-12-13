@@ -5,7 +5,7 @@ const values = new Map();
 globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
 try {
-  const { daysLeft, loadExams, saveExams, examFor } = await server.ssrLoadModule('/src/schedule.js');
+  const { daysLeft, loadExams, saveExams, examFor } = await server.ssrLoadModule('/src/schedule.ts');
   assert.deepEqual(loadExams(), [], 'new visitors start without schedules');
   values.set('study:exams', JSON.stringify([{name:'기업은행',date:'2099-10-17',to:'/exam/ibk'},{name:'코스콤',date:'2099-10-24'}]));
   assert.deepEqual(loadExams(), [], 'existing browser schedules are cleared');

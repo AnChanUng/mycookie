@@ -13,7 +13,7 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom'})
 let view;
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try {
- const {default:api}=await server.ssrLoadModule('/src/api.js');
+ const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {TOPICS}=await server.ssrLoadModule('/src/data/topicBank.js');
  const {default:Duel}=await server.ssrLoadModule('/src/pages/DuelPage.jsx');
  const ids=TOPICS.questions.slice(0,3).map(q=>q.id);

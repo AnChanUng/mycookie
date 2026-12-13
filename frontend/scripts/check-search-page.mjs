@@ -19,7 +19,7 @@ const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let view;
 try {
-  const { default: api } = await server.ssrLoadModule('/src/api.js');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { COMPANIES, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.js');
   const bank = COMPANIES.find(c => c.ready);
   const question = allQuestions(bank)[0];
