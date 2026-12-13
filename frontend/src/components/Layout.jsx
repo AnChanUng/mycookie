@@ -1,3 +1,4 @@
+import { useCompanyPrepState } from '../hooks/useCompanyPrepState';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { applySeo } from '../seo';
 import { PRIVATE_BASE, decodePrivateId, privatePath } from '../privatePath';
@@ -81,6 +82,7 @@ const privateIdOf = p => {
 const PRIVATE_NAV = [
   { to: PRIVATE_BASE, label: '면접 준비', match: (p, search) => isPrivateArea(p) && !privateIdOf(p) && new URLSearchParams(search).get('c') !== 'resume' },
   { to: `${PRIVATE_BASE}?c=resume`, label: '이력서 꼬리질문', match: (p, search) => (isPrivateArea(p) && !privateIdOf(p) && new URLSearchParams(search).get('c') === 'resume') || ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
+  { to: privatePath('study-glossary'), label: '기술 용어집', match: p => privateIdOf(p) === 'study-glossary' },
   { to: privatePath('company-interviews'), label: '기업별 면접', match: p => privateIdOf(p) === 'company-interviews' },
   { to: privatePath('woorifis'), label: '우리FIS 면접', match: p => privateIdOf(p) === 'woorifis' },
 ];
@@ -112,6 +114,7 @@ export default function Layout() {
   const hideStudyNav = privateArea;
   const { roles } = useRoles({ enabled: privateArea });
   const privateNav = privateArea && roles.includes('OWNER');
+  const prepState = useCompanyPrepState(privateNav);
   const loginOnly = !signedIn && location.pathname === "/account";
   const showFooter = FOOTER_PATHS.some(re => re.test(location.pathname));
   // 펼친 메뉴: null | 'coding'(코테) | 'about'(소개). 한 번에 하나만 연다
@@ -143,7 +146,7 @@ export default function Layout() {
           </Link>
           {privateNav && (
             <nav className="nav-links hd2-nav" aria-label="취업 준비 메뉴">
-              {PRIVATE_NAV.map(n => {
+              {PRIVATE_NAV.filter(n => privateIdOf(n.to) !== 'woorifis' || !prepState.archived('woorifis')).map(n => {
                 const on = n.match(location.pathname, location.search);
                 return <Link key={n.label} to={n.to} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}>{n.label}</Link>;
               })}

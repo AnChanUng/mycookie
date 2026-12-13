@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCompanyPrepState } from '../hooks/useCompanyPrepState';
 import PrivateDocs from '../components/PrivateDocs';
+import { TodayGlossary } from '../components/StudyGlossary';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
 import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withTargetedFollowups, withoutCard, withoutFollowup } from '../data/planCards';
@@ -20,12 +22,27 @@ const OPTIONAL = ['prep-plan-depth'];
 
 // 면접 준비 화면(InterviewHubPage)과 같은 양식이다. 카드와 메뉴는 components/InterviewCards.jsx를 같이 쓴다
 export default function WooriFisPrepPage() {
+  const prep = useCompanyPrepState();
+  const navigate = useNavigate();
+  const [changing, setChanging] = useState(false);
+  const [archiveError, setArchiveError] = useState('');
+  const archived = prep.archived('woorifis');
+  const changeArchive = async () => {
+    setChanging(true); setArchiveError('');
+    const ok = await prep.setArchived('woorifis', !archived);
+    setChanging(false);
+    if (!ok) setArchiveError('준비 상태를 변경하지 못했어요. 다시 시도해 주세요.');
+    else if (!archived) navigate(privatePath('company-interviews'));
+  };
   return <div className="ih-page fade-in">
     <header className="ih-head">
       <Link to={privatePath()} className="back-link">← 면접 준비</Link>
-      <h1>우리FIS 면접 준비</h1>
+      <div className="wf-prep-heading"><h1>우리FIS 면접 준비</h1>
+        {prep.status === 'ready' && <button type="button" className="ih-link-btn" disabled={changing} onClick={changeArchive}>{archived ? '다시 준비하기' : '면접 완료 · 기업별 면접으로 이동'}</button>}</div>
+      {archiveError && <p role="alert">{archiveError}</p>}
       <p className="ih-intro">제출 서류와 실제 경험을 중심으로 면접을 연습해요. 기술 개념은 <Link to={privatePath()}>전체 면접 준비</Link>에서 학습할 수 있어요.</p>
     </header>
+    <TodayGlossary />
     <PrivateDocs keys={DOCS} optional={OPTIONAL} what="면접 준비 자료를">{docs => <Prep docs={docs} />}</PrivateDocs>
   </div>;
 }
