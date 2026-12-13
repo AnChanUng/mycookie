@@ -5,7 +5,7 @@ import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTa
 import { focusDeck, onlyDepth } from '../data/interviewHub';
 import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withTargetedFollowups, withoutCard, withoutFollowup } from '../data/planCards';
 import { PREP_TOPICS } from '../data/prepTopics';
-import { TARGETED_FOLLOWUPS, focusCompanyCards } from '../data/companyPractice';
+import { TARGETED_FOLLOWUPS, QUESTION_ALIASES, focusCompanyCards } from '../data/companyPractice';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { writePrivate } from '../privateDocs';
@@ -77,7 +77,7 @@ function Prep({ docs: loaded }) {
   const { meta, all } = useMemo(() => {
     const plan = planData(docs);
     const edited = docs['prep-plan']?.BUILTIN_EDITS || {};
-    return { meta: plan.meta, all: withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited) };
+    return { meta: plan.meta, all: withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited, QUESTION_ALIASES) };
   }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
@@ -126,7 +126,7 @@ function Prep({ docs: loaded }) {
   const [params, setParams] = useSearchParams();
   // 실전 목록과 전체 목록은 보기만 달라지고 학습 기록은 같은 ID를 사용한다.
   const [showAll, setShowAll] = useState(false);
-  const practice = useMemo(() => focusCompanyCards(all, showAll), [all, showAll]);
+  const practice = useMemo(() => focusCompanyCards(all, showAll, docs['prep-plan']?.REVIEW_FOCUS), [all, showAll, docs]);
   const groups = PREP_TABS.map(name => ({ id: name, name, count: practice.filter(c => tabOf(c) === name).length })).filter(g => g.count);
   const group = tabFor(params.get('group'), all);
   const inTab = group === 'all' ? practice : practice.filter(c => tabOf(c) === group);

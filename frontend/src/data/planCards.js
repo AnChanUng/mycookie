@@ -1,7 +1,7 @@
 // 기업 면접 준비 문서(prep-plan, prep-plan-depth)를 면접 준비 화면과 같은 질문 카드로 바꾼다. 화면 없이 돌아가는 순수 함수만 둔다.
 // 카드 모양은 interviewHub.js와 같고, group은 왼쪽 메뉴의 주제로 나누는 값이다. 자료 내용은 서버에만 있다
 const list = value => (Array.isArray(value) ? value : []);
-const step = (id, depth, { q, a, tip }) => ({ id, depth, question: q, answer: a || '', format: 'lines', note: tip || '', intent: '', points: [] });
+const step = (id, depth, { q, a, tip, cores }) => ({ id, depth, question: q, answer: a || '', format: 'lines', note: tip || '', intent: '', points: [], cores: list(cores) });
 
 /** 서버 문서 두 개 → { meta, sections: [{ id, label }], pt, cards: { 영역 id: 카드 목록 } } */
 export function planData(docs) {
@@ -74,13 +74,13 @@ const textKey = text => { let h = 5381; for (const ch of String(text)) h = ((h *
  * 서버 문서에 같은 제목의 주제가 있으면 그쪽을 쓰고 기본 주제는 뺀다. 화면에서 고친 질문과 답변, 지운 표시는 서버 문서의 BUILTIN_EDITS(카드 id → { q, a } 또는 { deleted })에 따로 두었다가 덮어 보여 준다. 꼬리질문 id는 원래 질문 글로 만들어, 질문을 더하거나 지워도 다른 꼬리질문의 id가 바뀌지 않는다
  */
 export function withBuiltin(flow, topics, edited = {}) {
-  const own = (id, row) => { const e = edited?.[id]; return e ? { ...row, q: e.q ?? row.q, a: e.a ?? row.a } : row; };
+  const own = (id, row) => { const e = edited?.[id]; return e ? { ...row, q: e.q ?? row.q, a: e.a ?? row.a, tip: e.tip ?? row.tip, cores: e.cores ?? row.cores } : row; };
   const have = new Set(flow.map(c => c.topic));
   const gone = id => !!edited?.[id]?.deleted;
   const cards = list(topics).filter(t => !have.has(t.title) && !gone(`builtin:${t.id}`)).map(t => {
     const id = `builtin:${t.id}`;
     const follow = list(t.levels).flatMap(l => list(l.questions).map(q => ({ ...q, d: l.depth })));
-    return { ...step(id, undefined, own(id, { q: t.question, a: t.answer })), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, cores: [], builtin: true,
+    return { ...step(id, undefined, own(id, { q: t.question, a: t.answer })), category: '', group: '프로젝트 경험', topic: t.title, source: t.org, builtin: true,
       followups: follow.map(q => ({ q, fid: `${id}-${textKey(q.q)}` })).filter(f => !gone(f.fid)).map(f => step(f.fid, f.q.d, own(f.fid, f.q))) };
   });
   // 프로젝트 경험 묶음 끝(마지막 할 말 앞)에 둔다
@@ -91,7 +91,7 @@ export function withBuiltin(flow, topics, edited = {}) {
 /** 제출 서류와 관련있는 개념 및 상황형 꼬리질문을 기존 카드에 연결한다.
  * 기존 질문 ID를 바꾸거나 저장 문서를 고치지 않는다. 질문은 일반 기술 설명만 사용한다.
  */
-export function withTargetedFollowups(cards, recipes, edited = {}) {
+export function withTargetedFollowups(cards, recipes, edited = {}, aliases = []) {
   const normalized = value => String(value || '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
   return cards.map(card => {
     if (card.builtin) return card;
@@ -101,11 +101,12 @@ export function withTargetedFollowups(cards, recipes, edited = {}) {
         const id = `builtin:study-${recipe.id}-${textKey(card.id)}-${textKey(q.q)}`;
         const edit = edited[id];
         if (edit?.deleted) return [];
-        const row = { ...q, q: edit?.q ?? q.q, a: edit?.a ?? q.a };
+        const row = { ...q, q: edit?.q ?? q.q, a: edit?.a ?? q.a, tip: edit?.tip ?? q.tip, cores: edit?.cores ?? q.cores };
         const key = normalized(row.q);
         if (used.has(key)) return [];
         used.add(key);
-        return [step(id, q.d, row)];
+        const duplicate = aliases.some(([generated, existing]) => generated.test(row.q) && [card.question, ...card.followups.map(f => f.question)].some(text => existing.test(text)));
+        return [{ ...step(id, q.d, row), duplicate }];
       }));
     return extra.length ? { ...card, followups: [...card.followups, ...extra].sort((a, b) => (a.depth || 0) - (b.depth || 0)) } : card;
   });
@@ -216,11 +217,11 @@ export function withReplaced(plan, found, idBase) {
 /** 카드의 질문과 답변을 바꾼 새 문서. 자리만 잡아 둔 카드는 그 묶음의 새 문항으로 넣는다. 바꿀 것이 없으면 null */
 export function withEdit(plan, cardId, { question, answer }) {
   if (!plan) return null;
-  if (cardId === REVERSE.id) return withAdded(plan, 'reverse', { question, answer }, 'reverse');
+  if (cardId === REVERSE.id && !list(plan.ESSAY_QUESTIONS).some(q => q.id === 'reverse')) return withAdded(plan, 'reverse', { question, answer }, 'reverse');
   const [kind, ...rest] = String(cardId).split(':');
   const id = rest.join(':');
   // 화면 코드에 기본으로 둔 주제의 카드와 꼬리질문은 고친 글만 따로 적어 둔다
-  if (kind === 'builtin' && id) return { ...plan, BUILTIN_EDITS: { ...(plan.BUILTIN_EDITS || {}), [cardId]: { q: question, a: answer } } };
+  if (kind === 'builtin' && id) return { ...plan, BUILTIN_EDITS: { ...(plan.BUILTIN_EDITS || {}), [cardId]: { ...plan.BUILTIN_EDITS?.[cardId], q: question, a: answer } } };
   if (kind === 'essay' && list(plan.ESSAY_QUESTIONS).some(q => String(q.id) === id)) {
     return { ...plan, ESSAY_QUESTIONS: plan.ESSAY_QUESTIONS.map(q => (String(q.id) === id ? { ...q, q: question, a: answer } : q)) };
   }

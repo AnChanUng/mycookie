@@ -49,7 +49,7 @@ try {
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
   // 실전 보기에서는 일반 개념만 묻는 기본 질문을 접고, 전체 보기에서는 원래 질문이 돌아온다.
-  const { focusCompanyCards, TARGETED_FOLLOWUPS } = await server.ssrLoadModule('/src/data/companyPractice.js');
+  const { focusCompanyCards, TARGETED_FOLLOWUPS, QUESTION_ALIASES } = await server.ssrLoadModule('/src/data/companyPractice.js');
   const { withTargetedFollowups } = await server.ssrLoadModule('/src/data/planCards.js');
   const demo = { id: 'project:sample', topic: 'AWS S3', question: '업로드 경험?', followups: [] };
   const enriched = withTargetedFollowups([demo], TARGETED_FOLLOWUPS);
@@ -59,6 +59,16 @@ try {
   const original = { id: 'builtin:example', topic: '암호화', builtin: true, followups: [{ id: 'f1', depth: 1 }, { id: 'f2', depth: 3 }] };
   assert.deepEqual(focusCompanyCards([original])[0].followups.map(f => f.id), ['f2']);
   assert.equal(focusCompanyCards([original], true)[0], original);
+  const scope = { hiddenCards: [], hiddenQuestions: [] };
+  assert.deepEqual(focusCompanyCards([original], false, scope)[0].followups.map(f => f.id), ['f1', 'f2']);
+  assert.deepEqual(focusCompanyCards([original], false, { ...scope, hiddenQuestions: ['f2'] })[0].followups.map(f => f.id), ['f1']);
+  assert.equal(focusCompanyCards([original], false, { ...scope, hiddenCards: [original.id] }).length, 0);
+  const withSimilar = { ...demo, followups: [{ id: 'existing', question: 'Bucket, Object, Object Key란 무엇인가요?', depth: 1 }] };
+  const enrichedSimilar = withTargetedFollowups([withSimilar], TARGETED_FOLLOWUPS, {}, QUESTION_ALIASES);
+  assert.ok(enrichedSimilar[0].followups.some(f => f.duplicate));
+  assert.ok(!focusCompanyCards(enrichedSimilar, false, scope)[0].followups.some(f => f.duplicate));
+  assert.equal(focusCompanyCards(enrichedSimilar, true, scope), enrichedSimilar);
+
   assert.deepEqual(focusCompanyCards([{ ...demo, topic: '암호화' }, original]).map(c => c.id), [demo.id]);
   const showAll = view.root.findAllByType('label').find(l => text(l).includes('기존 공통 CS·중복 질문 포함')).findByType('input');
   assert.equal(showAll.props.checked, false);
