@@ -69,7 +69,6 @@ function Experiences({ EXPERIENCES, EXPERIENCE_CATEGORIES }) {
                   <dt>배운 점 · 정리</dt><dd>{e.lesson}</dd>
                 </dl>
                 <section className="experience-prompts"><h4>예상 꼬리질문</h4><ol>{e.questions.map((q,i)=><li key={q}><span>질문 {i+1}</span>{q}</li>)}</ol></section>
-                <details className="experience-check"><summary>면접 전 확인할 내용 · {e.check.length}개</summary><ul>{e.check.map(t=><li key={t}>{t}</li>)}</ul></details>
                 <footer className="experience-sources"><span>출처</span>{e.sources.map(s=>s.url.startsWith('/')?<Link key={s.url} to={s.url}>{s.label}</Link>:<a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a>)}</footer>
               </div>}
             </article>)}

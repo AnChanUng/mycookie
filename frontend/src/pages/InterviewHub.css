@@ -93,7 +93,6 @@
 .ih-parent { margin: var(--ds-s3) 0 calc(-1 * var(--ds-s2)); font-size: var(--ds-fs-small); color: var(--ds-text-3); word-break: keep-all; }
 .ih-question { margin: var(--ds-s3) 0; font-size: var(--ds-fs-lead); font-weight: 700; line-height: 1.5; word-break: keep-all; }
 .ih-cores { margin: calc(-1 * var(--ds-s1)) 0 var(--ds-s3); color: var(--ds-brand); font-size: var(--ds-fs-body); line-height: 1.6; word-break: keep-all; }
-.ih-check-note { margin: 0 0 var(--ds-s3); font-size: var(--ds-fs-body); line-height: 1.6; color: var(--ds-text-2); word-break: keep-all; }
 .ih-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .ih-card-actions button, .ih-ghost { min-height: 36px; padding: 0 var(--ds-s3); border: 1px solid var(--ds-line); border-radius: var(--ds-r-md); background: var(--ds-surface-2); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); font-weight: 600; cursor: pointer; transition: border-color var(--ds-fast), color var(--ds-fast); }
 .ih-card-actions button:hover, .ih-ghost:hover { border-color: var(--ds-brand); }
@@ -164,11 +163,9 @@
 .ih-question-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; word-break: keep-all; cursor: pointer; }
 .ih-question-btn:hover { color: var(--ds-brand); }
 .ih-question-btn:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 2px; border-radius: var(--ds-r-sm); }
-/* 대표 질문 장의 핵심어, 말하기 전 확인, 꼬리질문 목록 */
-.ih-focus-q:has(+ .ih-focus-cores), .ih-focus-q:has(+ .ih-focus-check) { margin-bottom: var(--ds-s4); }
-.ih-focus-cores, .ih-focus-check { margin: 0 0 var(--ds-s4); font-size: clamp(16px, 1.6vw, 20px); }
-.ih-focus-check { margin-bottom: var(--ds-s6); }
-.ih-focus-cores:not(:has(+ .ih-focus-check)) { margin-bottom: var(--ds-s6); }
+/* 대표 질문 장의 핵심어, 꼬리질문 목록 */
+.ih-focus-q:has(+ .ih-focus-cores) { margin-bottom: var(--ds-s4); }
+.ih-focus-cores { margin: 0 0 var(--ds-s6); font-size: clamp(16px, 1.6vw, 20px); }
 .ih-focus-follow { margin-top: var(--ds-s6); }
 .ih-focus-more { min-height: 44px; padding: 0 var(--ds-s5); border: 1px solid var(--ds-line); border-radius: var(--ds-r-md); background: var(--ds-surface-2); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-lead); font-weight: 700; cursor: pointer; }
 .ih-focus-more:hover, .ih-focus-more[aria-expanded='true'] { border-color: var(--ds-brand); color: var(--ds-brand); }
@@ -223,7 +220,7 @@
   .ih-card { margin-bottom: var(--ds-s4); padding: var(--ds-s6); }
   .ih-card-top, .ih-card-actions, .ih-depth-preview { gap: 8px; }
   .ih-tag, .ih-depth { padding: 3px 10px; }
-  .ih-cores, .ih-check-note { font-size: 17px; }
+  .ih-cores { font-size: 17px; }
   .ih-template summary, .ih-template li p, .ih-intro, .ih-priority strong, .ih-priority .ih-link-btn { font-size: 17px; }
   .ih-priority span { font-size: 14px; }
   .ih-question { margin: 13px 0 15px; font-size: 21px; }

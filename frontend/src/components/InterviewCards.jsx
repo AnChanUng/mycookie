@@ -5,7 +5,7 @@ import { ANSWER_TEMPLATES, DEPTHS, answerTemplateText, categoryName, depthName }
 import '../pages/InterviewHub.css';
 
 // 소유자 전용 면접 화면(면접 준비, 우리FIS 면접, 기업별 면접)이 같이 쓰는 부품. 양식을 고칠 때는 여기만 고친다
-// 카드 모양은 data/interviewHub.js의 설명을 따른다. 더할 수 있는 값: cores(핵심어), check(말하기 전 확인), answerLabel(답변 단추 이름)
+// 카드 모양은 data/interviewHub.js의 설명을 따른다. 더할 수 있는 값: cores(핵심어), answerLabel(답변 단추 이름)
 
 /** 왼쪽 메뉴. groups: [{ label, items: [{ id, name, count }], current, choose, sub(위에 줄), soft(옅은 선택) }] */
 export function SideTabs({ label, groups }) {
@@ -147,7 +147,6 @@ export function Card({ card, index, done, toggleDone, startFocus, edits = null, 
     {/* 질문을 누르면 그 질문부터 하나씩 보기로 들어가 바로 답해 볼 수 있다 */}
     <h3 className="ih-question"><button type="button" className="ih-question-btn" onClick={startFocus}>{card.question}</button></h3>
     {card.cores?.length > 0 && !hideCores && <p className="ih-cores">{card.cores.join(' → ')}</p>}
-    {card.check && <p className="ih-check-note">{card.check}</p>}
     <div className="ih-card-actions">
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
       {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}</button>}
@@ -231,7 +230,7 @@ function Draft({ id }) {
 }
 
 // toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
-// 대표 질문 장에서는 카드처럼 핵심어, 말하기 전 확인, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
+// 대표 질문 장에서는 카드처럼 핵심어, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
 export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
@@ -307,7 +306,6 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
       <h2 className="ih-focus-q">{item.question}</h2>
       {item.cores?.length > 0 && !hideCores && <p className="ih-cores ih-focus-cores">{item.cores.join(' → ')}</p>}
-      {item.check && <p className="ih-check-note ih-focus-check">{item.check}</p>}
       <Draft key={item.id} id={item.id} />
       {shown
         ? <Answer item={item} big />
