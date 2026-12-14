@@ -104,6 +104,19 @@ const isConcept = q => q.id === 'cu-rag' || q.id.endsWith('-concept');
 const text = value => (typeof value === 'string' ? value.trim() : '');
 const list = value => (Array.isArray(value) ? value.filter(v => typeof v === 'string' && v.trim()) : []);
 
+// 소유자 자료의 선택적인 경험별 기술 스택. 문항과 학습 ID에는 영향을 주지 않는다.
+export function experienceStacks(topics) {
+  const rows = new Map<string, Set<string>>();
+  for (const topic of Array.isArray(topics) ? topics : []) {
+    const name = text(topic?.experienceStack?.name);
+    const technologies = list(topic?.experienceStack?.technologies).map(text);
+    if (!name || !technologies.length) continue;
+    if (!rows.has(name)) rows.set(name, new Set());
+    for (const technology of technologies) rows.get(name).add(technology);
+  }
+  return [...rows].map(([name, technologies]) => ({ name, technologies: [...technologies] }));
+}
+
 /**
  * 카드 하나 = 대표 질문 하나 + 꼬리질문 여러 개.
  * { id, category, topic, question, answer, format, note, intent, points, depth, followups: [{ id, depth, question, answer, format, note, intent, points }] }
