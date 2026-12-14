@@ -124,7 +124,7 @@ export function Card({ card, done, toggleDone, startFocus, edits = null, hideCor
     const question = form.question.trim();
     if (!question) return;
     const base = card.added ? { added: true, stage: saved?.stage ?? 1, category: saved?.category || '직접 추가', hub: saved?.hub || 'personal' } : {};
-    if (await edits.save({ ...base, id: card.id, question, answer: form.answer.trim() })) setForm(null);
+    if (await edits.save({ ...base, id: card.answerId ?? card.id, question, answer: form.answer.trim() })) setForm(null);
   };
   // 삭제는 묻지 않고 바로 목록에서 없앤다
   const remove = () => edits.save({ id: card.id, deleted: true });
@@ -152,7 +152,7 @@ export function Card({ card, done, toggleDone, startFocus, edits = null, hideCor
       {!answerOpen && <GlossaryCapture item={card} />}
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
-        {!card.fixed && <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>}
+        {!edits.editOnly && !card.fixed && <button type="button" className="ih-ghost ih-delete" disabled={edits.saving} onClick={remove}>삭제</button>}
       </span>}
     </div>
     {answerOpen && <Answer item={card} />}
@@ -239,21 +239,45 @@ function Draft({ id }) {
 
 // toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
 // 대표 질문 장에서는 카드처럼 핵심어, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
-export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false, onDelete = null, deleting = false, deleteError = '' }) {
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false, onDelete = null, deleting = false, deleteError = '', edits = null }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
+  const [form, setForm] = useState(null);
   const dialog = useRef(null);
   const item = deck[index];
+  const busy = deleting || !!edits?.saving;
+  const editing = !!form;
+  const canEdit = entry => !!edits && (!edits.canEdit || edits.canEdit(entry));
+  // 서버 저장이 성공한 뒤 목록/현재 장/펼친 꼬리질문을 동일한 실제 문항 ID로 갱신한다.
+  const saveEdit = async row => {
+    if (!await edits.save(row)) return false;
+    const idOf = entry => entry.answerId ?? entry.id;
+    const original = deck.find(entry => idOf(entry) === row.id);
+    const apply = entry => idOf(entry) === row.id ? { ...entry, question: row.question, answer: row.answer, cores: [] } : entry;
+    setDeck(previous => previous.map(entry => ({
+      ...apply(entry),
+      ...(original && entry.cardId === original.cardId && entry.parent === original.question ? { parent: row.question } : {}),
+      ...(entry.followups ? { followups: entry.followups.map(apply) } : {}),
+    })));
+    return true;
+  };
+  const submitEdit = async e => {
+    e.preventDefault();
+    if (form.question.trim() && await saveEdit({ id: item.answerId ?? item.id, question: form.question.trim(), answer: form.answer.trim() })) {
+      setForm(null);
+      setShown(true);
+    }
+  };
   const go = useCallback(step => {
-    if (deleting) return;
+    if (busy || editing) return;
     setIndex(i => (loop ? (i + step + deck.length) % deck.length : Math.min(deck.length - 1, Math.max(0, i + step))));
     setShown(false);
     setFollowOpen(false);
-  }, [deck.length, loop, deleting]);
+  }, [deck.length, loop, busy, editing]);
   const shuffle = () => {
-    if (deleting) return;
+    if (busy || editing) return;
     const next = [...deck];
     for (let i = next.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -287,14 +311,14 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       // 내 답을 쓰는 동안에는 화살표와 스페이스가 글자 입력으로 쓰이게 둔다(Esc는 닫는다)
       if (e.target?.tagName === 'TEXTAREA' && e.key !== 'Escape') return;
       if (e.target instanceof HTMLInputElement) return;
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') { if (editing && !busy) setForm(null); else if (!busy) onClose(); }
       else if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
       else if ((e.key === ' ' || e.key === 'Enter') && e.target === dialog.current) { e.preventDefault(); setShown(v => !v); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, onClose]);
+  }, [go, onClose, editing, busy]);
 
   const removeItem = async id => {
     if (!onDelete || deleting) return;
@@ -323,12 +347,14 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       {item.depth > 0 && <span className={`ih-depth ih-depth--${item.depth}`}>{depthName(item.depth)}</span>}
       <span className="ih-focus-spacer" />
       {toggle && <label className="ih-done"><input type="checkbox" aria-label={`${item.question} 학습 완료`} checked={completed.includes(doneId)} onChange={() => toggle(doneId)} /> 학습 완료</label>}
-      {onDelete && !item.fixed && <button type="button" className="ih-ghost ih-delete" disabled={deleting} onClick={() => removeItem(item.id)} aria-label={`${item.question} 삭제`}>삭제</button>}
-      <button type="button" className="ih-ghost" disabled={deleting} onClick={shuffle}>섞기</button>
-      <button type="button" className="ih-ghost" onClick={onClose} aria-label="하나씩 보기 닫기">닫기</button>
+      {canEdit(item) && !editing && <button type="button" className="ih-ghost" disabled={busy} onClick={() => setForm({ question: item.question, answer: item.answer })} aria-label={item.question + ' 수정'}>수정</button>}
+      {onDelete && !item.fixed && <button type="button" className="ih-ghost ih-delete" disabled={busy || editing} onClick={() => removeItem(item.id)} aria-label={`${item.question} 삭제`}>삭제</button>}
+      <button type="button" className="ih-ghost" disabled={busy || editing} onClick={shuffle}>섞기</button>
+      <button type="button" className="ih-ghost" disabled={busy} onClick={onClose} aria-label="하나씩 보기 닫기">닫기</button>
     </div>
     <div className="ih-focus-stage">
-      {deleteError && <p role="alert" className="ih-edit-error">{deleteError}</p>}
+      {(deleteError || edits?.error) && <p role="alert" className="ih-edit-error">{deleteError || edits?.error}</p>}
+      {editing ? <QuestionForm title="질문 수정" form={form} setForm={setForm} onSubmit={submitEdit} onCancel={() => setForm(null)} saving={busy} /> : <>
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
       <h2 className="ih-focus-q">{item.question}</h2>
       {!shown && <GlossaryCapture item={item} />}
@@ -339,13 +365,14 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
         : <button type="button" className="ih-focus-reveal" onClick={() => setShown(true)}>답변 보기</button>}
       {follows.length > 0 && <div className="ih-focus-follow">
         <button type="button" className="ih-focus-more" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${follows.length}`}</button>
-        {followOpen && <ol className="ih-followups">{follows.map(f => <Followup key={f.id} item={f} done={stepDone && toggle ? completed.includes(f.id) : null} toggleDone={() => toggle?.(f.id)} onDelete={onDelete ? removeItem : null} deleting={deleting} />)}</ol>}
+        {followOpen && <ol className="ih-followups">{follows.map(f => <Followup key={f.id} item={f} done={stepDone && toggle ? completed.includes(f.id) : null} toggleDone={() => toggle?.(f.id)} edits={canEdit(f) ? { ...edits, followupDelete: false, save: saveEdit } : null} onDelete={onDelete ? removeItem : null} deleting={busy} />)}</ol>}
       </div>}
+      </>}
     </div>
     <div className="ih-focus-nav">
-      <button type="button" disabled={deleting || (!loop && index === 0)} onClick={() => go(-1)}>← 이전</button>
+      <button type="button" disabled={busy || editing || (!loop && index === 0)} onClick={() => go(-1)}>← 이전</button>
       <span className="ih-focus-hint">← → 넘기기, 스페이스 답변, Esc 닫기</span>
-      <button type="button" disabled={deleting || (!loop && index === deck.length - 1)} onClick={() => go(1)}>다음 →</button>
+      <button type="button" disabled={busy || editing || (!loop && index === deck.length - 1)} onClick={() => go(1)}>다음 →</button>
     </div>
   </div>;
 }

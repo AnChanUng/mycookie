@@ -220,10 +220,36 @@ try {
   // 삭제: 확인을 받고 서버 문서에서 그 문항을 빼 저장한다. 화면에서도 바로 사라지고, 자리만 잡아 둔 카드에는 삭제 단추가 없다
   const puts = [];
   api.put = async (url, body) => { puts.push([url, body]); remote.docs['prep-plan'] = body.data; return { data: { updatedAt: '2026-01-02T00:00:00Z' } }; };
+  const input = (root, type) => root.findAllByType(type)[0];
+  const fill = async (form, question, answer) => {
+    await act(async () => input(form, 'input').props.onChange({ target: { value: question } }));
+    await act(async () => input(form, 'textarea').props.onChange({ target: { value: answer } }));
+    await act(async () => form.props.onSubmit({ preventDefault() {} }));
+    await settle(act);
+  };
+  const form = title => view.root.findAll(n => n.type === 'form' && n.props['aria-label'] === title)[0];
   // 하나씩 보기: 펼친 꼬리질문 체크와 삭제, 삭제 취소, 뒤 질문 완료 기록 보존.
   await act(async () => project().findByProps({ className: 'ih-question-btn' }).props.onClick());
   await click('꼬리질문 2', dialog());
   const focusFollows = () => dialog().findAll(n => n.type === 'li' && String(n.props.className || '').startsWith('ih-follow'));
+  // 펼친 꼬리질문 안에서 바로 수정하면 서버와 다음 장이 함께 갱신된다.
+  await click('수정', focusFollows()[0]);
+  await fill(form('꼬리질문 수정'), '예시 꼬리 질문 둘', '**하나씩 보기에서 고친 답**');
+  assert.equal(puts.at(-1)[1].data.PROJECT_TOPICS[0].questions[1].a, '**하나씩 보기에서 고친 답**');
+  await click('다음', dialog());
+  await click('답변 보기', dialog());
+  assert.ok(text(dialog()).includes('하나씩 보기에서 고친 답'));
+  // 현재 꼬리질문 장의 수정도 같은 실제 ID로 저장된다.
+  await click('수정', dialog());
+  await fill(form('질문 수정'), '예시 꼬리 질문 둘', '**한 장에서 다시 고친 답**');
+  assert.equal(puts.at(-1)[1].data.PROJECT_TOPICS[0].questions[1].a, '**한 장에서 다시 고친 답**');
+  assert.ok(text(dialog()).includes('한 장에서 다시 고친 답'));
+  await click('← 이전', dialog());
+  await click('꼬리질문 2', dialog());
+  await click('답변 보기', focusFollows()[0]);
+  assert.ok(text(focusFollows()[0]).includes('한 장에서 다시 고친 답'));
+  puts.length = 0;
+
   const nextBox = () => focusFollows().find(n => text(n).includes('예시 꼬리 질문 셋')).findByType('input');
   await act(async () => nextBox().props.onChange());
   assert.equal(nextBox().props.checked, true);
@@ -275,14 +301,6 @@ try {
   assert.equal(puts[1][1].data.PROJECT_TOPICS.length, data.PROJECT_TOPICS.length - 1);
 
   // 수정: 질문과 답변을 고쳐 저장한다. 자리만 잡아 둔 카드를 고치면 그 묶음의 새 문항으로 들어간다
-  const input = (root, type) => root.findAllByType(type)[0];
-  const fill = async (form, question, answer) => {
-    await act(async () => input(form, 'input').props.onChange({ target: { value: question } }));
-    await act(async () => input(form, 'textarea').props.onChange({ target: { value: answer } }));
-    await act(async () => form.props.onSubmit({ preventDefault() {} }));
-    await settle(act);
-  };
-  const form = title => view.root.findAll(n => n.type === 'form' && n.props['aria-label'] === title)[0];
   await click('수정', cards().find(c => text(c).includes('예시 지원동기 질문')));
   await fill(form('질문 수정'), '고친 지원동기 질문', '고친 답변');
   assert.equal(puts.at(-1)[1].data.ESSAY_QUESTIONS.find(q => q.id === 'e-motive').q, '고친 지원동기 질문');

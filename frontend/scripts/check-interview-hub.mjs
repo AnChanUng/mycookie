@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 import { FIXTURES, mockPrivateApi } from './private-fixtures.mjs';
 
-const saved = new Map();
+const saved = new Map([['sync:account', JSON.stringify({ id: 'example', token: 'test-token' })]]);
 globalThis.localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)), removeItem: k => saved.delete(k) };
 globalThis.window = new EventTarget();
 window.location = { href: 'http://localhost/x', origin: 'http://localhost' };
@@ -24,32 +24,38 @@ try {
   const { PORTFOLIO_TECH_TOPICS } = FIXTURES['portfolio-topics'];
 
   // 카테고리: 프런트엔드는 없고, 기술 카테고리 뒤에 이력서/포트폴리오와 인성이 따로 있다
-  assert.equal(hub.TECH_CATEGORIES.length, 6, '기술 탭은 6개');
-  assert.ok(!hub.TECH_CATEGORIES.some(c => c.id === 'algorithm'));
+  assert.deepEqual(hub.TECH_CATEGORIES.map(c => c.id), ['java', 'spring', 'jpa', 'db', 'algorithm', 'os', 'network', 'web', 'security', 'cache', 'messaging', 'design', 'testing', 'infra', 'ops', 'data']);
   assert.ok(!hub.ALL_CATEGORIES.some(c => /프런트|front/i.test(c.name)));
 
   // 나누기: 제목을 먼저 보고, 못 정하면 질문 글을 본다
   const cases = [
-    ['JVM 메모리 구조', 'java'], ['Spring 트랜잭션 전파', 'spring'], ['JPA N+1 문제', 'spring'],
-    ['인덱스와 실행 계획', 'db'], ['Redis 캐시 전략', 'db'], ['TCP 3-way handshake', 'network'],
-    ['CORS와 쿠키', 'network'], ['프로세스와 스레드', 'os'], ['데드락', 'os'], ['Docker 컨테이너', 'infra'],
-    ['Kafka 이벤트', 'infra'], ['도메인 설계', null],
+    ['JVM 메모리 구조', 'java'], ['Spring 트랜잭션 전파', 'spring'], ['JPA N+1 문제', 'jpa'],
+    ['인덱스와 실행 계획', 'db'], ['Redis 캐시 전략', 'cache'], ['TCP 3-way handshake', 'network'],
+    ['CORS와 쿠키', 'security'], ['프로세스와 스레드', 'os'], ['데드락', 'os'], ['Docker 컨테이너', 'infra'],
+    ['Kafka 이벤트', 'messaging'], ['도메인 설계', 'design'], ['직렬화', 'data'], ['부하 테스트', 'ops'], ['REST API', 'web'],
   ];
   for (const [title, expected] of cases) assert.equal(hub.classify(title), expected, title);
   assert.equal(hub.classify('주제 A', 'HashMap은 어떻게 동작하나요?'), 'java', '제목으로 못 정하면 질문 글을 본다');
   assert.equal(hub.classify('detail', 'email failed'), null, '영어 단어 속 ai는 AI로 보지 않는다');
   assert.equal(hub.classify('', '', 'personal'), 'personal');
 
-  // 기술 질문(화면 코드): 주제마다 4단계, 질문과 답이 모두 있고 가운뎃점을 쓰지 않는다
+  // 기술 질문(화면 코드): 주제별 대표 질문 1개와 Depth 2/3 꼬리질문, 중복 없는 문답
   const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
-  assert.ok(BACKEND_TOPICS.length >= 60 && BACKEND_TOPICS.length <= 90, `기술 질문은 80개 안팎(${BACKEND_TOPICS.length})`);
+  assert.ok(BACKEND_TOPICS.length >= 45 && BACKEND_TOPICS.length <= 65, '대표 질문을 불필요하게 늘리지 않는다');
+  const normalized = new Set();
+  const titles = new Set();
   assert.ok(BACKEND_TOPICS.some(t => t.id === 'kafka' && t.levels.length === 3));
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
     assert.ok(hub.TECH_CATEGORIES.some(c => c.id === t.category), t.id);
-    assert.ok(t.levels.length > 0 && t.levels.every(l => l.depth >= 1 && l.depth <= 3 && l.questions.length > 0), `${t.id}: 단계마다 질문이 있어야 한다`);
+    assert.deepEqual(t.levels.map(l => [l.depth, l.questions.length]), [[1, 1], [2, 1], [3, 1]], t.id);
+    assert.ok(!titles.has(t.title), t.title); titles.add(t.title);
     for (const l of t.levels) for (const q of l.questions) {
       assert.ok(q.q.trim() && q.answer.trim(), t.id);
+      const key = q.q.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+      assert.ok(!normalized.has(key), '중복 질문: ' + q.q); normalized.add(key);
+      assert.match(q.answer, /\*\*[^*]+\*\*/, t.id + ': 핵심 답변 강조');
+      assert.ok(q.answer.length <= 350, '말로 답하기 적당한 분량: ' + t.id);
     }
   }
   for (const c of hub.TECH_CATEGORIES) assert.ok(BACKEND_TOPICS.some(t => t.category === c.id), `${c.name} 질문이 있다`);
@@ -72,7 +78,7 @@ try {
   ]);
   assert.equal(edited.find(c => c.id === 'cu-intro').question, '1분 자기소개');
   assert.ok(!edited.some(c => c.id === 'cu-last'));
-  assert.equal(edited.find(c => c.id === 'official-1').category, 'infra');
+  assert.equal(edited.find(c => c.id === 'official-1').category, 'messaging');
 
   // 이력서 탭: 새 꼬리질문 자료(resume-deck)가 있으면 그것만, 없으면 예전 자료의 이력서 주제만
   const techTopics = [{ id: 'redis', category: 'db', title: 'Redis', levels: [{ depth: 1, questions: [{ q: 'Redis를 왜 썼나요?', answer: '빠르다', points: ['TTL'] }] }, { depth: 3, questions: [{ q: '장애 나면?' }] }] }];
@@ -102,6 +108,13 @@ try {
   assert.equal(hub.filterCards(activeResume, { tab: 'resume', query: '100배' }).length, 0);
   assert.equal(cards.find(c => c.id === 'tech:redis-1-0').category, 'db');
   assert.equal(new Set(cards.map(c => c.id)).size, cards.length, '카드 id는 겹치지 않는다');
+  const changed = hub.applyQuestionEdits(cards, [{ id: 'tech:redis-3-0', question: '고친 심화 질문', answer: '**고친 답**' }]);
+  const promotedEdit = hub.onlyDepth(changed.filter(c => c.category === 'db'), 3)[0];
+  assert.equal(promotedEdit.id, 'tech:redis-1-0');
+  assert.equal(promotedEdit.answerId, 'tech:redis-3-0');
+  assert.equal(promotedEdit.answer, '**고친 답**');
+  assert.equal(cards.find(c => c.id === 'tech:redis-1-0').followups[0].question, '장애 나면?');
+
 
   // 걸러 보기: 기술 전체에는 이력서와 인성이 빠진다
   const all = hub.filterCards(cards, { tab: 'all' });
@@ -131,14 +144,17 @@ try {
   // 화면: 서버 문서를 모두 받은 뒤 탭, 카드, 하나씩 보기가 나온다
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const requested = [];
+  let savedEdits = [];
   const hubDocs = async url => {
     requested.push(url);
+    if (url === '/auth/me') return { data: { roles: ['OWNER'] } };
     const key = url.split('/').pop();
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
-    return { data: { data: key === 'official-interview-edits' ? [] : docs[key] } };
+    return { data: { data: key === 'official-interview-edits' ? savedEdits : docs[key] } };
   };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
   const remote = mockPrivateApi(api, FIXTURES, hubDocs);
+  api.put = async (url, body) => { if (url.endsWith('/official-interview-edits')) savedEdits = body.data; return { data: { ok: true } }; };
   const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.jsx');
   const mount = async entry => {
     await act(async () => {
@@ -159,15 +175,16 @@ try {
   assert.ok(tabNames.some(t => t.startsWith('이력서/포트폴리오')));
   assert.ok(tabNames.at(-1).startsWith('인성'), '인성은 맨 끝');
   const questions = () => view.root.findAll(n => n.props.className === 'ih-question').map(text);
-  assert.ok(questions().includes('자바 코드가 실행되기까지 JVM 안에서 무슨 일이 일어나나요?'));
+  assert.ok(questions().includes('Java 소스가 실행되기까지 어떤 과정을 거치나요?'));
   assert.ok(!questions().includes('자기소개'), '기술 전체에는 인성이 없다');
 
   // 탭을 누르면 그 카테고리만
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
   assert.ok(questions().includes('자기소개'));
-  assert.ok(!questions().includes('Redis는 왜 빠르고 주로 어디에 쓰나요?'));
-  await act(async () => tabs.find(t => text(t).startsWith('DB')).props.onClick());
-  assert.ok(questions().includes('Redis는 왜 빠르고 주로 어디에 쓰나요?'));
+  assert.ok(!questions().includes('Redis는 어떤 방식으로 동작하고 캐시에 적합한 이유는 무엇인가요?'));
+  await act(async () => tabs.find(t => text(t).startsWith('데이터베이스')).props.onClick());
+  assert.ok(questions().includes('DB 인덱스는 어떤 원리로 조회를 빠르게 하나요?'));
+  assert.ok(!questions().includes('Redis는 어떤 방식으로 동작하고 캐시에 적합한 이유는 무엇인가요?'));
   assert.ok(questions().every(q => !q.includes('JVM')));
 
   // 볼 단계는 여러 개 고를 수 있다: 1, 2를 켜면 둘 다 켜진 채로, 셋 다 켜면 전체로 돌아간다
@@ -194,7 +211,7 @@ try {
   await act(async () => focusButton.props.onClick());
   const dialog = () => view.root.find(n => n.props.role === 'dialog');
   const q = () => text(dialog().find(n => n.props.className === 'ih-focus-q'));
-  assert.equal(q(), '인덱스는 어떻게 조회를 빠르게 하나요?');
+  assert.equal(q(), 'DB 인덱스는 어떤 원리로 조회를 빠르게 하나요?');
   assert.ok(text(dialog()).includes('Depth 1, 개념과 동작 원리'));
   // 모범답안을 보기 전에 내 답을 직접 써 볼 수 있다
   assert.equal(dialog().findAllByType('textarea').length, 1);
@@ -202,17 +219,31 @@ try {
   assert.equal(dialog().findByType('textarea').props.value, '내가 쓴 답');
   // 대표 질문 장에서 꼬리질문 목록을 펴 볼 수 있고, 넘기면 다시 접힌다
   const more = () => dialog().findAll(n => n.type === 'button' && n.props.className === 'ih-focus-more');
-  assert.ok(!text(dialog()).includes('인덱스를 많이 만들면 무엇을 잃나요?'));
+  assert.ok(!text(dialog()).includes('복합 인덱스 순서를 정할 때 무엇을 고려하나요?'));
   assert.equal(more()[0].props['aria-expanded'], false);
   await act(async () => more()[0].props.onClick());
-  assert.ok(text(dialog()).includes('인덱스를 많이 만들면 무엇을 잃나요?') && more()[0].props['aria-expanded'] === true);
+  assert.ok(text(dialog()).includes('복합 인덱스 순서를 정할 때 무엇을 고려하나요?') && more()[0].props['aria-expanded'] === true);
   await act(async () => dialog().find(n => n.props.className === 'ih-focus-reveal').props.onClick());
-  assert.ok(text(dialog()).includes('B+Tree'), '답변이 크게 보인다');
+  assert.ok(text(dialog()).includes('B-tree'), '답변이 크게 보인다');
   await act(async () => dialog().find(n => n.type === 'button' && text(n) === '다음 →').props.onClick());
-  assert.equal(q(), '인덱스를 많이 만들면 무엇을 잃나요?');
+  assert.equal(q(), '복합 인덱스 순서를 정할 때 무엇을 고려하나요?');
   assert.equal(more().length, 0, '꼬리질문 장에는 목록 단추가 없다');
   assert.ok(text(dialog()).includes('Depth 2, 선택 이유와 트레이드오프'));
   assert.equal(dialog().findAll(n => n.props.className === 'ih-focus-reveal').length, 1, '넘기면 답변은 다시 가린다');
+  // 꼬리질문 수정은 실제 Depth 2 ID만 편집하고 같은 화면에서도 성공한 답을 즉시 표시한다.
+  const editBtn = dialog().find(n => n.type === 'button' && text(n) === '수정');
+  await act(async () => editBtn.props.onClick());
+  const editForm = dialog().find(n => n.type === 'form' && n.props['aria-label'] === '질문 수정');
+  await act(async () => editForm.findByType('textarea').props.onChange({ target: { value: '**수정한 핵심 답변**' } }));
+  await act(async () => editForm.props.onSubmit({ preventDefault() {} }));
+  assert.equal(savedEdits.find(row => row.id === 'tech:index-2-0').answer, '**수정한 핵심 답변**');
+  assert.ok(text(dialog()).includes('수정한 핵심 답변'));
+  await act(async () => dialog().find(n => n.type === 'button' && text(n) === '← 이전').props.onClick());
+  await act(async () => more()[0].props.onClick());
+  const editedFollow = dialog().find(n => n.type === 'li' && text(n).includes('복합 인덱스 순서를'));
+  await act(async () => editedFollow.find(n => n.type === 'button' && text(n) === '답변 보기').props.onClick());
+  assert.ok(text(editedFollow).includes('수정한 핵심 답변'));
+
   await act(async () => dialog().find(n => n.props['aria-label'] === '하나씩 보기 닫기').props.onClick());
   assert.equal(view.root.findAll(n => n.props.role === 'dialog').length, 0);
 
@@ -276,8 +307,13 @@ try {
   // 공식 질문 문서가 서버에 없으면 목록을 열지 않고 알린다. 핵심어 문서는 없어도 연다. 권한이 없으면 서버 문구를 보여 준다
   view.unmount();
   delete remote.docs['answer-cores']; forgetPrivate();
-  await mount('/x');
+  await mount('/x?c=db');
   assert.ok(view.root.findAll(n => n.props.className === 'ih-question').length > 0);
+  const reloadedIndex = view.root.find(n => n.type === 'article' && n.props.id === 'ih-tech:index-1-0');
+  await act(async () => reloadedIndex.find(n => n.type === 'button' && text(n) === '꼬리질문 2').props.onClick());
+  const reloadedFollow = reloadedIndex.find(n => n.type === 'li' && text(n).includes('복합 인덱스 순서를'));
+  await act(async () => reloadedFollow.find(n => n.type === 'button' && text(n) === '답변 보기').props.onClick());
+  assert.ok(text(reloadedFollow).includes('수정한 핵심 답변'), '새로 들어와도 저장한 개인 문답을 복원한다');
   view.unmount();
   delete remote.docs['interview-answers']; forgetPrivate();
   await mount('/x');
