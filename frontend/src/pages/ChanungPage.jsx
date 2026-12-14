@@ -65,7 +65,7 @@ function Practice({ snapshot, current, token }) {
   const edits = useOfficialInterviewEdits(snapshot ? '' : token);
   const [editor, setEditor] = useState(null);
   const savedRows = new Map(edits.rows.map(row => [row.id, row]));
-  const added = edits.rows.filter(row => row.added && !row.deleted);
+  const added = edits.rows.filter(row => row.added && !row.deleted && (!row.hub || row.hub === 'personal'));
   const CHANUNG_QUESTIONS = [...(snapshot?.questions || current.questions), ...added];
   const CHANUNG_CATEGORIES = added.length ? [...current.categories, '직접 추가'] : snapshot?.categories || current.categories;
   const INTERVIEW_STAGES = snapshot?.stages || current.stages;
