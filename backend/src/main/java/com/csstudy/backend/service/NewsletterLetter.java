@@ -127,7 +127,8 @@ public class NewsletterLetter {
     private static final java.time.format.DateTimeFormatter DATE = java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
     /**
-     * 오늘의 학습 세트 메일: 오늘의 문제(보기마다 사이트 채점 링크) → (오늘의 CS, 있을 때만) → 문제와 이어지는 기술블로그 → 개념 정리 → 정답 확인하고 더 풀기.
+     * 오늘의 학습 세트 메일: 오늘의 문제(보기마다 사이트 채점 링크) → (오늘의 CS, 있을 때만) → 문제와 이어지는 기술블로그 → 개념 정리 → 정답과 해설 → 더 풀기.
+     * 정답과 해설은 메일 맨 아래에 실어 사이트에 들어오지 않아도 볼 수 있게 한다.
      * 기술블로그는 세트에 정해 둔 글을 쓰고, 없으면 발송할 때 고른 수집 글(crawled)을 쓴다. 둘 다 없으면 그 칸을 건너뛴다.
      * 마지막에는 문제에 나온 개념을 한 줄씩 정리하고, 개념마다 사이트의 자세한 설명 페이지(/concepts/{slug})로 가는 링크를 단다.
      * 긴 설명은 메일에 넣지 않는다.
@@ -148,7 +149,7 @@ public class NewsletterLetter {
         // 로그인한 계정의 '내 학습'에 풀이가 남는다(메일 주소로 계정을 짐작해 연결하지 않는다)
         String dailyUrl = baseUrl + "/daily/" + set.day();
         for (int i = 0; i < q.options().size(); i++) doc.option(MARKS[i], q.options().get(i), dailyUrl + "?pick=" + (i + 1));
-        doc.note("보기를 누르면 마이쿠키에서 바로 채점하고 정답과 해설을 보여 줘요. 로그인해 두면 '내 학습'에 풀이가 남아요.");
+        doc.note("보기를 누르면 마이쿠키에서 바로 채점해요. 로그인해 두면 '내 학습'에 풀이가 남아요. 정답과 해설은 메일 맨 아래에도 있으니 먼저 풀어 본 뒤 내려 보세요.");
 
         if (cs != null) {
             doc.heading(section++ + ". 오늘의 CS · " + cs.title());
@@ -182,9 +183,14 @@ public class NewsletterLetter {
             doc.note("개념 이름을 누르면 마이쿠키에서 자세한 설명, 심화 학습 질문, 근거가 되는 공식 문서를 볼 수 있어요.");
         }
 
-        // 정답과 해설은 메일에 싣지 않고 사이트 채점 화면에서 보여 준다. 그 화면은 오늘의 문제부터 시작해 같은 주제의 연습 문제 5개로 이어진다
+        // 정답과 해설: 문제를 먼저 풀어 보도록 메일 맨 아래에 둔다. 사이트에 들어오지 않아도 메일만으로 답을 확인할 수 있다
+        doc.heading("정답과 해설");
+        doc.line("**정답 " + MARKS[q.answer()] + " " + q.options().get(q.answer()) + "**");
+        for (String paragraph : q.explanation()) doc.line(paragraph);
+
+        // 사이트 채점 화면은 오늘의 문제부터 시작해 같은 주제의 연습 문제 5개로 이어진다
         boolean hasPractice = set.practice() != null && !set.practice().isEmpty();
-        doc.button(hasPractice ? "마이쿠키에서 정답 확인하고 5문제 더 풀기" : "마이쿠키에서 정답 확인하기", dailyUrl);
+        doc.button(hasPractice ? "마이쿠키에서 5문제 더 풀기" : "마이쿠키에서 풀고 기록 남기기", dailyUrl);
         doc.footer("이 메일은 마이쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
                 "수신 거부", unsubscribeUrl);
         return new Letter("[마이쿠키] 오늘의 학습 #" + set.day() + " | " + set.theme(), doc.text.toString(), doc.html());
