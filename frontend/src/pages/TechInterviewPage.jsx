@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
 import InterviewAudio from '../components/InterviewAudio';
+import { GlossaryCapture } from '../components/StudyGlossary';
 import { RESUME_TOPICS } from '../data/interviewHub';
 import './CsNotesPage.css';
 import './ChanungPage.css';
@@ -181,6 +182,8 @@ function Practice({ doc, saveAnswer, recordingEnabled, draftOpen, depthNames, to
 
 function TechQuestion({ q, saveAnswer, recordingEnabled, draftOpen, depthNames, draft, write, recording, saveRecording, active, activate, done, toggleDone }) {
   const [open, setOpen] = useState(false);
+  const { pathname, search } = useLocation();
+  const item = { id: q.id, question: q.q, topic: q.topic, path: `${pathname}${search}#${q.id}` };
   return <article className={`notes-detail-card ${done ? 'is-done' : ''}`} id={q.id}>
     <div className="notes-detail-top"><span>{depthNames[q.depth] || `${q.depth}단계`}</span><label><input type="checkbox" aria-label={`${q.q} 학습 완료`} checked={done} onChange={toggleDone} /> 학습 완료</label></div>
     <h2 className="notes-question">{q.q}</h2>
@@ -193,13 +196,14 @@ function TechQuestion({ q, saveAnswer, recordingEnabled, draftOpen, depthNames, 
       <label className="chanung-label" htmlFor={`draft-${q.id}`}>내 연습 답변</label>
       <textarea id={`draft-${q.id}`} rows={2} value={draft} onChange={e => write(q.id, e.target.value)} placeholder="핵심만 짧게 적어 보세요." />
     </details>}
-    <div className="chanung-actions"><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '모범답안 숨기기' : '기억 안 나요 · 모범답안 보기'}</button></div>
+    <div className="chanung-actions"><button type="button" className="exam-btn sm" aria-expanded={open} aria-controls={`answer-${q.id}`} onClick={() => setOpen(value => !value)}>{open ? '모범답안 숨기기' : '기억 안 나요 · 모범답안 보기'}</button>{!open && <GlossaryCapture item={item} />}</div>
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="모범답안과 답변 포인트">
       {q.intent && <p className="chanung-note"><strong>면접관 의도</strong> {q.intent}</p>}
       {typeof q.answer === 'string' && q.answer.trim() && <div className="ti-model-answer"><strong>모범답안</strong>{q.answer.trim().split('\n').filter(line => line.trim()).map((line, j) => <p key={j}>{line}</p>)}</div>}
       <AnswerEditor q={q} saveAnswer={saveAnswer} />
       {Array.isArray(q.points) && q.points.length > 0 && <><p className="ti-points-title">답변 포인트</p><ul>{q.points.map((p, j) => <li key={j}>{p}</li>)}</ul></>}
       {safeRefs(q.refs).length > 0 && <><p className="ti-points-title">근거 문서</p><ul className="ti-refs">{safeRefs(q.refs).map((r, j) => <li key={j}><a href={r.url} target="_blank" rel="noopener noreferrer">{r.label || r.url} ↗</a></li>)}</ul></>}
+      <GlossaryCapture item={item} />
     </section>}</div>
   </article>;
 }

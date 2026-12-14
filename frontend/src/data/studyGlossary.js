@@ -33,13 +33,13 @@ export function draftForTerm(term) {
 }
 export function saveTerm(rows, form, id, now = Date.now()) {
   const term = cleanTerm(form.term), answer = String(form.answer || '').trim();
-  if (!term || !answer || answer.length > 3000) throw new Error('용어와 모범답변(3,000자 이하)을 입력해 주세요.');
+  if (!term || answer.length > 3000) throw new Error('용어를 입력해 주세요. 답변은 3,000자 이하로 적어 주세요.');
   const prior = rows.find(row => row.id === id);
   if (id && !prior) throw new Error('다른 기기에서 삭제된 용어예요. 목록을 다시 확인해 주세요.');
   if (rows.some(row => row.id !== id && normalizeTerm(row.term) === normalizeTerm(term))) throw new Error('이미 등록된 용어예요.');
   const source = form.related && typeof form.related.question === 'string' && typeof form.related.id === 'string'
-    ? { id: form.related.id, question: form.related.question.slice(0, 300), topic: String(form.related.topic || '').slice(0, 100), path: /^\/x\//.test(form.related.path || '') ? form.related.path.slice(0, 300) : '' } : null;
-  const row = { ...(prior || { id: crypto.randomUUID(), rating: 'unknown', streak: 0, dueAt: now, lastReviewedAt: 0, addedAt: now }),
+    ? { id: form.related.id, question: form.related.question.slice(0, 300), topic: String(form.related.topic || '').slice(0, 100), path: /^(?:\/x\/|\/interview(?:[?#]|$))/.test(form.related.path || '') && !/[\\\r\n]/.test(form.related.path) ? form.related.path.slice(0, 300) : '' } : null;
+  const row = { ...(prior || { id: crypto.randomUUID(), rating: 'unknown', streak: 0, dueAt: 0, lastReviewedAt: 0, addedAt: now }),
     term, answer, sources: cleanSources(form.sources), origin: ['reference', 'ai', 'ai-checked'].includes(form.origin) ? form.origin : 'manual',
     related: source || prior?.related || null };
   return prior ? rows.map(r => r.id === id ? row : r) : [...rows, row];

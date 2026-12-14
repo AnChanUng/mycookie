@@ -8,7 +8,7 @@ import { privatePath } from '../privatePath';
 export default function StudyGlossaryPage() {
   const glossary = useGlossary();
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState(params.has('term') ? 'all' : 'today');
+  const [view, setView] = useState(params.get('view') === 'completed' ? 'completed' : params.has('term') ? 'all' : 'today');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [now, setNow] = useState(Date.now);
