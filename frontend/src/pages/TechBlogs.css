@@ -189,3 +189,17 @@
 .tb-kinds button { height: 34px; padding: 0 18px; border: 0; border-radius: var(--ds-r-full); background: none; color: var(--ds-text-3); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .tb-kinds button.on { background: var(--ds-surface); color: var(--ds-text); box-shadow: 0 2px 8px rgb(var(--ds-shadow-tint) / .1); }
 .tb-kinds button:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+
+/* 넓은 화면: 양옆 여백을 줄이고 글 목록을 썸네일이 위에 오는 2열 카드로 보여 준다 */
+@media (min-width: 1100px) {
+  .tb { max-width: 1240px; }
+  .tb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-s5); border-top: 0; }
+  .tb-row {
+    flex-direction: column; align-items: stretch; gap: var(--ds-s4); padding: var(--ds-s4);
+    border: 1px solid var(--ds-line); border-radius: var(--ds-r-card); background: var(--ds-surface);
+    transition: border-color var(--ds-fast), box-shadow var(--ds-fast);
+  }
+  .tb-row:hover { background: var(--ds-surface); border-color: color-mix(in srgb, var(--ds-brand) 30%, var(--ds-line)); box-shadow: 0 6px 20px rgb(var(--ds-shadow-tint) / .08); }
+  .tb-row-thumb { order: -1; width: 100%; aspect-ratio: 2 / 1; }
+  .tb-row-body { align-content: start; }
+}
