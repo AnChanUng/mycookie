@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { usePageMeta } from '../seo';
+import { notePath, questionDescription, questionTitle } from '../questionSeo';
 import { CS_NOTES, NOTE_SOURCES } from '../data/csNotes';
 import { account, onAccountChange } from '../sync';
 import useNotesProgress from '../hooks/useNotesProgress';
@@ -16,22 +18,26 @@ export default function CsNotesPage() {
 }
 function NotesWorkspace({ user }: { user? }) {
   const { hash } = useLocation();
+  const { id } = useParams();
   const navigate = useNavigate();
+  // 질문 주소(/notes/:id)가 먼저이고, 예전 링크(/notes#id)도 그대로 연다
+  const selectedId = id || hash.slice(1);
   const [subject, setSubject] = useState('');
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
   const [opened, setOpened] = useState({});
   const { data, status, toggle, retry, disabled } = useNotesProgress(user);
-  const selected = entries.find(e => e.id === hash.slice(1));
+  const selected = entries.find(e => e.id === selectedId);
+  usePageMeta(selected ? { title: questionTitle(selected.title, selected.subject), description: questionDescription(selected.answerMarkdown || selected.answer), path: notePath(selected.id) } : {});
   const completed = entries.filter(e => data[e.id]?.done).length;
   const visible = entries.filter(e => (!subject || e.section === subject) && (!hideDone || !data[e.id]?.done) && `${e.title} ${e.question}`.toLowerCase().includes(query.trim().toLowerCase()));
   const choose = id => {
-    navigate(`/notes#${id}`, { replace: true });
+    navigate(notePath(id), { replace: true });
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
   };
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [hash]);
+    if (selectedId) document.getElementById(selectedId)?.scrollIntoView({ block: 'start' });
+  }, [selectedId]);
   const statusText = {
     guest: '학습 완료 기록은 로그인 후 계정에 저장됩니다.', loading: '계정 기록을 불러오는 중…',
     saving: '계정에 저장하는 중…', saved: '계정에 저장됨',

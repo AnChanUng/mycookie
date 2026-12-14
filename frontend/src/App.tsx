@@ -169,10 +169,10 @@ function App() {
           <Route path="chanung/company" element={<PracticeEntry />} />
           </Route>
           <Route path="ai-interview" element={<Navigate to="/" replace />} />
-          <Route path="notes" element={<CsNotesPage />} />
+          <Route path="notes/:id?" element={<CsNotesPage />} />
           {/* 예전 기업 소식은 기술블로그 화면의 뉴스룸으로 합쳤다. 회사 고르기(?company=)는 그대로 넘긴다 */}
           <Route path="news" element={<NewsRedirect />} />
-          <Route path="web-essentials" element={<WebEssentialsPage />} />
+          <Route path="web-essentials/:id?" element={<WebEssentialsPage />} />
           <Route path="notes/web-essentials" element={<WebEssentialsRedirect />} />
           <Route path="web" element={<WebPage />} />
           <Route path="tech-blogs" element={<TechBlogsPage />} />
