@@ -21,9 +21,9 @@ try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const { saveNickname } = await server.ssrLoadModule('/src/nickname.ts');
   const { changeNickname } = await server.ssrLoadModule('/src/sync.ts');
-  const { default: Menu } = await server.ssrLoadModule('/src/components/MemberMenu.jsx');
-  const { default: Rank } = await server.ssrLoadModule('/src/components/SolveRank.jsx');
-  const { default: AccountPage } = await server.ssrLoadModule('/src/pages/AccountPage.jsx');
+  const { default: Menu } = await server.ssrLoadModule('/src/components/MemberMenu.tsx');
+  const { default: Rank } = await server.ssrLoadModule('/src/components/SolveRank.tsx');
+  const { default: AccountPage } = await server.ssrLoadModule('/src/pages/AccountPage.tsx');
   let guestName = '기존방문자', fail = false, checkingAccount = false, resetRequest;
   const tiers = ['BRONZE','SILVER','GOLD','DIAMOND','RUBY'];
   api.defaults.adapter = async config => {
@@ -134,7 +134,7 @@ try {
   // 풀이 기록과 전공노트 진도는 '내 학습'으로 옮겼고, 내 계정에는 바로가기만 둔다
   for (const label of ['내 학습', '오답노트', '계정과 보안']) assert.ok(text(view.toJSON()).includes(label), label);
   await unmount();
-  const { default: Gate } = await server.ssrLoadModule('/src/components/RoleGate.jsx');
+  const { default: Gate } = await server.ssrLoadModule('/src/components/RoleGate.tsx');
   for (const [nickname, token, allowed] of [['소유자', 'cookie-owner', true], ['다른이름', 'cookie-owner', true], ['일반', 'ordinary-user', false], ['일반2', 'other-user', false]]) {
     localStorage.setItem('sync:account', JSON.stringify({ id: token, token, nickname }));
     await mount(Menu);

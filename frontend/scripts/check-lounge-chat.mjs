@@ -44,7 +44,7 @@ try {
   if(config.method==='post') {posts.push(JSON.parse(config.data));return new Promise((resolve,reject)=>{deferred={resolve:data=>resolve({data,status:200,statusText:'OK',headers:{},config}),reject};});}
   return {data:{messages:[],epoch:1,online:2},status:200,statusText:'OK',headers:{},config};
  };
- const {default:Chat}=await server.ssrLoadModule('/src/components/LoungeChat.jsx');
+ const {default:Chat}=await server.ssrLoadModule('/src/components/LoungeChat.tsx');
  globalThis.setTimeout=(fn,delay,...args)=>{const id=originalTimeout(fn,delay,...args);if(delay===1000)midnight={fn,id};return id;};
  const props={open:true,online:2,onOnline(){},onUnread(){},onClose(){}};
  await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Chat,{...props,open:false})));});

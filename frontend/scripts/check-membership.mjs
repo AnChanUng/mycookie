@@ -14,7 +14,7 @@ console.error=(...a)=>{if(!String(a[0]).startsWith('react-test-renderer is depre
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {default:Page}=await server.ssrLoadModule('/src/pages/MajorPage.jsx');
+ const {default:Page}=await server.ssrLoadModule('/src/pages/MajorPage.tsx');
  let tier='BRONZE',fail=false;const requests=[];
  api.defaults.adapter=async config=>{
   requests.push(config);

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { CS_NOTES } from '../src/data/csNotes.js'
-import { WEB_ESSENTIALS } from '../src/data/webEssentials.js'
+import { CS_NOTES } from '../src/data/csNotes.ts'
+import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts'
 
 const base = new URL('../../backend/src/main/resources/', import.meta.url)
 const rows = []

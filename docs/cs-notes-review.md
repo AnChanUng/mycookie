@@ -59,6 +59,6 @@
 
 ## 구현과 검증
 
-원문 vendor 파일과 생성된 interviewNotes.js는 변경하지 않는다. noteRevisions.js를 CS_NOTES를 만들 때 적용하므로 재수입으로 보완을 잃지 않는다. 답변의 answer와 answerMarkdown을 함께 교체해 검색·표시가 다른 설명을 사용하지 않도록 한다.
+원문 vendor 파일과 생성된 interviewNotes.ts는 변경하지 않는다. noteRevisions.ts를 CS_NOTES를 만들 때 적용하므로 재수입으로 보완을 잃지 않는다. 답변의 answer와 answerMarkdown을 함께 교체해 검색·표시가 다른 설명을 사용하지 않도록 한다.
 
 check:revised-notes는 전체 렌더링, 알려지지 않은 ID, 빈 답변 잔존, 출처·수정 표시, 원문 불변성, 모든 완료 키 유지, 표·코드 블록을 검증한다. check:notes는 실제 페이지 컴포넌트의 접기/펼치기·필터·계정 전환·저장/재시도 회귀를 검증한다. check:imported-notes로 원문 보존과 HTML 정제를 검증한다. 자동 테스트는 기술 설명의 정확성 자체를 증명하지 않으며 위 수동 점검을 보완한다. 브라우저 접근 제한으로 시각 검증은 수행하지 않았다.

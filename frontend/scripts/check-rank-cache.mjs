@@ -13,7 +13,7 @@ let view;
 const board=name=>({top:[{rank:1,count:10,nickname:name}],me:null,totalSolved:10});
 const text=()=>JSON.stringify(view.toJSON());
 try {
- const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.jsx');
+ const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.tsx');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
  let resolve;
  api.get=()=>new Promise(r=>{resolve=r;});

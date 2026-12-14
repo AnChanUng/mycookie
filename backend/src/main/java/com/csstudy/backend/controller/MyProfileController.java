@@ -26,13 +26,13 @@ import java.util.*;
 @RequiredArgsConstructor
 public class MyProfileController {
 
-    // 고를 수 있는 대표 아이콘과 관심 분야. 화면(profileOptions.js)과 같은 목록이다
+    // 고를 수 있는 대표 아이콘과 관심 분야. 화면(profileOptions.ts)과 같은 목록이다
     static final List<String> AVATARS = List.of("🍪", "🐱", "🐶", "🦊", "🐼", "🐧", "🦉", "🐻", "🐰", "🚀");
     // 기본 목록에서 뺀 아이콘. 이미 고른 사람은 다른 아이콘으로 바꾸기 전까지 그대로 저장할 수 있다
     static final List<String> RETIRED_AVATARS = List.of("🧑‍💻", "🔥", "🌱", "⭐", "🎯", "📚");
     static final List<String> INTERESTS = List.of("backend", "frontend", "ai", "data", "cloud", "security", "cs", "algo", "public", "finance");
     static final int MAX_INTERESTS = 5, MAX_TEXT = 60;
-    // 카드 테마와 아이콘 테두리. 그 등급 이상이 되면 열린다(화면 profileOptions.js와 같은 목록)
+    // 카드 테마와 아이콘 테두리. 그 등급 이상이 되면 열린다(화면 profileOptions.ts와 같은 목록)
     static final Map<String, UserTier> THEMES = Map.of(
             "basic", UserTier.BRONZE, "cookie", UserTier.BRONZE,
             "mint", UserTier.SILVER, "silver", UserTier.SILVER,

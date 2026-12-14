@@ -15,9 +15,9 @@ let view,location;
 function Probe(){location=useLocation();return null;}
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try {
- const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.jsx');
+ const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.tsx');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+ const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
  const remote=mockPrivateApi(api,FIXTURES,async()=>({data:{available:true}}));
  // 보관본은 그날 답변을 고정해 둔 기록이라 지금 답변과 달라도 된다(예시 자료도 자기소개 답변을 다르게 두었다)
  const snapshot=FIXTURES['interview-snapshots'].versions[0];

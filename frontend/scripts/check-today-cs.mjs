@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, {act} from 'react-test-renderer';
 import {createServer} from 'vite';
-import {FACTS, koreanDay, dayLabel, factForDay, quizForDay} from '../src/data/todayCs.js';
-import {TOPICS} from '../src/data/topicBank.js';
+import {FACTS, koreanDay, dayLabel, factForDay, quizForDay} from '../src/data/todayCs.ts';
+import {TOPICS} from '../src/data/topicBank.ts';
 const memory=()=>{const values={};return new Proxy({getItem:k=>values[k]??null,setItem:(k,v)=>{values[k]=String(v);},removeItem:k=>delete values[k]}, {ownKeys:()=>Object.keys(values),getOwnPropertyDescriptor:()=>({enumerable:true,configurable:true})});};
 assert.equal(dayLabel(koreanDay(Date.parse('2026-10-17T14:59:59Z'))),'2026-10-17');
 assert.equal(dayLabel(koreanDay(Date.parse('2026-10-17T15:00:00Z'))),'2026-10-18');
@@ -29,9 +29,9 @@ globalThis.setInterval=(fn,delay,...args)=>{if(delay===1000)midnightTick=fn;retu
 console.error=(...args)=>{if(!String(args[0]).startsWith('react-test-renderer is deprecated'))errors.push(args.join(' '));};
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
- const {default:Today}=await server.ssrLoadModule('/src/components/TodayCs.jsx');
+ const {default:Today}=await server.ssrLoadModule('/src/components/TodayCs.tsx');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {buildAccountRetry}=await server.ssrLoadModule('/src/accountRetry.js');
+ const {buildAccountRetry}=await server.ssrLoadModule('/src/accountRetry.ts');
  api.defaults.adapter=async config=>({data:{data:null},status:200,statusText:'OK',headers:{},config});
  const mount=async()=>{await act(async()=>{view=TestRenderer.create(React.createElement(Today), {createNodeMock: element => element.type === "dialog" ? {showModal(){shown++;},close(){closed++;}} : element.props["aria-haspopup"] === "dialog" ? {focus(){focused++;}} : null});});};
  const toggle=()=>view.root.findAllByType('button').find(b=>b.props['aria-controls']);

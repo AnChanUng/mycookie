@@ -87,10 +87,10 @@
 | 자료 | 위치 | 분량 |
 | --- | --- | --- |
 | CS 학습 문서 | `backend/src/main/resources/content/**` | 109개 |
-| 웹 필수지식 | `frontend/src/data/webEssentials.js` | 57개 |
-| CS 노트 | `frontend/src/data/csNotes.js` | 18개 |
+| 웹 필수지식 | `frontend/src/data/webEssentials.ts` | 57개 |
+| CS 노트 | `frontend/src/data/csNotes.ts` | 18개 |
 | **서비스 안내 문서 (새로 작성)** | `backend/src/main/resources/chatbot/guide/*.md` | 10~15개: 메뉴 안내, 등급과 승급, 순위, 대결, 문제집과 풀이 기록 동기화, 계정과 소셜 로그인, 결제, 이메일 구독, 제보, 자주 묻는 질문 |
-| 최근 패치노트 | `frontend/src/data/patchNotes.js` | 최근 5개 버전 |
+| 최근 패치노트 | `frontend/src/data/patchNotes.ts` | 최근 5개 버전 |
 
 - 화면 데이터(js)는 기존 `export-duel-bank.mjs`처럼 빌드 시 백엔드용 JSON으로 내보낸다
 - **비공개 문제집, 비공개 해설, 개발 일지, 찬웅 전용 자료는 절대 넣지 않는다.** 색인 시 출처 경로를 허용 목록으로만 받고, 테스트로 비공개 키가 섞이지 않았는지 확인한다

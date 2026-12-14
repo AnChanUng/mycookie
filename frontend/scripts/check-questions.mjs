@@ -1,6 +1,6 @@
 // 문제은행 무결성 검사. 손으로 쓴 문제 데이터에서 잘 나는 실수를 잡는다.
 //   npm run check:questions
-import { BANKS, allQuestions } from '../src/data/examQuestions.js';
+import { BANKS, allQuestions } from '../src/data/examQuestions.ts';
 
 const problems = [];
 const note = (bank, id, msg) => problems.push(`${bank}${id ? ` · ${id}` : ''}: ${msg}`);

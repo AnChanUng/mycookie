@@ -15,7 +15,7 @@ let view;
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { default: Shop } = await server.ssrLoadModule('/src/pages/PointShopPage.jsx');
+  const { default: Shop } = await server.ssrLoadModule('/src/pages/PointShopPage.tsx');
   const avatars = ['🍩', '🍓', '🧸', '🐹', '🌸', '🎀', '🦋', '🦄', '👑', '🌷', '🔮', '🌌'];
   // 아이콘이 많아져도 쪽을 나누지 않고 한 줄에 모두 놓는다
   const extra = Array.from({ length: 11 }, (_, i) => `avatar:x${i}`);
@@ -37,7 +37,7 @@ try {
   assert.ok(view.root.findAll(n => /ps-item legend/.test(n.props.className || '')).length >= 3, '전설 품목은 전설 카드');
   // 상점에는 아이템만 둔다. 퀘스트와 포인트 받는 법은 /quests 화면에 있다
   assert.ok(!all.includes('20, 50, 100, 150, 300P') && !all.includes('문제 풀러 가기'), '상점에는 퀘스트 · 받는 법 없음');
-  const { default: Quests } = await server.ssrLoadModule('/src/pages/QuestPage.jsx');
+  const { default: Quests } = await server.ssrLoadModule('/src/pages/QuestPage.tsx');
   let quests;
   await act(async () => { quests = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Quests))); });
   assert.ok(text(quests.toJSON()).includes('20, 50, 100, 150, 300P'), '퀘스트 화면에 승급 포인트 안내');

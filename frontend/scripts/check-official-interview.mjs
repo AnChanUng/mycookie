@@ -19,7 +19,7 @@ const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join
 let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { default: Page } = await server.ssrLoadModule('/src/pages/ChanungPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/ChanungPage.tsx');
   const requests = [];
   let questions = [{ id: 'retained', q: '남아 있는 질문' }, { id: 'completed', q: '완료 상태인 예시 문항' }];
   api.defaults.adapter = async config => {

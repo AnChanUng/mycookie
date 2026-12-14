@@ -10,7 +10,7 @@ const detail = process.argv[2];
 
 for (const f of readdirSync(dir).filter(f => f.endsWith('Questions.js') && f !== 'cosproQuestions.js')) {
   let mod;
-  if (f === 'examQuestions.js') {
+  if (f === 'examQuestions.ts') {
     // 다른 파일을 확장자 없이 import하므로 HF_QUESTIONS 배열만 잘라서 읽는다
     const src = readFileSync(path.join(dir, f), 'utf8');
     const a = src.indexOf('export const HF_QUESTIONS = [');

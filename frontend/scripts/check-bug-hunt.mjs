@@ -21,7 +21,7 @@ const text = node => typeof node === 'string' ? node : (node?.children || []).ma
 const button = label => view.root.findAllByType('button').find(node => text(node) === label);
 const click = async node => { assert.ok(node, 'button exists'); assert.ok(!node.props.disabled, 'button enabled'); await act(() => node.props.onClick()); };
 try {
-  const { BUG_HUNT, drawBugCases, gradeBugCase } = await server.ssrLoadModule('/src/data/bugHunt.js');
+  const { BUG_HUNT, drawBugCases, gradeBugCase } = await server.ssrLoadModule('/src/data/bugHunt.ts');
   assert.equal(BUG_HUNT.questions.length, 15);
   assert.equal(new Set(BUG_HUNT.questions.map(q => q.id)).size, 15);
   for (const language of ['c', 'java', 'python']) {
@@ -48,7 +48,7 @@ try {
     requests.push(config);
     return { data: { data: null }, status: 200, statusText: 'OK', headers: {}, config };
   };
-  const { default: Page } = await server.ssrLoadModule('/src/pages/BugHuntPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/BugHuntPage.tsx');
   const mount = async () => { await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); }); };
   const unmount = async () => { await act(() => view.unmount()); view = null; };
   await mount();
@@ -87,8 +87,8 @@ try {
     if (i < 4) assert.ok(text(view.root.findByProps({ 'aria-label': '수사 진행' })).includes(`사건 ${i + 2} / 5`), 'duplicate navigation cannot skip a case');
   }
   assert.ok(text(view.root.findByProps({ 'aria-label': '수사 결과' })).includes('60 / 100점'));
-  const { summarizeAccount } = await server.ssrLoadModule('/src/accountRecords.js');
-  const { buildAccountRetry } = await server.ssrLoadModule('/src/accountRetry.js');
+  const { summarizeAccount } = await server.ssrLoadModule('/src/accountRecords.ts');
+  const { buildAccountRetry } = await server.ssrLoadModule('/src/accountRetry.ts');
   const record = JSON.parse(localStorage.getItem('exam-progress:bug-hunt'));
   const summary = summarizeAccount({ 'bug-hunt': record });
   assert.equal(summary.rows.length, 5); assert.equal(summary.wrong, 3);

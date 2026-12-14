@@ -7,9 +7,9 @@ globalThis.localStorage={getItem:()=>null,setItem(){},removeItem(){}};globalThis
 const server=await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});let v;
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
-const {default:Page,selectFocus,buildFocus}=await server.ssrLoadModule('/src/pages/DeloitteAiFocusPage.jsx');
-const {default:Hub}=await server.ssrLoadModule('/src/pages/CompanyPrepPage.jsx');
-const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+const {default:Page,selectFocus,buildFocus}=await server.ssrLoadModule('/src/pages/DeloitteAiFocusPage.tsx');
+const {default:Hub}=await server.ssrLoadModule('/src/pages/CompanyPrepPage.tsx');
+const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
 const {default:api}=await server.ssrLoadModule('/src/api.ts');
 const remote=mockPrivateApi(api);
 const built=buildFocus(FIXTURES);

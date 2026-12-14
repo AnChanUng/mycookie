@@ -1,6 +1,6 @@
 // 메뉴 첫 화면 표가 읽는 문제은행 기록. 각 문제은행이 이 브라우저에 쓰는 exam-progress:키를 읽기만 한다
 // 문제은행 하나의 풀이 기록. 이 화면이 읽는 칸만 적는다
-export interface ProgressHistory { mode?: string; score: number; total: number }
+export interface ProgressHistory { mode?: string; sec?: string; score: number; total: number }
 export interface BankProgress { history?: ProgressHistory[] }
 
 export function readProgress(bank: string): BankProgress | null {

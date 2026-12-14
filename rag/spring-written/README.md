@@ -4,7 +4,7 @@
 
 ## 출제와 배점
 
-Spring 6 기준이다. 프로젝트의 Spring 객관식은 content/spring 이론 노트와 면접 빈출 주제로 자체 제작했다(frontend/src/data/springQuestions.js 첫 주석, 최초 커밋 3140bda). 웹노트 문제는 frontend/src/data/webNoteQuestions.js에 추가됐다(934140d). 문항마다 객관식 해설, 웹노트, 공식 원문의 개념을 대조하고 새 질문을 작성했다.
+Spring 6 기준이다. 프로젝트의 Spring 객관식은 content/spring 이론 노트와 면접 빈출 주제로 자체 제작했다(frontend/src/data/springQuestions.ts 첫 주석, 최초 커밋 3140bda). 웹노트 문제는 frontend/src/data/webNoteQuestions.ts에 추가됐다(934140d). 문항마다 객관식 해설, 웹노트, 공식 원문의 개념을 대조하고 새 질문을 작성했다.
 
 | 문항 | 근거 | 각 1점, 총 5점 |
 | --- | --- | --- |
