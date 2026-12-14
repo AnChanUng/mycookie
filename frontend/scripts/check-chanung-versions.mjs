@@ -15,7 +15,7 @@ let view,location;
 function Probe(){location=useLocation();return null;}
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try {
- const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.jsx');
+ const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.tsx');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
  const remote=mockPrivateApi(api,FIXTURES,async()=>({data:{available:true}}));

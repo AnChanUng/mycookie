@@ -37,7 +37,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 try {
   const { applySeo, usePageMeta, seoFor, sitemapPaths, SITE_URL } = await server.ssrLoadModule('/src/seo.ts');
   const { default: RoleGate } = await server.ssrLoadModule('/src/components/RoleGate.tsx');
-  const { default: NotFoundPage } = await server.ssrLoadModule('/src/pages/NotFoundPage.jsx');
+  const { default: NotFoundPage } = await server.ssrLoadModule('/src/pages/NotFoundPage.tsx');
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.defaults.adapter = async () => { throw new Error('offline'); };
 

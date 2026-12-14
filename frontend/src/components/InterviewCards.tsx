@@ -9,7 +9,7 @@ import '../pages/InterviewHub.css';
 // 카드 모양은 data/interviewHub.js의 설명을 따른다. 더할 수 있는 값: cores(핵심어), answerLabel(답변 단추 이름)
 
 /** 왼쪽 메뉴. groups: [{ label, items: [{ id, name, count }], current, choose, sub(위에 줄), soft(옅은 선택) }] */
-export function SideTabs({ label, groups }) {
+export function SideTabs({ label, groups }: { label?; groups? }) {
   return <nav className="ih-tabs" aria-label={label}>
     {groups.filter(g => g.items.length).map(g => <div className="ih-tab-group" key={g.label}>
       <span className="ih-side-label">{g.label}</span>
@@ -26,7 +26,7 @@ export function SideTabs({ label, groups }) {
  * 볼 단계 고르기: 전체, 또는 Depth 1·2·3 중 여러 개(예: 1만, 2만, 1과 2). depths는 고른 단계 목록이고 빈 목록이 전체다.
  * 단계 칸은 체크 상자라 Tab으로 옮겨 Space로 켜고 끈다. 모두 고르거나 모두 끄면 전체로 돌아간다
  */
-export function DepthFilter({ depths, setDepths }) {
+export function DepthFilter({ depths, setDepths }: { depths?; setDepths? }) {
   const all = Object.keys(DEPTHS).map(Number);
   const toggle = d => {
     const next = depths.includes(d) ? depths.filter(v => v !== d) : [...depths, d].sort((a, b) => a - b);
@@ -46,7 +46,7 @@ export function DepthFilter({ depths, setDepths }) {
 }
 
 /** 검색, 하나씩 보기, 볼 단계, 완료 숨기기, 완료 수. children은 완료 숨기기 뒤에 둔다 */
-export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideDone, done, total, canFocus, openFocus, children }) {
+export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideDone, done, total, canFocus, openFocus, children }: { query?; setQuery?; depths?; setDepths?; hideDone?; setHideDone?; done?; total?; canFocus?; openFocus?; children? }) {
   return <div className="ih-toolbar">
     <div className="ih-toolbar-row">
       <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
@@ -64,7 +64,7 @@ export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideD
 const emphasized = line => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 
 /** 답변 템플릿 안내. 상자 하나 안에 두괄식과 두 가지로 답하기를 나란히 둔다. 접었다 펼 수 있고, 글을 복사할 수 있다 */
-export function AnswerTemplate({ open = false }) {
+export function AnswerTemplate({ open = false }: { open? }) {
   const [copied, setCopied] = useState('');
   const copy = async id => {
     try { await navigator.clipboard.writeText(answerTemplateText(id)); setCopied(id); } catch { setCopied(''); }
@@ -85,7 +85,7 @@ export function AnswerTemplate({ open = false }) {
 }
 
 /** 학습 완료 기록이 어디에 저장되는지 알리는 한 줄 */
-export function CompletionStatus({ status, retry }) {
+export function CompletionStatus({ status, retry }: { status?; retry? }) {
   if (status === 'saved') return null;
   return <p className="ih-status" role="status">{({
     guest: '학습 완료는 이 브라우저에만 남아요.', loading: '학습 완료 기록을 불러오는 중…', saving: '학습 완료 기록을 저장하는 중…',
@@ -94,7 +94,7 @@ export function CompletionStatus({ status, retry }) {
   })[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>;
 }
 
-export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }) {
+export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }: { title?; form?; setForm?; onSubmit?; onCancel?; saving? }) {
   return <form className="ih-edit-form" onSubmit={onSubmit} aria-label={title}>
     <label>질문<input value={form.question} onChange={e => setForm({ ...form, question: e.target.value })} autoFocus required /></label>
     <label>답변<textarea rows={6} value={form.answer} onChange={e => setForm({ ...form, answer: e.target.value })} /></label>
@@ -113,7 +113,7 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
  * 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습).
  * follow({ completed, toggle, hideDone })를 주면 꼬리질문마다 학습 완료를 표시하고, hideDone이면 완료한 꼬리질문을 숨긴다
  */
-export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null }) {
+export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null }: { card?; done?; toggleDone?; startFocus?; edits?; hideCores?; follow? }) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
   const [form, setForm] = useState(null);
@@ -163,7 +163,7 @@ export function Card({ card, done, toggleDone, startFocus, edits = null, hideCor
 }
 
 /** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있고, edits.followupDelete가 켜져 있으면 지울 수도 있다. done이 null이 아니면 학습 완료 칸을 둔다 */
-function Followup({ item, edits = null, done = null, toggleDone, onDelete = null, deleting = false }) {
+function Followup({ item, edits = null, done = null, toggleDone, onDelete = null, deleting = false }: { item?; edits?; done?; toggleDone?; onDelete?; deleting? }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(null);
   const submit = async e => {
@@ -187,7 +187,7 @@ function Followup({ item, edits = null, done = null, toggleDone, onDelete = null
   </li>;
 }
 
-function CoreText({ text, id, phrases = [] }) {
+function CoreText({ text, id, phrases = [] }: { text?; id?; phrases? }) {
   const cores = useContext(AnswerCores);
   const merged = { [id]: [...(cores?.[id] || []), ...(phrases || [])].filter(phrase => typeof phrase === 'string' && phrase.length > 0) };
   return text.split(/(\*\*[^*]+\*\*)/g).map((segment, i) =>
@@ -200,7 +200,7 @@ function CoreText({ text, id, phrases = [] }) {
 const strongAsCore: Components = { strong: ({ children }) => <strong className="answer-core">{children}</strong> };
 
 /** 모범답안과 답변 포인트 */
-function Answer({ item, big = false }) {
+function Answer({ item, big = false }: { item?; big? }) {
   const cores = useContext(AnswerCores);
   const empty = !item.answer && !item.points?.length && !item.intent;
   // 단계별 보기에서 대표로 올라온 질문은 카드 id가 아니라 원래 질문 id로 핵심어를 찾는다
@@ -226,7 +226,7 @@ function Answer({ item, big = false }) {
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
 // loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
 /** 하나씩 보기에서 모범답안을 보기 전에 내 답을 직접 써 보는 칸. 쓴 글은 이 브라우저에만 남아 다음에 열어도 이어 쓴다 */
-export function Draft({ id, small = false }) {
+export function Draft({ id, small = false }: { id?; small? }) {
   const key = `ih-draft:${id}`;
   const [text, setText] = useState(() => { try { return localStorage.getItem(key) || ''; } catch { return ''; } });
   const [open, setOpen] = useState(() => !!text);
@@ -247,7 +247,7 @@ export function Draft({ id, small = false }) {
 
 // toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
 // 대표 질문 장에서는 카드처럼 핵심어, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
-export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false, onDelete = null, deleting = false, deleteError = '', edits = null }) {
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false, onDelete = null, deleting = false, deleteError = '', edits = null }: { deck?; start?; completed?; toggle?; onClose?; loop?; hideCores?; stepDone?; onDelete?; deleting?; deleteError?; edits? }) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);

@@ -48,7 +48,7 @@ export function ProfileName({ nickname, className = '', children }: { nickname: 
   </>;
 }
 
-function ProfilePopover({ nickname, anchor, onClose, returnFocus }) {
+function ProfilePopover({ nickname, anchor, onClose, returnFocus }: { nickname?; anchor?; onClose?; returnFocus? }) {
   const [state, setState] = useState({ loading: true, data: null, error: false });
   const [relation, setRelation] = useState(null); // { friendship, threadId }
   const [busy, setBusy] = useState(false);

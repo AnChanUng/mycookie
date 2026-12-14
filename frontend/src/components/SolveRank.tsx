@@ -48,7 +48,7 @@ function readRank(key) {
   catch { return null; }
 }
 
-function SolveRankContent({ cacheKey }) {
+function SolveRankContent({ cacheKey }: { cacheKey? }) {
   const [rank, setRank] = useState(() => readRank(cacheKey));
   const [settledTick, setSettledTick] = useState(-1);
   const [expanded, setExpanded] = useState(false);

@@ -1,5 +1,5 @@
 // 검색 엔진용 사이트맵(public/sitemap.xml)을 src/seo.ts의 공개 화면 목록과 기업 문제집에서 만든다.
-// 권한으로 막는 화면(RoleGate)과 개인 화면은 seo.js 목록에 없으므로 들어가지 않는다.
+// 권한으로 막는 화면(RoleGate)과 개인 화면은 seo.ts 목록에 없으므로 들어가지 않는다.
 //   만들기: npm run seo:sitemap
 //   검사:   npm run check:sitemap (파일이 목록과 다르거나 막아야 할 경로가 들어가면 실패)
 import { readFileSync, writeFileSync } from 'node:fs';

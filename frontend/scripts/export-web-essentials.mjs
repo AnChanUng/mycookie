@@ -1,4 +1,4 @@
-// 구독 메일(웹 필수지식 학습 편지)에 쓸 문답을 백엔드로 넘긴다. webEssentials.js를 고친 뒤 다시 실행한다.
+// 구독 메일(웹 필수지식 학습 편지)에 쓸 문답을 백엔드로 넘긴다. webEssentials.ts를 고친 뒤 다시 실행한다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/export-web-essentials.mjs [--check]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';

@@ -44,7 +44,7 @@ const markdownComponents = {
   },
 } as Components;
 
-export default function CookieAnswer({ turn }) {
+export default function CookieAnswer({ turn }: { turn? }) {
   const [expanded, setExpanded] = useState(null);
   const id = useId();
   const sources = turn.grounded ? turn.sources ?? [] : [];

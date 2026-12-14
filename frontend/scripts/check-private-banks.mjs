@@ -41,7 +41,7 @@ try {
   assert.equal(findPrivateBank(groups, 'missing'), null);
   assert.equal(findPrivateBank(null, 'sample-one'), null, '자료 모양이 틀려도 죽지 않는다');
 
-  const { default: Page } = await server.ssrLoadModule('/src/pages/PrivateBanksPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/PrivateBanksPage.tsx');
   const mount = async path => {
     if (view) await act(async () => view.unmount());
     await act(async () => {

@@ -22,7 +22,7 @@ const unmount = async () => { await act(() => view.unmount()); view = null; };
 
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { default: Page } = await server.ssrLoadModule('/src/pages/TechBlogsPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/TechBlogsPage.tsx');
   const fmt = await server.ssrLoadModule('/src/newsFormat.ts');
   const shelf = await server.ssrLoadModule('/src/techBlogShelf.ts');
 

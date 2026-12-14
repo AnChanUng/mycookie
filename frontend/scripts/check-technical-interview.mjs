@@ -26,7 +26,7 @@ try {
   const questions = FIXTURES['others-interviews'].TECHNICAL_INTERVIEW;
   const aws = questions.filter(q => q.source === 'aws');
   const others = questions.filter(q => q.source === 'sample');
-  const { default: Page } = await server.ssrLoadModule('/src/pages/TechnicalInterviewPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/TechnicalInterviewPage.tsx');
   const mount = async (path = '/technical-interview') => { await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [path] }, React.createElement(Page))); }); await settle(act); };
   const unmount = async () => { await act(() => view.unmount()); view = null; };
   const card = id => view.root.findByProps({ id });

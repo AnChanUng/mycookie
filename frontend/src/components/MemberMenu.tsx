@@ -127,6 +127,6 @@ export default function MemberMenu() {
   </div>;
 }
 
-function Stat({ label, value }) {
+function Stat({ label, value }: { label?; value? }) {
   return <div className="member-panel-stat"><span>{label}</span><b>{value}</b></div>;
 }

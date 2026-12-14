@@ -26,7 +26,7 @@ try {
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const requests=[];
  api.defaults.adapter=async config=>{requests.push(config.url);return {data:{},status:200,statusText:'OK',headers:{},config};};
- const {CompanyExam,ReviewCard}=await server.ssrLoadModule('/src/pages/ExamCompanyPage.jsx');
+ const {CompanyExam,ReviewCard}=await server.ssrLoadModule('/src/pages/ExamCompanyPage.tsx');
  const {MemoryRouter}=await import('react-router-dom');
  const bank=BANKS.find(b=>b.key==='pearl');
  const mount=async()=>{await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(CompanyExam,{company:bank})));});};
@@ -87,7 +87,7 @@ try {
  assert.equal(stored().stats.pa41.last,'w');assert.equal(localStorage.getItem('exam-resume:pearl'),null);
  await act(()=>view.unmount());
  // 서비스기업 분류는 기업별 목록에서 숨겼으므로 /exam으로 돌려보낸다(문제집은 /exam/pearl로 바로 열 수 있다).
- const {default:ExamList}=await server.ssrLoadModule('/src/pages/ExamListPage.jsx');
+ const {default:ExamList}=await server.ssrLoadModule('/src/pages/ExamListPage.tsx');
  const {Routes,Route}=await import('react-router-dom');
  await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,{initialEntries:['/exam/category/tech']},React.createElement(Routes,null,React.createElement(Route,{path:'/exam/category/:category',element:React.createElement(ExamList)}),React.createElement(Route,{path:'/exam',element:'exam-home'}))));});
  assert.equal(text(view.toJSON()),'exam-home');

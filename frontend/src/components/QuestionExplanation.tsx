@@ -5,7 +5,7 @@ import Code from './Code';
 
 const CIRC = ['①', '②', '③', '④', '⑤'];
 
-export default function QuestionExplanation({ q }) {
+export default function QuestionExplanation({ q }: { q? }) {
   // 기업별 문제집 해설은 처음 펼칠 때 불러온다. 다 오면 다시 그려 보기별 이유를 보여 준다
   const [, setLoaded] = useState(moreDetailsLoaded());
   // 그리는 사이에 다른 문항이 먼저 다 불러왔어도 여기서 한 번 더 그리도록 늘 기다린다(이미 불러왔으면 바로 끝난다)
@@ -25,7 +25,7 @@ export default function QuestionExplanation({ q }) {
 }
 
 // 풍부한 해설: 기존 풀이 과정(있으면), 다른 보기가 틀린 이유, 고친 코드, 더 알아 둘 점을 나눠 보여 준다(길이보다 종류로 풍부하게)
-function DetailedExplanation({ q, detail, story }) {
+function DetailedExplanation({ q, detail, story }: { q?; detail?; story? }) {
   const wrong = Object.entries<string>(detail.wrong || {}).sort(([a], [b]) => Number(a) - Number(b));
   return <section className="exam-explanation" aria-label="문항별 상세 해설">
     {story && <>

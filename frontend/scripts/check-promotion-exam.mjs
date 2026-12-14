@@ -14,7 +14,7 @@ const text=node=>typeof node==='string'?node:(Array.isArray(node)?node:node?.chi
 try {
   const {default:api}=await server.ssrLoadModule('/src/api.ts');
   const {default:Menu}=await server.ssrLoadModule('/src/components/MemberMenu.tsx');
-  const {default:Page}=await server.ssrLoadModule('/src/pages/PromotionExamPage.jsx');
+  const {default:Page}=await server.ssrLoadModule('/src/pages/PromotionExamPage.tsx');
   const questions=Array.from({length:30},(_,i)=>({id:'q'+i,group:i<6?'os':i<12?'net':i<18?'db':i<24?'arch':i<26?'c':i<28?'java':'python',q:'문항 '+i,topic:'기존 문제',o:['보기 하나','보기 둘','보기 셋','보기 넷']}));
   const paper={id:'attempt-a',questions,result:null};
   api.defaults.adapter=async config=>{

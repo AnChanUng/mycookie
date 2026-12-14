@@ -26,7 +26,7 @@ try {
   const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
   const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.ts');
   const { collectLearning } = await server.ssrLoadModule('/src/learningStats.ts');
-  const { default: WeakPage } = await server.ssrLoadModule('/src/pages/WeakPage.jsx');
+  const { default: WeakPage } = await server.ssrLoadModule('/src/pages/WeakPage.tsx');
   // 실제 로그인(setAccount)처럼 기기 기록의 주인을 먼저 확인하고 계정을 바꾼다
   const login = name => {
     if (name) { sync._claimDeviceRecordsForTest(users[name]); localStorage.setItem('sync:account', JSON.stringify(users[name])); }
@@ -156,7 +156,7 @@ try {
   const read = file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
   assert.match(read('components/Layout.tsx'), /useProgressPull\(\)/);
   assert.doesNotMatch(read('components/SolveRank.tsx'), /syncAllProgress|BANKS/);
-  for (const file of ['pages/Main.jsx', 'pages/AccountPage.jsx', 'components/MemberMenu.tsx', 'pages/WeakPage.jsx']) {
+  for (const file of ['pages/Main.tsx', 'pages/AccountPage.tsx', 'components/MemberMenu.tsx', 'pages/WeakPage.tsx']) {
     assert.match(read(file), /useRecordsVersion\(\)/, `${file} recounts after a pull`);
   }
   assert.deepEqual(errors, []);

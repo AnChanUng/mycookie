@@ -5,8 +5,6 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "allowJs": true,
-    "checkJs": false,
     // 점진 strict: JavaScript에서 옮겨 오는 동안 아래 세 옵션만 끄고, 폴더별로 타입을 채운 뒤 다시 켠다
     "strict": true,
     "noImplicitAny": false,

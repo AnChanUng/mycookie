@@ -55,7 +55,7 @@ function CheckIcon() {
 }
 
 // 한 흐름(구독 또는 해지): email → code → done
-function Flow({ kind, onClose, onSwitch }) {
+function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
   const flow = FLOWS[kind];
   const input = useRef(null);
   const [step, setStep] = useState('email');

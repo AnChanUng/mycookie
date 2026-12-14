@@ -14,7 +14,7 @@ function splitLocked(kind, options, tier, owned) {
   return { open, locked };
 }
 
-function LockedToggle({ count, shown, onToggle, noun }) {
+function LockedToggle({ count, shown, onToggle, noun }: { count?; shown?; onToggle?; noun? }) {
   if (!count) return null;
   return <button type="button" className="profile-locked-toggle" aria-expanded={shown} onClick={onToggle}>
     {shown ? `잠긴 ${noun} 접기` : `잠긴 ${noun} ${count}개 보기`}
@@ -22,7 +22,7 @@ function LockedToggle({ count, shown, onToggle, noun }) {
 }
 
 // 내 계정 > 프로필 꾸미기의 고르는 칸. 고르는 대로 위 미리보기 카드에 바로 보인다
-export default function ProfileEditor({ user, tier, owned, draft, setDraft, busy, dirty, onSave, onReset, message }) {
+export default function ProfileEditor({ user, tier, owned, draft, setDraft, busy, dirty, onSave, onReset, message }: { user?; tier?; owned?; draft?; setDraft?; busy?; dirty?; onSave?; onReset?; message? }) {
   const [lockedShown, setLockedShown] = useState({ theme: false, frame: false });
   const initial = initialOf(user);
   const ownedAvatars = SHOP_AVATARS.filter(a => owned.includes(itemKey('avatar', a)));

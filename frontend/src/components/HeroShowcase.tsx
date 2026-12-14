@@ -59,7 +59,7 @@ function useNow() {
   return now;
 }
 
-function Phone({ notes }) {
+function Phone({ notes }: { notes? }) {
   const now = useNow();
   const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
   return <div className="hph" aria-label={`마이쿠키 기능 소개: ${notes.map(n => `${n.app}, ${n.text}`).join(' ')}`} role="img">

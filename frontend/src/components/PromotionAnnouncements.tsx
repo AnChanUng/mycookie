@@ -10,7 +10,7 @@ const SHOW_MS = 12000;
 const SPARKS = [0, 1, 2, 3, 4, 5];
 
 // 승급 알림: 화면을 덮지 않는 작은 카드. 풀던 문제나 채점 결과를 가리지 않게 구석에 뜨고, 초점을 빼앗지 않는다
-function Celebration({ notice, dismiss }) {
+function Celebration({ notice, dismiss }: { notice?; dismiss? }) {
   const card = useRef(null);
   const outside = useRef(null);
   // 마우스와 초점을 따로 기억한다. 한쪽만 빠져나가도 다른 쪽이 남아 있으면 계속 멈춰 둔다

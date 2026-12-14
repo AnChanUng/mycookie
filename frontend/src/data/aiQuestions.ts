@@ -1,6 +1,6 @@
 // AI 문제집: 여러 기업 문제집에 흩어져 있던 AI, 머신러닝 문항을 한곳에 모은다.
 // 문항은 원본 파일을 그대로 쓰고(복사하지 않는다) 과목만 AI 기준으로 다시 나눈다.
-// 생성형 AI와 LLM, 자연어 처리, 컴퓨터 비전, AI 신뢰성과 보안 과목은 AI 문제집용으로 직접 만든 문항(aiCoreQuestions.js)이다.
+// 생성형 AI와 LLM, 자연어 처리, 컴퓨터 비전, AI 신뢰성과 보안 과목은 AI 문제집용으로 직접 만든 문항(aiCoreQuestions.ts)이다.
 import { AI_BASICS_QUESTIONS } from './aiBasicsQuestions';
 import { KICOX_PRED_QUESTIONS } from './kicoxPredictedQuestions';
 import { IBKDT_QUESTIONS } from './ibkDigitalQuestions';

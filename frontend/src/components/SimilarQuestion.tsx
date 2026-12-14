@@ -17,7 +17,7 @@ function candidatesFor(q) {
 }
 
 // 틀린 직후 같은 주제의 다른 문제를 그 자리에서 한 번 더 푼다. 연습용이라 풀이 기록에는 남기지 않는다
-export default function SimilarQuestion({ q }) {
+export default function SimilarQuestion({ q }: { q? }) {
   const pool = useMemo(() => candidatesFor(q), [q]);
   const [order, setOrder] = useState(null); // 섞어 둔 후보 순서
   const [at, setAt] = useState(0);

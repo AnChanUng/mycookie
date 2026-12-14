@@ -40,7 +40,7 @@ try {
   return {data:config.method==='get'?{data:source[key]?JSON.stringify(source[key]):null}:{},status:200,statusText:'OK',headers:{},config};
  };
  localStorage.setItem('sync:account',JSON.stringify({nickname:'A',token:'A'}));
- const {default:Page}=await server.ssrLoadModule('/src/pages/AccountRetryPage.jsx');
+ const {default:Page}=await server.ssrLoadModule('/src/pages/AccountRetryPage.tsx');
  const mount=async()=>{await act(async()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Page)));});};
  await mount();
  for(let i=0;i<4;i++){

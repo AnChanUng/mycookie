@@ -12,7 +12,7 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},appType:
 let view,loc,nav;
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
- const {default:Page,filterExperiences}=await server.ssrLoadModule('/src/pages/ExperiencePage.jsx');
+ const {default:Page,filterExperiences}=await server.ssrLoadModule('/src/pages/ExperiencePage.tsx');
  const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');const remote=mockPrivateApi(api);
  const {EXPERIENCES:all}=FIXTURES.experiences;const N=all.length;

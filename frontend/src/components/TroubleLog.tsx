@@ -8,7 +8,7 @@ const STATUS = { solved: '해결', open: '진행 중', note: '관찰' };
 const CATEGORIES = ['AI', 'Infra', 'DB', 'Backend', 'Frontend', 'CI/CD', 'Security', 'Test'];
 const troubleGroup = t => t.category || '기타';
 
-export default function TroubleLog({ back = null }) {
+export default function TroubleLog({ back = null }: { back? }) {
   const [items, setItems] = useState(null);
   const [group, setGroup] = useState('');
   const [query, setQuery] = useState('');

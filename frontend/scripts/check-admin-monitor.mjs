@@ -12,7 +12,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 let view;
 try {
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {default:Admin}=await server.ssrLoadModule('/src/pages/AdminPage.jsx');
+ const {default:Admin}=await server.ssrLoadModule('/src/pages/AdminPage.tsx');
  let denied=false;
  api.defaults.adapter=async config=>{
    if(config.url==='/admin/usage'&&denied) throw {response:{status:401}};

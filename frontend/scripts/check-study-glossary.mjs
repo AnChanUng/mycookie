@@ -74,7 +74,7 @@ try {
     return { data: { ok: true } };
   };
   const { GlossaryProvider, TodayGlossary, GlossaryCapture } = await server.ssrLoadModule('/src/components/StudyGlossary.tsx');
-  const { default: Page } = await server.ssrLoadModule('/src/pages/StudyGlossaryPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/StudyGlossaryPage.tsx');
   const { useCompanyPrepState } = await server.ssrLoadModule('/src/hooks/useCompanyPrepState.ts');
   function PrepButton() {
     const model = useCompanyPrepState();
@@ -173,7 +173,7 @@ try {
     await act(async () => {});
   };
   docs.set('/private/docs/others-interviews', FIXTURES['others-interviews']);
-  const { default: FriendPage } = await server.ssrLoadModule('/src/pages/TechnicalInterviewPage.jsx');
+  const { default: FriendPage } = await server.ssrLoadModule('/src/pages/TechnicalInterviewPage.tsx');
   await mount('/x/example/notes?track=sample', React.createElement(GlossaryProvider, null, React.createElement(FriendPage)));
   const friend = view.root.findByProps({ id: 'sample-01-01' });
   await click('답 보기', friend);
@@ -199,7 +199,7 @@ try {
   await act(async () => { followCapture.props.onPointerDown(); followCapture.props.onClick(); });
   assert.equal(dialog().props['aria-label'], '용어 수정');
   await click('닫기', dialog());
-  const { default: PublicPage } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.jsx');
+  const { default: PublicPage } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.tsx');
   roles = ['MEMBER'];
   const reads = glossaryReads;
   await mount('/interview', React.createElement(PublicPage));

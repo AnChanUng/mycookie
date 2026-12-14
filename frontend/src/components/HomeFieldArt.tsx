@@ -115,7 +115,7 @@ function News() {
 
 const ART = { web: Web, exam: Exam, interview: Interview, ai: Ai, aptitude: Aptitude, cert: Cert, news: News };
 
-export default function HomeFieldArt({ name }) {
+export default function HomeFieldArt({ name }: { name? }) {
   const Art = ART[name];
   if (!Art) return null;
   return <svg className="fa" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false"><Art /></svg>;

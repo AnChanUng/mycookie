@@ -11,7 +11,7 @@ const criteria = [
   ['아직 측정하지 않는 것','세션 이탈률·체류 시간·버튼 노출 대비 클릭률','세션·노출 측정이 갖춰진 뒤 계산','현재 로그만으로 이탈 이유나 만족도를 단정하지 않습니다.'],
 ];
 
-export default function UsageInsights({ data, reports, onReports }) {
+export default function UsageInsights({ data, reports, onReports }: { data?; reports?; onReports? }) {
   const {clicks,pages,candidates,clickTotal} = usageInsights(data);
   const top = clicks.slice(0,8), max = Math.max(1,...top.map(row=>row.count));
   return <section className="usage-insights" aria-label="이용 분석">

@@ -22,7 +22,7 @@ for (const { name, notes, questions } of banks) {
     if (q.kind === 'short' && !q.acc.some(a => norm(q.ans).includes(norm(a))))
       problems.push(`${name} · ${q.id}: 모범답안(ans)에 허용 답안이 하나도 들어 있지 않습니다.`);
     if (!q.link) problems.push(`${name} · ${q.id}: 노트로 돌아가는 링크가 없습니다.`);
-    if (q.topic.length > 26) problems.push(`${name} · ${q.id}: 주제 칩이 너무 깁니다(${q.topic}). csNoteTopics.js에 짧은 주제를 넣어 주세요.`);
+    if (q.topic.length > 26) problems.push(`${name} · ${q.id}: 주제 칩이 너무 깁니다(${q.topic}). csNoteTopics.ts에 짧은 주제를 넣어 주세요.`);
   }
   const withMc = new Set(questions.filter(q => !q.kind).map(q => q.note));
   for (const n of notes) if (!withMc.has(n.id)) problems.push(`${name}: 노트 ${n.id}(${n.title})에 객관식이 없습니다.`);

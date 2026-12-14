@@ -16,7 +16,7 @@ let view;
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { default: Page } = await server.ssrLoadModule('/src/pages/AccountPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/AccountPage.tsx');
   let changed, loggedIn;
   api.defaults.adapter = async config => {
     let data = {};

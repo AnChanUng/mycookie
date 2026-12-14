@@ -29,7 +29,7 @@ try {
  assert.equal(toggle().props['aria-expanded'],true);
  await act(()=>toggle().props.onClick());assert.equal(view.root.findAllByType('li').length,6);
  await act(()=>view.unmount());
- const {default:Aptitude}=await server.ssrLoadModule('/src/pages/AptitudePage.jsx');
+ const {default:Aptitude}=await server.ssrLoadModule('/src/pages/AptitudePage.tsx');
  await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Aptitude)));});
  const cards=view.root.findAllByType('a').filter(a=>(a.props.className||'').includes('eh-btn'));
  const skct=cards.find(c=>c.props.href==='https://cbt.linkareer.com/exam/detail/1231?tab=COMMUNITY');assert.ok(skct,'SKCT card');

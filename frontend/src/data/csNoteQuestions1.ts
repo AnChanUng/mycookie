@@ -1,5 +1,5 @@
 // 전공노트 문제 1부: 네트워크, 운영체제, 데이터베이스, 자료구조/알고리즘, 보안, 컴파일러, Java
-// 각 항목은 [노트 id, 객관식, 단답형(없으면 생략)]. 형식은 csNoteQuestions.js 참고
+// 각 항목은 [노트 id, 객관식, 단답형(없으면 생략)]. 형식은 csNoteQuestions.ts 참고
 const M = (q, o, a, e) => ({ q, o, a, e });
 const S = (q, ans, acc, e) => ({ q, ans, acc, e });
 

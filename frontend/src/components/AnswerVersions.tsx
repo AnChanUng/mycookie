@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { account } from '../sync';
 
-export default function AnswerVersions({ snapshot }) {
+export default function AnswerVersions({ snapshot }: { snapshot? }) {
   const [error, setError] = useState('');
   const questions = [...snapshot.questions, ...snapshot.portfolioGroups.flatMap(g => g.questions)];
   function download(includeDrafts) {

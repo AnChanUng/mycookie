@@ -4,7 +4,7 @@ import api from '../api';
 import { useLocation } from 'react-router-dom';
 import './CookieAssistant.css';
 
-function RobotIcon({ size }) {
+function RobotIcon({ size }: { size? }) {
   return <svg className="cookie-help-robot" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
     <path d="M20 12V7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     <circle cx="20" cy="6" r="2.7" className="cookie-help-robot-accent" />
@@ -18,7 +18,7 @@ function RobotIcon({ size }) {
   </svg>;
 }
 
-export default function CookieAssistant({ ref, token }) {
+export default function CookieAssistant({ ref, token }: { ref?; token? }) {
   const { key: pageKey } = useLocation();
   const [selection, setSelection] = useState(null);
   const study = selection?.pageKey === pageKey ? selection.question : null;

@@ -26,7 +26,7 @@ try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const remote = mockPrivateApi(api);
   remote.docs['prep-plan'] = data;
-  const { default: Page } = await server.ssrLoadModule('/src/pages/WooriFisPrepPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/WooriFisPrepPage.tsx');
   const render = async query => {
     if (view) await act(async () => view.unmount());
     await act(async () => { view = R.create(React.createElement(MemoryRouter, { initialEntries: ['/w' + query] }, React.createElement(Page))); });

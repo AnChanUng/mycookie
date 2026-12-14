@@ -20,7 +20,7 @@ export default function TodayCs() {
   }, []);
   return <DailyConcept key={`${day}:${identity}`} day={day} identity={identity} />;
 }
-function DailyConcept({ day, identity }) {
+function DailyConcept({ day, identity }: { day?; identity? }) {
   const fact = factForDay(day), panelId = useId();
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
@@ -86,7 +86,7 @@ function DailyConcept({ day, identity }) {
   </section>;
 }
 
-function QuizDialog({ id, fact, date, children, onClose, trigger }) {
+function QuizDialog({ id, fact, date, children, onClose, trigger }: { id?; fact?; date?; children?; onClose?; trigger? }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;

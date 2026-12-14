@@ -23,7 +23,7 @@ const HISTORY_START = Date.parse('2026-11-22T00:00:00+09:00');
 const inHistory = m => new Date(m.at).getTime() >= HISTORY_START;
 
 // 대결 초대 글에 든 /duel/방번호 는 누르면 바로 들어가는 참가 버튼으로 보여 준다
-function ChatText({ text }) {
+function ChatText({ text }: { text? }) {
   const m = text.match(/^(.*?)\s*\/duel\/([A-Za-z0-9]{6})\b(.*)$/s);
   if (!m) return text;
   return <>{m[1]} <Link to={`/duel/${m[2].toUpperCase()}`} className="lounge-join">참가하기 →</Link>{m[3]}</>;
@@ -39,7 +39,7 @@ const readSeen = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 
 const writeSeen = (id) => { try { localStorage.setItem(SEEN_KEY, String(id)); } catch { /* storage unavailable */ } };
 
 // 접속해 있는 사람들이 함께 쓰는 채팅 창. 닫혀 있을 때도 가끔 새 글을 확인해 헤더에 알림 점을 띄운다
-export default function LoungeChat({ open, online, onClose, onOnline, onUnread, directUnread = 0, directTarget = null }) {
+export default function LoungeChat({ open, online, onClose, onOnline, onUnread, directUnread = 0, directTarget = null }: { open?; online?; onClose?; onOnline?; onUnread?; directUnread?; directTarget? }) {
   const identity = useSyncExternalStore(onAccountChange, accountSnapshot, () => '');
   const [messages, setMessages] = useState([]);
   const [ready, setReady] = useState(false);

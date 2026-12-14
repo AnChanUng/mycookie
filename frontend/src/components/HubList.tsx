@@ -4,7 +4,7 @@ import '../styles/hub-list.css';
 // 메뉴 첫 화면(전공필기, 웹 개발, AI, 인적성)이 함께 쓰는 목록.
 // 줄마다 버튼 한 번으로 시험이 바로 열리게 하고, 영역 고르기와 오답은 문제집 화면으로 넘기는 작은 링크로 둔다
 
-export function HubHead({ title, lede, stats, back }) {
+export function HubHead({ title, lede, stats, back }: { title?; lede?; stats?; back? }) {
   return (
     <header className="eh-head">
       <div>
@@ -25,7 +25,7 @@ export function HubHead({ title, lede, stats, back }) {
  * 한 묶음. grid면 넓은 화면에서 두 칸으로 촘촘하게 보여 준다
  * rows: [{ key, title, meta, score, acts: [{ label, to | href, small, look: 'line'|'done'|'off' }], more: 주소 }]
  */
-export function HubSection({ title, note, rows, grid }) {
+export function HubSection({ title, note, rows, grid }: { title?; note?; rows?; grid? }) {
   if (!rows.length) return null;
   const body = rows.map(r => <Row key={r.key || r.title} r={r} />);
   return (
@@ -36,7 +36,7 @@ export function HubSection({ title, note, rows, grid }) {
   );
 }
 
-function Row({ r }) {
+function Row({ r }: { r? }) {
   return (
     <div className="eh-row">
       <div className="eh-info">
@@ -52,7 +52,7 @@ function Row({ r }) {
   );
 }
 
-function Act({ a }) {
+function Act({ a }: { a? }) {
   const cls = `eh-btn${a.look ? ` ${a.look}` : ''}`;
   const inner = <>{a.label}{a.small && <small>{a.small}</small>}</>;
   if (a.look === 'off') return <span className={cls}>{inner}</span>;
@@ -60,7 +60,7 @@ function Act({ a }) {
   return <Link className={cls} to={a.to} title={a.title}>{inner}</Link>;
 }
 
-export function HubLinks({ title, note, links }) {
+export function HubLinks({ title, note, links }: { title?; note?; links? }) {
   return (
     <section aria-label={title}>
       <div className="eh-group"><h2>{title}</h2>{note && <span>{note}</span>}</div>
@@ -71,4 +71,4 @@ export function HubLinks({ title, note, links }) {
   );
 }
 
-export const HubNote = ({ children }) => <p className="eh-note">{children}</p>;
+export const HubNote = ({ children }: { children? }) => <p className="eh-note">{children}</p>;

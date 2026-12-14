@@ -23,7 +23,7 @@ try {
   const { changeNickname } = await server.ssrLoadModule('/src/sync.ts');
   const { default: Menu } = await server.ssrLoadModule('/src/components/MemberMenu.tsx');
   const { default: Rank } = await server.ssrLoadModule('/src/components/SolveRank.tsx');
-  const { default: AccountPage } = await server.ssrLoadModule('/src/pages/AccountPage.jsx');
+  const { default: AccountPage } = await server.ssrLoadModule('/src/pages/AccountPage.tsx');
   let guestName = '기존방문자', fail = false, checkingAccount = false, resetRequest;
   const tiers = ['BRONZE','SILVER','GOLD','DIAMOND','RUBY'];
   api.defaults.adapter = async config => {

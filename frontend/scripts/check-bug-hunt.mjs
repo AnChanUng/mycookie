@@ -48,7 +48,7 @@ try {
     requests.push(config);
     return { data: { data: null }, status: 200, statusText: 'OK', headers: {}, config };
   };
-  const { default: Page } = await server.ssrLoadModule('/src/pages/BugHuntPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/BugHuntPage.tsx');
   const mount = async () => { await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); }); };
   const unmount = async () => { await act(() => view.unmount()); view = null; };
   await mount();

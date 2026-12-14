@@ -25,12 +25,12 @@ export function Avatar({ name, online, small, look }: { name: string; online?: b
   );
 }
 
-export function DayDivider({ at }) {
+export function DayDivider({ at }: { at? }) {
   return <div className="chat-day" role="separator"><span>{dayLabel(at)}</span></div>;
 }
 
 // 말풍선 아래 반응. 내가 누른 반응은 색으로 표시한다
-export function ReactionChips({ items, onToggle }) {
+export function ReactionChips({ items, onToggle }: { items?; onToggle? }) {
   if (!items?.length) return null;
   return (
     <div className="chat-reactions">
@@ -45,7 +45,7 @@ export function ReactionChips({ items, onToggle }) {
 }
 
 // 말풍선에 마우스를 올리면 뜨는 반응 고르기
-export function ReactionPicker({ onPick }) {
+export function ReactionPicker({ onPick }: { onPick? }) {
   return (
     <div className="chat-picker" role="toolbar" aria-label="반응 달기">
       {REACTIONS.map(e => <button type="button" key={e} onClick={() => onPick(e)} aria-label={`${e} 반응`}>{e}</button>)}
@@ -77,7 +77,7 @@ export function EmojiButton({ onPick, disabled }: { onPick: (emoji: string) => v
 }
 
 // 관리 권한 계정에만 보이는 글 삭제 단추. 늘 그려 두어 키보드와 터치로도 닿는다
-export function DeleteMessageButton({ nickname, busy, onDelete }) {
+export function DeleteMessageButton({ nickname, busy, onDelete }: { nickname?; busy?; onDelete? }) {
   return (
     <button type="button" className="chat-delete" disabled={busy} onClick={onDelete}
       aria-label={`${nickname}님의 메시지 삭제`} title="메시지 삭제">

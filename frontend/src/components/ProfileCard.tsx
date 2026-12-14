@@ -10,7 +10,7 @@ import '../styles/profile-frames.css';
 const labelOf = key => PROFILE_INTERESTS.find(i => i.key === key)?.label || key;
 
 // 대표 아이콘(고른 이모지 또는 닉네임 첫 글자)과 테두리. 카드, 내 계정 왼쪽 영역이 같이 쓴다
-export function ProfileAvatar({ user, profile, className = '' }) {
+export function ProfileAvatar({ user, profile, className = '' }: { user?; profile?; className? }) {
   const frame = frameOf(profile);
   const rarity = rarityClass(SHOP_AVATAR_RARITY[profile?.avatar]);
   return <span className={`profile-avatar${profile?.avatar ? ' emoji' : ''}${frame ? ` frame-${frame}` : ''}${rarity ? ` avatar-${rarity}` : ''}${className ? ` ${className}` : ''}`} aria-hidden="true">
@@ -29,7 +29,7 @@ function nextRewards(tier) {
 
 // 프로필 카드. 테마 색 배너 위에 큰 아이콘을 걸친다.
 // compact: 꾸미기 화면의 미리보기(이름, 소개, 관심 분야까지만). 아니면 숫자 칸, 경험치 막대, 등급 보상 모음까지 보여 준다
-export default function ProfileCard({ user, profile, tier, compact = false, label = '내 프로필' }) {
+export default function ProfileCard({ user, profile, tier, compact = false, label = '내 프로필' }: { user?; profile?; tier?; compact?; label? }) {
   const m = tier?.membership;
   const percent = Math.round(progressOf(m) * 100);
   const initial = initialOf(user);

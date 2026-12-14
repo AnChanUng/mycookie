@@ -21,8 +21,8 @@ const text = node => typeof node === 'string' ? node : (node?.children || []).ma
 let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { default: Onboarding } = await server.ssrLoadModule('/src/pages/OnboardingPage.jsx');
-  const { default: DevLog } = await server.ssrLoadModule('/src/pages/DevLogPage.jsx');
+  const { default: Onboarding } = await server.ssrLoadModule('/src/pages/OnboardingPage.tsx');
+  const { default: DevLog } = await server.ssrLoadModule('/src/pages/DevLogPage.tsx');
   let offline = false, headerEditable = false;
   const headerPuts = [];
   api.defaults.adapter = async config => {

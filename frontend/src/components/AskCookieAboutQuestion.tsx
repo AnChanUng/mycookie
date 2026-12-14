@@ -6,7 +6,7 @@ type CookieAssistantContext = {
   openQuestion: (question: { bank: string; id: string; title: string }, opener: HTMLElement) => void;
 };
 
-export default function AskCookieAboutQuestion({ bank, question }) {
+export default function AskCookieAboutQuestion({ bank, question }: { bank?; question? }) {
   const assistant = useOutletContext<{ cookieAssistant?: CookieAssistantContext } | undefined>()?.cookieAssistant;
   if (!assistant?.banks?.includes(bank)) return null;
   return <button type="button" className="exam-btn sm"

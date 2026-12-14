@@ -14,7 +14,7 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},appType:
 let view;
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
- const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.jsx');
+ const {default:Page}=await server.ssrLoadModule('/src/pages/ChanungPage.tsx');
  const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const remote=mockPrivateApi(api,FIXTURES,async()=>({data:{available:true}}));

@@ -11,7 +11,7 @@ import './StudyGlossary.css';
 
 const errorText = e => e?.response?.data?.error || (e?.response ? '용어집을 저장하거나 불러오지 못했어요.' : e?.message) || '잠시 후 다시 시도해 주세요.';
 
-export function GlossaryProvider({ children, enabled = true }) {
+export function GlossaryProvider({ children, enabled = true }: { children?; enabled? }) {
   const token = account()?.token || '';
   const [state, setState] = useState<{ token?: string; status: string; rows: ReturnType<typeof glossaryRows>; error: string }>({ status: 'loading', rows: [], error: '' });
   const [saving, setSaving] = useState(false);
@@ -85,7 +85,7 @@ export function GlossaryProvider({ children, enabled = true }) {
   </GlossaryContext.Provider>;
 }
 
-function GlossaryEditor({ initial, saving, error, close, submit }) {
+function GlossaryEditor({ initial, saving, error, close, submit }: { initial?; saving?; error?; close?; submit? }) {
   const starter = !initial.id && draftForTerm(initial.term);
   const [form, setForm] = useState({ term: initial.term || '', answer: initial.answer || starter?.answer || '', origin: initial.origin || starter?.origin || 'manual',
     sources: initial.sources || starter?.sources || [], related: initial.related || null });
@@ -148,13 +148,13 @@ function GlossaryEditor({ initial, saving, error, close, submit }) {
   </dialog>;
 }
 
-function SourceLinks({ sources }) {
+function SourceLinks({ sources }: { sources? }) {
   const rows = cleanSources(sources);
   return rows.length > 0 && <div className="gl-sources">{rows.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a>)}</div>;
 }
 
 // 답변 또는 질문에서 드래그한 기술 용어를 바로 가져온다. 선택이 없으면 직접 입력한다.
-export function GlossaryCapture({ item }) {
+export function GlossaryCapture({ item }: { item? }) {
   const glossary = useGlossary();
   const selected = useRef('');
   if (!glossary || glossary.status !== 'ready') return null;
@@ -165,7 +165,7 @@ export function GlossaryCapture({ item }) {
 const dueText = row => (row.dueAt ? `다음 복습 ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요');
 
 /** 모범답변 본문. 연결 질문과 출처를 함께 보여 준다 */
-export function GlossaryAnswer({ row, big = false }) {
+export function GlossaryAnswer({ row, big = false }: { row?; big? }) {
   return <div className={`gl-answer${big ? ' gl-answer--big' : ''}`}>
     <p>{row.answer}</p>
     {row.origin === 'ai' && <small className="gl-warning">아직 확인하지 않은 AI 초안이에요</small>}
@@ -175,14 +175,14 @@ export function GlossaryAnswer({ row, big = false }) {
 }
 
 /** 얼마나 아는지 고르는 단추 세 개 */
-export function RatingButtons({ row, disabled, onRate, label }) {
+export function RatingButtons({ row, disabled, onRate, label }: { row?; disabled?; onRate?; label? }) {
   return <div className="gl-review" role="group" aria-label={label}>{Object.entries(RATINGS).map(([id, text]) =>
     <button key={id} type="button" className={`gl-rate gl-rate--${id}`} disabled={disabled} aria-pressed={row.rating === id} title={RATING_HINTS[id]} onClick={() => onRate(id)}>
       {text}
     </button>)}</div>;
 }
 
-export function GlossaryCard({ row, onFocus }) {
+export function GlossaryCard({ row, onFocus }: { row?; onFocus? }) {
   const glossary = useGlossary();
   const [shown, setShown] = useState(false);
   const [confirm, setConfirm] = useState(false);

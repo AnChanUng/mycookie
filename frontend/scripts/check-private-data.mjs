@@ -49,7 +49,7 @@ try {
   };
   api.put = put;
 
-  const { default: Page } = await server.ssrLoadModule('/src/pages/PrivateDataPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/PrivateDataPage.tsx');
   await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page, { back: { to: '/', label: '← 돌아가기' } }))); });
   const rowsText = () => view.root.findByType('tbody').findAllByType('tr').map(text);
   const settle = async () => { for (let i = 0; i < 40; i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };

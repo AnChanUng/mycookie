@@ -19,13 +19,13 @@ const GROUPS = [
 const isTyping = el => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
-function SearchIcon({ size = 18 }) {
+function SearchIcon({ size = 18 }: { size? }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" />
   </svg>;
 }
 
-function SearchPanel({ onClose }) {
+function SearchPanel({ onClose }: { onClose? }) {
   const navigate = useNavigate();
   const inputRef = useRef(null);
   const [input, setInput] = useState('');

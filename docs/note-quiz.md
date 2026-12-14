@@ -12,7 +12,7 @@
 ## 파일
 
 - `frontend/src/data/webNoteQuestions.ts` 웹노트 문제. 노트 id(`web-…`)마다 `mc`(객관식) 1개, 답이 용어로 정해지면 `sa`(단답형) 1개
-- `frontend/src/data/csNoteQuestions1.ts` · `csNoteQuestions2.js` 전공노트 문제. `[노트 id, 객관식, 단답형?]` 묶음
+- `frontend/src/data/csNoteQuestions1.ts` · `csNoteQuestions2.ts` 전공노트 문제. `[노트 id, 객관식, 단답형?]` 묶음
 - `frontend/src/data/csNoteQuestions.ts` 전공노트 과목 → 문제집 영역 묶기, 문항 id · 링크 만들기
 - `frontend/src/data/csNoteTopics.ts` 전공노트 면접 질문의 짧은 주제 이름(문제 화면의 주제 칩)
 - `frontend/src/data/noteQuizPlace.ts` 정답 보기 위치를 문항 id 해시로 고르게 퍼뜨림
@@ -39,13 +39,13 @@
 
 [문제 출제 원칙](question-authoring.md)에 따라 근거 자료를 적습니다.
 
-- **웹노트 문제**는 각 노트의 근거 문서(`webEssentials.js`의 `references`)를 그대로 따릅니다. RFC 9110 · 9113 · 9114 · 7519 · 8725, Spring Framework 문서(DI · AOP 프록시 · 선언적 트랜잭션 · 빈 스코프 · 테스트 트랜잭션 · MockMvc), OWASP Cheat Sheet(SQL Injection · XSS · CSRF · 세션 · JWT · 의존성), PostgreSQL 문서(인덱스 · EXPLAIN · 격리 수준 · 복제), OpenJDK JEP 444, Oracle Java 21 GC · JFR, Gradle Dependency Locking, Kubernetes Deployments, NIST SP 800-145, AWS Lambda · S3 · Builders' Library, Azure Cache-Aside · Sharding, Elasticsearch NRT, OpenTelemetry, Martin Fowler(Parallel Change · Value Object · DTO · Microservices · TDD).
+- **웹노트 문제**는 각 노트의 근거 문서(`webEssentials.ts`의 `references`)를 그대로 따릅니다. RFC 9110 · 9113 · 9114 · 7519 · 8725, Spring Framework 문서(DI · AOP 프록시 · 선언적 트랜잭션 · 빈 스코프 · 테스트 트랜잭션 · MockMvc), OWASP Cheat Sheet(SQL Injection · XSS · CSRF · 세션 · JWT · 의존성), PostgreSQL 문서(인덱스 · EXPLAIN · 격리 수준 · 복제), OpenJDK JEP 444, Oracle Java 21 GC · JFR, Gradle Dependency Locking, Kubernetes Deployments, NIST SP 800-145, AWS Lambda · S3 · Builders' Library, Azure Cache-Aside · Sharding, Elasticsearch NRT, OpenTelemetry, Martin Fowler(Parallel Change · Value Object · DTO · Microservices · TDD).
 - **전공노트 문제**는 노트 본문을 기준으로 썼고, 해설에 기준이 되는 명세 · 문서 이름을 적었습니다. 예: RFC 9110(HTTP 메서드 · 상태 코드), JLS(기본형 크기 · 타입 소거 · 오버로딩), Spring Framework 문서(빈 스코프 · 전파 속성 · 롤백 규칙), Python 문서(GIL · free-threaded 빌드 3.13 · functools.wraps · C3 MRO), OWASP Password Storage(Argon2id · salt), Redis(RDB · AOF), Elasticsearch(역색인 · NRT), Hadoop HDFS.
 - **확인 범위**: 2026-11-25 첫 작성 때는 노트 본문과 위 문서의 알려진 내용을 기준으로 썼고, **문서 원문을 문항마다 다시 열어 대조하지는 않았습니다.** 오류 제보가 오거나 해당 노트를 고칠 때 원문과 대조해 이 표에 확인한 링크와 내용을 추가합니다.
 - 버전에 따라 달라지는 내용은 문항에 기준을 적었습니다: 가상 스레드(Java 21), record(Java 16), HTTP/3(QUIC), CPython 3.13 free-threaded 빌드, Spring Boot 기본 CGLIB 프록시.
 
 ## 문항 추가 · 수정
 
-1. 노트를 새로 만들면 같은 노트 id로 객관식을 추가합니다(검사가 빠진 노트를 잡음). 전공노트 면접 질문이면 `csNoteTopics.js`에 짧은 주제도 넣습니다.
+1. 노트를 새로 만들면 같은 노트 id로 객관식을 추가합니다(검사가 빠진 노트를 잡음). 전공노트 면접 질문이면 `csNoteTopics.ts`에 짧은 주제도 넣습니다.
 2. 보기는 서로 비슷한 길이로 씁니다. 정답만 길어지면 오답에 그럴듯한 조건을 붙입니다.
 3. `npm run check:note-quiz && npm run check:questions && npm run check:explanations`로 확인합니다.

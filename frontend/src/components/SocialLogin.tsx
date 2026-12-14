@@ -12,7 +12,7 @@ const name = p => (p === 'ssafy' ? 'SSAFY' : OAUTH_LABELS[p]);
 // 소셜(구글 · 네이버 · 카카오) · 깃허브 로그인 버튼. 서버에 키가 등록된 제공자만 보인다.
 // 로그아웃 상태: 로그인 카드 맨 위에 버튼을 두 열로 나란히 놓고 구분선을 붙인다. 새 가입은 여기서만 된다(처음 들어온 소셜 계정 → 닉네임 정하기).
 // 로그인 상태: 아직 연결하지 않은 제공자를 작은 "연결" 버튼으로 보여 준다
-export default function SocialLogin({ user }) {
+export default function SocialLogin({ user }: { user? }) {
   const [providers, setProviders] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [linked, setLinked] = useState([]);

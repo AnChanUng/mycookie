@@ -1,5 +1,5 @@
 // 실무형 문제 2차(prq16~prq50). 기존 주제에 문제를 더하고, 인덱스와 쿼리, 보안, 외부 연동, 배포와 운영을 새로 다룬다.
-// 기준 버전은 practicalQuestions.js와 같다(Spring Boot 3, Spring Framework 6.2, Hibernate 6, MySQL 8, Kafka 3)
+// 기준 버전은 practicalQuestions.ts와 같다(Spring Boot 3, Spring Framework 6.2, Hibernate 6, MySQL 8, Kafka 3)
 export const PRACTICAL_MORE = [
   {
     id: 'prq16', sec: 'tx', topic: '읽기 전용 트랜잭션',

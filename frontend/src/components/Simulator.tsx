@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 // type: gantt(스케줄링 간트 차트) · frames(페이지 교체 프레임 표) · disk(디스크 헤드 이동)
 const COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#06B6D4', '#8B5CF6'];
 
-export default function Simulator({ sim }) {
+export default function Simulator({ sim }: { sim? }) {
   const total = sim.type === 'gantt' ? sim.segs.length : sim.type === 'frames' ? sim.steps.length : sim.path.length - 1;
   const [step, setStep] = useState(0); // 지금까지 보여 준 단계 수
   const [playing, setPlaying] = useState(false);
@@ -35,7 +35,7 @@ export default function Simulator({ sim }) {
 }
 
 // 간트 차트: 실행 조각이 시간 순서대로 하나씩 채워지고, 끝난 프로세스의 대기 시간이 아래에 적힌다
-function Gantt({ sim, step }) {
+function Gantt({ sim, step }: { sim?; step? }) {
   const end = sim.segs[sim.segs.length - 1].e;
   const shown = sim.segs.slice(0, step);
   const now = shown.length ? shown[shown.length - 1].e : 0;
@@ -71,7 +71,7 @@ function Gantt({ sim, step }) {
 }
 
 // 프레임 표: 참조할 때마다 한 열씩 생기고, 부재가 난 열은 붉게 표시된다
-function Frames({ sim, step }) {
+function Frames({ sim, step }: { sim?; step? }) {
   const shown = sim.steps.slice(0, step);
   const faults = shown.filter(s => s.fault).length;
   return (
@@ -108,7 +108,7 @@ function Frames({ sim, step }) {
 }
 
 // 디스크: 가로는 트랙 번호, 세로는 시간. 헤드가 움직인 자취를 꺾은선으로 그린다
-function Disk({ sim, step }) {
+function Disk({ sim, step }: { sim?; step? }) {
   const W = 600;
   const rowH = 26;
   const H = sim.path.length * rowH + 14;

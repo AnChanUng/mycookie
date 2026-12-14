@@ -12,7 +12,7 @@ const config = () => ({ headers: membershipHeaders(), timeout: 20000 });
 const STATE_LABEL = { friends: '친구', sent: '요청 보냄', received: '요청 받음', none: '' };
 
 // 친구 찾기 · 받은 요청 · 추천 · 친구 목록과 1:1 대화. 모두 로그인한 계정끼리만 쓴다
-export default function DirectChat({ participants, self, openWith = null }) {
+export default function DirectChat({ participants, self, openWith = null }: { participants?; self?; openWith? }) {
   const [threads, setThreads] = useState([]);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);

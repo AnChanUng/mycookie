@@ -182,7 +182,7 @@ try {
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const remote = mockPrivateApi(api, FIXTURES, hubDocs);
   api.put = async (url, body) => { if (url.endsWith('/official-interview-edits')) savedEdits = body.data; return { data: { ok: true } }; };
-  const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.tsx');
   const mount = async entry => {
     await act(async () => {
       view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [entry] },

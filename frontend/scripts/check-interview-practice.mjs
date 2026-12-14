@@ -38,7 +38,7 @@ let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.defaults.adapter = async config => ({ data: { available: false }, status: 200, statusText: 'OK', headers: {}, config });
-  const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.tsx');
   await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); });
   const button = label => view.root.findAll(n => n.type === 'button' && text(n) === label)[0];
   const change = async (label,value) => act(() => view.root.findByProps({'aria-label':label}).props.onChange({target:{value}}));

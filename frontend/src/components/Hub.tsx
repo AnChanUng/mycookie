@@ -16,7 +16,7 @@ function Tile({ to, href, className, label, children }: { to?: string; href?: st
 
 // 화면 제목: (안쪽 화면이면) 뒤로 가기, 작은 라벨, 큰 제목, 설명, 요약 숫자.
 // 최상위 메뉴 화면은 머리말 메뉴가 있으니 "홈으로"를 두지 않는다. art를 주면 첫 화면 분야 카드와 같은 그림을 오른쪽에 둔다
-export function HubHeader({ back = null, eyebrow, title, desc, stats = [], art, tone }) {
+export function HubHeader({ back = null, eyebrow, title, desc, stats = [], art, tone }: { back?; eyebrow?; title?; desc?; stats?; art?; tone? }) {
   return (
     <div className={`page-header hub-head${art ? ' hub-head--art' : ''}`} style={tone ? { '--tone': tone } : undefined}>
       <div className="hub-head-text">
@@ -36,7 +36,7 @@ export function HubHeader({ back = null, eyebrow, title, desc, stats = [], art, 
 }
 
 // 맨 위에 한 줄 전체를 쓰는 큰 칸(가장 먼저 눌러 볼 곳)
-export function HubFeature({ to, href, icon, title, desc, meta, cta }) {
+export function HubFeature({ to, href, icon, title, desc, meta, cta }: { to?; href?; icon?; title?; desc?; meta?; cta? }) {
   return (
     <Tile to={to} href={href} className="hub-feature">
       <span className="ds-icon hub-feature-icon" aria-hidden="true">{icon}</span>
@@ -51,7 +51,7 @@ export function HubFeature({ to, href, icon, title, desc, meta, cta }) {
 }
 
 // 제목이 붙은 칸 묶음. 칸은 3열(4개일 때는 4열)
-export function HubSection({ title, note, children }) {
+export function HubSection({ title, note, children }: { title?; note?; children? }) {
   const count = Children.toArray(children).length;
   return (
     <section className="hub-section" aria-label={title}>
@@ -67,7 +67,7 @@ export function HubSection({ title, note, children }) {
 const split = text => (text || '').split(/\s+·\s+|,\s*/).map(t => t.trim()).filter(Boolean);
 
 // 칸 하나: 아이콘 · 배지 / 제목 / 설명 또는 주제 칩 / 아래쪽 바로가기
-export function HubCard({ to, href, icon, badge, title, desc, topics, go, label }) {
+export function HubCard({ to, href, icon, badge, title, desc, topics, go, label }: { to?; href?; icon?; badge?; title?; desc?; topics?; go?; label? }) {
   const chips = Array.isArray(topics) ? topics : topics ? split(topics) : [];
   return (
     <Tile to={to} href={href} className="hub-card" label={label || title}>

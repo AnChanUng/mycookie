@@ -1,6 +1,6 @@
 // 공개 패치노트(/changelog). 누구나 보는 페이지이므로 비공개 문제집, 개인 연습 기록 같은 내용은 적지 않는다.
 // 새 소식은 맨 위 연, 월에 추가한다. 사용자가 체감하는 기능만 버전당 3~4개로 적고, 자세한 변경은 release PR과 GitHub Release에 남긴다.
-// version이 있으면 그 달의 대표 버전으로 보여 준다. 버전 규칙은 patchNotes.js 맨 위를 따른다.
+// version이 있으면 그 달의 대표 버전으로 보여 준다. 버전 규칙은 patchNotes.ts 맨 위를 따른다.
 export const CHANGELOG = [
   {
     year: 2026,

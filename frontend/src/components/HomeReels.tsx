@@ -121,7 +121,7 @@ export default function HomeReels() {
 // 알림이 오기 전이나 오지 않을 때는 카드 너비로 어림한 높이를 쓴다(estimateEmbedHeight)
 // 재생기를 카드보다 넓게 그린 뒤 이 비율로 줄여 보여 준다(재생기가 326px보다 좁으면 잘리기 때문에 카드만 작게 한다)
 const SCALE = 0.72;
-function ReelEmbed({ reel }) {
+function ReelEmbed({ reel }: { reel? }) {
   const box = useRef(null);
   const frame = useRef(null);
   const [width, setWidth] = useState(326);
@@ -152,7 +152,7 @@ function ReelEmbed({ reel }) {
 }
 
 // 아직 주소가 없는 편: 썸네일과 제목만 보이고 누르면 프로필 릴스 목록이 새 탭으로 열린다
-function ReelCard({ reel }) {
+function ReelCard({ reel }: { reel? }) {
   return <a className="rl-card" href={reel.url || REELS_PROFILE} target="_blank" rel="noopener noreferrer">
     <img className="rl-cover" src={reel.cover} alt="" width="216" height="384" loading="lazy" decoding="async" />
     <span className="rl-label">{reelLabel(reel)}</span>

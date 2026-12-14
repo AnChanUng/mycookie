@@ -1,5 +1,5 @@
 // 기업 면접 준비 문서(prep-plan, prep-plan-depth)를 면접 준비 화면과 같은 질문 카드로 바꾼다. 화면 없이 돌아가는 순수 함수만 둔다.
-// 카드 모양은 interviewHub.js와 같고, group은 왼쪽 메뉴의 주제로 나누는 값이다. 자료 내용은 서버에만 있다
+// 카드 모양은 interviewHub.ts와 같고, group은 왼쪽 메뉴의 주제로 나누는 값이다. 자료 내용은 서버에만 있다
 const list = value => (Array.isArray(value) ? value : []);
 const step = (id, depth, { q, a, tip, cores }: { q?: string; a?: string; tip?: string; cores?: unknown }) => ({ id, depth, question: q, answer: a || '', format: 'lines', note: tip || '', intent: '', points: [], cores: list(cores) });
 

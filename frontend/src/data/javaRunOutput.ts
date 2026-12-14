@@ -1,4 +1,4 @@
-// Main.java(javaPracticeFile.js)가 찍은 출력을 테스트 케이스별 결과로 바꾼다.
+// Main.java(javaPracticeFile.ts)가 찍은 출력을 테스트 케이스별 결과로 바꾼다.
 // 채점 서버가 생기면 같은 모양({ status, cases, message })으로 돌려주면 화면은 그대로 쓴다.
 export function parseJavaOutput(text, caseCount) {
   const output = text.replace(/\r\n?/g, '\n').trim();
