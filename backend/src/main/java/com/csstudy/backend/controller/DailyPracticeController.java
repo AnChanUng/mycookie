@@ -19,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// 학습 메일의 보기 링크와 "정답 확인하고 5문제 더 풀기"로 들어오는 화면이 쓰는 오늘의 문제와 연습 문제. 메일 본문과 같은 공개 학습 자료라 로그인 없이 읽는다
+// 학습 메일의 보기 링크와 "5문제 더 풀기"로 들어오는 화면이 쓰는 오늘의 문제와 연습 문제. 메일 본문과 같은 공개 학습 자료라 로그인 없이 읽는다
 @RestController
 @RequestMapping("/api/v1/daily")
 @RequiredArgsConstructor
