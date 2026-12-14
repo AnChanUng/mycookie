@@ -53,7 +53,7 @@ function Interview() {
 }
 
 function Ai() {
-  const layers = [[30, [28, 56, 84]], [80, [18, 42, 66, 90]], [130, [40, 72]]];
+  const layers: [number, number[]][] = [[30, [28, 56, 84]], [80, [18, 42, 66, 90]], [130, [40, 72]]];
   const lines = [];
   for (let l = 0; l < layers.length - 1; l++) {
     const [x1, ys1] = layers[l], [x2, ys2] = layers[l + 1];

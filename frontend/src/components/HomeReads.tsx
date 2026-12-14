@@ -82,7 +82,7 @@ export function HomeTicker() {
 
 // 회사 이름과 색으로 만든 타일을 먼저 깔고, 대표 이미지가 다 불러와지면 그 위에 서서히 띄운다.
 // 이미지 서버가 응답하지 않거나 늦어도 빈 회색 칸 대신 타일이 보인다. 불러오기에 실패하면 이미지를 뺀다
-function Thumb({ post, big }) {
+function Thumb({ post, big }: { post; big?: boolean }) {
   const [state, setState] = useState('wait'); // wait, ready, broken
   const tone = { '--tone': toneOf(post.company) };
   const photo = post.imageUrl && state !== 'broken';

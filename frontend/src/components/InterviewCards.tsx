@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import { GlossaryCapture } from './StudyGlossary';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
 import { ANSWER_TEMPLATES, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
@@ -197,7 +197,7 @@ function CoreText({ text, id, phrases = [] }) {
         ? <strong className="answer-core" key={j}>{part.text}</strong> : part.text)}</span>);
 }
 
-const strongAsCore = { strong: ({ children }) => <strong className="answer-core">{children}</strong> };
+const strongAsCore: Components = { strong: ({ children }) => <strong className="answer-core">{children}</strong> };
 
 /** 모범답안과 답변 포인트 */
 function Answer({ item, big = false }) {
@@ -298,7 +298,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
   };
 
   useEffect(() => {
-    const before = document.activeElement;
+    const before = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog.current?.focus();

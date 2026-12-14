@@ -39,7 +39,7 @@ console.error = (...args) => { if (!String(args[0]).startsWith('react-test-rende
 const text = node => typeof node === 'string' ? node : (node?.children || []).map(text).join('');
 let view, recording, requestCount = 0;
 try {
-  const { default: Audio } = await server.ssrLoadModule('/src/components/InterviewAudio.jsx');
+  const { default: Audio } = await server.ssrLoadModule('/src/components/InterviewAudio.tsx');
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.get = async () => ({ data: { available: true } });
   api.post = async (path, data, options) => {

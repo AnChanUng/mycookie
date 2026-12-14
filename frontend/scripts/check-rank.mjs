@@ -14,7 +14,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 let view;
 try {
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.jsx');
+ const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.tsx');
  const top=Array.from({length:8},(_,i)=>({rank:i+1,nickname:'사용자'+(i+1),count:100-i,me:i===7}));
  api.defaults.adapter=async config=>{
   assert.equal(config.params.all,true);

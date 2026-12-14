@@ -14,7 +14,7 @@ function hue(name = '') {
 }
 
 // look: 프로필 꾸미기에서 고른 { avatar, frame }. 없으면 지금처럼 닉네임 첫 글자
-export function Avatar({ name, online, small, look }) {
+export function Avatar({ name, online, small, look }: { name: string; online?: boolean; small?: boolean; look? }) {
   const initial = [...(name || '?').trim()][0] || '?';
   const frame = look?.frame && look.frame !== 'none' ? ` frame-${look.frame}${small ? ' pf-small' : ''}` : '';
   return (
@@ -54,7 +54,7 @@ export function ReactionPicker({ onPick }) {
 }
 
 // 입력창 옆 이모지 버튼. 고른 이모지를 글에 넣는다
-export function EmojiButton({ onPick, disabled }) {
+export function EmojiButton({ onPick, disabled }: { onPick: (emoji: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {

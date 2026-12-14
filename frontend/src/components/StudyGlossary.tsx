@@ -13,7 +13,7 @@ const errorText = e => e?.response?.data?.error || (e?.response ? '용어집을 
 
 export function GlossaryProvider({ children, enabled = true }) {
   const token = account()?.token || '';
-  const [state, setState] = useState({ status: 'loading', rows: [], error: '' });
+  const [state, setState] = useState<{ token?: string; status: string; rows: ReturnType<typeof glossaryRows>; error: string }>({ status: 'loading', rows: [], error: '' });
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);

@@ -332,7 +332,7 @@ try {
   for (const line of ['힘들었던 경험은 ○○입니다.', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.']) assert.ok(text(template).includes(line), line);
   assert.equal(text(template.findAllByType('strong')[0]), '○○입니다.');
   // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
-  const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.jsx');
+  const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.tsx');
   let form = { question: '질문', answer: '' };
   let formView;
   const draw = () => act(async () => {

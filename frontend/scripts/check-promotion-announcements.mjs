@@ -18,7 +18,7 @@ console.error=(...args)=>{if(!String(args[0]).startsWith('react-test-renderer is
 let view;
 const text=node=>typeof node==='string'?node:(Array.isArray(node)?node:node?.children||[]).map(text).join('');
 try{
- const {default:Notice}=await server.ssrLoadModule('/src/components/PromotionAnnouncements.jsx');
+ const {default:Notice}=await server.ssrLoadModule('/src/components/PromotionAnnouncements.tsx');
  await act(()=>{view=TestRenderer.create(React.createElement(React.Fragment,null,React.createElement(Notice),React.createElement(Notice)));});
  assert.equal(sources.length,2);assert.ok(sources.every(s=>s.url.endsWith('/promotions/stream')));
  await act(()=>sources.forEach(s=>s.emit({id:'notice-1',nickname:'다른사람',tierName:'다이아 Ⅴ'})));

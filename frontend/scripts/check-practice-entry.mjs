@@ -8,7 +8,7 @@ const server=await createServer({server:{middlewareMode:true,hmr:false},appType:
 let view,location,navigate;
 function Probe(){location=useLocation();navigate=useNavigate();return null;}
 try {
- const {default:Entry}=await server.ssrLoadModule('/src/components/PracticeEntry.jsx');
+ const {default:Entry}=await server.ssrLoadModule('/src/components/PracticeEntry.tsx');
  await act(async()=>{view=Renderer.create(React.createElement(MemoryRouter,{initialEntries:['/previous','/chanung?version=example_ver1#cu-intro'],initialIndex:1},React.createElement(Probe),React.createElement(Routes,null,
  React.createElement(Route,{path:'/chanung',element:React.createElement(Entry)}),
  React.createElement(Route,{path:'*',element:React.createElement('div')}))));});

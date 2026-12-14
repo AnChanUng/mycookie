@@ -39,7 +39,7 @@ const { default: React } = await import('react');
 const { renderToStaticMarkup } = await import('react-dom/server');
 const server = await createServer({server:{middlewareMode:true},appType:'custom',logLevel:'silent'});
 try {
-  const {default:Panel} = await server.ssrLoadModule('/src/components/UsageInsights.jsx');
+  const {default:Panel} = await server.ssrLoadModule('/src/components/UsageInsights.tsx');
   const html = renderToStaticMarkup(React.createElement(Panel,{data,reports:{open:2}}));
   assert.ok(html.includes('지표를 읽는 기준표') && html.includes('미처리 제보 2건'));
   assert.ok(html.includes('브라우저당 4.0회') && html.includes('면접 연습 열기'));

@@ -85,9 +85,9 @@ const SERVER_LIMIT = 30;
  *    (지운 릴스를 재생기로 띄우면 "삭제된 게시물" 안내가 보인다). 서버는 최신 30편만 주므로, 그보다 오래된 편은 그대로 둔다
  *  서버가 꺼져 있거나 실패하면 items가 비어 저장소 목록 그대로다 */
 // 저장소 목록의 한 편. 서버에서 새로 온 편은 연습 링크가 없고, 조회수는 서버가 준 편에만 붙는다
-type Reel = Omit<(typeof INTERVIEW_REELS)[number], 'practice'> & { practice?: string; views?: number };
+export type Reel = Omit<(typeof INTERVIEW_REELS)[number], 'practice'> & { practice?: string; views?: number };
 
-export function mergeReels(items = [], list = INTERVIEW_REELS) {
+export function mergeReels(items = [], list: Reel[] = INTERVIEW_REELS): Reel[] {
   const merged: Reel[] = list.map(r => ({ ...r }));
   const live = items.filter(it => codeOf(it?.url) && Number.isFinite(Date.parse(it.publishedAt)));
   if (live.length) {
@@ -134,7 +134,7 @@ export function embedHeightFrom(data) {
 }
 
 /** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
-export function nextReelAt(now = Date.now(), list = INTERVIEW_REELS) {
+export function nextReelAt(now = Date.now(), list: Reel[] = INTERVIEW_REELS) {
   const times = list.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
   return times.length ? Math.min(...times) : null;
 }
@@ -159,7 +159,7 @@ export function viewLabel(n) {
 /** 지금 보여 줄 릴스: 게시 시각이 지난 것만, 최신 편이 앞에 오게.
  *  needUrl이면 주소가 아직 없는 편은 뺀다. 게시 시각이 막 지났어도 서버가 인스타그램 주소를 받기 전(최대 10분)에는
  *  썸네일 카드 하나만 재생기들 사이에 섞여 보이지 않게, 주소가 생긴 뒤에 나타난다 */
-export function publishedReels(now = Date.now(), list = INTERVIEW_REELS, { needUrl = false } = {}) {
+export function publishedReels(now = Date.now(), list: Reel[] = INTERVIEW_REELS, { needUrl = false } = {}) {
   return list
     .filter(r => r.url || (!needUrl && Date.parse(r.publishAt) <= now))
     .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));

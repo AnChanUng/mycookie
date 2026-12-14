@@ -8,7 +8,7 @@ import { INTERVIEW_NOTES } from '../src/data/interviewNotes.ts';
 const original = fs.readFileSync(new URL('../src/data/vendor/backend-interview-question.md', import.meta.url), 'utf8');
 const server = await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});
 try {
-  const {default: Answer} = await server.ssrLoadModule('/src/components/NoteAnswer.jsx');
+  const {default: Answer} = await server.ssrLoadModule('/src/components/NoteAnswer.tsx');
   let empty=0, code=0;
   for(const section of INTERVIEW_NOTES) for(const entry of section.items) {
     const line=Number(entry.sourceUrl.match(/#L(\d+)$/)[1]);

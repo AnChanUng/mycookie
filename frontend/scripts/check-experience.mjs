@@ -41,7 +41,7 @@ try{
  const title=view.root.findByType('h3').findByType('button');
  await act(async()=>title.props.onClick());assert.equal(view.root.findAllByProps({className:'experience-detail'}).length,1);
  await act(async()=>view.unmount());
- const {default:Entry}=await server.ssrLoadModule('/src/components/PracticeEntry.jsx');
+ const {default:Entry}=await server.ssrLoadModule('/src/components/PracticeEntry.tsx');
  function Probe(){loc=useLocation();nav=useNavigate();return null;}
  await act(async()=>{view=Renderer.create(React.createElement(MemoryRouter,{initialEntries:['/previous','/chanung/experience?x=1#batch'],initialIndex:1},React.createElement(Probe),React.createElement(Routes,null,React.createElement(Route,{path:'/chanung/experience',element:React.createElement(Entry,{suffix:'/experience'})}),React.createElement(Route,{path:'*',element:React.createElement(Page)}))));});await settle(act);
  assert.equal(loc.pathname,'/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience');

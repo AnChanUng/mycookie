@@ -18,4 +18,13 @@ interface Window {
   // 예전 Safari의 접두어 붙은 오디오 API
   webkitAudioContext?: typeof AudioContext;
   webkitOfflineAudioContext?: typeof OfflineAudioContext;
+  // 카카오 공유 SDK
+  Kakao?: KakaoSdk;
+}
+
+// 카카오 JavaScript SDK(공유하기). 화면이 쓰는 기능만 적는다
+interface KakaoSdk {
+  isInitialized(): boolean;
+  init(key: string): void;
+  Share?: { sendDefault?: (options: Record<string, unknown>) => void };
 }

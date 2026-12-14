@@ -188,7 +188,7 @@ export default function HeaderSubscribe() {
       if (event.key !== 'Tab') return;
       // 열린 창 안에서만 Tab 초점이 돌게 한다(aria-modal만으로는 배경으로 빠져나간다)
       const panel = document.getElementById('hs-panel');
-      const items = panel ? [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      const items = panel ? [...panel.querySelectorAll<HTMLElement & { disabled?: boolean }>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
         .filter(el => !el.disabled && el.offsetParent !== null) : [];
       if (!items.length) return;
       const first = items[0];

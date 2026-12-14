@@ -32,7 +32,7 @@ const KEEP = 200;
 const SEEN_KEY = 'lounge:seen';
 
 // 서버는 반응을 이모지 → 누른 사람(방문자 ID 앞 8자) 목록으로 보낸다
-const reactionList = (m, me) => Object.entries(m.reactions || {})
+const reactionList = (m, me) => Object.entries<string[]>(m.reactions || {})
   .map(([emoji, who]) => ({ emoji, count: who.length, mine: who.includes(me) }));
 
 const readSeen = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };

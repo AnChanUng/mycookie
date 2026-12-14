@@ -100,7 +100,7 @@ export default function DirectChat({ participants, self, openWith = null }) {
   }, [selected]);
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [messages.length]);
 
-  const run = async (action, done) => {
+  const run = async (action, done?) => {
     if (busy) return;
     setBusy(true); setError(''); setNotice('');
     try {

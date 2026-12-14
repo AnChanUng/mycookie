@@ -34,7 +34,7 @@ export function layout(list, authorOf) {
     const prev = list[i - 1], next = list[i + 1];
     const day = !prev || new Date(prev.at).toDateString() !== new Date(m.at).toDateString();
     const joined = (a, b) => a && b && authorOf(a) === authorOf(b)
-      && new Date(b.at) - new Date(a.at) < GROUP_GAP
+      && new Date(b.at).getTime() - new Date(a.at).getTime() < GROUP_GAP
       && new Date(a.at).toDateString() === new Date(b.at).toDateString();
     return { m, day, first: !joined(prev, m), last: !joined(m, next) };
   });

@@ -73,7 +73,7 @@ try {
     else docs.set(url, body.data);
     return { data: { ok: true } };
   };
-  const { GlossaryProvider, TodayGlossary, GlossaryCapture } = await server.ssrLoadModule('/src/components/StudyGlossary.jsx');
+  const { GlossaryProvider, TodayGlossary, GlossaryCapture } = await server.ssrLoadModule('/src/components/StudyGlossary.tsx');
   const { default: Page } = await server.ssrLoadModule('/src/pages/StudyGlossaryPage.jsx');
   const { useCompanyPrepState } = await server.ssrLoadModule('/src/hooks/useCompanyPrepState.ts');
   function PrepButton() {

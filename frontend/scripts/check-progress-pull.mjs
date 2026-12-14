@@ -154,9 +154,9 @@ try {
 
   // 공통 틀이 이 일을 맡고, 순위 화면은 따로 문제집 수만큼 부르지 않는다
   const read = file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
-  assert.match(read('components/Layout.jsx'), /useProgressPull\(\)/);
-  assert.doesNotMatch(read('components/SolveRank.jsx'), /syncAllProgress|BANKS/);
-  for (const file of ['pages/Main.jsx', 'pages/AccountPage.jsx', 'components/MemberMenu.jsx', 'pages/WeakPage.jsx']) {
+  assert.match(read('components/Layout.tsx'), /useProgressPull\(\)/);
+  assert.doesNotMatch(read('components/SolveRank.tsx'), /syncAllProgress|BANKS/);
+  for (const file of ['pages/Main.jsx', 'pages/AccountPage.jsx', 'components/MemberMenu.tsx', 'pages/WeakPage.jsx']) {
     assert.match(read(file), /useRecordsVersion\(\)/, `${file} recounts after a pull`);
   }
   assert.deepEqual(errors, []);

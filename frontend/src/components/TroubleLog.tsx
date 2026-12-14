@@ -21,7 +21,7 @@ export default function TroubleLog({ back = null }) {
   }, []);
   if (failed) return <div className="fade-in"><p role="alert">기록을 불러오지 못했습니다. 새로고침해 주세요.</p></div>;
   if (!items) return <div className="fade-in"><p role="status">기록을 불러오는 중…</p></div>;
-  const groups = [...CATEGORIES, ...new Set(items.map(troubleGroup).filter(g => !CATEGORIES.includes(g)))]
+  const groups = [...CATEGORIES, ...new Set<string>(items.map(troubleGroup).filter(g => !CATEGORIES.includes(g)))]
     .filter(g => items.some(t => troubleGroup(t) === g));
   const q = query.trim().toLowerCase();
   const visible = items.filter(t => (!group || troubleGroup(t) === group)

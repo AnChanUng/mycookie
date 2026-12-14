@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import api from '../api';
@@ -35,7 +35,7 @@ async function loadCard(nickname) {
 }
 
 // 닉네임을 감싸는 버튼. 누르면 그 옆에 프로필 카드가 뜬다
-export function ProfileName({ nickname, className = '', children }) {
+export function ProfileName({ nickname, className = '', children }: { nickname: string; className?: string; children?: ReactNode }) {
   const [anchor, setAnchor] = useState(null);
   const button = useRef(null);
   if (!nickname) return children || null;

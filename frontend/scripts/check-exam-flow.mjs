@@ -99,7 +99,7 @@ try {
   assert.ok(!view.root.findAllByType('a').some(a=>String(a.props.href).startsWith('/question/')));
   await act(()=>view.unmount());
  }
- const {default:Similar}=await server.ssrLoadModule('/src/components/SimilarQuestion.jsx');
+ const {default:Similar}=await server.ssrLoadModule('/src/components/SimilarQuestion.tsx');
  const q=bank.questions.find(q=>q.id==='pa19');
  await act(()=>{view=TestRenderer.create(React.createElement(Similar,{q}));});
  await click(view.root.findByType('button'));

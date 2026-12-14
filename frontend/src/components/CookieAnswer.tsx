@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 
 // Only a verified, line-final citation is presentation markup. Code and links are literal.
 function citationMarkers(sources) {
@@ -42,7 +42,7 @@ const markdownComponents = {
       aria-expanded={expanded === source.n} aria-controls={id}
       onClick={() => setExpanded(expanded === source.n ? null : source.n)}>{label}</button>;
   },
-};
+} as Components;
 
 export default function CookieAnswer({ turn }) {
   const [expanded, setExpanded] = useState(null);

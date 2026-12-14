@@ -51,7 +51,7 @@ assert.ok(topicGaps <= Object.values(KNOWN_GAPS).reduce((a, b) => a + b, 0), `ì£
 // SSR verifies the actual JSX and text escaping without browser permission or network access.
 const server=await createServer({server:{middlewareMode:true,hmr:false},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}});
 try {
-  const {default:Detail}=await server.ssrLoadModule('/src/components/QuestionExplanation.jsx');
+  const {default:Detail}=await server.ssrLoadModule('/src/components/QuestionExplanation.tsx');
   const {default:React}=await import('react');
   const {renderToStaticMarkup}=await import('react-dom/server');
   for(const q of [...old.filter(q => explanationFor(q)?.length > 70),...pearl.questions.filter(q=>!q.kind)]) {

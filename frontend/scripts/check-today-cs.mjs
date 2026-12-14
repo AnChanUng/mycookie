@@ -29,7 +29,7 @@ globalThis.setInterval=(fn,delay,...args)=>{if(delay===1000)midnightTick=fn;retu
 console.error=(...args)=>{if(!String(args[0]).startsWith('react-test-renderer is deprecated'))errors.push(args.join(' '));};
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
- const {default:Today}=await server.ssrLoadModule('/src/components/TodayCs.jsx');
+ const {default:Today}=await server.ssrLoadModule('/src/components/TodayCs.tsx');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const {buildAccountRetry}=await server.ssrLoadModule('/src/accountRetry.ts');
  api.defaults.adapter=async config=>({data:{data:null},status:200,statusText:'OK',headers:{},config});

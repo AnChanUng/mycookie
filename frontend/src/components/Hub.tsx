@@ -1,4 +1,4 @@
-import { Children } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import HomeFieldArt from './HomeFieldArt';
 import '../styles/hub.css';
@@ -7,7 +7,7 @@ import '../styles/hub.css';
 // 메인과 같은 둥근 카드와 연한 분야색(styles/v2.css)을 사용한다.
 
 // 칸 하나를 사이트 안 주소(to), 바깥 주소(href, 새 탭), 누를 수 없는 칸(둘 다 없음) 중 하나로 그린다
-function Tile({ to, href, className, label, children }) {
+function Tile({ to, href, className, label, children }: { to?: string; href?: string; className?: string; label?: string; children?: ReactNode }) {
   if (to) return <Link to={to} className={className} aria-label={label}>{children}</Link>;
   if (href) return <a href={href} target="_blank" rel="noopener noreferrer" className={className}
     aria-label={label ? `${label} (새 탭에서 열림)` : undefined}>{children}</a>;

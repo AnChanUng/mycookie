@@ -3,11 +3,12 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import TierBadge from './TierBadge';
 import { TIER_NAMES } from '../membership';
+import type { TierKey } from '../types/account';
 
 // 순위 제목 옆 "등급 안내" 버튼과 포인트 상점 바로가기. 누르면 순위 올리는 법과 등급별 기준표를 가운데 큰 창으로 보여 준다(웹 화면 기준)
 // 숫자는 지금까지 푼 "서로 다른 문제"의 누적 개수. 기준은 백엔드 등급 계산과 같아야 한다
 const DIVISIONS = ['Ⅴ', 'Ⅳ', 'Ⅲ', 'Ⅱ', 'Ⅰ'];
-const TIERS = [
+const TIERS: [TierKey, string, string[]][] = [
   ['BRONZE', '처음 오면 누구나', ['0~4', '5~11', '12~24', '25~44', '45~49']],
   ['SILVER', '서로 다른 문제 50개 이상', ['50~59', '60~79', '80~99', '100~119', '120~149']],
   ['GOLD', '서로 다른 문제 150개 이상', ['150~169', '170~199', '200~229', '230~259', '260~299']],
