@@ -33,7 +33,9 @@ export function installUsageClicks(target, location, emit) {
   target.addEventListener?.('click', click, true);
   return () => target.removeEventListener?.('click', click, true);
 }
-export function usageInsights(data = {}) {
+// 서버 이용 통계 한 줄(GET /admin/usage). 화면이 읽는 칸만 적는다
+type UsageRow = { path?: string; detail?: string; range?: number; count?: number; visitors?: number; [key: string]: unknown };
+export function usageInsights(data: { clicks?: UsageRow[]; pages?: UsageRow[] } = {}) {
   const number = n => Number.isFinite(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
   const clicks = (data.clicks || []).map(row => ({...row,count:number(row.range)})).filter(row=>row.count>0).sort((a,b)=>b.count-a.count);
   const pages = (data.pages || []).map(row => ({...row,count:number(row.count),visitors:number(row.visitors),repeat:number(row.visitors)?number(row.count)/number(row.visitors):null})).sort((a,b)=>b.count-a.count);

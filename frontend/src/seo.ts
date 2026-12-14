@@ -71,14 +71,14 @@ function setMeta(attr, key, value) {
 }
 
 function setCanonical(url) {
-  let el = document.head.querySelector('link[rel="canonical"]');
+  let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!el) { el = document.createElement('link'); el.rel = 'canonical'; document.head.appendChild(el); }
   el.href = url;
 }
 
 // 제목, 설명, 정규 주소, 공유 미리보기(Open Graph, 트위터 카드), 검색 허용 여부를 head에 쓴다.
 // 넘긴 값만 바꾸므로 화면 훅(usePageMeta)이 일부만 덮어쓸 수 있다
-export function writeHead({ title, description, path, index, image }) {
+export function writeHead({ title, description, path, index, image }: { title?: string; description?: string; path?: string; index?: boolean; image?: string }) {
   if (!hasHead()) return;
   if (title) {
     document.title = title;
@@ -111,7 +111,7 @@ export function applySeo(pathname) {
 
 // 화면마다 제목과 설명을 바꾸는 훅. 데이터가 늦게 오는 화면(개념 정리, 기업 문제집)과
 // 권한으로 막는 화면(noindex: true)에서 쓴다. title에는 사이트 이름을 붙이지 않고 넘긴다
-export function usePageMeta({ title, description, path, noindex } = {}) {
+export function usePageMeta({ title, description, path, noindex }: { title?: string; description?: string; path?: string; noindex?: boolean } = {}) {
   useEffect(() => {
     writeHead({
       title: title ? `${title} | ${SITE_NAME}` : undefined,

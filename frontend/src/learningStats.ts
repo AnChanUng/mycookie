@@ -1,3 +1,4 @@
+import type { QuestionStat } from './types/account';
 import { ACCOUNT_BANKS } from './accountRecords';
 import { allQuestions } from './data/examQuestions';
 import { CS_NOTES } from './data/csNotes';
@@ -43,7 +44,7 @@ export function collectLearning(user) {
     }
   }
   // 학습 메일 "오늘 주제 5문제"(/daily/:day)와 첫 화면 복습: 문제가 서버에 있어 기록에 적어 둔 제목과 주제를 쓴다
-  for (const [id, s] of Object.entries(readJson(`exam-progress:${DAILY_BANK}`, {})?.stats || {})) {
+  for (const [id, s] of Object.entries<QuestionStat>(readJson(`exam-progress:${DAILY_BANK}`, {})?.stats || {})) {
     add(DAILY_BANK, id, s, s?.title || `학습 메일 문항 ${id}`, '학습 메일', s?.theme || '학습 메일');
   }
   // 오늘(또는 어제)까지 하루도 빠지지 않고 이어진 날 수
@@ -59,7 +60,7 @@ export function collectLearning(user) {
     .slice(0, 4);
 
   const notes = user ? readJson(`cs-notes:v1:${user.nickname}`, {}) : {};
-  const notesDone = Object.values(notes || {}).filter(v => v?.done).length;
+  const notesDone = Object.values<{ done?: boolean }>(notes || {}).filter(v => v?.done).length;
 
   recent.sort((a, b) => b.at - a.at);
   return {

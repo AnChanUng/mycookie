@@ -3,8 +3,8 @@ import React, { act } from 'react';
 import TestRenderer from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
-import { initialGlossary, normalizeTerm, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanSources, isMastered, setMastered } from '../src/data/studyGlossary.js';
-import { normalizeCompanies } from '../src/data/companyInterviews.js';
+import { initialGlossary, normalizeTerm, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanSources, isMastered, setMastered } from '../src/data/studyGlossary.ts';
+import { normalizeCompanies } from '../src/data/companyInterviews.ts';
 import { FIXTURES } from './private-fixtures.mjs';
 
 const sample = initialGlossary();
@@ -75,7 +75,7 @@ try {
   };
   const { GlossaryProvider, TodayGlossary, GlossaryCapture } = await server.ssrLoadModule('/src/components/StudyGlossary.jsx');
   const { default: Page } = await server.ssrLoadModule('/src/pages/StudyGlossaryPage.jsx');
-  const { useCompanyPrepState } = await server.ssrLoadModule('/src/hooks/useCompanyPrepState.js');
+  const { useCompanyPrepState } = await server.ssrLoadModule('/src/hooks/useCompanyPrepState.ts');
   function PrepButton() {
     const model = useCompanyPrepState();
     return React.createElement('button', { onClick: () => model.setArchived('example', !model.archived('example')) }, model.archived('example') ? '복원' : '완료');

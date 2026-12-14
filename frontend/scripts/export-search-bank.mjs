@@ -3,9 +3,9 @@
 // 서버가 뜰 때 이 파일을 PostgreSQL search_documents 테이블에 넣는다(docs/search.md). 문제은행을 고친 뒤 다시 실행한다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/export-search-bank.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { COMPANIES, NCS, allQuestions } from '../src/data/examQuestions.js';
-import { CS_NOTES } from '../src/data/csNotes.js';
-import { WEB_ESSENTIALS } from '../src/data/webEssentials.js';
+import { COMPANIES, NCS, allQuestions } from '../src/data/examQuestions.ts';
+import { CS_NOTES } from '../src/data/csNotes.ts';
+import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
 
 const banks = [...COMPANIES.filter(c => c.ready), NCS];
 // 도우미에 전달할 수 있는 자체 제작 공개 연습 문제집만 선정한다.

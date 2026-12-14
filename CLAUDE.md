@@ -27,7 +27,7 @@
 - 권한 부여와 관리자 계정 생성은 홈서버의 관리자 키로만 한다(`deploy/homeserver/account.sh`, 문서 `docs/homeserver.md`). 인터넷 쪽 화면에 이 기능을 만들지 않는다.
 - 소유자 전용(OWNER) 민감 자료은 화면 코드에 넣지 말고 서버에 저장해 권한으로 내려준다.
 
-## 패치노트 (frontend/src/data/patchNotes.js, frontend/src/data/changelog.js)
+## 패치노트 (frontend/src/data/patchNotes.ts, frontend/src/data/changelog.ts)
 - 사용자가 체감하는 기능 변화만 적는다. 부하 테스트, 성능 측정, 인프라, 문서, 리팩터링 같은 비기능 항목은 넣지 않는다.
 - 핵심만 짧게. 버전당 항목 3~4개 이내, 자잘한 수정은 생략한다. 이미 적힌 자잘한 항목은 발견하는 대로 지운다.
 - 버전은 앞자리(대규모 개편, 서비스가 크게 바뀔 때만) · 가운데(큰 기능) · 끝자리(소규모 업데이트와 버그 수정)이고, 번호를 함부로 올리지 않는다. 배포(release PR 머지)가 끝나면 그 버전의 status를 released로 바꾼다.

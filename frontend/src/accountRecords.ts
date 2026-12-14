@@ -1,3 +1,4 @@
+import type { QuestionStat } from './types/account';
 import { BANKS, allQuestions, companyPath } from './data/examQuestions';
 import { TOPICS } from './data/topicBank';
 import { BUG_HUNT } from './data/bugHunt';
@@ -36,7 +37,7 @@ export function summarizeAccount(records) {
   let attempts = 0, correct = 0;
   for (const bank of ACCOUNT_BANKS) {
     const questions = new Map(allQuestions(bank).map(q => [String(q.id), q]));
-    for (const [id, stat] of Object.entries(records[bank.key]?.stats || {})) {
+    for (const [id, stat] of Object.entries<QuestionStat>(records[bank.key]?.stats || {})) {
       const c = Math.max(0, Number(stat.c) || 0), w = Math.max(0, Number(stat.w) || 0);
       if (!(c + w)) continue;
       attempts += c + w; correct += c;

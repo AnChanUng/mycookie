@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { createServer } from 'vite';
-import { encodeWav, InterviewRecorder } from '../src/interviewAudio.js';
+import { encodeWav, InterviewRecorder } from '../src/interviewAudio.ts';
 
 const wav = new DataView(await encodeWav(new Float32Array([-2, 0, 2])).arrayBuffer());
 assert.equal(wav.getUint32(24, true), 16000); assert.equal(wav.getInt16(44, true), -32768); assert.equal(wav.getInt16(48, true), 32767);

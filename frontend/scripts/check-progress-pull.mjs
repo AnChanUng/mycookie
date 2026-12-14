@@ -23,9 +23,9 @@ let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const sync = await server.ssrLoadModule('/src/sync.ts');
-  const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.js');
-  const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.js');
-  const { collectLearning } = await server.ssrLoadModule('/src/learningStats.js');
+  const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
+  const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.ts');
+  const { collectLearning } = await server.ssrLoadModule('/src/learningStats.ts');
   const { default: WeakPage } = await server.ssrLoadModule('/src/pages/WeakPage.jsx');
   // 실제 로그인(setAccount)처럼 기기 기록의 주인을 먼저 확인하고 계정을 바꾼다
   const login = name => {

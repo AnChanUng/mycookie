@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { INTERVIEW_NOTES } from '../src/data/interviewNotes.js';
+import { INTERVIEW_NOTES } from '../src/data/interviewNotes.ts';
 
 const original = fs.readFileSync(new URL('../src/data/vendor/backend-interview-question.md', import.meta.url), 'utf8');
 const server = await createServer({server:{middlewareMode:true,hmr:false},appType:'custom'});

@@ -54,7 +54,7 @@ export const ANSWER_TEMPLATES = [
 /** 답변 칸에 넣는 글. 직접 쓴 답은 적은 그대로 보여 주므로 굵게 표시(**)는 뺀다 */
 export const answerTemplateText = (id = 'lead') => (ANSWER_TEMPLATES.find(t => t.id === id) || ANSWER_TEMPLATES[0]).lines.map(([, line]) => line.replaceAll('**', '')).join('\n');
 
-const RULES = [
+const RULES: [string, RegExp][] = [
   ['ai', /\bai\b|\bllm\b|\brag\b|\bmcp\b|파인\s?튜닝|미세\s?조정|fine[- ]?tun|머신\s?러닝|machine learning|딥\s?러닝|deep learning|임베딩|embedding|벡터\s?(?:db|데이터베이스)|vector (?:db|database)|트랜스포머|\btransformer\b|프롬프트|\bprompt\b|환각|hallucination|컨텍스트 윈도우|context window/i],
   ['jpa', /\bjpa\b|\borm\b|hibernate|하이버네이트|영속성|querydsl|n\+1/i],
   ['cache', /redis|레디스|캐시 전략|cache.aside|분산 락/i],

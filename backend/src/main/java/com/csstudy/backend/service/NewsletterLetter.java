@@ -16,7 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // 구독 메일 본문. 웹 필수지식 문답 하나를 중심으로 같은 분야 문답, 꼬리질문, 체크리스트, 참고 자료를 엮어 긴 학습 편지를 만든다.
-// 문답 원본: frontend/src/data/webEssentials.js → scripts/export-web-essentials.mjs → newsletter/web-essentials.json
+// 문답 원본: frontend/src/data/webEssentials.ts → scripts/export-web-essentials.mjs → newsletter/web-essentials.json
 @Component
 public class NewsletterLetter {
 

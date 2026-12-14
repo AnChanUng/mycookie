@@ -1,10 +1,10 @@
 // 노트 기반 문제(웹노트 · 전공노트) 검사. 모든 노트에 객관식이 있는지, 가리키는 노트가 실제로 있는지,
 // 정답 번호와 정답 보기 길이가 한쪽으로 쏠리지 않았는지 확인한다.
 //   npm run check:note-quiz
-import { WEB_ESSENTIALS } from '../src/data/webEssentials.js';
-import { WEB_NOTE_QUESTIONS } from '../src/data/webNoteQuestions.js';
-import { CS_NOTES } from '../src/data/csNotes.js';
-import { CS_NOTE_QUESTIONS } from '../src/data/csNoteQuestions.js';
+import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
+import { WEB_NOTE_QUESTIONS } from '../src/data/webNoteQuestions.ts';
+import { CS_NOTES } from '../src/data/csNotes.ts';
+import { CS_NOTE_QUESTIONS } from '../src/data/csNoteQuestions.ts';
 
 const problems = [];
 // 화면의 단답형 채점(ExamCompanyPage normAns)과 같은 정규화

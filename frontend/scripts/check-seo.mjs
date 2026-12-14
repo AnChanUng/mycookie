@@ -35,8 +35,8 @@ const meta = (attr, key) => head.querySelector(`meta[${attr}="${key}"]`)?.getAtt
 const canonical = () => head.querySelector('link[rel="canonical"]')?.href;
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
-  const { applySeo, usePageMeta, seoFor, sitemapPaths, SITE_URL } = await server.ssrLoadModule('/src/seo.js');
-  const { default: RoleGate } = await server.ssrLoadModule('/src/components/RoleGate.jsx');
+  const { applySeo, usePageMeta, seoFor, sitemapPaths, SITE_URL } = await server.ssrLoadModule('/src/seo.ts');
+  const { default: RoleGate } = await server.ssrLoadModule('/src/components/RoleGate.tsx');
   const { default: NotFoundPage } = await server.ssrLoadModule('/src/pages/NotFoundPage.jsx');
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.defaults.adapter = async () => { throw new Error('offline'); };

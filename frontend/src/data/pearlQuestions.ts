@@ -1,5 +1,5 @@
 // 제공된 준비 범위를 바탕으로 만든 학습용 예상문제. 실제 기출, 공식 시험 구성 아님.
-const mc = (id, sec, topic, q, o, a, e, explanation, code) => ({ id: `pa${id}`, sec, topic, q, o, a, e, explanation, ...(code ? { code } : {}) });
+const mc = (id, sec, topic, q, o, a, e, explanation, code?) => ({ id: `pa${id}`, sec, topic, q, o, a, e, explanation, ...(code ? { code } : {}) });
 const essay = (id, sec, topic, q, ans, pts, e) => ({ id: `pa${id}`, sec, topic, kind: 'essay', q, ans, pts, e, a: 0 });
 export const PEARL_QUESTIONS = [
 mc('01','net','HTTP 멱등성','동일한 요청을 여러 번 보내도 서버의 의도된 최종 효과가 한 번 보낸 것과 같은 HTTP 메서드 조합은?', ['GET, PUT, DELETE','POST, PATCH만','POST, GET만','PATCH만','모든 메서드'],0,'GET, PUT, DELETE는 HTTP 의미상 멱등 메서드다.','멱등성은 응답 코드나 응답 본문이 매번 같다는 뜻이 아니다. DELETE를 처음 호출할 때 204, 다시 호출할 때 404를 반환해도 자원이 삭제된 최종 상태는 같다. POST와 PATCH는 기본적으로 멱등성을 보장하지 않지만, 별도 멱등 키나 연산 설계로 중복 처리를 막을 수 있다.'),

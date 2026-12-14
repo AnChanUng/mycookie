@@ -21,7 +21,7 @@ const click = async label => { const button = view.root.findAllByType('button').
 try {
   // 면접 복기 자료 화면: 서버 문서(지어낸 예시 자료로 흉내)를 받아 그린다
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const remote = mockPrivateApi(api);
   const questions = FIXTURES['others-interviews'].TECHNICAL_INTERVIEW;
   const aws = questions.filter(q => q.source === 'aws');

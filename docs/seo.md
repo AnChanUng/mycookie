@@ -2,7 +2,7 @@
 
 ## 사이트에 들어 있는 것
 - `frontend/index.html`: 기본 제목, 설명, 공유 미리보기(Open Graph), 구조화 데이터(WebSite)
-- `frontend/src/seo.js`: 화면을 옮길 때마다 제목, 설명, 정규 주소(canonical), 공유 미리보기(Open Graph, 트위터 카드), robots를 바꾼다. 공개 화면 목록도 여기 있다
+- `frontend/src/seo.ts`: 화면을 옮길 때마다 제목, 설명, 정규 주소(canonical), 공유 미리보기(Open Graph, 트위터 카드), robots를 바꾼다. 공개 화면 목록도 여기 있다
 - 화면 안에서 제목을 바꿀 때는 `usePageMeta({ title, description, path, noindex })`를 쓴다. Layout이 경로 기본값을 먼저 쓰고 이 훅이 덮어쓴다(기업 문제집, 개념 정리)
 - `RoleGate`로 막는 화면과 없는 주소는 `usePageMeta`로 noindex가 붙는다. 권한 화면은 PAGES와 사이트맵에 넣지 않는다
 - `frontend/index.html`: 기본 메타, theme-color, 구조화 데이터(WebSite, Organization)

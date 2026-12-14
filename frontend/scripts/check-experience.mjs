@@ -13,7 +13,7 @@ let view,loc,nav;
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
  const {default:Page,filterExperiences}=await server.ssrLoadModule('/src/pages/ExperiencePage.jsx');
- const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+ const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
  const {default:api}=await server.ssrLoadModule('/src/api.ts');const remote=mockPrivateApi(api);
  const {EXPERIENCES:all}=FIXTURES.experiences;const N=all.length;
  assert.ok(filterExperiences(all,'전체','예시 꼬리표나','전체').some(e=>e.id==='sample-b'));
@@ -47,6 +47,6 @@ try{
  assert.equal(loc.pathname,'/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9/experience');
  assert.equal(loc.search,'?x=1');assert.equal(loc.hash,'#batch');
  await act(async()=>nav(-1));assert.equal(loc.pathname,'/previous');
- const app=await readFile('src/App.jsx','utf8');assert.ok(app.includes('path="chanung/experience"'));assert.ok(app.includes('ExperiencePage'));
+ const app=await readFile('src/App.tsx','utf8');assert.ok(app.includes('path="chanung/experience"'));assert.ok(app.includes('ExperiencePage'));
  console.log('PASS: server experiences (missing, denied, ready), category/company/search filters, empty reset, expand/collapse, opaque route and back navigation');
 }finally{if(view)await act(async()=>view.unmount());await server.close();}

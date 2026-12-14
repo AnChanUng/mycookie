@@ -11,7 +11,7 @@ function el() {
 }
 
 function progress(value) {
-  const bar = el()?.querySelector('.boot-bar i');
+  const bar = el()?.querySelector<HTMLElement>('.boot-bar i');
   if (bar) bar.style.width = `${value}%`;
 }
 

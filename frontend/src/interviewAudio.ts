@@ -29,8 +29,24 @@ export async function toWav(blob) {
 }
 
 // Owns the microphone lifetime, including permission dialogs that resolve after navigation.
+type RecorderHandlers = {
+  onReady: () => void;
+  onTime: (seconds: number) => void;
+  onComplete: (blob: Blob) => void;
+  onError: (error: Error) => void;
+};
+
 export class InterviewRecorder {
-  constructor({ onReady, onTime, onComplete, onError }) {
+  declare onReady: RecorderHandlers['onReady'];
+  declare onTime: RecorderHandlers['onTime'];
+  declare onComplete: RecorderHandlers['onComplete'];
+  declare onError: RecorderHandlers['onError'];
+  declare disposed: boolean;
+  declare stream: MediaStream;
+  declare recorder: MediaRecorder;
+  declare started: number;
+  declare timer: ReturnType<typeof setInterval>;
+  constructor({ onReady, onTime, onComplete, onError }: RecorderHandlers) {
     Object.assign(this, { onReady, onTime, onComplete, onError });
     this.disposed = false;
   }

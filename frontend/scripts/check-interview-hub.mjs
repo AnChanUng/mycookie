@@ -19,7 +19,7 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 let view;
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
 try {
-  const hub = await server.ssrLoadModule('/src/data/interviewHub.js');
+  const hub = await server.ssrLoadModule('/src/data/interviewHub.ts');
   // 공식 질문과 포트폴리오 기술 질문은 서버 문서에서 받는다. 검사는 지어낸 예시 자료를 쓴다
   const { CHANUNG_QUESTIONS } = FIXTURES['interview-answers'];
   const { PORTFOLIO_TECH_TOPICS } = FIXTURES['portfolio-topics'];
@@ -43,7 +43,7 @@ try {
   assert.equal(hub.classify('', '', 'personal'), 'personal');
 
   // 기술 질문(화면 코드): 주제별 대표 질문 1개와 꼬리질문(AI는 Depth 1만), 중복 없는 문답
-  const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
+  const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.ts');
   const backendTopics = BACKEND_TOPICS.filter(t => t.category !== 'ai');
   const aiTopics = BACKEND_TOPICS.filter(t => t.category === 'ai');
   assert.ok(backendTopics.length >= 45 && backendTopics.length <= 65, '백엔드 대표 질문을 불필요하게 늘리지 않는다');
@@ -179,7 +179,7 @@ try {
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
     return { data: { data: key === 'official-interview-edits' ? savedEdits : key === 'resume-deck' ? migratedDeck : docs[key] } };
   };
-  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const remote = mockPrivateApi(api, FIXTURES, hubDocs);
   api.put = async (url, body) => { if (url.endsWith('/official-interview-edits')) savedEdits = body.data; return { data: { ok: true } }; };
   const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.jsx');
@@ -437,7 +437,7 @@ try {
   }
   // 기업별 면접: 서버 자료를 고르고, 이름이나 질문이 없는 기업은 뺀다. 질문 내용은 코드에 두지 않는다
   {
-    const { normalizeCompanies, GROUPS } = await server.ssrLoadModule('/src/data/companyInterviews.js');
+    const { normalizeCompanies, GROUPS } = await server.ssrLoadModule('/src/data/companyInterviews.ts');
     assert.deepEqual(GROUPS.map(g => g.id), ['mine', 'friend']);
     const list = normalizeCompanies({ companies: [
       { id: 'a', group: 'friend', name: ' 회사 ', questions: ['질문1', { q: '질문2', tag: '기술' }, { q: ' ' }] },

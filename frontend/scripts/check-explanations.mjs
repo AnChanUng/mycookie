@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
-import { BANKS, allQuestions, companyPath, EXAM_CATEGORIES } from '../src/data/examQuestions.js';
-import { TOPICS } from '../src/data/topicBank.js';
-import { theoryFor } from '../src/theory.js';
-import { explanationFor } from '../src/data/explanationLookup.js';
+import { BANKS, allQuestions, companyPath, EXAM_CATEGORIES } from '../src/data/examQuestions.ts';
+import { TOPICS } from '../src/data/topicBank.ts';
+import { theoryFor } from '../src/theory.ts';
+import { explanationFor } from '../src/data/explanationLookup.ts';
 
 // 비공개 문제집과 그 해설은 서버에만 둔다(화면 코드에 없다). 여기서는 공개 이론 문항의 상세 해설만 확인한다
 // 실무형 문제는 문항 안의 긴 해설(e)로 설명한다(check:practical이 검사). 상세 해설 데이터에서 뺀다

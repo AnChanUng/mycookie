@@ -16,9 +16,9 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 const button=label=>view.root.findAllByType('button').findLast(b=>text(b)===label);
 const click=async b=>{assert.ok(b,'button exists');assert.ok(!b.props.disabled);await act(()=>b.props.onClick());};
 try {
- const {ACCOUNT_BANKS}=await server.ssrLoadModule('/src/accountRecords.js');
- const {allQuestions}=await server.ssrLoadModule('/src/data/examQuestions.js');
- const {buildAccountRetry}=await server.ssrLoadModule('/src/accountRetry.js');
+ const {ACCOUNT_BANKS}=await server.ssrLoadModule('/src/accountRecords.ts');
+ const {allQuestions}=await server.ssrLoadModule('/src/data/examQuestions.ts');
+ const {buildAccountRetry}=await server.ssrLoadModule('/src/accountRetry.ts');
  let pair;
  for(const a of ACCOUNT_BANKS){for(const b of ACCOUNT_BANKS){if(a===b)continue;const q=allQuestions(a).find(q=>!q.kind&&allQuestions(b).some(r=>!r.kind&&r.id===q.id));if(q){pair=[[a,q],[b,allQuestions(b).find(r=>r.id===q.id)]];break;}}if(pair)break;}
  assert.ok(pair,'exercise equal IDs across banks');

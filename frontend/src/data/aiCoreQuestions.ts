@@ -804,7 +804,7 @@ const RAW = [
   },
 ];
 
-// eslint-disable-next-line no-unused-vars
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const AI_CORE_QUESTIONS = RAW.map(({ wrong, tips, ...q }) => q);
 
 // 보기별 오답 이유와 더 알아 둘 점. 정답 자리(null)는 뺀다

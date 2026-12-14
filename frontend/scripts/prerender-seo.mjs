@@ -2,10 +2,10 @@
 // 사람이 열면 React가 #root를 그대로 다시 그리므로 화면은 같고, 로봇은 자바스크립트 없이도 본문을 읽는다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/prerender-seo.mjs
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor } from '../src/seo.js';
-import { WEB_ESSENTIALS } from '../src/data/webEssentials.js';
-import { CS_NOTES } from '../src/data/csNotes.js';
-import { companyDescription, companyPath, companyTitle, indexedCompanies } from '../src/data/examQuestions.js';
+import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor } from '../src/seo.ts';
+import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
+import { CS_NOTES } from '../src/data/csNotes.ts';
+import { companyDescription, companyPath, companyTitle, indexedCompanies } from '../src/data/examQuestions.ts';
 
 const dist = new URL('../dist/', import.meta.url);
 const template = readFileSync(new URL('index.html', dist), 'utf8');

@@ -1,3 +1,4 @@
+import type { QuestionStat } from './types/account';
 // 학습 메일 "오늘 주제 5문제"의 풀이 기록. 오답노트에서 틀린 문제를 다시 보려고 문제 본문까지 이 브라우저에 저장한다.
 // 문제는 150개뿐이라 작고, 같은 문제를 다시 맞히면 오답에서 빠진다
 const KEY = 'daily-practice:v1';
@@ -93,6 +94,6 @@ export function dailyWrongRows(storage = store()) {
 }
 
 export function dailySummary(storage = store()) {
-  const rows = Object.values(read(storage || { getItem: () => null }));
+  const rows = Object.values<QuestionStat>(read(storage || { getItem: () => null }));
   return { seen: rows.length, open: rows.filter(r => r?.last === 'w').length };
 }

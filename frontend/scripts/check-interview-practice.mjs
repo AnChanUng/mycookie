@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-const bankPath = new URL('../src/data/interviewPractice.js', import.meta.url);
+const bankPath = new URL('../src/data/interviewPractice.ts', import.meta.url);
 assert.ok(existsSync(bankPath), '면접 연습 전용 질문 은행이 있어야 한다');
 const { PERSONAL_QUESTIONS, TECH_QUESTIONS, drawQuestion } = await import(bankPath);
 assert.deepEqual(['기본 질문', '직무/회사 질문', '개발 공통 질문'].map(c => PERSONAL_QUESTIONS.filter(q => q.category === c).length), [17, 13, 19]);

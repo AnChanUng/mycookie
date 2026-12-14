@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { PEARL_QUESTIONS } from '../src/data/pearlQuestions.js';
+import { PEARL_QUESTIONS } from '../src/data/pearlQuestions.ts';
 const q=id=>PEARL_QUESTIONS.find(q=>q.id===id);
 const db=new DatabaseSync(':memory:');
 try {

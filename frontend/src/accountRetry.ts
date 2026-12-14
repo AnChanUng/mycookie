@@ -27,7 +27,7 @@ export function buildAccountRetry(records) {
 // Only write changed answers/bookmarks back; retain unrelated progress and history.
 export function updateRetryRecords(records, sources, previous, next, at) {
   const changed = {};
-  for (const [key, source] of Object.entries(sources)) {
+  for (const [key, source] of Object.entries<{ bank: string; id: string }>(sources)) {
     const statChanged = next.stats[key] !== previous.stats[key];
     const markChanged = next.marks[key] !== previous.marks[key];
     if (!statChanged && !markChanged) continue;

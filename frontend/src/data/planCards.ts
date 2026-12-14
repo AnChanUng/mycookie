@@ -1,7 +1,7 @@
 // 기업 면접 준비 문서(prep-plan, prep-plan-depth)를 면접 준비 화면과 같은 질문 카드로 바꾼다. 화면 없이 돌아가는 순수 함수만 둔다.
 // 카드 모양은 interviewHub.js와 같고, group은 왼쪽 메뉴의 주제로 나누는 값이다. 자료 내용은 서버에만 있다
 const list = value => (Array.isArray(value) ? value : []);
-const step = (id, depth, { q, a, tip, cores }) => ({ id, depth, question: q, answer: a || '', format: 'lines', note: tip || '', intent: '', points: [], cores: list(cores) });
+const step = (id, depth, { q, a, tip, cores }: { q?: string; a?: string; tip?: string; cores?: unknown }) => ({ id, depth, question: q, answer: a || '', format: 'lines', note: tip || '', intent: '', points: [], cores: list(cores) });
 
 /** 서버 문서 두 개 → { meta, sections: [{ id, label }], pt, cards: { 영역 id: 카드 목록 } } */
 export function planData(docs) {
@@ -195,7 +195,7 @@ export function parseOutline(text) {
 }
 
 // 붙여 넣은 질문 제목으로 묶음을 고른다. 어디에도 안 맞으면 이력서 내용
-const OUTLINE_FLOW = [['intro', /^자기소개(?!서)/], ['motive', /지원\s*동기/], ['traits', /장점|단점/], ['closing', /마지막|마무리/], ['reverse', /궁금/]];
+const OUTLINE_FLOW: [string, RegExp][] = [['intro', /^자기소개(?!서)/], ['motive', /지원\s*동기/], ['traits', /장점|단점/], ['closing', /마지막|마무리/], ['reverse', /궁금/]];
 
 /** 나눈 문항과 주제를 더한 새 문서. 문항은 제목에 맞는 묶음에, 주제는 프로젝트 경험에 들어간다 */
 export function withImported(plan, { questions, topics }, idBase) {

@@ -32,7 +32,7 @@ export function normalizeCompanies(data, others = null) {
     if (company) {
       company.group = 'friend';
       company.track = track.id;
-      const seen = new Map(company.questions.map(q => [key(q.q), q]));
+      const seen = new Map<string, { q: string; tag: string; answer?: string }>(company.questions.map(q => [key(q.q), q]));
       for (const q of detail) {
         const existing = seen.get(key(q.q));
         if (existing) { if (!existing.answer) existing.answer = q.answer; }

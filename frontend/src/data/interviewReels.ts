@@ -84,8 +84,11 @@ const SERVER_LIMIT = 30;
  *  - 저장소에 주소를 적어 둔 편인데 서버 목록에 없으면 인스타그램에서 지운 편으로 보고 주소를 비운다
  *    (지운 릴스를 재생기로 띄우면 "삭제된 게시물" 안내가 보인다). 서버는 최신 30편만 주므로, 그보다 오래된 편은 그대로 둔다
  *  서버가 꺼져 있거나 실패하면 items가 비어 저장소 목록 그대로다 */
+// 저장소 목록의 한 편. 서버에서 새로 온 편은 연습 링크가 없고, 조회수는 서버가 준 편에만 붙는다
+type Reel = Omit<(typeof INTERVIEW_REELS)[number], 'practice'> & { practice?: string; views?: number };
+
 export function mergeReels(items = [], list = INTERVIEW_REELS) {
-  const merged = list.map(r => ({ ...r }));
+  const merged: Reel[] = list.map(r => ({ ...r }));
   const live = items.filter(it => codeOf(it?.url) && Number.isFinite(Date.parse(it.publishedAt)));
   if (live.length) {
     const codes = new Set(live.map(it => codeOf(it.url)));

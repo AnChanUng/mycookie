@@ -10,9 +10,10 @@ function read(user) {
 function cache(user, data) {
   try { localStorage.setItem(keyFor(user), JSON.stringify(data)); } catch { /* Server remains the durable store. */ }
 }
-export function mergeNotes(a = {}, b = {}) {
+type NoteMarks = Record<string, { done: boolean; at: number }>;
+export function mergeNotes(a: NoteMarks = {}, b: NoteMarks = {}) {
   const result = { ...a };
-  for (const [id, value] of Object.entries(b)) {
+  for (const [id, value] of Object.entries<NoteMarks[string]>(b)) {
     if (typeof value?.done !== 'boolean' || !Number.isFinite(value.at)) continue;
     if (!result[id] || value.at > result[id].at) result[id] = value;
   }
@@ -26,7 +27,7 @@ export default function useNotesProgress(user) {
   const [status, setStatus] = useState(user ? 'loading' : 'guest');
   const busy = useRef(false);
   const alive = useRef(true);
-  async function sync(id) {
+  async function sync(id?) {
     if (!user || busy.current) return;
     busy.current = true;
     setStatus('saving');

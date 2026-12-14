@@ -14,7 +14,7 @@ const SUBJECTS = {
 };
 
 // 영역 이름(없으면 문제의 주제)으로 과목을 정한다. 위에서부터 처음 맞는 과목을 쓴다
-const RULES = [
+const RULES: [string, RegExp][] = [
   ['sec', /보안|정보보호|암호|침해/],
   ['db', /데이터베이스|DB|SQL/],
   ['net', /네트워크|통신|인터넷|TCP/],

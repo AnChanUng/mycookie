@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-assert.ok(existsSync(new URL('../src/usageInsights.js', import.meta.url)), '이용 분석 계산 모듈');
-const { usageInsights, navigationSignal, installUsageClicks, clickName } = await import('../src/usageInsights.js');
+assert.ok(existsSync(new URL('../src/usageInsights.ts', import.meta.url)), '이용 분석 계산 모듈');
+const { usageInsights, navigationSignal, installUsageClicks, clickName } = await import('../src/usageInsights.ts');
 assert.equal(clickName(null), '이름 없는 동작');
 const data = { days: 30, range: { views: 100, visitors: 25, exams: 4 }, pages: [{path:'/interview',count:40,visitors:10},{path:'/topics',count:30,visitors:20}], exams:[{path:'/topics',count:4}], clicks:[{path:'/',detail:'old',range:0,all:999},{path:'/',detail:'open:/interview',range:12,all:12}], daily:[] };
 const result = usageInsights(data);

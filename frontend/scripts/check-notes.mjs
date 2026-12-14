@@ -22,10 +22,10 @@ try {
   const { default: Page } = await server.ssrLoadModule('/src/pages/CsNotesPage.jsx');
   const { default: WebPage } = await server.ssrLoadModule('/src/pages/WebEssentialsPage.jsx');
   const { default: Account } = await server.ssrLoadModule('/src/pages/AccountPage.jsx');
-  const { CS_NOTES, migrateNotesCompletion } = await server.ssrLoadModule('/src/data/csNotes.js');
-  const { WEB_ESSENTIALS } = await server.ssrLoadModule('/src/data/webEssentials.js');
-  const { mergeNotes } = await server.ssrLoadModule('/src/hooks/useNotesProgress.js');
-  const { ACCOUNT_BANKS, summarizeAccount } = await server.ssrLoadModule('/src/accountRecords.js');
+  const { CS_NOTES, migrateNotesCompletion } = await server.ssrLoadModule('/src/data/csNotes.ts');
+  const { WEB_ESSENTIALS } = await server.ssrLoadModule('/src/data/webEssentials.ts');
+  const { mergeNotes } = await server.ssrLoadModule('/src/hooks/useNotesProgress.ts');
+  const { ACCOUNT_BANKS, summarizeAccount } = await server.ssrLoadModule('/src/accountRecords.ts');
   const entries = CS_NOTES.flatMap(s => s.items);
   const historical={'architecture-02':{done:true,at:1}};
   assert.deepEqual(migrateNotesCompletion(historical),historical);
@@ -34,7 +34,7 @@ try {
   assert.ok(!CS_NOTES.some(s => s.id === 'web-essentials'), 'Web answers belong to their separate collection');
   assert.equal(WEB_ESSENTIALS.items.length,57);
   // 웹 필수지식 레벨: 모든 문답에 레벨이 있고(webEssentialLevels.js), 없는 문답을 가리키는 레벨은 없다
-  const { WEB_LEVEL, LEVELS } = await server.ssrLoadModule('/src/data/webEssentialLevels.js');
+  const { WEB_LEVEL, LEVELS } = await server.ssrLoadModule('/src/data/webEssentialLevels.ts');
   const webIds = new Set(WEB_ESSENTIALS.items.map(e => e.id));
   for (const id of webIds) assert.ok(WEB_LEVEL[id], `레벨이 없는 문답: ${id} (webEssentialLevels.js에 추가하세요)`);
   for (const [id, lv] of Object.entries(WEB_LEVEL)) { assert.ok(webIds.has(id), `없는 문답의 레벨: ${id}`); assert.ok(LEVELS.some(l => l.level === lv), `잘못된 레벨 ${lv}: ${id}`); }

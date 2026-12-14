@@ -31,19 +31,28 @@ export function loadPrivate(key, token) {
   if (token !== cacheToken) { cache.clear(); cacheToken = token; }
   const kept = cache.get(key);
   if (kept && Date.now() - kept.at < KEEP_MS) return kept.promise;
-  const entry = { at: Date.now() };
-  entry.promise = readPrivate(key, token)
+  const at = Date.now();
+  const promise = readPrivate(key, token)
     .then(({ data }) => ({ status: data === null ? 'empty' : 'ready', data, error: '' }), failure)
     .then(result => {
       // 실패와 자료 없음은 기억하지 않는다(올린 뒤 바로 다시 읽을 수 있게)
       if (result.status !== 'ready' && cache.get(key) === entry) cache.delete(key);
       return result;
     });
+  const entry = { at, promise };
   cache.set(key, entry);
   return entry.promise;
 }
 
 const NONE = [];
+
+type PrivateDocsState = {
+  id: string;
+  status?: string;
+  error?: string;
+  missing?: string[];
+  docs?: Record<string, Awaited<ReturnType<typeof loadPrivate>>['data']>;
+};
 
 /**
  * 문서 여러 개를 함께 읽는다. 모두 받은 뒤에만 ready가 된다.
@@ -54,7 +63,7 @@ export function usePrivateDocs(keys, optional = NONE) {
   const token = useSyncExternalStore(onAccountChange, currentToken, () => '');
   const [attempt, setAttempt] = useState(0);
   const id = `${keys.join(',')}|${optional.join(',')}|${token}|${attempt}`;
-  const [loaded, setLoaded] = useState({ id: null });
+  const [loaded, setLoaded] = useState<PrivateDocsState>({ id: null });
   useEffect(() => {
     let alive = true;
     const names = id.split('|')[0].split(',');

@@ -134,7 +134,7 @@ try {
   // 풀이 기록과 전공노트 진도는 '내 학습'으로 옮겼고, 내 계정에는 바로가기만 둔다
   for (const label of ['내 학습', '오답노트', '계정과 보안']) assert.ok(text(view.toJSON()).includes(label), label);
   await unmount();
-  const { default: Gate } = await server.ssrLoadModule('/src/components/RoleGate.jsx');
+  const { default: Gate } = await server.ssrLoadModule('/src/components/RoleGate.tsx');
   for (const [nickname, token, allowed] of [['소유자', 'cookie-owner', true], ['다른이름', 'cookie-owner', true], ['일반', 'ordinary-user', false], ['일반2', 'other-user', false]]) {
     localStorage.setItem('sync:account', JSON.stringify({ id: token, token, nickname }));
     await mount(Menu);

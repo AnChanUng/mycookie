@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { TOPICS } from '../src/data/topicBank.js';
-import { makePlan, SCOPES, today, readPlan, storePlan, taskDone } from '../src/studyCoach.js';
+import { TOPICS } from '../src/data/topicBank.ts';
+import { makePlan, SCOPES, today, readPlan, storePlan, taskDone } from '../src/studyCoach.ts';
 const mem = new Map();
 globalThis.localStorage = { getItem: k => mem.get(k), setItem: (k, v) => mem.set(k, v) };
 for (const exam of Object.keys(SCOPES)) for (const minutes of [15, 30, 45, 60, 90, 120, 180]) {

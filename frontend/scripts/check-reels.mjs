@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 // Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { embedHeightFrom, estimateEmbedHeight, mergeReels, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.js');
+  const { embedHeightFrom, estimateEmbedHeight, mergeReels, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.ts');
   const list = [
     { id: 'a', no: 1, category: 'Spring', categoryNo: null, title: '첫 편', cover: '/a.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/AAAAA1/' },
     { id: 'b', no: 2, category: 'DB', categoryNo: 1, title: '예약 편', cover: '/b.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },

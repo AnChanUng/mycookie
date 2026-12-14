@@ -9,7 +9,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try{
 const {default:Page,selectFocus,buildFocus}=await server.ssrLoadModule('/src/pages/DeloitteAiFocusPage.jsx');
 const {default:Hub}=await server.ssrLoadModule('/src/pages/CompanyPrepPage.jsx');
-const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+const {forgetPrivate}=await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
 const {default:api}=await server.ssrLoadModule('/src/api.ts');
 const remote=mockPrivateApi(api);
 const built=buildFocus(FIXTURES);

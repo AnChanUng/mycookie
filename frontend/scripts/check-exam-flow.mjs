@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { createServer } from 'vite';
-import { BANKS } from '../src/data/examQuestions.js';
+import { BANKS } from '../src/data/examQuestions.ts';
 
 // In-memory test doubles only: no browser, user storage, or live backend is accessed.
 const memory = () => { const values=new Map(); return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k),clear:()=>values.clear(),key:i=>[...values.keys()][i],get length(){return values.size;}}; };

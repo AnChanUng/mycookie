@@ -22,8 +22,8 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 let view;
 const text = n => (typeof n === 'string' ? n : (n?.children || []).map(text).join(''));
 try {
-  const { PRIVATE_DOCS, PRIVATE_BANKS, DOC_MAX_CHARS, privateProblem } = await server.ssrLoadModule('/src/privateDocs.js');
-  const { loadPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const { PRIVATE_DOCS, PRIVATE_BANKS, DOC_MAX_CHARS, privateProblem } = await server.ssrLoadModule('/src/privateDocs.ts');
+  const { loadPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const keys = [...PRIVATE_DOCS.map(d => d.key), PRIVATE_BANKS.key];
 
   // 올리기 전 검사: 예시 자료는 통과하고, 모양이 틀리거나 너무 크면 막는다

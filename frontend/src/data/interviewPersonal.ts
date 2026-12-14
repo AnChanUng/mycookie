@@ -1,5 +1,5 @@
 // 사용자 제공 원문 49개. original은 대조용이며 text만 면접관 말투로 다듬는다.
-const groups = [
+const groups: [string, string[]][] = [
   ['기본 질문', [
     '자기소개',
     '본인의 취미, 특기에 대해 말해주세요.',

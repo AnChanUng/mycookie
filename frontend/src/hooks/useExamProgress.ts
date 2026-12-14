@@ -31,11 +31,11 @@ export function mergeProgress(a, b) {
   if (!a) return b;
   if (!b) return a;
   const stats = { ...a.stats };
-  for (const [qid, s] of Object.entries(b.stats || {})) {
+  for (const [qid, s] of Object.entries<{ at?: number }>(b.stats || {})) {
     if (!stats[qid] || (s.at || 0) > (stats[qid].at || 0)) stats[qid] = s;
   }
   const marks = { ...(a.marks || {}) };
-  for (const [qid, m] of Object.entries(b.marks || {})) {
+  for (const [qid, m] of Object.entries<{ at?: number }>(b.marks || {})) {
     if (!marks[qid] || (m.at || 0) > (marks[qid].at || 0)) marks[qid] = m;
   }
   const seen = new Set();
@@ -159,7 +159,7 @@ export function pullAllProgress({ force = false } = {}) {
 // 공통 틀(Layout)에서 한 번 쓴다. 앱을 열 때와 로그인할 때 받고, 창으로 돌아오거나 다시 연결되면 때가 됐을 때만 다시 받는다
 export function useProgressPull() {
   useEffect(() => {
-    const pull = options => { pullAllProgress(options).catch(() => { /* 이 기기 기록으로 계속 쓰고 다음 기회에 다시 받는다 */ }); };
+    const pull = (options?) => { pullAllProgress(options).catch(() => { /* 이 기기 기록으로 계속 쓰고 다음 기회에 다시 받는다 */ }); };
     const later = () => { if (globalThis.document?.visibilityState !== 'hidden') pull(); };
     pull();
     const off = onAccountChange(() => pull({ force: true }));
@@ -176,7 +176,7 @@ export function useProgressPull() {
 // 이 기기 기록이 바뀐 횟수. 다른 기기 기록을 받아 합쳤거나 계정이 바뀌면(로그인, 로그아웃, 전환) 올라간다.
 // 이 기기 기록을 읽어 요약하는 화면이 이 값을 보고 다시 센다
 let recordsVersion = 0;
-const recordsListeners = new Set();
+const recordsListeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
   const bump = () => { recordsVersion++; recordsListeners.forEach(listener => listener()); };
   window.addEventListener(RECORDS_EVENT, bump);
@@ -242,7 +242,8 @@ export function useExamProgress(company) {
     window.addEventListener('focus', refresh);
     globalThis.document?.addEventListener?.('visibilitychange', refresh);
     const timer = setInterval(refresh, 30000);
-    timer.unref?.();
+    // Node(검사 스크립트)에서는 타이머가 프로세스를 붙잡지 않게 한다. 브라우저 타이머 번호에는 unref가 없다
+    (timer as unknown as { unref?: () => void }).unref?.();
     return () => {
       alive = false; off(); clearInterval(timer);
       window.removeEventListener(RECORDS_EVENT, pulled);

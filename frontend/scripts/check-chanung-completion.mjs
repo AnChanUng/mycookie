@@ -14,7 +14,7 @@ let view, progress, offline=false, hold=null;
 const settle=()=>new Promise(r=>setTimeout(r,25));
 try {
   const {default:api}=await server.ssrLoadModule('/src/api.ts');
-  const {default:useProgress,mergeCompletion}=await server.ssrLoadModule('/src/hooks/useChanungCompletion.js');
+  const {default:useProgress,mergeCompletion}=await server.ssrLoadModule('/src/hooks/useChanungCompletion.ts');
   api.defaults.adapter=async config=>{
     const token=config.headers.Authorization.replace('Bearer ','');
     if(hold && config.method==='get')await hold;

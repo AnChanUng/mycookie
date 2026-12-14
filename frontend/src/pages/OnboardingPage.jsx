@@ -336,7 +336,7 @@ npm run check:today-cs        # 데이터 검사는 check:* 하나씩 돌릴 수
       </Section>
 
       <Section id="release" no="10" title="버전, 태그, 릴리스">
-        <p>버전은 <b>패치노트의 버전 번호</b>(<code>frontend/src/data/patchNotes.js</code>)를 기준으로 하고, 같은 번호로 태그와 릴리스를 만듭니다.</p>
+        <p>버전은 <b>패치노트의 버전 번호</b>(<code>frontend/src/data/patchNotes.ts</code>)를 기준으로 하고, 같은 번호로 태그와 릴리스를 만듭니다.</p>
         <table className="ob-table">
           <thead><tr><th>바뀐 것</th><th>번호 올리는 법</th><th>예</th></tr></thead>
           <tbody>

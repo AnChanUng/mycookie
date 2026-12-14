@@ -47,7 +47,8 @@ const noteInfo = Object.fromEntries(CS_NOTES.flatMap(s => s.items.map(n => [n.id
 
 // 각 파트는 [노트 id, 객관식, 단답형?] 묶음을 내보낸다.
 // 객관식: { q, o: [보기 4개], a: 정답 번호(0부터), e: 해설 } / 단답형: { q, ans, acc: [허용 답안], e }
-const build = ([note, mc, sa]) => {
+type NoteEntry = [string, Record<string, unknown>, Record<string, unknown>?];
+const build = ([note, mc, sa]: NoteEntry) => {
   const info = noteInfo[note] || { title: note, sec: 'eng' };
   const base = { sec: info.sec, topic: info.title, note, link: `/notes#${note}` };
   const list = [placeAnswer({ ...base, id: `cn-${note}-o`, ...mc })];
@@ -55,4 +56,4 @@ const build = ([note, mc, sa]) => {
   return list;
 };
 
-export const CS_NOTE_QUESTIONS = [...CS_NOTE_PART1, ...CS_NOTE_PART2].flatMap(build);
+export const CS_NOTE_QUESTIONS = [...CS_NOTE_PART1, ...CS_NOTE_PART2].flatMap(entry => build(entry as NoteEntry));
