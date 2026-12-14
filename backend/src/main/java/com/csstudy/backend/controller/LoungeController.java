@@ -18,10 +18,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -106,13 +104,13 @@ public class LoungeController {
     @PostMapping("/lounge/presence")
     public ResponseEntity<?> joinChat(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         String id = str(body.get("visitorId"), 40);
-        if (id == null) return ResponseEntity.badRequest().build();
+        if (id == null) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         String name = authService.currentUser(request).map(com.csstudy.backend.entity.User::getNickname)
                 .orElseGet(() -> VisitorProfileService.nickname(body.get("nickname")));
         if (name == null) name = VisitorProfileService.anonymous(id);
         profileService.remember(id,name,authService.currentUser(request).map(com.csstudy.backend.entity.User::getId).orElse(null));
         String self = presenceService.joinChat(id, name);
-        if (self == null) return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        if (self == null) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
         // 입장은 참여자 목록만 알린다(전체 글 목록을 모두에게 다시 보내지 않는다)
         streamService.publishPresence(presenceService.count(), presenceService.chatMembers());
         return ResponseEntity.ok(Map.of("self", self, "participants", presenceService.chatMembers()));
@@ -134,10 +132,10 @@ public class LoungeController {
         String text = text(body.get("text"));
         String clientId = str(body.get("clientId"), 36);
         if (visitorId == null || nickname == null || text == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "닉네임과 내용을 확인해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "닉네임과 내용을 확인해 주세요.");
         }
         if (text.length() > TEXT_MAX) {
-            return ResponseEntity.badRequest().body(Map.of("error", TEXT_MAX + "자까지 보낼 수 있습니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, TEXT_MAX + "자까지 보낼 수 있습니다.");
         }
 
         if (clientId != null) {
@@ -148,7 +146,7 @@ public class LoungeController {
         Instant now = Instant.now();
         String ipHash = hash(clientIp(request));
         if (tooFast(visitorId, ipHash, now)) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", "조금 천천히 보내 주세요."));
+            throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "조금 천천히 보내 주세요.");
         }
 
         profileService.remember(visitorId, nickname,user.map(com.csstudy.backend.entity.User::getId).orElse(null));
@@ -157,7 +155,7 @@ public class LoungeController {
             load();
             LoungeMessage last = recent.peekLast();
             if (last != null && last.getVisitorId().equals(visitorId) && last.getText().equals(text)) {
-                return ResponseEntity.badRequest().body(Map.of("error", "같은 내용을 연달아 보낼 수 없습니다."));
+                throw new CookieException(CookieErrorCode.INVALID_REQUEST, "같은 내용을 연달아 보낼 수 없습니다.");
             }
             saved = messageRepository.save(LoungeMessage.builder()
                     .visitorId(visitorId).clientId(clientId).nickname(nickname).text(text).ipHash(ipHash).createdAt(now).build());
@@ -175,13 +173,13 @@ public class LoungeController {
         String visitorId = str(body.get("visitorId"), 40);
         String emoji = str(body.get("emoji"), 16);
         if (visitorId == null || !ChatReactionService.allowed(emoji)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "보낼 수 없는 반응입니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "보낼 수 없는 반응입니다.");
         }
         load();
         LoungeMessage target = recent.stream().filter(m -> m.getId().equals(id)).findFirst().orElse(null);
-        if (target == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "최근 대화에만 반응할 수 있습니다."));
+        if (target == null) throw new CookieException(CookieErrorCode.NOT_FOUND, "최근 대화에만 반응할 수 있습니다.");
         if (target.getDeletedAt() != null) throw new CookieException(CookieErrorCode.LOUNGE_MESSAGE_NOT_FOUND);
-        if (reactionTooFast(visitorId)) return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", "조금 천천히 눌러 주세요."));
+        if (reactionTooFast(visitorId)) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "조금 천천히 눌러 주세요.");
         boolean on = reactionService.toggle("lounge", id, visitorId, emoji);
         var byEmoji = reactions.computeIfAbsent(id, k -> ChatReactionService.emptyFor());
         if (on) byEmoji.computeIfAbsent(emoji, k -> new LinkedHashSet<>()).add(visitorId);
@@ -215,7 +213,7 @@ public class LoungeController {
     public Map<String, Object> adminDelete(@RequestHeader(value = "X-Admin-Key", required = false) String key,
                                            @PathVariable Long id) {
         adminAuth.require(key);
-        if (!messageRepository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다.");
+        if (!messageRepository.existsById(id)) throw new CookieException(CookieErrorCode.NOT_FOUND, "글을 찾을 수 없습니다.");
         messageRepository.deleteById(id);
         reactionService.deleteFor("lounge", id);
         synchronized (this) {

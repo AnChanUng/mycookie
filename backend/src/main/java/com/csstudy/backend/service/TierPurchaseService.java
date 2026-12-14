@@ -1,5 +1,8 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.TierAward;
 import com.csstudy.backend.entity.TierPurchase;
 import com.csstudy.backend.entity.User;
@@ -8,10 +11,8 @@ import com.csstudy.backend.repository.TierAwardRepository;
 import com.csstudy.backend.repository.TierPurchaseRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.env.Environment;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.*;
@@ -54,11 +55,11 @@ public class TierPurchaseService {
 
     @Transactional
     public Order order(User user, String tierName) {
-        if (!enabled()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 결제를 받을 수 없습니다.");
+        if (!enabled()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "지금은 결제를 받을 수 없습니다.");
         Product product = products().stream().filter(p -> p.tier().name().equalsIgnoreCase(tierName)).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "구매할 수 없는 등급입니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.INVALID_REQUEST, "구매할 수 없는 등급입니다."));
         if (level(memberships.membership(user)) >= level(product.tier())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미 " + product.name() + " 이상이에요.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "이미 " + product.name() + " 이상이에요.");
         }
         String orderId = "tier-" + UUID.randomUUID().toString().replace("-", "");
         purchases.save(TierPurchase.builder().orderId(orderId).userId(user.getId()).tier(product.tier())
@@ -71,16 +72,16 @@ public class TierPurchaseService {
     public TierPurchase confirm(User user, String paymentKey, String orderId, long amount) {
         TierPurchase order = purchases.findByOrderIdForUpdate(orderId)
                 .filter(p -> p.getUserId().equals(user.getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND, "주문을 찾을 수 없습니다."));
         if (order.getStatus() == TierPurchase.Status.PAID) return order;
         if (order.getStatus() != TierPurchase.Status.READY || order.getAmount() != amount) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제 금액이 주문과 다릅니다.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "결제 금액이 주문과 다릅니다.");
         }
         TossPaymentsClient.Approval approval = toss.confirm(paymentKey, orderId, amount);
         if (!"DONE".equals(approval.status()) || approval.totalAmount() != amount || !orderId.equals(approval.orderId())) {
             order.setStatus(TierPurchase.Status.FAILED);
             purchases.save(order);
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "결제가 완료되지 않았습니다.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "결제가 완료되지 않았습니다.");
         }
         order.setStatus(TierPurchase.Status.PAID);
         order.setPaymentKey(paymentKey);

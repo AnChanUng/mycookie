@@ -1,14 +1,15 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.AccountRole.Role;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -42,7 +43,7 @@ public class AdminAuth {
         if (request != null && isAdmin(request)) return;
         // 키가 없거나 짧으면 503(관리자 API가 닫혀 있음), 키를 보냈는데 틀렸으면 401로 그 이유를 알려 준다
         if ((key != null && !key.isBlank()) || adminKey == null || adminKey.isBlank() || adminKey.length() < minimumKeyLength) requireKey(key);
-        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "관리자만 볼 수 있어요. 관리자 계정으로 로그인해 주세요.");
+        throw new CookieException(CookieErrorCode.UNAUTHORIZED, "관리자만 볼 수 있어요. 관리자 계정으로 로그인해 주세요.");
     }
 
     public boolean isAdmin(HttpServletRequest request) {
@@ -52,13 +53,13 @@ public class AdminAuth {
     // An unset key closes key-only administrator APIs. There is no public fallback credential.
     public void requireKey(String key) {
         if (adminKey == null || adminKey.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "ADMIN_KEY가 설정되지 않았습니다.");
+            throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "ADMIN_KEY가 설정되지 않았습니다.");
         }
         if (adminKey.length() < minimumKeyLength) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "ADMIN_KEY를 32자 이상의 무작위 값으로 설정해 주세요.");
+            throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "ADMIN_KEY를 32자 이상의 무작위 값으로 설정해 주세요.");
         }
         if (!keyMatches(key)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "관리자 키가 올바르지 않습니다.");
+            throw new CookieException(CookieErrorCode.UNAUTHORIZED, "관리자 키가 올바르지 않습니다.");
         }
     }
 

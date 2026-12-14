@@ -1,5 +1,8 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.entity.UserTier;
 import com.csstudy.backend.service.MembershipService;
@@ -120,7 +123,7 @@ public class RankController {
     public ResponseEntity<?> report(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         String visitorId = body.get("visitorId") instanceof String s && !s.isBlank() && s.length() <= 40 ? s.trim() : null;
         Integer count = body.get("count") instanceof Number n && n.intValue() >= 0 && n.intValue() <= MAX_SOLVED ? n.intValue() : null;
-        if (visitorId == null || count == null) return ResponseEntity.badRequest().build();
+        if (visitorId == null || count == null) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
 
         var account=authService.currentUser(request);
         var before=account.isPresent()?membershipService.membership(account.get()):membershipService.visitor(visitorId);
@@ -128,7 +131,7 @@ public class RankController {
                 .orElseGet(() -> VisitorSolved.builder().visitorId(visitorId).count(-1).build());
         // 연결된 기록은 다른 계정이나 로그아웃한 요청이 변경할 수 없다.
         if (solved.getUserId() != null && !Objects.equals(solved.getUserId(), account.map(User::getId).orElse(null)))
-            return ResponseEntity.status(403).build();
+            throw new CookieException(CookieErrorCode.FORBIDDEN);
         Long userId = authService.currentUser(request).map(User::getId).orElse(solved.getUserId());
         if (solved.getCount() != count || !Objects.equals(solved.getUserId(), userId)) {
             solved.setCount(count);
@@ -154,11 +157,11 @@ public class RankController {
         String visitorId = body.get("visitorId") instanceof String s && !s.isBlank() && s.length() <= 40 ? s.trim() : null;
         String nickname = VisitorProfileService.nickname(body.get("nickname"));
         if (visitorId == null || nickname == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "닉네임을 확인해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "닉네임을 확인해 주세요.");
         }
         var user=authService.currentUser(request);
         if(user.isPresent() && !user.get().getNickname().equals(nickname))
-            return ResponseEntity.badRequest().body(Map.of("error","회원 닉네임은 내 계정에서 변경해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "회원 닉네임은 내 계정에서 변경해 주세요.");
         profileService.remember(visitorId, nickname,user.map(User::getId).orElse(null));
         return ResponseEntity.ok(Map.of("nickname", nickname));
     }

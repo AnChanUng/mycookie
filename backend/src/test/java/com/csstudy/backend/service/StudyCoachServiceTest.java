@@ -2,7 +2,7 @@ package com.csstudy.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
+import com.csstudy.backend.exception.CookieException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -23,12 +23,12 @@ class StudyCoachServiceTest {
     }
     @Test void rejectsInvalidInputsBeforeProviderCall() {
         for (var bad : new StudyCoachService.Goal[]{new StudyCoachService.Goal("free text", 7, 60), new StudyCoachService.Goal("backend", -1, 60), new StudyCoachService.Goal("backend", 7, 0), new StudyCoachService.Goal("backend", 731, 60), new StudyCoachService.Goal(null, 1, 60)})
-            assertThrows(ResponseStatusException.class, () -> StudyCoachService.validate(bad));
+            assertThrows(CookieException.class, () -> StudyCoachService.validate(bad));
     }
     @Test void missingKeyIsExplicitNotFakeAiSuccess() {
         var service = new StudyCoachService(json, "", "test-model");
-        var error = assertThrows(ResponseStatusException.class, () -> service.plan(1, goal));
-        assertEquals(503, error.getStatusCode().value());
+        var error = assertThrows(CookieException.class, () -> service.plan(1, goal));
+        assertEquals(503, error.getErrorCode().status().value());
     }
     @Test void providerRoundTripAndQuota() throws Exception {
         var service = new StudyCoachService(json, "test-key", "test-model");
@@ -40,7 +40,7 @@ class StudyCoachServiceTest {
             .andExpect(jsonPath("$.contents[0].parts[0].text").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("999999"))))
             .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
         assertEquals(5, service.plan(999999, goal).subjects().size());
-        assertEquals(429, assertThrows(ResponseStatusException.class, () -> service.plan(999999, goal)).getStatusCode().value());
+        assertEquals(429, assertThrows(CookieException.class, () -> service.plan(999999, goal)).getErrorCode().status().value());
         server.verify();
     }
 }

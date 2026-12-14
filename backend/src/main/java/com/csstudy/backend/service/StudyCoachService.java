@@ -1,5 +1,8 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -7,7 +10,6 @@ import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 
@@ -36,7 +38,7 @@ public class StudyCoachService {
     }
     public static void validate(Goal goal) {
         if (goal == null || goal.exam() == null || !SCOPES.containsKey(goal.exam()) || goal.days() < 0 || goal.days() > 730 || goal.minutes() < 15 || goal.minutes() > 180)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "시험 유형과 남은 일수, 공부 시간을 확인해 주세요.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "시험 유형과 남은 일수, 공부 시간을 확인해 주세요.");
     }
     private synchronized void quota(long user) {
         long now = System.currentTimeMillis();
@@ -44,14 +46,14 @@ public class StudyCoachService {
         requests.values().removeIf(Deque::isEmpty);
         var q = requests.computeIfAbsent(user, ignored -> new ArrayDeque<>());
         if (q.size() >= 15 || (!q.isEmpty() && now - q.peekLast() < 5000))
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요. AI 계획은 시간당 15회까지 만들 수 있어요.");
+            throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요. AI 계획은 시간당 15회까지 만들 수 있어요.");
         q.addLast(now);
     }
     public Plan plan(long user, Goal goal) {
         validate(goal);
-        if (key == null || key.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI 연결이 준비되지 않았어요. 기본 계획으로 먼저 시작할 수 있습니다.");
+        if (key == null || key.isBlank()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "AI 연결이 준비되지 않았어요. 기본 계획으로 먼저 시작할 수 있습니다.");
         quota(user);
-        if (!slots.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "AI가 계획을 작성 중입니다. 잠시 후 다시 시도해 주세요.");
+        if (!slots.tryAcquire()) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "AI가 계획을 작성 중입니다. 잠시 후 다시 시도해 주세요.");
         try {
             // Only allowlisted goal enums/numbers leave the server. No user identifier, nickname or progress.
             String input = json.writeValueAsString(Map.of("goal", goal, "availableSubjects", SCOPES.get(goal.exam())));
@@ -75,7 +77,7 @@ public class StudyCoachService {
             return validatedPlan(json.readTree(text.toString()), goal);
         } catch (Exception ex) {
             // Do not log requests, credentials or provider responses.
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI 응답을 확인하지 못했어요. 다시 시도하거나 기본 계획으로 시작해 주세요.");
+            throw new CookieException(CookieErrorCode.BAD_GATEWAY, "AI 응답을 확인하지 못했어요. 다시 시도하거나 기본 계획으로 시작해 주세요.");
         } finally { slots.release(); }
     }
     public static Plan validatedPlan(JsonNode result, Goal goal) {

@@ -1,10 +1,12 @@
 package com.csstudy.backend.chatbot;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -38,11 +40,11 @@ class ArchitectureGrader {
 
     Question find(String id) {
         return questions.stream().filter(q -> q.id().equals(id)).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "문항을 찾을 수 없어요."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND, "문항을 찾을 수 없어요."));
     }
 
     void requireConfigured() {
-        if (!gemini.configured()) throw new ResponseStatusException(SERVICE_UNAVAILABLE, "현재 AI 채점을 사용할 수 없어요.");
+        if (!gemini.configured()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "현재 AI 채점을 사용할 수 없어요.");
     }
 
     Result grade(Question question, String answer) throws Exception {

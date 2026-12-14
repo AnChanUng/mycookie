@@ -1,12 +1,13 @@
 package com.csstudy.backend.service;
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.*;
 import com.csstudy.backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import java.util.Locale;
 
 @Service @RequiredArgsConstructor
@@ -40,7 +41,7 @@ public class NicknameService {
     }
     public static String validate(String name) {
         String clean=name==null?"":name.replaceAll("[\\p{Cntrl}<>]","").replaceAll("\\s+"," ").trim();
-        if(clean.isBlank() || clean.length()>20) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"닉네임은 1~20자로 입력해 주세요.");
+        if(clean.isBlank() || clean.length()>20) throw new CookieException(CookieErrorCode.INVALID_REQUEST,"닉네임은 1~20자로 입력해 주세요.");
         return clean;
     }
     @Transactional

@@ -1,12 +1,14 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.service.AuthService;
 import com.csstudy.backend.service.InterviewAiService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.util.Map;
 
@@ -20,7 +22,7 @@ public class InterviewAiController {
     @PostMapping(value = "/transcribe", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, String> transcribe(@RequestParam("audio") MultipartFile audio, HttpServletRequest request) throws IOException {
         long user = auth.requireUser(request).getId();
-        if (audio.getSize() > 5760044) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "녹음은 최대 3분입니다.");
+        if (audio.getSize() > 5760044) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE, "녹음은 최대 3분입니다.");
         return Map.of("transcript", ai.transcribe(user, audio.getBytes()));
     }
     public record GradeRequest(String questionId, String transcript) {}
