@@ -1,5 +1,8 @@
 package com.csstudy.backend.rag;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.service.AdminAuth;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,16 +25,16 @@ public class RagController {
     @PostMapping("/api/v1/rag/ask")
     public ResponseEntity<?> ask(@RequestBody Map<String, Object> body) {
         if (!(body.get("question") instanceof String q) || q.isBlank() || q.length() > 500) {
-            return ResponseEntity.badRequest().body(Map.of("error", "질문을 500자 안으로 입력해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "질문을 500자 안으로 입력해 주세요.");
         }
-        if (!rag.canAnswer()) return ResponseEntity.status(503).body(Map.of("error", "답변 모델이 준비되지 않았습니다."));
+        if (!rag.canAnswer()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "답변 모델이 준비되지 않았습니다.");
         return ResponseEntity.ok(rag.ask(q.trim()));
     }
 
     // LLM 없이 근거만 찾는다(답변 모델이 없을 때 화면이 근거를 보여 주는 데 쓴다)
     @GetMapping("/api/v1/rag/search")
     public ResponseEntity<?> search(@RequestParam("q") String q) {
-        if (q == null || q.isBlank() || q.length() > 500) return ResponseEntity.badRequest().body(Map.of("error", "질문을 500자 안으로 입력해 주세요."));
+        if (q == null || q.isBlank() || q.length() > 500) throw new CookieException(CookieErrorCode.INVALID_REQUEST, "질문을 500자 안으로 입력해 주세요.");
         return ResponseEntity.ok(rag.evidence(q.trim()));
     }
 

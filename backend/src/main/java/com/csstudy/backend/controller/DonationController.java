@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -129,7 +128,7 @@ public class DonationController {
                                            @RequestHeader(value = "X-Admin-Key", required = false) String key) {
         adminAuth.require(key);
         Donation d = donationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "그런 자료가 없습니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND, "그런 자료가 없습니다."));
 
         String encoded = java.net.URLEncoder.encode(d.getFilename(), StandardCharsets.UTF_8).replace("+", "%20");
         return ResponseEntity.ok()
@@ -145,7 +144,7 @@ public class DonationController {
                                            @RequestHeader(value = "X-Admin-Key", required = false) String key) {
         adminAuth.require(key);
         Donation d = donationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "그런 자료가 없습니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND, "그런 자료가 없습니다."));
         d.setHandled(true);
         donationRepository.save(d);
         return Map.of("ok", true, "id", id);
@@ -157,7 +156,7 @@ public class DonationController {
                                       @RequestHeader(value = "X-Admin-Key", required = false) String key) {
         adminAuth.require(key);
         if (!donationRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "그런 자료가 없습니다.");
+            throw new CookieException(CookieErrorCode.NOT_FOUND, "그런 자료가 없습니다.");
         }
         donationRepository.deleteById(id);
         log.info("자료 기부 삭제: #{}", id);
@@ -170,7 +169,7 @@ public class DonationController {
         try {
             return f.getBytes();
         } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "파일을 읽지 못했습니다.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "파일을 읽지 못했습니다.");
         }
     }
 
@@ -193,6 +192,6 @@ public class DonationController {
     }
 
     private static void bad(String message) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+        throw new CookieException(CookieErrorCode.INVALID_REQUEST, message);
     }
 }

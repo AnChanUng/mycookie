@@ -1,15 +1,16 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.DevLogHeader;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.repository.DevLogHeaderRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.*;
@@ -50,7 +51,7 @@ public class DevLogHeaderService {
         DevLogHeader header = headers.findFirstByOrderByIdAsc().orElse(null);
         if (header == null) header = new DevLogHeader();
         else if (version == null || !version.equals(header.getVersion())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 곳에서 먼저 고쳤어요. 새로고침한 뒤 다시 저장해 주세요.");
+            throw new CookieException(CookieErrorCode.CONFLICT, "다른 곳에서 먼저 고쳤어요. 새로고침한 뒤 다시 저장해 주세요.");
         }
         try { header.setLinesJson(json.writeValueAsString(lines)); }
         catch (JsonProcessingException e) { throw bad("안내 줄을 저장하지 못했어요."); }
@@ -94,7 +95,7 @@ public class DevLogHeaderService {
         return t.length() > max ? t.substring(0, max) : t;
     }
 
-    private static ResponseStatusException bad(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private static CookieException bad(String message) {
+        return new CookieException(CookieErrorCode.INVALID_REQUEST, message);
     }
 }

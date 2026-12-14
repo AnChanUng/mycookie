@@ -1,10 +1,12 @@
 package com.csstudy.backend.chatbot;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 import static org.springframework.http.HttpStatus.*;
@@ -44,7 +46,7 @@ class ArchitectureSubmissions {
     }
 
     Receipt submit(long owner, UUID key, ArchitectureGrader.Question q, int version, String answer, boolean keepAnswer) throws Exception {
-        if (version != q.version()) throw new ResponseStatusException(CONFLICT, "문항이 변경됐어요. 새로고침해 주세요.");
+        if (version != q.version()) throw new CookieException(CookieErrorCode.CONFLICT, "문항이 변경됐어요. 새로고침해 주세요.");
         initialize();
         String hash = ChatbotIndex.hash(answer);
         quota.initialize();
@@ -62,7 +64,7 @@ class ArchitectureSubmissions {
             var saved = db.queryForMap("select * from architecture_submissions where user_id=? and request_id=?", owner, key);
             if (!q.id().equals(saved.get("question_id")) || !hash.equals(saved.get("answer_hash")) ||
                     !Integer.valueOf(version).equals(saved.get("version"))) {
-                throw new ResponseStatusException(CONFLICT, "같은 제출 번호에 다른 답안이 있어요.");
+                throw new CookieException(CookieErrorCode.CONFLICT, "같은 제출 번호에 다른 답안이 있어요.");
             }
             return receipt(owner, key);
         }
@@ -81,7 +83,7 @@ class ArchitectureSubmissions {
 
     java.util.List<HistoryEntry> history(long owner, int page) {
         initialize();
-        if (page < 0) throw new ResponseStatusException(BAD_REQUEST);
+        if (page < 0) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         return db.query("""
                 select request_id,question_id,version,created_at from architecture_submissions
                 where user_id=? and saved_answer is not null
@@ -96,7 +98,7 @@ class ArchitectureSubmissions {
                 select question_id,version,saved_answer,result_json from architecture_submissions
                 where user_id=? and request_id=? and saved_answer is not null
                 """, owner, key);
-        if (rows.isEmpty()) throw new ResponseStatusException(NOT_FOUND);
+        if (rows.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
         var row = rows.get(0);
         return new SavedAnswer((String) row.get("question_id"), (Integer) row.get("version"),
                 (String) row.get("saved_answer"), json.readValue((String) row.get("result_json"), ArchitectureGrader.Result.class));
@@ -108,7 +110,7 @@ class ArchitectureSubmissions {
                 update architecture_submissions set saved_answer=null,result_json=null,status='deleted'
                 where user_id=? and request_id=? and saved_answer is not null
                 """, owner, key);
-        if (changed == 0) throw new ResponseStatusException(NOT_FOUND);
+        if (changed == 0) throw new CookieException(CookieErrorCode.NOT_FOUND);
     }
 
     Receipt receipt(long owner, UUID key) throws Exception {
@@ -118,7 +120,7 @@ class ArchitectureSubmissions {
                         then 'unconfirmed' else status end as state, result_json
             from architecture_submissions where user_id=? and request_id=?
             """, owner, key);
-        if (rows.isEmpty()) throw new ResponseStatusException(NOT_FOUND, "제출 기록을 찾을 수 없어요.");
+        if (rows.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND, "제출 기록을 찾을 수 없어요.");
         var row = rows.get(0);
         String value = (String) row.get("result_json");
         return new Receipt((String) row.get("state"), value == null ? null : json.readValue(value, ArchitectureGrader.Result.class));

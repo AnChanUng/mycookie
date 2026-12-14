@@ -1,5 +1,8 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.ExamProgress;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.repository.ExamProgressRepository;
@@ -55,14 +58,14 @@ public class ExamController {
                                           HttpServletRequest request) {
         User user = authService.requireUser(request);
         if (!(body.get("data") instanceof String data)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "data가 필요합니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "data가 필요합니다.");
         }
         if (data.length() > MAX_DATA_LENGTH) {
-            return ResponseEntity.badRequest().body(Map.of("error", "저장 데이터가 너무 큽니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "저장 데이터가 너무 큽니다.");
         }
         ExamProgressService.Saved result = progress.save(user.getId(), company, data);
         if (result.tooLarge()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "합친 기록이 너무 큽니다. 백업 후 문의해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "합친 기록이 너무 큽니다. 백업 후 문의해 주세요.");
         }
         ExamProgress saved = result.progress();
         return ResponseEntity.ok(Map.of("company", company, "updatedAt", saved.getUpdatedAt(), "data", saved.getData()));

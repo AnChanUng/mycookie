@@ -30,6 +30,11 @@ public enum CookieErrorCode {
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요."),
     SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 이 기능을 쓸 수 없어요. 잠시 후 다시 시도해 주세요."),
+    UNPROCESSABLE(HttpStatus.UNPROCESSABLE_ENTITY, "처리할 수 있는 내용이 없어요. 입력한 내용을 확인해 주세요."),
+    BAD_GATEWAY(HttpStatus.BAD_GATEWAY, "외부 서비스에서 답을 받지 못했어요. 잠시 후 다시 시도해 주세요."),
+
+    // 개발 일지
+    DEVLOG_EDIT_CONFLICT(HttpStatus.CONFLICT, "다른 사람이 먼저 고쳤어요. 새로고침한 뒤 다시 저장해 주세요."),
 
     // 검색
     SEARCH_QUERY_INVALID(HttpStatus.BAD_REQUEST, "검색어를 1자 이상 100자 이하로 입력해 주세요."),
@@ -101,7 +106,9 @@ public enum CookieErrorCode {
             case 405 -> METHOD_NOT_ALLOWED;
             case 409 -> CONFLICT;
             case 413 -> PAYLOAD_TOO_LARGE;
+            case 422 -> UNPROCESSABLE;
             case 429 -> TOO_MANY_REQUESTS;
+            case 502 -> BAD_GATEWAY;
             case 503 -> SERVICE_UNAVAILABLE;
             default -> status.is4xxClientError() ? INVALID_REQUEST : INTERNAL_ERROR;
         };

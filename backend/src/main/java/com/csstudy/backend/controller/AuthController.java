@@ -1,5 +1,8 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.dto.UserResponse;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.repository.UserRepository;
@@ -12,12 +15,10 @@ import com.csstudy.backend.service.NicknameService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.Objects;
@@ -46,20 +47,20 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody Map<String, String> body, HttpServletRequest request) {
         if (!passwordSignupEnabled) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "새 가입은 간편 로그인(카카오 · 구글 · 네이버 등)으로만 받아요."));
+            throw new CookieException(CookieErrorCode.FORBIDDEN, "새 가입은 간편 로그인(카카오 · 구글 · 네이버 등)으로만 받아요.");
         }
         final String nickname = body.getOrDefault("nickname", "").trim();
         final String password = body.getOrDefault("password", "").trim();
 
         if (nickname.isEmpty() || password.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "닉네임과 비밀번호를 입력해주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "닉네임과 비밀번호를 입력해주세요.");
         }
 
         CredentialService.requireStrong(password);
 
         NicknameService.rejectReserved(nickname);
         if (userRepository.existsByNickname(nickname)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "이미 사용 중인 닉네임입니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "이미 사용 중인 닉네임입니다.");
         }
 
         User user = nicknames.register(nickname,passwordEncoder.encode(password),
@@ -84,15 +85,15 @@ public class AuthController {
         String current = Objects.toString(body.get("currentPassword"), "").trim();
         String password = Objects.toString(body.get("newPassword"), "").trim();
         if (password.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "새 비밀번호를 입력해주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "새 비밀번호를 입력해주세요.");
         }
         CredentialService.requireStrong(password);
         User user = userRepository.findByNicknameForUpdate(session.getNickname())
                 .filter(found -> found.getId().equals(session.getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.UNAUTHORIZED, "로그인이 필요합니다."));
         if (user.hasOwnPassword()) {
             if (current.isEmpty()) {
-                return ResponseEntity.badRequest().body(Map.of("error", "현재 비밀번호를 입력해주세요."));
+                throw new CookieException(CookieErrorCode.INVALID_REQUEST, "현재 비밀번호를 입력해주세요.");
             }
             credentials.authenticate(user.getNickname(), current);
         }

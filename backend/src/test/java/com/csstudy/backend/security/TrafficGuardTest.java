@@ -21,13 +21,13 @@ class TrafficGuardTest {
         assertTrue(guard.check("one","GET","/api/v1/questions/1").allowed());
     }
     @Test void absentAdminConfigurationNeverOpensAdministratorAccess() {
-        var exception=assertThrows(org.springframework.web.server.ResponseStatusException.class,
+        var exception=assertThrows(com.csstudy.backend.exception.CookieException.class,
                 () -> new com.csstudy.backend.service.AdminAuth(null, null).require("any-key"));
-        assertEquals(503,exception.getStatusCode().value());
+        assertEquals(503,exception.getErrorCode().status().value());
         var configured=new com.csstudy.backend.service.AdminAuth(null, null);
         org.springframework.test.util.ReflectionTestUtils.setField(configured,"adminKey","short-key");
-        var weak=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->configured.require("short-key"));
-        assertEquals(503,weak.getStatusCode().value());
+        var weak=assertThrows(com.csstudy.backend.exception.CookieException.class,()->configured.require("short-key"));
+        assertEquals(503,weak.getErrorCode().status().value());
     }
     static class MutableClock extends Clock {
         Instant instant=Instant.parse("2026-10-17T00:00:00Z");

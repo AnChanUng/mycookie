@@ -1,12 +1,13 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.entity.UserProfile;
 import com.csstudy.backend.repository.UserProfileRepository;
 import com.csstudy.backend.repository.UserRepository;
 import com.csstudy.backend.service.MembershipService;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +34,7 @@ public class PublicProfileController {
     @Transactional(readOnly = true)
     public Map<String, Object> card(@PathVariable String nickname) {
         User user = users.findByNickname(nickname.trim())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "계정이 아닌 닉네임이에요."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND, "계정이 아닌 닉네임이에요."));
         UserProfile p = profiles.findByUserId(user.getId()).orElse(null);
         MembershipService.Membership m = membership.membership(user);
         Map<String, Object> out = new LinkedHashMap<>();

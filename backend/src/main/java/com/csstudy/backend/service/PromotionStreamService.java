@@ -1,4 +1,7 @@
 package com.csstudy.backend.service;
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import jakarta.annotation.PreDestroy;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -16,7 +19,7 @@ public class PromotionStreamService {
             new ArrayBlockingQueue<>(128),task->{var thread=new Thread(task,"promotion-stream");thread.setDaemon(true);return thread;},
             new ThreadPoolExecutor.DiscardOldestPolicy());
     public SseEmitter subscribe() {
-        if(clients.size()>=200) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
+        if(clients.size()>=200) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
         var emitter=new SseEmitter(120_000L);clients.add(emitter);
         emitter.onCompletion(()->clients.remove(emitter));
         emitter.onTimeout(()->{clients.remove(emitter);emitter.complete();});

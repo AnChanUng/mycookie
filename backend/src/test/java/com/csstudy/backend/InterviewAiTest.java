@@ -9,7 +9,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.*;
-import org.springframework.web.server.ResponseStatusException;
+import com.csstudy.backend.exception.CookieException;
 import java.nio.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,15 +42,15 @@ public class InterviewAiTest {
     @Test public void rejectsMalformedAndOversizeAudio() {
         assertDoesNotThrow(() -> InterviewAiService.validateWav(wav()));
         byte[] bad = wav(); bad[0] = 0;
-        assertThrows(ResponseStatusException.class, () -> InterviewAiService.validateWav(bad));
-        assertThrows(ResponseStatusException.class, () -> InterviewAiService.validateWav(new byte[5760045]));
-        assertThrows(ResponseStatusException.class, () -> InterviewAiService.validateWav(new byte[44]));
+        assertThrows(CookieException.class, () -> InterviewAiService.validateWav(bad));
+        assertThrows(CookieException.class, () -> InterviewAiService.validateWav(new byte[5760045]));
+        assertThrows(CookieException.class, () -> InterviewAiService.validateWav(new byte[44]));
     }
     @Test public void disabledServiceAndUnknownQuestionFailClearly() throws Exception {
         var ai = new InterviewAiService(json, docs(), "", "gemini-2.5-flash");
         assertFalse(ai.available());
-        assertEquals(503, assertThrows(ResponseStatusException.class, () -> ai.transcribe(1, wav())).getStatusCode().value());
-        assertEquals(400, assertThrows(ResponseStatusException.class, () -> ai.grade(1, "forged", "hello")).getStatusCode().value());
+        assertEquals(503, assertThrows(CookieException.class, () -> ai.transcribe(1, wav())).getErrorCode().status().value());
+        assertEquals(400, assertThrows(CookieException.class, () -> ai.grade(1, "forged", "hello")).getErrorCode().status().value());
     }
     @Test public void transcribesWithoutReferenceAnswerAndHandlesBlank() throws Exception {
         var ai = new InterviewAiService(json, docs(), "test-key", "gemini-2.5-flash");
@@ -60,7 +60,7 @@ public class InterviewAiTest {
             .andRespond(withSuccess(response("{\"transcript\":\"RAG는 검색 증강 생성입니다.\"}"), MediaType.APPLICATION_JSON));
         assertEquals("RAG는 검색 증강 생성입니다.", ai.transcribe(1, wav())); server.verify(); server.reset();
         server.expect(anything()).andRespond(withSuccess(response("{\"transcript\":\"\"}"), MediaType.APPLICATION_JSON));
-        assertEquals(422, assertThrows(ResponseStatusException.class, () -> ai.transcribe(2, wav())).getStatusCode().value());
+        assertEquals(422, assertThrows(CookieException.class, () -> ai.transcribe(2, wav())).getErrorCode().status().value());
         server.verify();
     }
     @Test public void gradeUsesCanonicalQuestionAndServerSum() throws Exception {
@@ -72,20 +72,20 @@ public class InterviewAiTest {
             .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("예시 메모"))))
             .andRespond(withSuccess(response(grade), MediaType.APPLICATION_JSON));
         assertEquals(83, ai.grade(3, "cu-rag", "관련 정보를 검색합니다").get("total")); server.verify();
-        assertEquals(429, assertThrows(ResponseStatusException.class, () -> ai.grade(3,"cu-rag","같은 요청")).getStatusCode().value());
-        assertThrows(ResponseStatusException.class, () -> InterviewAiService.validatedGrade(json.readTree(grade.replace("35", "99"))));
+        assertEquals(429, assertThrows(CookieException.class, () -> ai.grade(3,"cu-rag","같은 요청")).getErrorCode().status().value());
+        assertThrows(CookieException.class, () -> InterviewAiService.validatedGrade(json.readTree(grade.replace("35", "99"))));
     }
     @Test public void missingOrBrokenAnswerDocumentIsUnknownQuestion() {
         for (String text : new String[] { null, "not-json", "{\"CHANUNG_QUESTIONS\":{}}", "{}" }) {
             var ai = new InterviewAiService(json, docs(text), "test", "gemini-2.5-flash");
-            assertEquals(400, assertThrows(ResponseStatusException.class, () -> ai.grade(5, "cu-rag", "답변")).getStatusCode().value());
+            assertEquals(400, assertThrows(CookieException.class, () -> ai.grade(5, "cu-rag", "답변")).getErrorCode().status().value());
         }
     }
     @Test public void providerFailuresDoNotExposeSecrets() throws Exception {
         var ai = new InterviewAiService(json, docs(), "secret", "gemini-2.5-flash");
         var server = MockRestServiceServer.createServer((RestTemplate)ReflectionTestUtils.getField(ai, "http"));
         server.expect(anything()).andRespond(withStatus(HttpStatus.FORBIDDEN).body("secret"));
-        var ex = assertThrows(ResponseStatusException.class, () -> ai.grade(4,"cu-rag","검색"));
-        assertEquals(502, ex.getStatusCode().value()); assertFalse(ex.getReason().contains("secret")); server.verify();
+        var ex = assertThrows(CookieException.class, () -> ai.grade(4,"cu-rag","검색"));
+        assertEquals(502, ex.getErrorCode().status().value()); assertFalse(ex.getMessage().contains("secret")); server.verify();
     }
 }

@@ -1,5 +1,8 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.SocialAccount;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.repository.SocialAccountRepository;
@@ -7,10 +10,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -78,14 +79,14 @@ public class OAuthService {
         requireProvider(provider);
         JsonNode s = verify(state, "state");
         if (!provider.equals(s.path("p").asText()) || !Objects.equals(redirectUri, s.path("r").asText())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "로그인 요청이 올바르지 않습니다. 처음부터 다시 시도해 주세요.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "로그인 요청이 올바르지 않습니다. 처음부터 다시 시도해 주세요.");
         }
         if (code == null || code.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "로그인이 취소되었습니다.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "로그인이 취소되었습니다.");
         }
         OAuthClient.Profile profile = client.fetch(provider, code, redirectUri, state);
         if (profile.subject() == null || profile.subject().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "사용자 정보를 읽지 못했습니다.");
+            throw new CookieException(CookieErrorCode.BAD_GATEWAY, "사용자 정보를 읽지 못했습니다.");
         }
         Optional<SocialAccount> linked = socials.findByProviderAndProviderUserId(provider, profile.subject());
         if (linked.isPresent()) {
@@ -119,10 +120,10 @@ public class OAuthService {
         Optional<SocialAccount> existing = socials.findByProviderAndProviderUserId(ticket.provider(), ticket.subject());
         if (existing.isPresent()) {
             if (existing.get().getUser().getId().equals(user.getId())) return;
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이 " + label(ticket.provider()) + " 계정은 이미 다른 닉네임에 연결되어 있습니다.");
+            throw new CookieException(CookieErrorCode.CONFLICT, "이 " + label(ticket.provider()) + " 계정은 이미 다른 닉네임에 연결되어 있습니다.");
         }
         if (socials.existsByUserIdAndProvider(user.getId(), ticket.provider())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이 닉네임에는 이미 다른 " + label(ticket.provider()) + " 계정이 연결되어 있습니다.");
+            throw new CookieException(CookieErrorCode.CONFLICT, "이 닉네임에는 이미 다른 " + label(ticket.provider()) + " 계정이 연결되어 있습니다.");
         }
         socials.saveAndFlush(SocialAccount.builder().provider(ticket.provider()).providerUserId(ticket.subject())
                 .email(ticket.email()).ageRange(ticket.ageRange()).user(user).build());
@@ -145,7 +146,7 @@ public class OAuthService {
 
     private void requireProvider(String provider) {
         if (!client.enabled(provider)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "아직 준비되지 않은 로그인 방식입니다.");
+            throw new CookieException(CookieErrorCode.NOT_FOUND, "아직 준비되지 않은 로그인 방식입니다.");
         }
     }
 
@@ -155,7 +156,7 @@ public class OAuthService {
             String origin = uri.getScheme() + "://" + uri.getRawAuthority();
             if (allowedOrigins.contains(origin) && "/auth/callback".equals(uri.getRawPath()) && uri.getRawQuery() == null && uri.getRawFragment() == null) return;
         } catch (IllegalArgumentException | NullPointerException ignored) { /* 아래에서 거절한다 */ }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "허용되지 않은 주소입니다.");
+        throw new CookieException(CookieErrorCode.INVALID_REQUEST, "허용되지 않은 주소입니다.");
     }
 
     private String sign(ObjectNode payload) {
@@ -168,7 +169,7 @@ public class OAuthService {
     }
 
     private JsonNode verify(String value, String type) {
-        ResponseStatusException invalid = new ResponseStatusException(HttpStatus.BAD_REQUEST, "로그인 시간이 지났거나 올바르지 않습니다. 처음부터 다시 시도해 주세요.");
+        CookieException invalid = new CookieException(CookieErrorCode.INVALID_REQUEST, "로그인 시간이 지났거나 올바르지 않습니다. 처음부터 다시 시도해 주세요.");
         if (value == null) throw invalid;
         int dot = value.lastIndexOf('.');
         if (dot <= 0) throw invalid;
@@ -178,7 +179,7 @@ public class OAuthService {
             JsonNode node = json.readTree(Base64.getUrlDecoder().decode(body));
             if (!type.equals(node.path("t").asText()) || node.path("e").asLong() < System.currentTimeMillis()) throw invalid;
             return node;
-        } catch (ResponseStatusException e) {
+        } catch (CookieException e) {
             throw e;
         } catch (Exception e) {
             throw invalid;

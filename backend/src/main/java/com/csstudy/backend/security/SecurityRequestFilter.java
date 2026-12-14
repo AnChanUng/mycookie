@@ -10,7 +10,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.server.ResponseStatusException;
+import com.csstudy.backend.exception.CookieException;
 import java.io.IOException;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -64,9 +64,9 @@ public class SecurityRequestFilter extends OncePerRequestFilter {
         boolean keyOnly=path.startsWith("/api/v1/admin/accounts") || path.startsWith("/api/v1/admin/roles");
         if (admin) {
             try { if (keyOnly) admins.requireKey(request.getHeader("X-Admin-Key")); else admins.require(request.getHeader("X-Admin-Key"),request); }
-            catch (ResponseStatusException ex) {
-                int status=ex.getStatusCode().value();
-                deny(request,response,ip,"ADMIN_DENIED",status,decision.count(),ex.getReason());
+            catch (CookieException ex) {
+                int status=ex.getErrorCode().status().value();
+                deny(request,response,ip,"ADMIN_DENIED",status,decision.count(),ex.getMessage());
                 // 관리자 API가 닫혀 있는 503(키 미설정)은 서버 설정 문제라 세지 않는다
                 if (status==401 || status==403) strike(ip,"ADMIN_DENIED",path);
                 return;

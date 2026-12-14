@@ -14,10 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -56,7 +54,7 @@ public class ReportController {
         String questionId = str(body.get("questionId"), 40);
         String kind = str(body.get("kind"), 16);
         if (visitorId == null || questionId == null || path == null || !path.startsWith("/") || !KINDS.contains(kind)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "제보 내용을 확인해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "제보 내용을 확인해 주세요.");
         }
 
         LocalDate today = LocalDate.now(KST);
@@ -115,7 +113,7 @@ public class ReportController {
                                       @RequestBody Map<String, Object> body) {
         adminAuth.require(key);
         QuestionReport report = reportRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "제보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND, "제보를 찾을 수 없습니다."));
         report.setHandled(Boolean.TRUE.equals(body.get("handled")));
         return row(reportRepository.save(report));
     }
