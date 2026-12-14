@@ -6,6 +6,7 @@ import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor } from '../src/seo.ts';
 import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
 import { CS_NOTES } from '../src/data/csNotes.ts';
 import { companyDescription, companyPath, companyTitle, indexedCompanies } from '../src/data/examQuestions.ts';
+import { questionPages } from './question-pages.mjs';
 
 const dist = new URL('../dist/', import.meta.url);
 const template = readFileSync(new URL('index.html', dist), 'utf8');
@@ -21,7 +22,10 @@ function answerHtml(md) {
     return `<p>${lines.map(inline).join('<br>')}</p>`;
   }).join('');
 }
-const qa = items => items.map(it => `<article><h3>${esc(it.question || it.title)}</h3>${answerHtml(it.answerMarkdown || it.answer)}</article>`).join('');
+const questions = questionPages();
+const pathOf = new Map(questions.map(q => [q.id, q.path]));
+// 허브 본문의 질문 제목은 질문 페이지로 잇는다
+const qa = items => items.map(it => `<article><h3>${pathOf.has(it.id) ? `<a href="${pathOf.get(it.id)}">${esc(it.question || it.title)}</a>` : esc(it.question || it.title)}</h3>${answerHtml(it.answerMarkdown || it.answer)}</article>`).join('');
 const nav = `<nav><ul>${PAGES.filter(([p]) => seoFor(p).index).map(([p, name]) => `<li><a href="${p}">${esc(name)}</a></li>`).join('')}</ul></nav>`;
 
 const BODY = {
@@ -81,4 +85,16 @@ for (const c of companies) {
   mkdirSync(new URL('.', file), { recursive: true });
   writeFileSync(file, page(path, { title: `${companyTitle(c)} | ${SITE_NAME}`, description: companyDescription(c), index: true, body: companyBody(c) }));
 }
-console.log(`검색용 HTML ${paths.length + companies.length}개를 만들었습니다.`);
+// 질문 하나하나(/notes/:id, /web-essentials/:id)도 HTML을 만든다. 같은 과목의 다른 질문으로 이어 로봇과 사람이 따라갈 수 있게 한다
+function questionBody(q) {
+  const related = questions.filter(o => o.group === q.group && o.id !== q.id).slice(0, 8);
+  return `<p><a href="${q.hub}">${esc(q.hubName)}</a> › ${esc(q.subject)}</p><h1>${esc(q.question || q.title)}</h1>`
+    + `<h2>모범답안</h2>${answerHtml(q.answer)}`
+    + (related.length ? `<h2>${esc(q.subject)} 다른 질문</h2><ul>${related.map(o => `<li><a href="${o.path}">${esc(o.title)}</a></li>`).join('')}</ul>` : '');
+}
+for (const q of questions) {
+  const file = new URL(`${q.path.slice(1)}.html`, dist);
+  mkdirSync(new URL('.', file), { recursive: true });
+  writeFileSync(file, page(q.path, { title: `${q.pageTitle} | ${SITE_NAME}`, description: q.description, index: true, body: questionBody(q) }));
+}
+console.log(`검색용 HTML ${paths.length + companies.length + questions.length}개를 만들었습니다(질문 ${questions.length}개 포함).`);

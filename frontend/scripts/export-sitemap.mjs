@@ -5,13 +5,16 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SITE_URL, seoFor, sitemapPaths } from '../src/seo.ts';
 import { companyPath, indexedCompanies } from '../src/data/examQuestions.ts';
+import { questionPages } from './question-pages.mjs';
 
 const file = new URL('../public/sitemap.xml', import.meta.url);
 const PRIORITY = { '/': '1.0', '/cs': '0.9', '/notes': '0.9', '/web-essentials': '0.9', '/exam': '0.8', '/topics': '0.8', '/intro': '0.7', '/certifications': '0.7' };
 
 // 기업 문제집은 메뉴가 쓰는 주소로 넣는다(옛 메뉴로 넘겨 주는 주소는 뺀다)
 const companies = indexedCompanies().map(companyPath);
-const paths = [...new Set([...sitemapPaths(), ...companies])];
+// 질문 하나하나의 주소도 넣는다(전공노트, 웹 필수지식)
+const questions = questionPages().map(q => q.path);
+const paths = [...new Set([...sitemapPaths(), ...companies, ...questions])];
 
 const blocked = paths.filter(p => !seoFor(p).index);
 if (blocked.length) {
@@ -22,7 +25,7 @@ if (blocked.length) {
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <!-- scripts/export-sitemap.mjs가 만든다. 손으로 고치지 말고 src/seo.ts를 고친 뒤 npm run seo:sitemap -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map(p => `  <url><loc>${SITE_URL}${p}</loc><priority>${PRIORITY[p] || '0.5'}</priority></url>`).join('\n')}
+${paths.map(p => `  <url><loc>${SITE_URL}${p}</loc><priority>${PRIORITY[p] || (questions.includes(p) ? '0.6' : '0.5')}</priority></url>`).join('\n')}
 </urlset>
 `;
 
