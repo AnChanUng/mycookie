@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { usePageMeta } from '../seo';
+import { questionDescription, questionTitle, webEssentialPath } from '../questionSeo';
 import { WEB_ESSENTIALS, WEB_NOTE_SOURCES } from '../data/webEssentials';
 import { LEVELS, levelOf } from '../data/webEssentialLevels';
 import { account, onAccountChange } from '../sync';
@@ -21,6 +23,11 @@ export default function WebEssentialsPage() {
 
 function WebChannel({ user }: { user? }) {
   const { hash } = useLocation();
+  const { id } = useParams();
+  // 질문 주소(/web-essentials/:id)가 먼저이고, 예전 링크(#id)와 주제 목차(#web-topic-n)도 그대로 연다
+  const target = id || hash.slice(1);
+  const selected = entries.find(entry => entry.id === target);
+  usePageMeta(selected ? { title: questionTitle(selected.title, '웹 필수지식'), description: questionDescription(selected.answerMarkdown || selected.answer), path: webEssentialPath(selected.id) } : {});
   const [params, setParams] = useSearchParams();
   const { data, status, toggle, retry, disabled } = useNotesProgress(user);
   const completed = entries.filter(entry => data[entry.id]?.done).length;
@@ -30,8 +37,8 @@ function WebChannel({ user }: { user? }) {
   const pick = next => setParams(next ? { level: String(next) } : {}, { replace: true });
   const count = lv => entries.filter(e => levelOf(e.id) === lv);
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [hash]);
+    if (target) document.getElementById(target)?.scrollIntoView({ block: 'start' });
+  }, [target]);
   const statusText = {
     guest: '학습 완료 기록은 로그인 후 계정에 저장됩니다.', loading: '계정 기록을 불러오는 중…',
     saving: '계정에 저장하는 중…', saved: '계정에 저장됨',
@@ -60,7 +67,7 @@ function WebChannel({ user }: { user? }) {
       {shown.map(section => <div key={section.id} className="web-toc-group">
         <Link className="web-toc-topic" to={`/web-essentials#${section.id}`} aria-current={hash === `#${section.id}` ? 'location' : undefined}>{section.title}<small>{section.items.length}</small></Link>
         <ul>{section.items.map(entry => <li key={entry.id}>
-          <Link to={`/web-essentials#${entry.id}`} className={data[entry.id]?.done ? 'is-done' : ''} aria-current={hash === `#${entry.id}` ? 'location' : undefined}>
+          <Link to={webEssentialPath(entry.id)} className={data[entry.id]?.done ? 'is-done' : ''} aria-current={target === entry.id ? 'location' : undefined}>
             <span>{data[entry.id]?.done ? '✓' : numbers.get(entry.id)}</span>{entry.title}
           </Link>
         </li>)}</ul>
