@@ -1,48 +1,97 @@
-.gl-page, .gl-dialog, .gl-today { --gl-ink: var(--ds-text, #26363a); --gl-muted: var(--ds-text-3, #607477); --gl-line: var(--ds-line, #dbe4e3); --gl-surface: var(--ds-surface, #fff); --gl-soft: var(--ds-surface-2, #f5f8f7); --gl-teal: #286b63; }
-.gl-page { max-width: 1050px; margin: 0 auto; padding: 20px 16px 56px; color: var(--gl-ink); }
-.gl-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 24px; }
-.gl-page-head h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.035em; }
-.gl-primary { display: inline-flex; justify-content: center; align-items: center; background: var(--gl-teal, #286b63); color: #fff; border: 0; border-radius: 9px; padding: 11px 16px; text-decoration: none; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.gl-page, .gl-dialog, .gl-today, .gl-focus { --gl-ink: var(--ds-text, #26363a); --gl-muted: var(--ds-text-3, #607477); --gl-line: var(--ds-line, #dbe4e3); --gl-surface: var(--ds-surface, #fff); --gl-soft: var(--ds-surface-2, #f5f8f7); --gl-teal: var(--ds-brand, #286b63); }
+
+/* 페이지 머리 */
+.gl-page { max-width: 820px; margin: 0 auto; padding: 20px 16px 64px; color: var(--gl-ink); }
+.gl-head { margin-bottom: 20px; }
+.gl-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 14px; }
+.gl-page-head h1 { margin: 0; font-size: clamp(26px, 4vw, 32px); letter-spacing: -.03em; }
+.gl-page-head p { margin: 6px 0 0; color: var(--gl-muted); font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.gl-add { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 1px dashed var(--gl-teal); border-radius: 9px; background: transparent; color: var(--gl-teal); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gl-add:hover { background: var(--ds-brand-soft, #e8f2f0); }
+.gl-primary { display: inline-flex; justify-content: center; align-items: center; background: var(--gl-teal); color: #fff; border: 0; border-radius: 9px; padding: 10px 16px; text-decoration: none; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .gl-primary:hover { filter: brightness(.94); color: #fff; }
-.gl-primary:disabled, .gl-page button:disabled, .gl-dialog button:disabled { opacity: .6; cursor: not-allowed; }
-.gl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
-.gl-toolbar input, .gl-toolbar select, .gl-dialog input:not([type='checkbox']), .gl-dialog textarea { min-width: 0; padding: 10px 12px; border: 1px solid var(--gl-line); border-radius: 8px; color: var(--gl-ink); background: var(--gl-surface); font: inherit; }
-.gl-toolbar input { flex: 1 1 180px; }
-.gl-tabs { display: flex; flex-wrap: wrap; gap: 3px; border: 1px solid var(--gl-line); padding: 3px; border-radius: 9px; background: var(--gl-soft); }
-.gl-tabs button, .gl-actions button, .gl-review button, .gl-confirm button, .gl-dialog header button, .gl-clear { background: var(--gl-surface); border: 1px solid var(--gl-line); color: var(--gl-ink); font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
-.gl-tabs button { background: transparent; border-color: transparent; font-weight: 600; }
-.gl-tabs button[aria-pressed='true'] { background: var(--gl-surface); border-color: var(--gl-line); color: var(--gl-ink); }
-.gl-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; align-items: start; }
-.gl-card { display: grid; gap: 12px; background: var(--gl-surface); border: 1px solid var(--gl-line); border-radius: 12px; padding: 16px; min-width: 0; }
-.gl-card h3 { margin: 0; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
-.gl-actions, .gl-review, .gl-sources { display: flex; flex-wrap: wrap; gap: 7px; }
-.gl-actions button:focus-visible, .gl-review button:focus-visible, .gl-capture:focus-visible, .gl-primary:focus-visible { outline: 3px solid #70a69e; outline-offset: 2px; }
-.gl-actions button[aria-label$='삭제'] { color: var(--ds-red, #a43c35); }
-.gl-answer { padding: 13px; border-radius: 8px; background: var(--gl-soft); line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
-.gl-answer p { margin: 0; white-space: pre-wrap; font-weight: 500; }
-.gl-answer small { display: block; margin-top: 6px; }
-.gl-review { border-top: 1px solid var(--gl-line); padding-top: 10px; }
-.gl-review button[aria-pressed='true'] { border-color: var(--gl-teal); box-shadow: inset 0 0 0 1px var(--gl-teal); font-weight: 700; }
-.gl-mastered { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 8px; background: var(--gl-soft); border: 1px solid var(--gl-line); font-size: 13px; font-weight: 700; cursor: pointer; }
-.gl-mastered input { width: 17px; height: 17px; margin: 0; flex: 0 0 auto; accent-color: var(--gl-teal); }
-.gl-mastered small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--gl-muted); }
-.gl-next, .gl-dialog small { color: var(--gl-muted); font-size: 12px; line-height: 1.6; }
-.gl-sources { margin-top: 6px; font-size: 12px; }
-.gl-sources a { color: var(--ds-brand, #286b63); overflow-wrap: anywhere; }
-.gl-empty { padding: 36px 20px; color: var(--gl-muted); background: var(--gl-soft); border-radius: 12px; text-align: center; }
-.gl-confirm { padding: 10px; border: 1px solid var(--gl-line); border-radius: 8px; }
-.gl-confirm p { margin: 0 0 8px; font-size: 14px; }
-.gl-confirm button { margin-right: 6px; }
+.gl-primary:disabled, .gl-page button:disabled, .gl-dialog button:disabled, .gl-focus button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* 목록 탭과 도구 */
+.gl-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 11px; background: var(--gl-soft); border: 1px solid var(--gl-line); }
+.gl-tabs button { flex: 1; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--gl-muted); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.gl-tabs button[aria-pressed='true'] { background: var(--gl-surface); color: var(--gl-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+.gl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.gl-toolbar input, .gl-toolbar select { min-height: 40px; min-width: 0; padding: 0 12px; border: 1px solid var(--gl-line); border-radius: 9px; color: var(--gl-ink); background: var(--gl-surface); font: inherit; font-size: 14px; }
+.gl-toolbar input { flex: 1 1 200px; }
+.gl-clear { margin: -6px 0 14px; padding: 0; border: 0; background: none; color: var(--gl-teal); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+
+/* 용어 카드: 한 줄에 하나, 용어가 가장 크게 보이게 */
+.gl-list { display: grid; gap: 12px; }
+.gl-card { display: grid; gap: 14px; padding: 20px 22px; min-width: 0; background: var(--gl-surface); border: 1px solid var(--gl-line); border-radius: 14px; }
+.gl-card.is-mastered { background: var(--gl-soft); }
+.gl-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gl-card h3 { margin: 0; font-size: 21px; line-height: 1.4; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.gl-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; flex: 0 0 auto; }
+.gl-tools button { padding: 4px 7px; border: 0; background: none; color: var(--gl-muted); font: inherit; font-size: 13px; cursor: pointer; border-radius: 6px; }
+.gl-tools button:hover, .gl-tools button:focus-visible { color: var(--gl-ink); text-decoration: underline; }
+.gl-tools .gl-delete:hover, .gl-tools .gl-delete:focus-visible { color: var(--ds-red, #a43c35); }
+.gl-reveal { justify-self: start; min-height: 38px; padding: 0 14px; border: 1px solid var(--gl-line); border-radius: 9px; background: var(--gl-soft); color: var(--gl-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gl-reveal:hover, .gl-reveal[aria-expanded='true'] { border-color: var(--gl-teal); color: var(--gl-teal); }
+
+/* 모범답변: 읽기 편한 글자 크기와 줄 간격 */
+.gl-answer { padding: 16px 18px; border-left: 3px solid var(--gl-teal); border-radius: 0 10px 10px 0; background: var(--gl-soft); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+.gl-answer p { margin: 0; white-space: pre-wrap; font-size: 16px; }
+.gl-answer small { display: block; margin-top: 8px; font-size: 13px; color: var(--gl-muted); }
+.gl-answer--big p { font-size: clamp(17px, 1.8vw, 21px); line-height: 1.85; }
+.gl-answer--big { padding: 22px 26px; margin-bottom: 28px; }
+.gl-related a { color: var(--gl-teal); }
+.gl-sources { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13px; }
+.gl-sources a { color: var(--gl-teal); overflow-wrap: anywhere; }
+
+/* 복습 단추와 완료 체크 */
+.gl-card-foot { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--gl-line); }
+.gl-review { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-rate { min-height: 36px; padding: 0 14px; border: 1px solid var(--gl-line); border-radius: 999px; background: var(--gl-surface); color: var(--gl-ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.gl-rate:hover { border-color: var(--gl-rate, var(--gl-teal)); }
+.gl-rate--unknown { --gl-rate: var(--ds-red, #a43c35); }
+.gl-rate--learning { --gl-rate: #b7791f; }
+.gl-rate--known { --gl-rate: var(--ds-green, #2f7d4f); }
+.gl-rate[aria-pressed='true'] { border-color: var(--gl-rate); color: var(--gl-rate); background: color-mix(in srgb, var(--gl-rate) 9%, var(--gl-surface)); }
+.gl-foot-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.gl-next { color: var(--gl-muted); font-size: 13px; }
+.gl-mastered { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; font-size: 13px; font-weight: 600; color: var(--gl-ink); cursor: pointer; }
+.gl-mastered input { width: 16px; height: 16px; margin: 0; accent-color: var(--gl-teal); }
+.gl-mastered small { font-size: 12px; font-weight: 400; color: var(--gl-muted); }
+.gl-reveal:focus-visible, .gl-rate:focus-visible, .gl-tools button:focus-visible, .gl-tabs button:focus-visible, .gl-add:focus-visible, .gl-capture:focus-visible, .gl-primary:focus-visible, .gl-clear:focus-visible { outline: 3px solid #70a69e; outline-offset: 2px; }
+
+.gl-empty { padding: 40px 20px; color: var(--gl-muted); background: var(--gl-soft); border-radius: 14px; text-align: center; font-size: 15px; }
+.gl-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; border: 1px solid var(--ds-red, #a43c35); border-radius: 9px; }
+.gl-confirm p { margin: 0 6px 0 0; font-size: 14px; }
+.gl-confirm button { padding: 6px 10px; border: 1px solid var(--gl-line); border-radius: 7px; background: var(--gl-surface); color: var(--gl-ink); font: inherit; font-size: 13px; cursor: pointer; }
+.gl-confirm button:first-of-type { border-color: var(--ds-red, #a43c35); color: var(--ds-red, #a43c35); }
+
+/* 하나씩 보기 */
+.gl-focus .ih-focus-stage { max-width: 820px; }
+.gl-focus .ih-focus-q { margin-bottom: 28px; }
+.gl-focus-rate { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--gl-line); }
+.gl-focus-rate > p:first-child { margin: 0; font-size: 16px; font-weight: 700; }
+.gl-focus-rate > p:first-child small { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--gl-muted); }
+.gl-focus-rate .gl-rate { min-height: 46px; padding: 0 22px; font-size: 16px; }
+.gl-focus-hints { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 12px; color: var(--gl-muted); }
+
+/* 용어 편집 창 */
 .gl-dialog { width: min(520px, calc(100vw - 28px)); max-height: 90vh; padding: 22px; border: 1px solid var(--gl-line); border-radius: 15px; color: var(--gl-ink); background: var(--gl-surface); }
 .gl-dialog::backdrop { background: rgb(16 30 30 / .55); }
 .gl-dialog form { display: grid; gap: 12px; }
 .gl-dialog header { display: flex; justify-content: space-between; align-items: center; }
 .gl-dialog h2 { margin: 0; font-size: 22px; }
 .gl-dialog label:not(.gl-check) { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.gl-dialog input:not([type='checkbox']), .gl-dialog textarea { min-width: 0; padding: 10px 12px; border: 1px solid var(--gl-line); border-radius: 8px; color: var(--gl-ink); background: var(--gl-surface); font: inherit; }
 .gl-dialog textarea { resize: vertical; line-height: 1.6; }
 .gl-dialog .gl-check { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.gl-dialog small { color: var(--gl-muted); font-size: 12px; line-height: 1.6; }
+.gl-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.gl-actions button, .gl-dialog header button { background: var(--gl-surface); border: 1px solid var(--gl-line); color: var(--gl-ink); font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 7px; cursor: pointer; }
 .gl-error { color: var(--ds-red, #a43c35); font-size: 14px; }
 .gl-warning { color: var(--gl-muted); font-size: 13px; margin: 0; }
+
+/* 다른 화면의 오늘 복습 묶음 */
 .gl-today { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 16px; margin: 16px 0; background: var(--gl-soft); border: 1px solid var(--gl-line); border-radius: 12px; }
 .gl-today h2 { margin: 0; font-size: 17px; }
 .gl-today h2 span { margin-left: 5px; font-size: 13px; color: var(--gl-muted); font-weight: 500; }
@@ -52,4 +101,14 @@
 .gl-capture:hover { text-decoration: underline; }
 .gl-notice { position: fixed; z-index: 1100; right: 16px; bottom: 20px; max-width: calc(100vw - 32px); display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 16px; background: var(--ds-surface, #fff); color: var(--ds-text, #26363a); border: 1px solid var(--ds-line, #dbe4e3); border-radius: 10px; box-shadow: 0 4px 20px #0002; font-size: 14px; overflow-wrap: anywhere; }
 .gl-notice a { color: var(--ds-brand, #286b63); font-weight: 700; white-space: nowrap; }
-@media(max-width: 600px) { .gl-grid { grid-template-columns: 1fr; } .gl-page-head { flex-wrap: wrap; gap: 8px; } .gl-today { grid-template-columns: 1fr auto; } }
+
+@media (max-width: 600px) {
+  .gl-page-head { flex-wrap: wrap; align-items: flex-start; }
+  .gl-card { padding: 16px; }
+  .gl-card h3 { font-size: 19px; }
+  .gl-tabs button { font-size: 13px; padding: 0 4px; }
+  .gl-toolbar .ih-focus-btn { flex: 1 1 100%; }
+  .gl-mastered { margin-left: 0; }
+  .gl-focus-rate .gl-rate { flex: 1; padding: 0 8px; }
+  .gl-today { grid-template-columns: 1fr auto; }
+}

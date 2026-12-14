@@ -31,7 +31,7 @@ try {
   const unmount = async () => { await act(() => view.unmount()); view = null; };
   const card = id => view.root.findByProps({ id });
   const answer = id => view.root.findByProps({ id: `tech-answer-${id}` });
-  const reveal = async id => { await act(() => card(id).findByType('button').props.onClick()); };
+  const reveal = async id => { await act(() => card(id).findAllByType('button')[0].props.onClick()); };
   const trackButton = id => view.root.findByProps({ 'aria-label': '면접 자료 선택' }).findAllByType('button')[id];
   const progress = () => view.root.findByType('progress').props.value;
   // 서버에 자료가 없거나 권한이 없으면 알린다

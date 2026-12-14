@@ -55,7 +55,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.localStorage = { getItem: k => k === 'sync:account' ? JSON.stringify({ id: 'example', token: 'test-token' }) : null, setItem() {}, removeItem() {} };
 globalThis.window = new EventTarget();
 window.location = { href: 'http://localhost/', origin: 'http://localhost' };
-globalThis.document = { activeElement: null, getElementById: () => null };
+globalThis.document = { activeElement: null, body: { style: {} }, getElementById: () => null };
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
 let view;
 try {
@@ -121,6 +121,26 @@ try {
   assert.ok(s3());
   assert.ok(t(view.root.findByProps({ 'aria-label': '오늘의 복습 용어' })).includes('AWS S3'));
   await click('잘 알아요', s3());
+  // 하나씩 보기: 지금 목록을 한 장씩, 답변을 연 뒤 고르면 저장하고 다음 장으로 넘어간다
+  const focus = () => view.root.findAllByProps({ 'aria-label': '용어 하나씩 보기' })[0];
+  const deckSize = cards().length;
+  const firstTerm = cards()[0].findByType('h3').children.join('');
+  await click('하나씩 보기');
+  assert.ok(focus());
+  assert.ok(t(focus()).includes(`1 / ${deckSize}`));
+  assert.equal(focus().findByType('h2').children.join(''), firstTerm);
+  assert.ok(!button('헷갈림', focus()), '답변을 열기 전에는 복습 단추를 감춘다');
+  await click('답변 보기', focus());
+  await click('헷갈림', focus());
+  assert.equal(stored.terms.find(r => r.term === firstTerm).rating, 'learning');
+  assert.ok(t(focus()).includes(`2 / ${deckSize}`), '복습을 고르면 다음 장으로 넘어간다');
+  await click('← 이전', focus());
+  assert.ok(t(focus()).includes('지난번: 헷갈림'), '오늘 목록에서 빠진 용어도 열린 동안에는 다시 볼 수 있다');
+  await act(async () => focus().findByProps({ 'aria-label': '하나씩 보기 닫기' }).props.onClick());
+  assert.ok(!focus());
+  await click('여기서부터 하나씩', cards()[1]);
+  assert.ok(t(focus()).includes(`2 / ${cards().length}`));
+  await act(async () => focus().findByProps({ 'aria-label': '하나씩 보기 닫기' }).props.onClick());
   await click('+ 용어 추가');
   const dialog = () => view.root.findByType('dialog');
   await act(async () => dialog().findAllByType('input')[0].props.onChange({ target: { value: '예시 DB 개념' } }));
@@ -157,6 +177,13 @@ try {
   await mount('/x/example/notes?track=sample', React.createElement(GlossaryProvider, null, React.createElement(FriendPage)));
   const friend = view.root.findByProps({ id: 'sample-01-01' });
   await click('답 보기', friend);
+  // 꼬리질문에도 작은 내 답 칸을 열 수 있다
+  const followItem = friend.findAll(n => n.type === 'section' && n.findAllByType('h4').length > 0).at(-1);
+  assert.ok(followItem, '꼬리질문 항목');
+  assert.ok(!followItem.findAllByType('textarea').length, '처음에는 작은 글자 단추만 보인다');
+  await click('내 답 쓰기', followItem);
+  await act(async () => followItem.findByType('textarea').props.onChange({ target: { value: '짧은 내 답' } }));
+  assert.equal(followItem.findByType('textarea').props.rows, 2);
   const followCapture = friend.findAllByProps({ className: 'gl-capture' }).at(-1);
   window.getSelection = () => ({ toString: () => '예시 신규 용어' });
   await act(async () => { followCapture.props.onPointerDown(); followCapture.props.onClick(); });

@@ -5,7 +5,8 @@
 소유자 전용 면접 준비의 **기술 전체 탭**만 재구성한다. 별도 공통 면접 문제집, 기출 자료, 개인 이력서·기업 면접 원본은 바꾸지 않는다.
 
 - 대표 질문 하나로 핵심 개념과 동작을 설명(Depth 1), 이어 선택 이유와 trade-off(Depth 2), 실무 한계 및 검증(Depth 3)을 연습한다.
-- 대표 질문/꼬리질문 각각 하나씩, 총 58개 주제·174문답·16개 카테고리. 신입/주니어가 30~60초에 구두로 답하는 것을 목표로 핵심 표현을 굵게 표시한다.
+- 기존 백엔드 16개 카테고리(58개 주제·174문답)는 단계별 질문을 하나씩 유지한다. AI / LLM 기본기는 Depth 1 개념 질문 16개만 추가한다. 전체 17개 카테고리·74개 주제·190문답이며, 신입/주니어가 30~60초에 구두로 답하는 것을 목표로 핵심 표현을 굵게 표시한다.
+- AI / LLM은 모델 개념부터 학습, 검색, 도구 활용, 평가 및 안전까지 묶어서 학습한다. 파인튜닝과 LoRA, 토큰과 컨텍스트, 에이전트와 도구 호출처럼 밀접한 질문은 하나로 통합하며, 개인 프로젝트에 적용한 RAG 경험 질문이나 별도 AI 객관식 학습 문제집과는 구분한다.
 - 기존 65개 주제·88문답·6개 분류에서 42개 주제 ID를 유지, 23개 대표 질문을 통합/제외, 누락된 핵심 주제 16개 추가. 유지한 주제는 카테고리가 바뀌어도 동일 문항 ID를 사용해 학습 기록이 이어진다. 제외한 주제는 별도 문제로 완료 처리하지 않는다. 과거 기록을 다른 질문에 자동 승계하지 않는다.
 - 동일한 기술 용어가 등장해도 개념이 다르면 남긴다. 예를 들어 HTTP 메서드의 멱등성(프로토콜 의미)과 결제의 중복 방지(업무 효과 검증), Kafka 로그 소비와 DB/브로커 이중 쓰기(outbox), JVM 메모리와 OS 가상 메모리는 학습 목적이 다르다.
 - 문답의 원본은 공통 데이터에, 편집한 개인 문답은 기존 OWNER 전용 편집 문서에 저장한다. 개인 문서 원본의 내용을 Git에 두지 않는다.
@@ -60,7 +61,9 @@
 | 인프라 | [Docker resource constraints](https://docs.docker.com/engine/containers/resource_constraints), [Volumes](https://docs.docker.com/engine/storage/volumes/), [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/), [GitHub Actions CI](https://docs.github.com/en/actions/automating-builds-and-tests/about-continuous-integration) — 컨테이너 격리·영속성, 선언적 배포와 준비 상태, CI 검증 |
 | 설계/운영/테스트 | [Google SRE, Monitoring Distributed Systems](https://sre.google/sre-book/monitoring-distributed-systems/), [Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/), [Testing for Reliability](https://sre.google/sre-book/testing-reliability/), [PostgreSQL 17 Backup and Restore](https://www.postgresql.org/docs/17/backup.html), [AWS idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) — 지연·오류·포화·장애 전파, 재시도, 검증과 복원. 모듈 설계, 배포 전략, 테스트 비중, 복구 목표 선정은 운영 요구에 따른 판단 |
 | 데이터 처리 | [Protocol Buffers proto3](https://protobuf.dev/programming-guides/proto3/), [Spring Batch chunk-oriented processing](https://docs.spring.io/spring-batch/reference/step/chunk-oriented-processing.html), [S3 multipart upload](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html) — 형식·호환성, 커밋 단위, 파트 재시도와 업로드 완료 |
+| AI / LLM | [Google ML Glossary: Generative AI](https://developers.google.com/machine-learning/glossary/generative), [What is Machine Learning?](https://developers.google.com/machine-learning/intro-to-ml/what-is-ml), [Hugging Face Transformer](https://huggingface.co/learn/llm-course/chapter1/4), [Text Generation](https://huggingface.co/docs/transformers/main/en/main_classes/text_generation) — 모델·학습·추론·파인튜닝·프롬프트·토큰·샘플링·환각 |
+| AI 검색·에이전트·운영 | [Google ML Glossary: Generative AI](https://developers.google.com/machine-learning/glossary/generative), [pgvector](https://github.com/pgvector/pgvector), [OpenAI Function Calling](https://platform.openai.com/docs/guides/function-calling), [Evaluation Best Practices](https://platform.openai.com/docs/guides/evaluation-best-practices), [Anthropic: Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents), [MCP Architecture](https://modelcontextprotocol.io/docs/learn/architecture), [OWASP LLM01:2025 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) — 임베딩·RAG·유사도 검색, 도구 실행 주체와 프로토콜, 평가 및 신뢰 경계 |
 
 ## 검증
 
-`check:interview-hub`에서 카테고리, 대표/꼬리질문 개수, ID·제목·정규화한 질문 중복, 답변 핵심 강조와 길이 제한, 기존 학습 ID와 단계 필터, 개인 편집 오버레이 및 하나씩 보기에서 편집 반영을 확인한다. 의미상 중복은 위 통합 표와 문답별 수동 검토를 통해 제거한다. 기업 면접 공용 카드에서 목록·하나씩 보기의 수정과 삭제 재검증은 기존 기업 준비 화면 테스트로 수행한다.
+`check:interview-hub`에서 카테고리, 대표/꼬리질문 개수, ID·제목·정규화한 질문 중복, 답변 핵심 강조와 길이 제한, AI / LLM 카테고리의 Depth 1 전용 필터와 하나씩 보기, 기존 학습 ID와 단계 필터, 개인 편집 오버레이 및 하나씩 보기에서 편집 반영을 확인한다. 의미상 중복은 위 통합 표와 문답별 수동 검토를 통해 제거한다. 기업 면접 공용 카드에서 목록·하나씩 보기의 수정과 삭제 재검증은 기존 기업 준비 화면 테스트로 수행한다.

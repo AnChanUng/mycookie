@@ -148,7 +148,7 @@ export function Card({ card, done, toggleDone, startFocus, edits = null, hideCor
     {card.cores?.length > 0 && !hideCores && <p className="ih-cores">{card.cores.join(' → ')}</p>}
     <div className="ih-card-actions">
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
-      {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}{followDone ? ` · 완료 ${followDone}` : ''}</button>}
+      {n > 0 && <button type="button" aria-expanded={followOpen} onClick={() => setFollowOpen(v => !v)}>{followOpen ? '꼬리질문 접기' : `꼬리질문 ${n}`}{followDone ? `, 완료 ${followDone}` : ''}</button>}
       {!answerOpen && <GlossaryCapture item={card} />}
       {edits && <span className="ih-edit-btns">
         <button type="button" className="ih-ghost" onClick={() => setForm({ question: card.question, answer: card.answer })}>수정</button>
@@ -182,6 +182,7 @@ function Followup({ item, edits = null, done = null, toggleDone, onDelete = null
     {edits && <button type="button" className="ih-link-btn" aria-label={`${item.question} 수정`} onClick={() => setForm({ question: item.question, answer: item.answer })}>수정</button>}
     {(edits?.followupDelete || onDelete) && <button type="button" className="ih-link-btn ih-follow-delete" aria-label={`${item.question} 삭제`} disabled={edits?.saving || deleting} onClick={() => onDelete ? onDelete(item.id) : edits.save({ id: item.id, deleted: true })}>삭제</button>}
     {!open && <GlossaryCapture item={item} />}
+    <Draft key={item.id} id={item.id} small />
     {open && <Answer item={item} />}
   </li>;
 }
@@ -225,13 +226,20 @@ function Answer({ item, big = false }) {
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
 // loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
 /** 하나씩 보기에서 모범답안을 보기 전에 내 답을 직접 써 보는 칸. 쓴 글은 이 브라우저에만 남아 다음에 열어도 이어 쓴다 */
-function Draft({ id }) {
+export function Draft({ id, small = false }) {
   const key = `ih-draft:${id}`;
   const [text, setText] = useState(() => { try { return localStorage.getItem(key) || ''; } catch { return ''; } });
+  const [open, setOpen] = useState(() => !!text);
   const write = value => {
     setText(value);
     try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* 저장 공간이 없으면 화면에서만 쓴다 */ }
   };
+  // 꼬리질문은 작게: 처음엔 글자 단추만 두고, 누르면 두 줄 입력 칸을 연다
+  if (small) return open
+    ? <label className="ih-mini-draft"><span>내 답</span>
+      <textarea rows={2} value={text} autoFocus={!text} onChange={e => write(e.target.value)} onBlur={() => { if (!text.trim()) setOpen(false); }} placeholder="한두 문장으로 먼저 답해 보세요. 이 기기에만 저장돼요." />
+    </label>
+    : <button type="button" className="ih-link-btn ih-mini-open" onClick={() => setOpen(true)}>내 답 쓰기</button>;
   return <label className="ih-focus-draft">내 답 써 보기
     <textarea rows={5} value={text} onChange={e => write(e.target.value)} placeholder="모범답안을 보기 전에 직접 써 보세요. 이 기기에만 저장돼요." />
   </label>;

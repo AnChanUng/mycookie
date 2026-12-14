@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import { GlossaryCapture } from '../components/StudyGlossary';
+import { Draft } from '../components/InterviewCards';
 import { account, onAccountChange } from '../sync';
 import './CsNotesPage.css';
 import './TechnicalInterviewPage.css';
@@ -132,7 +133,7 @@ function InterviewNote({ question: q, done, toggleDone, open, toggleOpen }) {
         {q.kind === 'experience' && <div className="notes-tip">대괄호는 본인의 실제 경험으로 바꿔 주세요. 자료 속 지원자의 직함과 프로젝트, 성과를 본인 경험으로 사용하지 마세요.</div>}
         {q.kind === 'reverse' && <div className="notes-tip">지원자가 면접관에게 묻는 역질문입니다. 실제로 궁금한 내용을 골라 준비하세요.</div>}
         <GlossaryCapture item={item} />
-        <details className="tech-note-followups"><summary>이 주제의 꼬리질문 연습</summary>{list(q.followUps).map(([question, answer], i) => <section key={question}><h4>{question}</h4><details><summary>답변 포인트 보기</summary><p>{answer}</p></details><GlossaryCapture item={{ ...item, id: `${q.id}-follow-${i}`, question }} /></section>)}</details>
+        <details className="tech-note-followups"><summary>이 주제의 꼬리질문 연습</summary>{list(q.followUps).map(([question, answer], i) => <section key={question}><h4>{question}</h4><Draft id={`${q.id}-follow-${i}`} small /><details><summary>답변 포인트 보기</summary><p>{answer}</p></details><GlossaryCapture item={{ ...item, id: `${q.id}-follow-${i}`, question }} /></section>)}</details>
       </section>}
     </div>
   </article>;
