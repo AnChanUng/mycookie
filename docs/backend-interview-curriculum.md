@@ -5,11 +5,11 @@
 소유자 전용 면접 준비의 **기술 전체 탭**만 재구성한다. 별도 공통 면접 문제집, 기출 자료, 개인 이력서·기업 면접 원본은 바꾸지 않는다.
 
 - 대표 질문 하나로 핵심 개념과 동작을 설명(Depth 1), 이어 선택 이유와 trade-off(Depth 2), 실무 한계 및 검증(Depth 3)을 연습한다.
-- 백엔드 16개 카테고리(62개 주제·186문답)는 단계별 질문을 하나씩 유지한다. AI / LLM 기본기는 Depth 1 개념 질문 16개만 추가한다. 전체 17개 카테고리·78개 주제·202문답이며, 신입/주니어가 30~60초에 구두로 답하는 것을 목표로 핵심 표현을 굵게 표시한다.
+- 백엔드 16개 카테고리(76개 주제·204문답)는 핵심 개념과 필요한 꼬리질문을 둔다. POJO·PSA·DNS처럼 정의 자체가 독립적인 개념은 Depth 1만 두고 불필요한 심화 문항을 강제로 만들지 않는다. AI / LLM 기본기는 Depth 1 개념 질문 16개만 둔다. 전체 17개 카테고리·92개 주제·220문답이며, 신입/주니어가 30~60초에 구두로 답하도록 첫 문장에서 정의나 핵심 결론을 강조하고 구체적인 원리·예시를 이어 설명한다.
 - AI / LLM은 모델 개념부터 학습, 검색, 도구 활용, 평가 및 안전까지 묶어서 학습한다. 파인튜닝과 LoRA, 토큰과 컨텍스트, 에이전트와 도구 호출처럼 밀접한 질문은 하나로 통합하며, 개인 프로젝트에 적용한 RAG 경험 질문이나 별도 AI 객관식 학습 문제집과는 구분한다.
 - 기존 65개 주제·88문답·6개 분류에서 42개 주제 ID를 유지, 23개 대표 질문을 통합/제외, 누락된 핵심 주제 16개 추가. 유지한 주제는 카테고리가 바뀌어도 동일 문항 ID를 사용해 학습 기록이 이어진다. 제외한 주제는 별도 문제로 완료 처리하지 않는다. 과거 기록을 다른 질문에 자동 승계하지 않는다.
 - 동일한 기술 용어가 등장해도 개념이 다르면 남긴다. 예를 들어 HTTP 메서드의 멱등성(프로토콜 의미)과 결제의 중복 방지(업무 효과 검증), Kafka 로그 소비와 DB/브로커 이중 쓰기(outbox), JVM 메모리와 OS 가상 메모리는 학습 목적이 다르다.
-- 문답의 원본은 공통 데이터에, 편집한 개인 문답은 기존 OWNER 전용 편집 문서에 저장한다. 개인 문서 원본의 내용을 Git에 두지 않는다. 모든 카테고리에서 개인 질문의 추가·수정·삭제 및 대표/꼬리질문별 학습 완료, 완료 숨기기를 지원한다. 원본 문답의 삭제는 소유자 전용 덮어쓰기에 기록해 공통 데이터에는 영향을 주지 않는다.
+- 기존 대표 질문 ID를 유지하며 개인 삭제·수정 기록은 그대로 반영한다. 재구성 과정에서 별도 개념으로 분리한 새 질문에는 새 ID를 사용한다. 문답의 원본은 공통 데이터에, 편집한 개인 문답은 기존 OWNER 전용 편집 문서에 저장한다. 개인 문서 원본의 내용을 Git에 두지 않는다. 모든 카테고리에서 개인 질문의 추가·수정·삭제 및 대표/꼬리질문별 학습 완료, 완료 숨기기를 지원한다. 원본 문답의 삭제는 소유자 전용 덮어쓰기에 기록해 공통 데이터에는 영향을 주지 않는다.
 
 ## 기존 질문의 통합·제외 검토
 
@@ -17,7 +17,7 @@
 | --- | --- |
 | TCP 연결/종료 | TCP와 UDP의 Depth 2 |
 | GET/POST | REST와 HTTP API의 Depth 1/2 |
-| OSI 7/TCP-IP 4계층 이름 암기 | 웹 요청·TCP·TLS의 기능 및 실제 요청 흐름 중심으로 대체 |
+| OSI 7/TCP-IP 4계층 이름 암기 | 단순 순서 암기 대신 OSI 모델의 역할과 대표 프로토콜을 독립 Depth 1로 설명 |
 | 컨텍스트 스위칭 | 프로세스와 스레드 Depth 1/3 |
 | Thread-safe 설계 | Java 동시성 및 IoC 빈 상태 |
 | 교착/기아 | 동기화와 교착상태 Depth 2/3 |
@@ -28,7 +28,7 @@
 | static 정의, 원시/참조 타입(2개) | 단독 문법 암기형에서는 제외(별도 Java 학습에서 다룸) |
 | 객체 동일성/동등성 | HashMap과 객체 비교 Depth 2 |
 | String/StringBuilder/StringBuffer | 불변 객체와 문자열 Depth 1 |
-| Bean Scope, 싱글톤 컨트롤러, 생성자 주입(3개) | IoC, DI와 빈 Depth 1/2/3 |
+| Bean Scope, 싱글톤 컨트롤러, 생성자 주입(3개) | IoC·DI·Bean의 개별 Depth 1과 관련된 꼬리질문으로 구분 |
 | Filter/Interceptor | Spring MVC 요청 흐름 Depth 2 |
 | JPA 사용 이유 | JPA와 영속성 컨텍스트 Depth 1 |
 | 개인 AWS 구축 경험을 전제한 문항 | 공통 기본기에서 제외(개인 경험 문제와 구분) |
@@ -42,6 +42,7 @@
 
 | 주제 | 공식 자료(버전·절)와 확인 내용 |
 | --- | --- |
+| Spring 기본 개념 | Spring Framework 6.2.0 [Overview](https://github.com/spring-projects/spring-framework/blob/5024bb72279188f1d0dcfe19e8abdd4bdb9887c8/framework-docs/modules/ROOT/pages/overview.adoc), [IoC and Beans](https://github.com/spring-projects/spring-framework/blob/5024bb72279188f1d0dcfe19e8abdd4bdb9887c8/framework-docs/modules/ROOT/pages/core/beans/introduction.adoc), [Bean Scopes](https://github.com/spring-projects/spring-framework/blob/5024bb72279188f1d0dcfe19e8abdd4bdb9887c8/framework-docs/modules/ROOT/pages/core/beans/factory-scopes.adoc), [AOP](https://github.com/spring-projects/spring-framework/blob/5024bb72279188f1d0dcfe19e8abdd4bdb9887c8/framework-docs/modules/ROOT/pages/core/aop.adoc), [Transaction Abstraction](https://github.com/spring-projects/spring-framework/blob/5024bb72279188f1d0dcfe19e8abdd4bdb9887c8/framework-docs/modules/ROOT/pages/data-access/transaction/strategies.adoc) — IoC, DI, AOP, POJO, PSA, Bean 개념을 독립적으로 설명. |
 | JVM, GC | [JVMS 17 §2.5 Runtime Data Areas](https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html#jvms-2.5), [§5 Loading, Linking, Initializing](https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-5.html), [HotSpot GC Tuning 17](https://docs.oracle.com/en/java/javase/17/gctuning/) — 런타임 영역, 클래스 수명주기 및 세대별 수집은 JVM 명세와 구현을 구분 |
 | HashMap, 리스트/큐/힙 | [Java 17 HashMap](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/HashMap.html), [java.util API](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/package-summary.html), [PriorityQueue](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/PriorityQueue.html) — 자료구조 선택, 연산 특성, 해시·동등성 계약 |
 | Java 언어/동시성 | [JLS 17 §4, §8, §9, §11, §14.20.3, §17](https://docs.oracle.com/javase/specs/jls/se17/html/index.html), [java.util.concurrent Java 17](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/package-summary.html), [String Java 17](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html) — 타입 소거·오버라이딩·예외·try-with-resources·메모리 모델과 불변성 |
@@ -51,7 +52,7 @@
 | JPA | [Jakarta Persistence 3.1 §3.2, §3.7, §4.4.5.3, §4.10](https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1) — 영속성, flush, 조회 계획, bulk 연산, 컬렉션 fetch join과 페이지 제한 |
 | DB | PostgreSQL 17 [Indexes](https://www.postgresql.org/docs/17/indexes.html), [Multicolumn Indexes](https://www.postgresql.org/docs/17/indexes-multicolumn.html), [EXPLAIN](https://www.postgresql.org/docs/17/using-explain.html), [Constraints](https://www.postgresql.org/docs/17/ddl-constraints.html), [Table Expressions](https://www.postgresql.org/docs/17/queries-table-expressions.html), [Isolation](https://www.postgresql.org/docs/17/transaction-iso.html), [Locks](https://www.postgresql.org/docs/17/explicit-locking.html), [Warm Standby](https://www.postgresql.org/docs/17/warm-standby.html) — 실행 계획, 조인, 정합성, 스냅샷·잠금·복제; DB별 구현 차이 명시 |
 | 커넥션 풀 | [HikariCP Pool Sizing](https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing), [DataSource Java 17](https://docs.oracle.com/en/java/javase/17/docs/api/java.sql/javax/sql/DataSource.html) — 연결 재사용, 하위 DB 자원에 따른 동시성 제한 |
-| 네트워크 | [RFC 1034 §4.3.4](https://www.rfc-editor.org/rfc/rfc1034), [RFC 9293 §3](https://www.rfc-editor.org/rfc/rfc9293.html), [RFC 768](https://www.rfc-editor.org/rfc/rfc768), [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681), [TLS 1.3 RFC 8446 §2, §4](https://www.rfc-editor.org/rfc/rfc8446.html) — DNS 캐시, 전송·흐름/혼잡 제어, TLS 키와 인증 |
+| 네트워크 | [RFC 1034 §4.3.4](https://www.rfc-editor.org/rfc/rfc1034), [RFC 9293 §3](https://www.rfc-editor.org/rfc/rfc9293.html), [RFC 768](https://www.rfc-editor.org/rfc/rfc768), [RFC 5681](https://www.rfc-editor.org/rfc/rfc5681), [HTTP/2 RFC 9113 §1](https://www.rfc-editor.org/rfc/rfc9113.html), [HTTP/3 RFC 9114 §1](https://www.rfc-editor.org/rfc/rfc9114.html), [TLS 1.3 RFC 8446 §2, §4](https://www.rfc-editor.org/rfc/rfc8446.html) — DNS 캐시, 전송·흐름/혼잡 제어, TLS 키와 인증 |
 | Web API | [HTTP RFC 9110 §9.2, §9.3, §15](https://www.rfc-editor.org/rfc/rfc9110.html), [Fetch Standard CORS protocol](https://fetch.spec.whatwg.org/#http-cors-protocol), [HTML server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html), [RFC 6455](https://www.rfc-editor.org/rfc/rfc6455), [PostgreSQL 17 LIMIT/OFFSET](https://www.postgresql.org/docs/17/queries-limit.html) — HTTP 메서드와 오류, CORS, 연결 및 페이지네이션 |
 | 인증/인가 | [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519), [OAuth 2.0 Security BCP RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [OIDC Core 1.0 §3](https://openid.net/specs/openid-connect-core-1_0.html), [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) — 토큰 검증, 로그인 상태, 자원 권한 |
 | 웹 및 데이터 보안 | OWASP [Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [SQL Injection Prevention](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html), [XSS Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), [CSRF Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), [Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) — 비밀번호 해시, 입력/출력 처리, 요청 검증, 비밀 수명주기 |
