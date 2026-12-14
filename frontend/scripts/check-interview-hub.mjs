@@ -24,7 +24,7 @@ try {
   const { PORTFOLIO_TECH_TOPICS } = FIXTURES['portfolio-topics'];
 
   // 카테고리: 프런트엔드는 없고, 기술 카테고리 뒤에 이력서/포트폴리오와 인성이 따로 있다
-  assert.deepEqual(hub.TECH_CATEGORIES.map(c => c.id), ['java', 'spring', 'jpa', 'db', 'algorithm', 'os', 'network', 'web', 'security', 'cache', 'messaging', 'design', 'testing', 'infra', 'ops', 'data']);
+  assert.deepEqual(hub.TECH_CATEGORIES.map(c => c.id), ['java', 'spring', 'jpa', 'db', 'algorithm', 'os', 'network', 'web', 'security', 'cache', 'messaging', 'design', 'testing', 'infra', 'ops', 'data', 'ai']);
   assert.ok(!hub.ALL_CATEGORIES.some(c => /프런트|front/i.test(c.name)));
 
   // 나누기: 제목을 먼저 보고, 못 정하면 질문 글을 본다
@@ -33,22 +33,28 @@ try {
     ['인덱스와 실행 계획', 'db'], ['Redis 캐시 전략', 'cache'], ['TCP 3-way handshake', 'network'],
     ['CORS와 쿠키', 'security'], ['프로세스와 스레드', 'os'], ['데드락', 'os'], ['Docker 컨테이너', 'infra'],
     ['Kafka 이벤트', 'messaging'], ['도메인 설계', 'design'], ['직렬화', 'data'], ['부하 테스트', 'ops'], ['REST API', 'web'],
+    ['LLM이란?', 'ai'], ['파인튜닝', 'ai'], ['RAG와 벡터 DB', 'ai'], ['임베딩', 'ai'],
+    ['프롬프트 인젝션', 'ai'], ['MCP', 'ai'], ['AI 에이전트', 'ai'], ['JWT 토큰', 'security'],
   ];
   for (const [title, expected] of cases) assert.equal(hub.classify(title), expected, title);
   assert.equal(hub.classify('주제 A', 'HashMap은 어떻게 동작하나요?'), 'java', '제목으로 못 정하면 질문 글을 본다');
   assert.equal(hub.classify('detail', 'email failed'), null, '영어 단어 속 ai는 AI로 보지 않는다');
   assert.equal(hub.classify('', '', 'personal'), 'personal');
 
-  // 기술 질문(화면 코드): 주제별 대표 질문 1개와 Depth 2/3 꼬리질문, 중복 없는 문답
+  // 기술 질문(화면 코드): 주제별 대표 질문 1개와 꼬리질문(AI는 Depth 1만), 중복 없는 문답
   const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.js');
-  assert.ok(BACKEND_TOPICS.length >= 45 && BACKEND_TOPICS.length <= 65, '대표 질문을 불필요하게 늘리지 않는다');
+  const backendTopics = BACKEND_TOPICS.filter(t => t.category !== 'ai');
+  const aiTopics = BACKEND_TOPICS.filter(t => t.category === 'ai');
+  assert.ok(backendTopics.length >= 45 && backendTopics.length <= 65, '백엔드 대표 질문을 불필요하게 늘리지 않는다');
+  assert.equal(aiTopics.length, 16, 'AI는 핵심 개념 질문만 추가한다');
+  for (const id of ['ai-llm', 'ai-fine-tuning', 'ai-rag', 'ai-embedding']) assert.ok(aiTopics.some(t => t.id === id), id);
   const normalized = new Set();
   const titles = new Set();
   assert.ok(BACKEND_TOPICS.some(t => t.id === 'kafka' && t.levels.length === 3));
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
     assert.ok(hub.TECH_CATEGORIES.some(c => c.id === t.category), t.id);
-    assert.deepEqual(t.levels.map(l => [l.depth, l.questions.length]), [[1, 1], [2, 1], [3, 1]], t.id);
+    assert.deepEqual(t.levels.map(l => [l.depth, l.questions.length]), t.category === 'ai' ? [[1, 1]] : [[1, 1], [2, 1], [3, 1]], t.id);
     assert.ok(!titles.has(t.title), t.title); titles.add(t.title);
     for (const l of t.levels) for (const q of l.questions) {
       assert.ok(q.q.trim() && q.answer.trim(), t.id);
@@ -59,6 +65,12 @@ try {
     }
   }
   for (const c of hub.TECH_CATEGORIES) assert.ok(BACKEND_TOPICS.some(t => t.category === c.id), `${c.name} 질문이 있다`);
+  const aiCards = hub.filterCards(hub.buildCards({ techTopics: BACKEND_TOPICS }), { tab: 'ai' });
+  assert.equal(aiCards.length, aiTopics.length);
+  assert.ok(aiCards.every(c => c.depth === 1 && !c.followups.length));
+  assert.deepEqual(hub.onlyDepth(aiCards, [2, 3]), []);
+  assert.deepEqual(hub.onlyDepth(aiCards, [1]), aiCards);
+  assert.equal(hub.focusDeck(aiCards).length, aiTopics.length);
   assert.equal(hub.depthName(2), 'Depth 2, 선택 이유와 트레이드오프');
   assert.equal(hub.depthName(4), '');
   assert.equal(hub.depthName(5), '');
@@ -172,11 +184,13 @@ try {
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
   assert.ok(tabNames[0].startsWith('기술 전체'));
+  assert.ok(tabNames.some(t => t.startsWith('AI / LLM')));
   assert.ok(tabNames.some(t => t.startsWith('이력서/포트폴리오')));
   assert.ok(tabNames.at(-1).startsWith('인성'), '인성은 맨 끝');
   const questions = () => view.root.findAll(n => n.props.className === 'ih-question').map(text);
   assert.ok(questions().includes('Java 소스가 실행되기까지 어떤 과정을 거치나요?'));
   assert.ok(!questions().includes('자기소개'), '기술 전체에는 인성이 없다');
+  assert.ok(questions().includes('LLM이란 무엇인가요?'), 'AI도 기술 전체에 표시된다');
 
   // 탭을 누르면 그 카테고리만
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
@@ -193,6 +207,16 @@ try {
   assert.deepEqual(depthBoxes().map(n => text(n.parent)), ['전체', 'Depth 1', 'Depth 2', 'Depth 3']);
   assert.deepEqual(checkedNames(), ['전체']);
   const pick = name => act(async () => depthBoxes().find(n => text(n.parent) === name).props.onChange());
+  await act(async () => tabs.find(t => text(t).startsWith('AI / LLM')).props.onClick());
+  assert.deepEqual(questions(), aiTopics.map(t => t.levels[0].questions[0].q), 'AI 탭에는 Depth 1 개념만 표시한다');
+  await pick('Depth 2');
+  assert.deepEqual(questions(), [], 'AI에는 Depth 2가 없다');
+  await pick('Depth 3');
+  assert.deepEqual(questions(), [], 'AI에는 Depth 3도 없다');
+  await pick('Depth 1');
+  assert.deepEqual(checkedNames(), ['전체']);
+  assert.equal(questions().length, aiTopics.length);
+  await act(async () => tabs.find(t => text(t).startsWith('데이터베이스')).props.onClick());
   await pick('Depth 1');
   assert.deepEqual(checkedNames(), ['Depth 1']);
   await pick('Depth 2');
