@@ -230,7 +230,6 @@ function PracticeQuestion({ q, draft, write, done, toggleDone }) {
     <div id={`answer-${q.id}`} hidden={!open}>{open && <section className="notes-answer" aria-label="참고 답변">
       <h3>{q.original ? '내가 작성한 답변, 원문 그대로' : '모범답변, 말하기 예시'}</h3>
       {!q.answer ? <p>저장된 답변이 없습니다.</p> : q.original ? <div className="chanung-original">{<CoreText text={q.answer} id={q.id} />}</div> : <div className="notes-markdown"><CoreMarkdown text={q.answer} id={q.id} /></div>}
-      {q.note && <p className="chanung-note"><strong>준비 메모</strong> {q.note}</p>}
     </section>}</div>
   </article>;
 }

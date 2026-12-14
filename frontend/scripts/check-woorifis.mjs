@@ -144,7 +144,7 @@ try {
   assert.ok(!text(view.toJSON()).includes('말하기 전 확인'));
   await click('모범답안', project());
   assert.equal(answers(), 1);
-  assert.ok(text(project()).includes('예시 첫 답변') && text(project()).includes('예시 준비 메모'));
+  assert.ok(text(project()).includes('예시 첫 답변') && !text(project()).includes('예시 준비 메모'));
   await click('꼬리질문 2', project());
   assert.ok(text(project()).includes('예시 꼬리 질문 셋'));
 

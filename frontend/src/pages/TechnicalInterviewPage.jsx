@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
+import { GlossaryCapture } from '../components/StudyGlossary';
 import { account, onAccountChange } from '../sync';
 import './CsNotesPage.css';
 import './TechnicalInterviewPage.css';
@@ -119,15 +120,19 @@ function InterviewWorkspace({ back, INTERVIEW_TRACKS, TECHNICAL_INTERVIEW, INTER
 }
 function InterviewNote({ question: q, done, toggleDone, open, toggleOpen }) {
   const kind = q.kind === 'experience' ? '경험 답변 구성 예시' : q.kind === 'reverse' ? '역질문 준비 가이드' : '기술 답변 예시';
+  const { pathname } = useLocation();
+  const item = { id: q.id, question: q.question, topic: q.category, path: `${pathname}?track=${encodeURIComponent(q.source)}#${q.id}` };
   return <article id={q.id} className={`notes-detail-card ${done ? 'is-done' : ''}`} aria-label={q.question}>
     <div className="notes-detail-top"><span>{q.source === 'aws' ? `AWS 자료 ${q.page}쪽` : '오토에버 1차 자료'}</span><label><input type="checkbox" aria-label={`${q.question} 본문 학습 완료`} checked={done} onChange={() => toggleDone(q.id)} /> 학습 완료</label></div>
     <h3 className="notes-question">{q.question}</h3>
     <button type="button" className="exam-btn sm notes-reveal" aria-expanded={open} aria-controls={`tech-answer-${q.id}`} onClick={toggleOpen}>{open ? '답 숨기기' : '답 보기'}</button>
+    {!open && <GlossaryCapture item={item} />}
     <div id={`tech-answer-${q.id}`} hidden={!open}>
       {open && <section className="notes-answer" aria-label={kind}><h4>{kind}</h4><p>{q.answer}</p>
         {q.kind === 'experience' && <div className="notes-tip">대괄호는 본인의 실제 경험으로 바꿔 주세요. 자료 속 지원자의 직함과 프로젝트, 성과를 본인 경험으로 사용하지 마세요.</div>}
         {q.kind === 'reverse' && <div className="notes-tip">지원자가 면접관에게 묻는 역질문입니다. 실제로 궁금한 내용을 골라 준비하세요.</div>}
-        <details className="tech-note-followups"><summary>이 주제의 꼬리질문 연습</summary>{list(q.followUps).map(([question, answer]) => <section key={question}><h4>{question}</h4><details><summary>답변 포인트 보기</summary><p>{answer}</p></details></section>)}</details>
+        <GlossaryCapture item={item} />
+        <details className="tech-note-followups"><summary>이 주제의 꼬리질문 연습</summary>{list(q.followUps).map(([question, answer], i) => <section key={question}><h4>{question}</h4><details><summary>답변 포인트 보기</summary><p>{answer}</p></details><GlossaryCapture item={{ ...item, id: `${q.id}-follow-${i}`, question }} /></section>)}</details>
       </section>}
     </div>
   </article>;

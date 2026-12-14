@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import InterviewAudio from '../components/InterviewAudio';
+import { GlossaryCapture, GlossaryProvider } from '../components/StudyGlossary';
+import useRoles from '../useRoles';
 import { PERSONAL_QUESTIONS, TECH_QUESTIONS, drawQuestion } from '../data/interviewPractice';
 import './CsNotesPage.css';
 import './WebEssentialsPage.css';
 import './ChanungPage.css';
 import './InterviewPracticePage.css';
+
+const captureItem = question => ({ id: question.id, question: question.text, topic: question.category, path: `/interview#reference-${question.id}` });
 
 function Answer({ question, label }) {
   return <section className="notes-answer ip-answer" aria-label={label}>
@@ -13,6 +17,7 @@ function Answer({ question, label }) {
     <Link to={question.noteLink}>노트에서 상세 설명 확인 →</Link>
     {question.sourceUrl && <p><a href={question.sourceUrl} target="_blank" rel="noreferrer">ksundong 원문</a></p>}
     {!!question.references.length && <ul>{question.references.map(ref => <li key={ref.url}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a></li>)}</ul>}
+    <GlossaryCapture item={captureItem(question)} />
   </section>;
 }
 
@@ -21,6 +26,7 @@ function ReferenceQuestion({ question, number, active, disabled, practice }) {
   return <article id={`reference-${question.id}`} className="notes-detail-card">
     <div className="notes-detail-top"><span>Q{number}</span><button type="button" className="ip-practice-link" disabled={disabled} onClick={practice}>{active ? '현재 연습 중' : '이 질문 연습'}</button></div>
     <h3 className="notes-question">{question.text}</h3>
+    {!open && <GlossaryCapture item={captureItem(question)} />}
     {question.answer && <details className="web-answer-toggle" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>답안 보기</summary>{open && <Answer question={question} />}
     </details>}
@@ -28,11 +34,18 @@ function ReferenceQuestion({ question, number, active, disabled, practice }) {
 }
 
 export default function InterviewPracticePage() {
-  const [mode, setMode] = useState('personal');
+  const { roles } = useRoles();
+  return <GlossaryProvider enabled={roles.includes('OWNER')}><InterviewPractice /></GlossaryProvider>;
+}
+
+function InterviewPractice() {
+  const { hash } = useLocation();
+  const linked = [...TECH_QUESTIONS, ...PERSONAL_QUESTIONS].find(q => `#reference-${q.id}` === hash);
+  const [mode, setMode] = useState(() => linked && TECH_QUESTIONS.includes(linked) ? 'tech' : 'personal');
   const [source, setSource] = useState('all');
   const [category, setCategory] = useState('');
   const [session, setSession] = useState(() => {
-    const first = drawQuestion(PERSONAL_QUESTIONS, []);
+    const first = linked || drawQuestion(PERSONAL_QUESTIONS, []);
     return { current: first, seen: [first.id] };
   });
   const [open, setOpen] = useState(false);
@@ -40,6 +53,9 @@ export default function InterviewPracticePage() {
   const [recordings, setRecordings] = useState({});
   const promptRef = useRef(null);
   const focusAfterSelection = useRef(false);
+  useEffect(() => {
+    if (hash.startsWith('#reference-')) globalThis.document?.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
   useEffect(() => {
     if (!focusAfterSelection.current) return;
     focusAfterSelection.current = false;
@@ -112,6 +128,7 @@ export default function InterviewPracticePage() {
         <InterviewAudio key={current.id} studio questionId={current.id} recording={recordings[current.id]} saveRecording={(id, recording) => setRecordings(prev => ({ ...prev, [id]: recording }))} onBusyChange={setAudioBusy} gradingDisabled />
         <div className="ip-question-actions">
           {mode === 'tech' ? <button type="button" className="exam-btn" aria-expanded={open} aria-controls="ip-answer" data-usage-action="reveal_answer" onClick={() => setOpen(value => !value)}>{open ? '모범답안 접기' : '모범답안 보기'}</button> : <span className="ip-personal-hint">상황 → 행동 → 결과 순으로 실제 경험을 말씀해 주세요.</span>}
+          {!open && <GlossaryCapture item={captureItem(current)} />}
           <button type="button" className="exam-btn" disabled={audioBusy} onClick={() => choose(pool)}>다음 질문</button>
         </div>
         {mode === 'tech' && <div id="ip-answer" hidden={!open}>{open && <Answer question={current} label="구술형 모범답안" />}</div>}
