@@ -40,7 +40,7 @@ try {
     }
     return ok({ enabled: true });
   };
-  const { default: HeaderSubscribe } = await server.ssrLoadModule('/src/components/HeaderSubscribe.jsx');
+  const { default: HeaderSubscribe } = await server.ssrLoadModule('/src/components/HeaderSubscribe.tsx');
 
   let view;
   await act(async () => { view = TestRenderer.create(React.createElement(HeaderSubscribe)); });

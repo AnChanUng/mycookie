@@ -18,7 +18,7 @@ let view;
 const flush = () => act(async () => {});
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { default: Page } = await server.ssrLoadModule('/src/pages/TechInterviewPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/TechInterviewPage.tsx');
 
   const topics = [
     { id: 'a', title: '주제 A', source: '이력서 문장 A', levels: [

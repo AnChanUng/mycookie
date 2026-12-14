@@ -21,7 +21,7 @@ const login = name => {
 try {
   const {default:api}=await server.ssrLoadModule('/src/api.ts');
   const sync=await server.ssrLoadModule('/src/sync.ts');
-  const {useExamProgress,syncProgress}=await server.ssrLoadModule('/src/hooks/useExamProgress.js');
+  const {useExamProgress,syncProgress}=await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
   const remote={A:{},B:{}};const writes=[];
   let offline=false,holdPut=null,holdGet=null,active=0,maxActive=0;
   api.defaults.adapter=async config=>{

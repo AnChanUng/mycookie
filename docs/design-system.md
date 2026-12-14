@@ -1,6 +1,6 @@
 # 마이쿠키 디자인 시스템
 
-파일: `frontend/src/styles/ds.css` (전역으로 불러옴, `main.jsx`)
+파일: `frontend/src/styles/ds.css` (전역으로 불러옴, `main.tsx`)
 
 새 화면은 **이 파일의 토큰과 `ds-` 클래스만으로** 만든다. 색은 화면 모드(화이트 · 다크 · 크림 …)의 변수를 받아 쓰므로 어떤 테마에서도 맞는다.
 

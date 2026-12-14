@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 // 화면 문구 규칙에 따라 가운데점(·)을 쓰지 않는다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { PRACTICAL_QUESTIONS: qs, PRACTICAL_SECTIONS: sections } = await server.ssrLoadModule('/src/data/practicalQuestions.js');
+  const { PRACTICAL_QUESTIONS: qs, PRACTICAL_SECTIONS: sections } = await server.ssrLoadModule('/src/data/practicalQuestions.ts');
   const ids = new Set();
   for (const q of qs) {
     assert.ok(!ids.has(q.id), `중복 id ${q.id}`); ids.add(q.id);
@@ -24,7 +24,7 @@ try {
   }
 
   // 풍부한 해설: 오답 보기마다 이유, 고친 코드 또는 팁. 정답 번호에는 오답 해설을 달지 않는다
-  const { PRACTICAL_DETAILS: details } = await server.ssrLoadModule('/src/data/practicalDetails.js');
+  const { PRACTICAL_DETAILS: details } = await server.ssrLoadModule('/src/data/practicalDetails.ts');
   for (const q of qs) {
     const d = details[q.id];
     assert.ok(d, `${q.id} 풍부한 해설`);

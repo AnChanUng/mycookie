@@ -1,10 +1,10 @@
-// questionSims.js의 항목마다 시뮬레이션을 돌려 문제의 정답과 맞는지 확인한다.
+// questionSims.ts의 항목마다 시뮬레이션을 돌려 문제의 정답과 맞는지 확인한다.
 // 실행: frontend 폴더에서  node --import ./scripts/extensionless-loader.mjs ../review/verify-question-sims.mjs
 // 하나라도 어긋나면 종료 코드 1.
 const data = (f) => new URL(`../frontend/src/data/${f}`, import.meta.url).href;
-const { BANKS, allQuestions } = await import(data('examQuestions.js'));
-const { runSchedule, runPaging, runDisk } = await import(data('calcGenerators.js'));
-const { QUESTION_SIMS } = await import(data('questionSims.js'));
+const { BANKS, allQuestions } = await import(data('examQuestions.ts'));
+const { runSchedule, runPaging, runDisk } = await import(data('calcGenerators.ts'));
+const { QUESTION_SIMS } = await import(data('questionSims.ts'));
 
 const index = new Map();
 for (const b of BANKS) for (const q of allQuestions(b)) index.set(`${b.key}:${q.id}`, q);

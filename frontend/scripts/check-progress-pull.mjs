@@ -23,10 +23,10 @@ let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const sync = await server.ssrLoadModule('/src/sync.ts');
-  const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.js');
-  const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.js');
-  const { collectLearning } = await server.ssrLoadModule('/src/learningStats.js');
-  const { default: WeakPage } = await server.ssrLoadModule('/src/pages/WeakPage.jsx');
+  const { pullAllProgress, useProgressPull } = await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
+  const { ACCOUNT_BANKS } = await server.ssrLoadModule('/src/accountRecords.ts');
+  const { collectLearning } = await server.ssrLoadModule('/src/learningStats.ts');
+  const { default: WeakPage } = await server.ssrLoadModule('/src/pages/WeakPage.tsx');
   // 실제 로그인(setAccount)처럼 기기 기록의 주인을 먼저 확인하고 계정을 바꾼다
   const login = name => {
     if (name) { sync._claimDeviceRecordsForTest(users[name]); localStorage.setItem('sync:account', JSON.stringify(users[name])); }
@@ -154,9 +154,9 @@ try {
 
   // 공통 틀이 이 일을 맡고, 순위 화면은 따로 문제집 수만큼 부르지 않는다
   const read = file => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
-  assert.match(read('components/Layout.jsx'), /useProgressPull\(\)/);
-  assert.doesNotMatch(read('components/SolveRank.jsx'), /syncAllProgress|BANKS/);
-  for (const file of ['pages/Main.jsx', 'pages/AccountPage.jsx', 'components/MemberMenu.jsx', 'pages/WeakPage.jsx']) {
+  assert.match(read('components/Layout.tsx'), /useProgressPull\(\)/);
+  assert.doesNotMatch(read('components/SolveRank.tsx'), /syncAllProgress|BANKS/);
+  for (const file of ['pages/Main.tsx', 'pages/AccountPage.tsx', 'components/MemberMenu.tsx', 'pages/WeakPage.tsx']) {
     assert.match(read(file), /useRecordsVersion\(\)/, `${file} recounts after a pull`);
   }
   assert.deepEqual(errors, []);

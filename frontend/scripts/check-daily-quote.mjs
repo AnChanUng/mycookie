@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { QUOTES, quoteForDay } from '../src/data/quotes.js';
+import { QUOTES, quoteForDay } from '../src/data/quotes.ts';
 
 // 오늘의 명언은 한국 시간 기준으로 하루에 한 번만 바뀐다
 const at = iso => Date.parse(iso);

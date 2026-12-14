@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { recordDailyAnswer, dailyWrongRows, dailySummary } from '../src/dailyPracticeRecords.js';
+import { recordDailyAnswer, dailyWrongRows, dailySummary } from '../src/dailyPracticeRecords.ts';
 
 // 학습 메일 연습 문제 풀이 기록: 틀리면 오답에 들어가고, 다시 맞히면 빠진다
 const data = {};
@@ -45,7 +45,7 @@ console.log('daily practice records ok');
 
 
 // '내 학습'이 읽는 문제집 기록(exam-progress:daily)에도 같은 풀이가 남는다
-import { DAILY_BANK, recordDailyStat } from '../src/dailyPracticeRecords.js';
+import { DAILY_BANK, recordDailyStat } from '../src/dailyPracticeRecords.ts';
 assert.equal(DAILY_BANK, 'daily');
 let stats = recordDailyStat(undefined, 7, 2, '네트워크', '문제 제목', false, 500);
 stats = recordDailyStat(stats, 7, 2, '네트워크', '문제 제목', true, 600);
@@ -56,7 +56,7 @@ assert.equal(Object.keys(stats).length, 2, '다른 문항은 따로 센다');
 console.log('daily progress stats ok');
 
 // 메일 보기 링크(?pick=)와 채점 화면 문제 목록: 오늘의 문제가 0번, 연습 문제가 1~5번
-import { dailyItems, mailPick } from '../src/dailyPracticeRecords.js';
+import { dailyItems, mailPick } from '../src/dailyPracticeRecords.ts';
 const main = { title: '메일 문제', options: ['a', 'b', 'c', 'd'], answer: 3 };
 const items = dailyItems({ question: main, practice: [q, q, q, q, q] });
 assert.deepEqual(items.map(i => [i.index, i.mail]), [[0, true], [1, false], [2, false], [3, false], [4, false], [5, false]]);

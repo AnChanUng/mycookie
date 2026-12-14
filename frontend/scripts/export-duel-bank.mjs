@@ -2,7 +2,7 @@
 // 문제 번호 · 정답 번호 · 보기 수만 백엔드에 넘긴다(문제 본문은 넘기지 않는다). 문제은행을 고친 뒤 다시 실행한다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/export-duel-bank.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { TOPICS } from '../src/data/topicBank.js';
+import { TOPICS } from '../src/data/topicBank.ts';
 
 const rows = TOPICS.questions.map(q => {
   if (!Array.isArray(q.o) || !Number.isInteger(q.a) || q.a < 0 || q.a >= q.o.length || q.o.length > 9) {

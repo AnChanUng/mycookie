@@ -45,7 +45,7 @@ jobs:
           while IFS= read -r path; do
             [ -n "$path" ] || continue
             case "$path" in
-              docs/blog/*|frontend/src/data/devLog.js|frontend/src/pages/DevLogPage.jsx) ;;
+              docs/blog/*|frontend/src/data/devLog.ts|frontend/src/pages/DevLogPage.tsx) ;;
               *) notify=true; break ;;
             esac
           done <<< "$changed"

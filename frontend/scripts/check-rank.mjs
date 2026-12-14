@@ -14,7 +14,7 @@ const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 let view;
 try {
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.jsx');
+ const {default:Rank}=await server.ssrLoadModule('/src/components/SolveRank.tsx');
  const top=Array.from({length:8},(_,i)=>({rank:i+1,nickname:'사용자'+(i+1),count:100-i,me:i===7}));
  api.defaults.adapter=async config=>{
   assert.equal(config.params.all,true);
@@ -29,7 +29,7 @@ try {
  assert.equal(toggle().props['aria-expanded'],true);
  await act(()=>toggle().props.onClick());assert.equal(view.root.findAllByType('li').length,6);
  await act(()=>view.unmount());
- const {default:Aptitude}=await server.ssrLoadModule('/src/pages/AptitudePage.jsx');
+ const {default:Aptitude}=await server.ssrLoadModule('/src/pages/AptitudePage.tsx');
  await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Aptitude)));});
  const cards=view.root.findAllByType('a').filter(a=>(a.props.className||'').includes('eh-btn'));
  const skct=cards.find(c=>c.props.href==='https://cbt.linkareer.com/exam/detail/1231?tab=COMMUNITY');assert.ok(skct,'SKCT card');

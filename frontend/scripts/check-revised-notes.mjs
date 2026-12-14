@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { INTERVIEW_NOTES } from '../src/data/interviewNotes.js';
-import { NOTE_REVISIONS } from '../src/data/noteRevisions.js';
-import { WEB_ESSENTIALS } from '../src/data/webEssentials.js';
+import { INTERVIEW_NOTES } from '../src/data/interviewNotes.ts';
+import { NOTE_REVISIONS } from '../src/data/noteRevisions.ts';
+import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
 
 const sourceSnapshot = JSON.stringify(INTERVIEW_NOTES);
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
 try {
-  const { CS_NOTES, migrateNotesCompletion } = await server.ssrLoadModule('/src/data/csNotes.js');
-  const { default: Answer } = await server.ssrLoadModule('/src/components/NoteAnswer.jsx');
+  const { CS_NOTES, migrateNotesCompletion } = await server.ssrLoadModule('/src/data/csNotes.ts');
+  const { default: Answer } = await server.ssrLoadModule('/src/components/NoteAnswer.tsx');
   assert.equal(CS_NOTES.flatMap(s => s.items).length,169);
   const entries = [...CS_NOTES.flatMap(s => s.items), ...WEB_ESSENTIALS.items];
   const byId = new Map(entries.map(e => [e.id, e]));

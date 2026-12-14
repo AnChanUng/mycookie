@@ -4,7 +4,7 @@ import { account, onAccountChange } from './sync';
 import { visitorId } from './track';
 import type { Membership, TierKey } from './types/account';
 
-interface MembershipState { token?: string; revision?: number; version?: number; loading: boolean; membership: Membership | null; error: boolean }
+interface MembershipState { token?: string; revision?: number | string; version?: number; loading: boolean; membership: Membership | null; error: boolean }
 
 export const TIER_NAMES: Record<TierKey, string> = { BRONZE: '동 쿠키', SILVER: '은 쿠키', GOLD: '금 쿠키', DIAMOND: '다이아 쿠키', RUBY: '루비 쿠키' };
 export function membershipHeaders(): Record<string, string> {
@@ -19,7 +19,7 @@ const membershipListeners = new Set<() => void>();
 const subscribeMembership = (listener: () => void) => { membershipListeners.add(listener); return () => membershipListeners.delete(listener); };
 const versionSnapshot = () => membershipVersion;
 export function refreshMembership(): void { membershipVersion++; membershipListeners.forEach(listener => listener()); }
-export function useMembership(revision = 0): MembershipState {
+export function useMembership(revision: number | string = 0): MembershipState {
   const token = useSyncExternalStore(onAccountChange, snapshot, () => '');
   const version = useSyncExternalStore(subscribeMembership, versionSnapshot, () => 0);
   const [state, setState] = useState<MembershipState>({ token, revision, version, loading: true, membership: null, error: false });

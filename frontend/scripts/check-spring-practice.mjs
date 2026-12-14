@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 // 정답이 다른 보기보다 눈에 띄게 길지 않고, 정답 위치가 한쪽으로 쏠리지 않는지 확인한다.
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { SPRING_PRACTICE_QUESTIONS: qs, SPRING_PRACTICE_SECTIONS: sections } = await server.ssrLoadModule('/src/data/springPracticeQuestions.js');
+  const { SPRING_PRACTICE_QUESTIONS: qs, SPRING_PRACTICE_SECTIONS: sections } = await server.ssrLoadModule('/src/data/springPracticeQuestions.ts');
 
   const ids = new Set();
   for (const q of qs) {

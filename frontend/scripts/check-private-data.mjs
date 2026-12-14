@@ -22,8 +22,8 @@ const server = await createServer({ server: { middlewareMode: true, hmr: false }
 let view;
 const text = n => (typeof n === 'string' ? n : (n?.children || []).map(text).join(''));
 try {
-  const { PRIVATE_DOCS, PRIVATE_BANKS, DOC_MAX_CHARS, privateProblem } = await server.ssrLoadModule('/src/privateDocs.js');
-  const { loadPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const { PRIVATE_DOCS, PRIVATE_BANKS, DOC_MAX_CHARS, privateProblem } = await server.ssrLoadModule('/src/privateDocs.ts');
+  const { loadPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const keys = [...PRIVATE_DOCS.map(d => d.key), PRIVATE_BANKS.key];
 
   // 올리기 전 검사: 예시 자료는 통과하고, 모양이 틀리거나 너무 크면 막는다
@@ -49,7 +49,7 @@ try {
   };
   api.put = put;
 
-  const { default: Page } = await server.ssrLoadModule('/src/pages/PrivateDataPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/PrivateDataPage.tsx');
   await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page, { back: { to: '/', label: '← 돌아가기' } }))); });
   const rowsText = () => view.root.findByType('tbody').findAllByType('tr').map(text);
   const settle = async () => { for (let i = 0; i < 40; i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };

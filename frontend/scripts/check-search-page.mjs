@@ -20,7 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  const { COMPANIES, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.js');
+  const { COMPANIES, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.ts');
   const bank = COMPANIES.find(c => c.ready);
   const question = allQuestions(bank)[0];
   const calls = [];
@@ -39,7 +39,7 @@ try {
     };
     return { data, status: 200, statusText: 'OK', headers: {}, config };
   };
-  const { default: SearchPage } = await server.ssrLoadModule('/src/pages/SearchPage.jsx');
+  const { default: SearchPage } = await server.ssrLoadModule('/src/pages/SearchPage.tsx');
   await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(SearchPage))); });
   const input = () => view.root.find(n => n.type === 'input');
   const tabs = () => view.root.findAll(n => n.type === 'button' && n.props.role === 'tab');

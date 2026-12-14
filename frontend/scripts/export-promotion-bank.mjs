@@ -1,5 +1,5 @@
 // Snapshot of existing questions for server-side grading. Run again after bank edits.
-import { TOPICS } from '../src/data/topicBank.js';
+import { TOPICS } from '../src/data/topicBank.ts';
 import { writeFileSync, readFileSync } from 'node:fs';
 const architecture = /컴퓨터구조|캐시|RAID|기억장치|메모리 계층|파이프|보수|부동소수|진법|논리|명령어|RISC|CISC|AMAT|클럭|CPU 성능|GPU|불 대수|주소 ?지정|DMA|슈퍼스칼라|제어 장치|반가산기|플립플롭|암달|레지스터|시프트|2진|불 함수|조합|MAR|자료 표현|비트 마스크|그레이|체크섬|해밍|카르노|IEEE|CRC|SRAM|버스|플린|인출|평균 기억/;
 const classify = q => {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { createServer } from 'vite';
-import { encodeWav, InterviewRecorder } from '../src/interviewAudio.js';
+import { encodeWav, InterviewRecorder } from '../src/interviewAudio.ts';
 
 const wav = new DataView(await encodeWav(new Float32Array([-2, 0, 2])).arrayBuffer());
 assert.equal(wav.getUint32(24, true), 16000); assert.equal(wav.getInt16(44, true), -32768); assert.equal(wav.getInt16(48, true), 32767);
@@ -39,7 +39,7 @@ console.error = (...args) => { if (!String(args[0]).startsWith('react-test-rende
 const text = node => typeof node === 'string' ? node : (node?.children || []).map(text).join('');
 let view, recording, requestCount = 0;
 try {
-  const { default: Audio } = await server.ssrLoadModule('/src/components/InterviewAudio.jsx');
+  const { default: Audio } = await server.ssrLoadModule('/src/components/InterviewAudio.tsx');
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.get = async () => ({ data: { available: true } });
   api.post = async (path, data, options) => {

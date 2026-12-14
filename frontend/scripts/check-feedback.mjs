@@ -16,7 +16,7 @@ let view;
 try {
   const { default: api, safePath, recentFailures } = await server.ssrLoadModule('/src/api.ts');
   const { bugContent } = await server.ssrLoadModule('/src/feedbackForm.ts');
-  const { default: FeedbackPage } = await server.ssrLoadModule('/src/pages/FeedbackPage.jsx');
+  const { default: FeedbackPage } = await server.ssrLoadModule('/src/pages/FeedbackPage.tsx');
 
   // 경로에서 개인정보가 될 수 있는 조각과 쿼리는 버린다
   assert.equal(safePath('/exam/cu/questions?nickname=홍길동'), '/exam/cu/questions');

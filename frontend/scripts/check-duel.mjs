@@ -14,8 +14,8 @@ let view;
 const text=n=>typeof n==='string'?n:(n?.children||[]).map(text).join('');
 try {
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
- const {TOPICS}=await server.ssrLoadModule('/src/data/topicBank.js');
- const {default:Duel}=await server.ssrLoadModule('/src/pages/DuelPage.jsx');
+ const {TOPICS}=await server.ssrLoadModule('/src/data/topicBank.ts');
+ const {default:Duel}=await server.ssrLoadModule('/src/pages/DuelPage.tsx');
  const ids=TOPICS.questions.slice(0,3).map(q=>q.id);
  let players=[{nickname:'나',me:true,score:0,answered:0,seconds:0,started:false,done:false}];
  let joined=false;

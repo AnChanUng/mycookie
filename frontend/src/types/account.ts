@@ -31,6 +31,11 @@ export interface Membership {
   solvedCount: number;
   currentThreshold?: number | null;
   nextThreshold?: number | null;
+  tierName?: string;
+  division?: number;
+  nickname?: string;
+  remaining?: number;
+  nextTierName?: string;
   [key: string]: unknown;
 }
 

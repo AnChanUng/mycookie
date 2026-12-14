@@ -22,11 +22,11 @@ try {
   const extra = (id, category, q) => ({ id, category, q, cores: [], a: `${q} 답변`, followups: [] });
   const data = { ...FIXTURES['prep-plan'], ESSAY_QUESTIONS: [extra('e-last', '마무리', '예시 마지막 질문'), ...FIXTURES['prep-plan'].ESSAY_QUESTIONS,
     extra('e-motive', '지원동기', '예시 지원동기 질문'), extra('e-trait', '자기소개', '예시 장점 질문'), extra('e-intro', '자기소개', '예시 자기소개 질문')] };
-  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.js');
+  const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const remote = mockPrivateApi(api);
   remote.docs['prep-plan'] = data;
-  const { default: Page } = await server.ssrLoadModule('/src/pages/WooriFisPrepPage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/WooriFisPrepPage.tsx');
   const render = async query => {
     if (view) await act(async () => view.unmount());
     await act(async () => { view = R.create(React.createElement(MemoryRouter, { initialEntries: ['/w' + query] }, React.createElement(Page))); });
@@ -43,14 +43,14 @@ try {
   // 한 줄 순서: 자기소개 → 지원동기 → 이력서 내용(그 밖의 문항) → 프로젝트 경험 → 마지막 할 말 → 궁금한 것. CS와 발표는 없다
   await render('');
   // 화면 코드에 기본으로 둔 프로젝트 주제도 카드로 나온다
-  const { PREP_TOPICS } = await server.ssrLoadModule('/src/data/prepTopics.js');
+  const { PREP_TOPICS } = await server.ssrLoadModule('/src/data/prepTopics.ts');
   const total = data.ESSAY_QUESTIONS.length + data.PROJECT_TOPICS.length + 1;
   const questions = () => cards().map(c => text(c.findByProps({ className: 'ih-question' })));
   assert.ok(text(view.toJSON()).includes('예시 한 줄 소개'));
   assert.equal(cards().length, total);
   // 실전 보기에서는 일반 개념만 묻는 기본 질문을 접고, 전체 보기에서는 원래 질문이 돌아온다.
-  const { focusCompanyCards, TARGETED_FOLLOWUPS, QUESTION_ALIASES } = await server.ssrLoadModule('/src/data/companyPractice.js');
-  const { withTargetedFollowups } = await server.ssrLoadModule('/src/data/planCards.js');
+  const { focusCompanyCards, TARGETED_FOLLOWUPS, QUESTION_ALIASES } = await server.ssrLoadModule('/src/data/companyPractice.ts');
+  const { withTargetedFollowups } = await server.ssrLoadModule('/src/data/planCards.ts');
   const demo = { id: 'project:sample', topic: 'AWS S3', question: '업로드 경험?', followups: [] };
   const enriched = withTargetedFollowups([demo], TARGETED_FOLLOWUPS);
   assert.ok(enriched[0].followups.some(f => f.question === 'AWS S3란 무엇인가요?' && f.depth === 1));
@@ -78,7 +78,7 @@ try {
   assert.ok(builtin().every(c => button('꼬리질문', c) && button('수정', c) && button('삭제', c)));
   {
     // 기본 카드와 그 꼬리질문을 고치면 고친 글만 문서의 BUILTIN_EDITS에 남고, 화면에는 고친 글이 보인다
-    const cardsMod = await server.ssrLoadModule('/src/data/planCards.js');
+    const cardsMod = await server.ssrLoadModule('/src/data/planCards.ts');
     const first = cardsMod.withBuiltin([], PREP_TOPICS)[0];
     const next = cardsMod.withEdit(cardsMod.withEdit({ ESSAY_QUESTIONS: [] }, first.id, { question: '고친 질문', answer: '고친 답' }), first.followups[1].id, { question: '고친 꼬리', answer: '고친 꼬리 답' });
     assert.deepEqual(Object.keys(next.BUILTIN_EDITS), [first.id, first.followups[1].id]);
@@ -314,7 +314,7 @@ try {
   assert.ok(button('삭제', reverse()), '이제 진짜 문항이라 지울 수 있다');
 
   // 붙여 넣어 한 번에 추가: 글머리표 줄이 질문, 아래가 답변, 들여 쓴 글머리표는 꼬리질문. 제목으로 묶음을 고른다
-  const { parseOutline } = await server.ssrLoadModule('/src/data/planCards.js');
+  const { parseOutline } = await server.ssrLoadModule('/src/data/planCards.ts');
   assert.deepEqual(parseOutline('머리말\n* 가\n답 하나\n답 둘\n   * 가의 꼬리\n꼬리 답\n* 나'), { topics: [], questions: [
     { question: '가', answer: '답 하나\n답 둘', followups: [{ question: '가의 꼬리', answer: '꼬리 답' }] }, { question: '나', answer: '', followups: [] }] });
   // 번호가 붙은 주제와 Depth 줄: 들여 쓴 번호 줄이 대표 질문, 주제 아래 글머리표가 단계별 질문이다

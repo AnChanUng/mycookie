@@ -111,5 +111,5 @@ export const hardcodedCategories = ${JSON.stringify(categories, null, 2)};
 export const hardcodedQuestions = ${JSON.stringify(questions, null, 2)};
 `;
 
-fs.writeFileSync(path.join(__dirname, 'src', 'hardcodedData.js'), output, 'utf-8');
+fs.writeFileSync(path.join(__dirname, 'src', 'hardcodedData.ts'), output, 'utf-8');
 console.log(`Generated ${categories.length} categories and ${questions.length} questions.`);

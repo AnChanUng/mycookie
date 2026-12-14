@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-const bankPath = new URL('../src/data/interviewPractice.js', import.meta.url);
+const bankPath = new URL('../src/data/interviewPractice.ts', import.meta.url);
 assert.ok(existsSync(bankPath), '면접 연습 전용 질문 은행이 있어야 한다');
 const { PERSONAL_QUESTIONS, TECH_QUESTIONS, drawQuestion } = await import(bankPath);
 assert.deepEqual(['기본 질문', '직무/회사 질문', '개발 공통 질문'].map(c => PERSONAL_QUESTIONS.filter(q => q.category === c).length), [17, 13, 19]);
@@ -38,7 +38,7 @@ let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   api.defaults.adapter = async config => ({ data: { available: false }, status: 200, statusText: 'OK', headers: {}, config });
-  const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.jsx');
+  const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.tsx');
   await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Page))); });
   const button = label => view.root.findAll(n => n.type === 'button' && text(n) === label)[0];
   const change = async (label,value) => act(() => view.root.findByProps({'aria-label':label}).props.onChange({target:{value}}));

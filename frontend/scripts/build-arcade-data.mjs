@@ -3,7 +3,7 @@
 //   node --import ./scripts/extensionless-loader.mjs scripts/build-arcade-data.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { BANKS, allQuestions } from '../src/data/examQuestions.js';
+import { BANKS, allQuestions } from '../src/data/examQuestions.ts';
 
 // 떨어지는 카드 안에서 읽혀야 하므로 지문·코드가 딸린 문제와 긴 선지는 뺀다
 const playable = (q) =>
