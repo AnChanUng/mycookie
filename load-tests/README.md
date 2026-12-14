@@ -87,3 +87,7 @@ k6 run -e PROFILE=load load-tests/study-api.js
 ```bash
 python3 load-tests/tools/localize-report.py load-tests/results/dashboard.html
 ```
+
+## 극한 규모
+
+문제 2,000만 개, 사용자 100만 명에서 어떤 API가 먼저 무너지는지는 [EXTREME.md](EXTREME.md)에 정리했다(`seed-extreme.sql`, `extreme.js`).
