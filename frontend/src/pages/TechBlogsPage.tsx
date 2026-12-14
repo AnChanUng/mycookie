@@ -12,10 +12,8 @@ import './TechBlogs.css';
 // 주소의 ?kind=, ?company=, ?q=, ?tab=으로 종류, 회사, 검색어, 탭을 바로 열 수 있다
 const PAGE_SIZE = 20;
 const KINDS = [
-  { key: 'tech', label: '기술블로그', title: '기업 기술블로그', example: 'Kafka, 테스트',
-    desc: '국내 IT 기업 기술블로그의 새 글을 매일 아침 모아 최신순으로 보여 드려요. 제목을 누르면 원문이 새 탭에서 열립니다.' },
-  { key: 'newsroom', label: '뉴스룸', title: '기업 뉴스룸', example: '채용, AI',
-    desc: '기업 뉴스룸의 새 소식(서비스, 실적, 채용)을 매일 아침 모아요. 지원할 회사를 알아보거나 면접을 준비할 때 읽어 보세요.' },
+  { key: 'tech', label: '기술블로그', title: '기업 기술블로그', example: 'Kafka, 테스트' },
+  { key: 'newsroom', label: '뉴스룸', title: '기업 뉴스룸', example: '채용, AI' },
 ];
 const TABS = [
   { key: 'new', label: '새 글' },
@@ -274,7 +272,6 @@ export default function TechBlogsPage() {
         <div className="tb-head-text">
           <Link to="/web" className="back-link">← 웹 개발</Link>
           <h1>{kindInfo.title}</h1>
-          <p>{kindInfo.desc}</p>
         </div>
         <div className="tb-kinds" role="group" aria-label="글 종류">
           {KINDS.map(k => (

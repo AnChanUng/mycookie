@@ -97,15 +97,25 @@ function Thumb({ post, big }: { post; big?: boolean }) {
   </span>;
 }
 
+// 이번 주 읽을거리에 보이는 글 수(크게 하나와 목록 넷)
+const READS = 5;
+// 추천 뒤에 아직 없는 최신 글을 붙여 READS개를 채운다
+const fillReads = (picks, posts) => {
+  const seen = new Set(picks.map(p => p.url));
+  return [...picks, ...(posts || []).filter(p => !seen.has(p.url))].slice(0, READS);
+};
+
 /** "이번 주 읽을거리": 가장 새 글 하나를 크게, 다음 네 글은 목록으로 */
 export default function HomeReads() {
   const posts = usePosts();
   const picks = usePicks();
   const [saved, setSaved] = useState(() => new Set(loadShelf('saved').map(a => a.url)));
   if (picks === undefined) return null; // 추천을 불러오는 동안은 그리지 않아 최신 글이 잠깐 보였다 바뀌지 않게 한다
-  const list = picks || posts;
+  // 추천은 주마다 3~5개라, 모자라면 최신 글로 오른쪽 목록 네 칸을 채운다. 최신 글이 오기 전에는 그리지 않아 목록이 늘어나며 밀리지 않게 한다
+  if (picks && picks.length < READS && posts === null) return null;
+  const list = picks ? fillReads(picks, posts) : posts;
   if (!list || list.length < 3) return null;
-  const [first, ...rest] = list.slice(0, 5);
+  const [first, ...rest] = list.slice(0, READS);
   const toggle = post => setSaved(new Set(toggleShelf('saved', post).map(a => a.url)));
   const open = post => addToShelf('read', post);
 
