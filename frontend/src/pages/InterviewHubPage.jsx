@@ -11,7 +11,7 @@ import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
 import {
   TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY,
-  buildCards, applyQuestionEdits, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth,
+  buildCards, applyQuestionEdits, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth, visibleQuestions,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
@@ -78,25 +78,36 @@ function Hub({ docs }) {
     questions: list(docs['interview-answers']?.CHANUNG_QUESTIONS), techTopics: BACKEND_TOPICS,
     portfolioTopics: list(docs['portfolio-topics']?.PORTFOLIO_TECH_TOPICS), edits: editRows, docs,
   }), editRows), [docs, editRows]);
-  const technicalEdits = edits.ready ? { ...edits, followups: true, editOnly: true } : null;
-  // 하나씩 보기에서는 직접 추가된 인성 문항의 기존 분류/단계도 보존한다.
-  const focusEdits = technicalEdits && { ...technicalEdits, save: row => edits.save({ ...edits.rows.find(existing => existing.id === row.id), ...row }) };
+  const save = row => {
+    if (row.deleted) {
+      const card = allCards.find(c => c.id === row.id);
+      if (!window.confirm(card?.followups.length ? '이 질문과 꼬리질문을 함께 삭제할까요?' : '이 질문과 답변을 삭제할까요?')) return false;
+    }
+    return edits.save({ ...edits.rows.find(existing => existing.id === row.id), ...row });
+  };
+  const technicalEdits = edits.ready ? { ...edits, followups: true, followupDelete: true, save } : null;
+  const removeFromFocus = async id => {
+    const card = allCards.find(c => c.id === id);
+    return await save({ id, deleted: true }) ? [id, ...(card?.followups.map(f => f.id) || [])] : null;
+  };
   const cards = useMemo(() => practiceCards(allCards), [allCards]);
-  const ids = useMemo(() => allCards.map(c => c.id), [allCards]);
+  const ids = useMemo(() => allCards.flatMap(c => [c.id, ...c.followups.map(f => f.id)]), [allCards]);
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
   const [params, setParams] = useSearchParams();
   // 지운 카테고리처럼 모르는 주소로 들어오면 기술 전체를 연다
   const tab = [...TABS, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
+  const [hideCores, setHideCores] = useState(false);
   const [depths, setDepths] = useState([]);
   const [focus, setFocus] = useState(null);
   const counts = countByCategory(cards);
   const techTotal = TECH_CATEGORIES.reduce((n, c) => n + counts[c.id], 0);
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
-  const visible = filterCards(onlyDepth(cards, depths), { tab, query, hideDone, completed });
+  const visible = filterCards(visibleQuestions(onlyDepth(cards, depths), completed, hideDone), { tab, query });
   const tabCards = filterCards(cards, { tab });
-  const doneCount = tabCards.filter(c => completed.includes(c.id)).length;
+  const questionIds = tabCards.flatMap(c => [c.id, ...c.followups.map(f => f.id)]);
+  const doneCount = questionIds.filter(id => completed.includes(id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
   const openFocus = (startCardId = null) => {
@@ -106,8 +117,8 @@ function Hub({ docs }) {
   };
   const sections = tab === RESUME_CATEGORY.id
     ? [
-      ['포트폴리오 기술', visible.filter(card => card.id.startsWith('portfolio-tech:'))],
-      ['이력서 경험', visible.filter(card => !card.id.startsWith('portfolio-tech:'))],
+      ['포트폴리오 경험', visible.filter(card => card.resumeSection === 'portfolio')],
+      ['이력서 경험', visible.filter(card => card.resumeSection !== 'portfolio')],
     ]
     : TECH_CATEGORIES.map(c => [c.name, visible.filter(card => card.category === c.id)]);
   if (tab === PERSONAL_CATEGORY.id) sections.push([PERSONAL_CATEGORY.name, visible]);
@@ -121,17 +132,19 @@ function Hub({ docs }) {
 
     <div className="ih-main">
     <Toolbar query={query} setQuery={setQuery} depths={depths} setDepths={setDepths} hideDone={hideDone} setHideDone={setHideDone}
-      done={doneCount} total={tabCards.length} canFocus={visible.length > 0} openFocus={() => openFocus()} />
+      done={doneCount} total={questionIds.length} canFocus={visible.length > 0} openFocus={() => openFocus()}>
+      <label className="ih-check"><input type="checkbox" checked={hideCores} onChange={e => setHideCores(e.target.checked)} /> 핵심어 가리기</label>
+    </Toolbar>
     <CompletionStatus status={status} retry={retry} />
 
     {tab === RESUME_CATEGORY.id && !hasDeck && <p className="ih-intro">경험별 질문을 <Link to={privatePath('resume-deck') + '?edit=1'}>등록하기</Link></p>}
     {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} />}
-    {tab === PERSONAL_CATEGORY.id && <PersonalAdd edits={edits} />}
+    <PersonalAdd key={`add-${tab}`} edits={edits} tab={tab} />
     {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
     {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
       <h2>{title}<small>{list.length}</small></h2>
-      {list.map(card => <Card key={card.id} card={card} edits={card.category === 'personal' ? (edits.ready ? edits : null) : technicalEdits}
+      {list.map(card => <Card key={card.id} card={card} edits={technicalEdits} hideCores={hideCores} follow={{ completed, toggle, hideDone }}
         done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
     </section> : null)}
     {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
@@ -145,12 +158,14 @@ function Hub({ docs }) {
     </details>
 
     </div>
-    {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} edits={focusEdits} onClose={() => setFocus(null)} />}
+    {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} edits={technicalEdits} stepDone hideCores={hideCores} onDelete={technicalEdits ? removeFromFocus : null} deleting={edits.saving} onClose={() => setFocus(null)} />}
   </div>;
 }
 
 /** 인성 탭 맨 위의 질문 추가. 누르면 입력 칸이 열리고, 저장하면 목록 끝에 붙는다 */
-function PersonalAdd({ edits }) {
+function PersonalAdd({ edits, tab }) {
+  const [category, setCategory] = useState(tab === 'all' ? TECH_CATEGORIES[0].id : tab);
+  const [stage, setStage] = useState(1);
   const [form, setForm] = useState(null);
   if (!edits.ready) return null;
   if (!form) return <button type="button" className="ih-add-btn" onClick={() => setForm({ question: '', answer: '' })}>+ 질문 추가</button>;
@@ -158,8 +173,11 @@ function PersonalAdd({ edits }) {
     e.preventDefault();
     const question = form.question.trim();
     if (!question) return;
-    const row = { id: `hub-${crypto.randomUUID()}`, added: true, stage: 1, category: '직접 추가', hub: 'personal', question, answer: form.answer.trim() };
+    const row = { id: `hub-${crypto.randomUUID()}`, added: true, stage: category === 'ai' || category === 'personal' ? 1 : stage, category: '직접 추가', hub: category, question, answer: form.answer.trim() };
     if (await edits.save(row)) setForm(null);
   };
-  return <QuestionForm title="질문 추가" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} />;
+  return <><div className="ih-edit-form">
+    {tab === 'all' && <label>카테고리<select value={category} onChange={e => setCategory(e.target.value)}>{TECH_CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+    {category !== 'personal' && category !== 'ai' && <label>Depth<select value={stage} onChange={e => setStage(Number(e.target.value))}>{[1, 2, 3].map(d => <option key={d} value={d}>Depth {d}</option>)}</select></label>}
+  </div><QuestionForm title="질문 추가" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} /></>;
 }

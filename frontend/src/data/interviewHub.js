@@ -133,14 +133,14 @@ export function chanungCards(questions, edits = []) {
     const q = row ? { ...raw, question: row.question, answer: row.answer } : raw;
     cards.push({
       id: q.id, category: 'personal', topic: '인성', question: q.question, answer: text(q.answer),
-      format: q.original ? 'original' : 'markdown', note: text(q.note), followups: [],
+      format: row?.answer?.includes('**') || !q.original ? 'markdown' : 'original', note: row ? '' : text(q.note), followups: [],
     });
   }
   for (const row of edits) {
     if (!row?.added || row.deleted) continue;
     // 면접 준비 화면의 인성 탭에서 추가한 질문(hub: 'personal')은 내용과 상관없이 인성 탭에 둔다
-    cards.push({ id: row.id, category: row.hub === 'personal' ? 'personal' : classify('', `${row.question} ${row.answer}`, 'personal'), topic: '직접 추가', added: true,
-      question: row.question, answer: text(row.answer), format: 'original', note: '', followups: [] });
+    cards.push({ id: row.id, category: [...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY].some(c => c.id === row.hub) ? row.hub : classify('', `${row.question} ${row.answer}`, 'personal'), topic: '직접 추가', added: true,
+      question: row.question, answer: text(row.answer), format: 'original', note: '', ...(row.hub && row.hub !== 'personal' ? { depth: row.stage || 1, resumeSection: 'experience' } : {}), followups: [] });
   }
   return cards;
 }
@@ -152,16 +152,18 @@ export function chanungCards(questions, edits = []) {
 export function topicCards(doc, topics, place) {
   if (!Array.isArray(topics)) return [];
   return topics.filter(t => t && typeof t.id === 'string' && typeof t.title === 'string' && Array.isArray(t.levels)).flatMap(t => {
+    // 마이그레이션한 기존 경험 문항은 학습/편집 ID를 그대로 유지한다.
+    const identityDoc = doc === 'resume-deck' && ['tech-interview', 'portfolio-tech'].includes(t.legacyDoc) ? t.legacyDoc : doc;
     const qs = [...t.levels].filter(l => l && Number.isFinite(l.depth)).sort((a, b) => a.depth - b.depth)
       .flatMap(l => (Array.isArray(l.questions) ? l.questions : []).map((q, i) => ({
-        id: `${doc}:${t.id}-${l.depth}-${i}`, depth: l.depth, question: text(q?.q),
+        id: `${identityDoc}:${t.id}-${l.depth}-${i}`, depth: l.depth, question: text(q?.q),
         answer: text(q?.answer), format: q?.format === 'markdown' ? 'markdown' : 'lines', intent: text(q?.intent), points: list(q?.points), note: text(q?.note), cores: list(q?.cores),
       })))
       .filter(q => q.question);
     const category = place(t, qs);
     if (!qs.length || !category) return [];
     const [first, ...followups] = qs;
-    return [{ ...first, category, topic: t.title.trim(), source: text(t.source), followups }];
+    return [{ ...first, category, topic: t.title.trim(), source: text(t.source), ...(category === 'resume' ? { resumeSection: t.section === 'portfolio' || doc === 'portfolio-tech' ? 'portfolio' : 'experience' } : {}), followups }];
   });
 }
 
@@ -176,7 +178,7 @@ export function buildCards({ questions = [], edits = [], docs = {}, techTopics =
     ? topicCards('resume-deck', deck, () => 'resume')
     : topicCards('tech-interview', docs['tech-interview'], t => (RESUME_TOPICS.has(t.title.trim()) ? 'resume' : null));
   const tech = topicCards('tech', techTopics, t => (TECH_CATEGORIES.some(c => c.id === t.category) ? t.category : classify(t.title)));
-  const portfolioTech = topicCards('portfolio-tech', portfolioTopics, () => 'resume');
+  const portfolioTech = deck ? [] : topicCards('portfolio-tech', portfolioTopics, () => 'resume');
   return [...tech, ...portfolioTech, ...resume, ...chanungCards(questions, edits)];
 }
 
@@ -187,7 +189,8 @@ export function applyQuestionEdits(cards, edits = []) {
     const row = byId.get(item.id);
     return row ? { ...item, question: row.question, answer: row.answer, cores: [] } : item;
   };
-  return cards.map(card => card.category === 'personal' ? card : { ...apply(card), followups: card.followups.map(apply) });
+  const removed = new Set(edits.filter(row => row?.deleted).map(row => row.id));
+  return cards.filter(card => !removed.has(card.id)).map(card => card.category === 'personal' ? card : { ...apply(card), followups: card.followups.filter(f => !removed.has(f.id)).map(apply) });
 }
 
 // 학습 기록 조회에는 원래 카드 ID를 유지하고, 연습 화면에는 Depth 1~3만 표시한다.
@@ -234,6 +237,19 @@ export function onlyDepth(cards, depths) {
     const { question, answer, format, note, intent, points, depth, cores } = first;
     // id는 학습 완료 기록용으로 카드 것을 두고, 답변 핵심어를 찾을 때 쓸 원래 질문 id를 따로 남긴다
     return [{ ...card, question, answer, format, note, intent, points, depth, cores, answerId: first.id, parent: card.question, followups: rest }];
+  });
+}
+
+// 완료한 대표만 숨겨도 미완료 꼬리질문은 남겨 둔다. 승격한 질문에는 실제 ID를 사용한다.
+export function visibleQuestions(cards, completed, hideDone) {
+  return cards.flatMap(card => {
+    const base = card.answerId ? { ...card, id: card.answerId } : card;
+    if (!hideDone) return [base];
+    const pending = base.followups.filter(f => !completed.includes(f.id));
+    if (!completed.includes(base.id)) return [{ ...base, followups: pending }];
+    if (!pending.length) return [];
+    const [first, ...rest] = pending;
+    return [{ ...base, ...first, answerId: first.id, parent: base.question, followups: rest }];
   });
 }
 
