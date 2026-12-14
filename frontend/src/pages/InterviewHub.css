@@ -216,3 +216,13 @@
   .ih-card .ih-answer { padding: 17px 20px; font-size: 19px; }
   .ih-follow-q { font-size: 18px; }
 }
+/* 꼬리질문 내 답: 작은 글자 단추로 두었다가 누르면 두 줄 입력 칸이 열린다 */
+.ih-mini-open.ih-link-btn { color: var(--ds-text-3); text-decoration: none; }
+.ih-follow .ih-mini-open { margin-left: var(--ds-s3); }
+.ih-mini-open.ih-link-btn:hover, .ih-mini-open.ih-link-btn:focus-visible { color: var(--ds-brand); text-decoration: underline; }
+.ih-mini-draft { display: flex; align-items: flex-start; gap: var(--ds-s2); margin: var(--ds-s2) 0 0; }
+.ih-mini-draft span { flex: 0 0 auto; padding-top: 5px; font-size: var(--ds-fs-caption); font-weight: 700; color: var(--ds-text-3); }
+.ih-mini-draft textarea { flex: 1; min-width: 0; min-height: 0; padding: 5px 9px; border: 1px solid var(--ds-line); border-radius: var(--ds-r-md); background: var(--ds-surface); color: var(--ds-text); font: inherit; font-size: var(--ds-fs-small); line-height: 1.55; resize: vertical; }
+.ih-mini-draft textarea::placeholder { color: var(--ds-text-3); }
+.ih-mini-draft textarea:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 0; border-color: transparent; }
+.ih-follow .gl-capture { margin-left: var(--ds-s3); padding: 2px 7px; }

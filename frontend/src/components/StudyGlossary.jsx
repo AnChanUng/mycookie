@@ -5,7 +5,7 @@ import { account } from '../sync';
 import { readPrivate, writePrivate, privateProblem } from '../privateDocs';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { privatePath } from '../privatePath';
-import { GLOSSARY_KEY, RATINGS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources, isMastered, setMastered, normalizeTerm } from '../data/studyGlossary';
+import { GLOSSARY_KEY, RATINGS, RATING_HINTS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources, isMastered, setMastered, normalizeTerm } from '../data/studyGlossary';
 import { GlossaryContext, useGlossary } from '../hooks/studyGlossaryContext';
 import './StudyGlossary.css';
 
@@ -132,7 +132,7 @@ function GlossaryEditor({ initial, saving, error, close, submit }) {
         <button type="button" disabled={!form.term.trim() || saving || drafting} onClick={reference}>기본 설명 찾기</button>
         <button type="button" disabled={!form.term.trim() || saving || drafting} onClick={ask}>{drafting ? '초안 작성 중…' : 'AI 답변 초안'}</button>
       </div>
-      <small>AI에는 용어만 전송됩니다. 챗봇 한도 사용 · 개인정보 입력 금지</small>
+      <small>AI에는 용어만 전송됩니다. 챗봇 한도를 쓰고, 개인정보는 넣지 마세요.</small>
       {remaining !== null && <small>오늘 남은 AI 질문 {remaining}회</small>}
       {aiError && <p role="alert" className="gl-error">{aiError}</p>}
       <label>모범답변 (선택)<textarea rows={5} maxLength={3000} value={form.answer} disabled={saving || drafting} onChange={e => {
@@ -162,29 +162,55 @@ export function GlossaryCapture({ item }) {
     onClick={() => { const text = selected.current || window.getSelection?.()?.toString().trim() || ''; selected.current = ''; glossary.open(text.length <= 100 ? text : '', item); }}>+ 용어집에 추가</button>;
 }
 
-export function GlossaryCard({ row }) {
+const dueText = row => (row.dueAt ? `다음 복습 ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요');
+
+/** 모범답변 본문. 연결 질문과 출처를 함께 보여 준다 */
+export function GlossaryAnswer({ row, big = false }) {
+  return <div className={`gl-answer${big ? ' gl-answer--big' : ''}`}>
+    <p>{row.answer}</p>
+    {row.origin === 'ai' && <small className="gl-warning">아직 확인하지 않은 AI 초안이에요</small>}
+    <SourceLinks sources={row.sources} />
+    {row.related && <small className="gl-related">연결 질문: {row.related.path ? <Link to={row.related.path}>{row.related.question}</Link> : row.related.question}</small>}
+  </div>;
+}
+
+/** 얼마나 아는지 고르는 단추 세 개 */
+export function RatingButtons({ row, disabled, onRate, label }) {
+  return <div className="gl-review" role="group" aria-label={label}>{Object.entries(RATINGS).map(([id, text]) =>
+    <button key={id} type="button" className={`gl-rate gl-rate--${id}`} disabled={disabled} aria-pressed={row.rating === id} title={RATING_HINTS[id]} onClick={() => onRate(id)}>
+      {text}
+    </button>)}</div>;
+}
+
+export function GlossaryCard({ row, onFocus }) {
   const glossary = useGlossary();
   const [shown, setShown] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const mastered = isMastered(row);
-  return <article className="gl-card">
-    <h3>{row.term}</h3>
-    <div className="gl-actions">
-      {row.answer ? <button type="button" aria-expanded={shown} onClick={() => setShown(v => !v)}>{shown ? '답변 숨기기' : '모범답변 보기'}</button> : <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)}>모범답변 작성</button>}
-      <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)} aria-label={row.term + ' 수정'}>수정</button>
-      <button type="button" disabled={glossary.saving} onClick={() => setConfirm(true)} aria-label={row.term + ' 삭제'}>삭제</button>
+  return <article className={`gl-card${mastered ? ' is-mastered' : ''}`} id={'gl-' + row.id}>
+    <div className="gl-card-head">
+      <h3>{row.term}</h3>
+      <div className="gl-tools">
+        {onFocus && <button type="button" onClick={onFocus}>여기서부터 하나씩</button>}
+        <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)} aria-label={row.term + ' 수정'}>수정</button>
+        <button type="button" className="gl-delete" disabled={glossary.saving} onClick={() => setConfirm(true)} aria-label={row.term + ' 삭제'}>삭제</button>
+      </div>
     </div>
     {confirm && <div className="gl-confirm"><p>이 용어와 복습 기록을 삭제할까요?</p><button type="button" disabled={glossary.saving} onClick={() => glossary.remove(row.id)}>삭제 확인</button><button type="button" onClick={() => setConfirm(false)}>취소</button></div>}
-    {shown && <div className="gl-answer"><p>{row.answer}</p>{row.origin === 'ai' && <small className="gl-warning">미검증 AI 초안</small>}
-      <SourceLinks sources={row.sources} />
-      {row.related && <small>연결 질문: {row.related.path ? <Link to={row.related.path}>{row.related.question}</Link> : row.related.question}</small>}</div>}
-    {!mastered && <div className="gl-review" aria-label={row.term + ' 학습 상태'}>{Object.entries(RATINGS).map(([id, label]) =>
-      <button key={id} type="button" disabled={glossary.saving} aria-pressed={row.rating === id} title={{ unknown: '10분 후 복습', learning: '1일 후 복습', known: '1·3·7·14일 간격 복습' }[id]} onClick={() => glossary.rate(row.id, id)}>{label}</button>)}</div>}
-    {!mastered && !!row.lastReviewedAt && <small className="gl-next">{row.dueAt ? `다음 복습: ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요.'}</small>}
-    <label className="gl-mastered"><input type="checkbox" checked={mastered} disabled={glossary.saving}
-      aria-label={row.term + ' 학습 완료'} onChange={e => glossary.complete(row.id, e.target.checked)} />
-      <span>완전히 이해함 <small>{mastered ? '체크 해제 시 다시 복습' : '체크하면 복습 목록에서 숨기기'}</small></span>
-    </label>
+    {row.answer
+      ? <button type="button" className="gl-reveal" aria-expanded={shown} onClick={() => setShown(v => !v)}>{shown ? '답변 숨기기' : '모범답변 보기'}</button>
+      : <button type="button" className="gl-reveal" disabled={glossary.saving} onClick={() => glossary.edit(row)}>모범답변 작성</button>}
+    {shown && <GlossaryAnswer row={row} />}
+    <div className="gl-card-foot">
+      {!mastered && <RatingButtons row={row} disabled={glossary.saving} label={row.term + ' 학습 상태'} onRate={id => glossary.rate(row.id, id)} />}
+      <div className="gl-foot-line">
+        {!mastered && !!row.lastReviewedAt && <small className="gl-next">{dueText(row)}</small>}
+        <label className="gl-mastered"><input type="checkbox" checked={mastered} disabled={glossary.saving}
+          aria-label={row.term + ' 학습 완료'} onChange={e => glossary.complete(row.id, e.target.checked)} />
+          완전히 이해함 <small>{mastered ? '해제하면 다시 복습' : '복습 목록에서 숨겨요'}</small>
+        </label>
+      </div>
+    </div>
   </article>;
 }
 
