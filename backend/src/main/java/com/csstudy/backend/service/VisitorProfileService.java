@@ -60,7 +60,7 @@ public class VisitorProfileService {
     public Map<String, String> nicknames(Collection<String> visitorIds) {
         Map<String, String> out = new HashMap<>();
         if (visitorIds.isEmpty()) return out;
-        profileRepository.findByVisitorIdIn(visitorIds).forEach(p -> out.put(p.getVisitorId(), p.getNickname()));
+        com.csstudy.backend.util.InChunks.query(visitorIds, profileRepository::findByVisitorIdIn).forEach(p -> out.put(p.getVisitorId(), p.getNickname()));
         return out;
     }
 }
