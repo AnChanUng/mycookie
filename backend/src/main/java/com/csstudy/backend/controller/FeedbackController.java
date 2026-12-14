@@ -60,7 +60,7 @@ public class FeedbackController {
         String visitorId = str(body.get("visitorId"), 40);
         String path = str(body.get("path"), 200);
         if (kind == null || !KINDS.containsKey(kind) || title == null || content == null || visitorId == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "종류, 제목, 내용을 모두 입력해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "종류, 제목, 내용을 모두 입력해 주세요.");
         }
         if (path != null && !path.startsWith("/")) path = null;
 

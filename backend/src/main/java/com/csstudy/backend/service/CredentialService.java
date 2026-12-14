@@ -6,11 +6,9 @@ import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.repository.UserRepository;
 import com.csstudy.backend.security.LoginAttemptLimiter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 // 닉네임 + 비밀번호 확인. 일반 로그인과 소셜 계정 연결이 같은 규칙을 쓴다
 @Service
@@ -38,11 +36,11 @@ public class CredentialService {
     public User authenticateLogin(String identifier, String password) {
         String id = identifier == null ? "" : identifier.trim();
         if (id.isEmpty() || password.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "닉네임(또는 이메일)과 비밀번호를 입력해주세요.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "닉네임(또는 이메일)과 비밀번호를 입력해주세요.");
         }
         if (id.contains("@") && !userRepository.existsByNickname(id)) {
             User byEmail = userRepository.findByEmail(id.toLowerCase(java.util.Locale.ROOT))
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "등록된 이메일이 아닙니다. 닉네임으로 로그인하거나 이메일을 확인해 주세요."));
+                    .orElseThrow(() -> new CookieException(CookieErrorCode.INVALID_REQUEST, "등록된 이메일이 아닙니다. 닉네임으로 로그인하거나 이메일을 확인해 주세요."));
             return authenticate(byEmail.getNickname(), password);
         }
         return authenticate(id, password);
@@ -51,17 +49,17 @@ public class CredentialService {
     @Transactional
     public User authenticate(String nickname, String password) {
         if (nickname.isEmpty() || password.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "닉네임과 비밀번호를 입력해주세요.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "닉네임과 비밀번호를 입력해주세요.");
         }
         User user = userRepository.findByNicknameForUpdate(nickname)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "존재하지 않는 닉네임입니다."));
+                .orElseThrow(() -> new CookieException(CookieErrorCode.INVALID_REQUEST, "존재하지 않는 닉네임입니다."));
         // 계정별 실패 제한: 잠겨 있으면 비밀번호가 맞아도 들여보내지 않는다(IP를 바꿔 가며 넣어 보는 것을 막는다)
         rejectIfLocked(user);
         boolean hashed = isHashed(user.getPassword());
         boolean matches = hashed ? passwordEncoder.matches(password, user.getPassword()) : password.equals(user.getPassword());
         if (!matches) {
             if (attempts.fail(user.getId())) rejectIfLocked(user);
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 틀렸습니다.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "비밀번호가 틀렸습니다.");
         }
         attempts.succeed(user.getId());
         if (!hashed) {

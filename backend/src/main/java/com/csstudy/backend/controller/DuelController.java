@@ -1,5 +1,8 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.Duel;
 import com.csstudy.backend.entity.DuelPlayer;
 import com.csstudy.backend.repository.DuelPlayerRepository;
@@ -68,9 +71,9 @@ public class DuelController {
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> join(@PathVariable String code, @RequestBody Map<String,Object> body) {
         Optional<Duel> found=duelRepository.findForUpdate(code.toUpperCase());
-        if(found.isEmpty()) return ResponseEntity.notFound().build();
+        if(found.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
         String visitor=body.get("visitorId") instanceof String s && !s.isBlank() && s.length()<=40 ? s.trim() : null;
-        if(visitor==null) return ResponseEntity.badRequest().build();
+        if(visitor==null) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         String nickname=VisitorProfileService.nickname(body.get("nickname"));
         if(nickname==null) nickname=VisitorProfileService.anonymous(visitor);
         String roomCode=found.get().getCode();
@@ -78,9 +81,9 @@ public class DuelController {
         var participants=playerRepository.findByDuelCode(roomCode).stream().filter(this::active).toList();
         if(existing.isEmpty()) {
             if(participants.size()>=2 && participants.stream().allMatch(DuelPlayer::isDone))
-                return ResponseEntity.status(409).body(Map.of("error","종료된 대결입니다. 새 대결 방에 참가해 주세요."));
+                throw new CookieException(CookieErrorCode.CONFLICT, "종료된 대결입니다. 새 대결 방에 참가해 주세요.");
             int limit=Boolean.TRUE.equals(found.get().getOpen()) ? MAX_OPEN_PLAYERS : MAX_PLAYERS;
-            if(participants.size()>=limit) return ResponseEntity.status(409).body(Map.of("error","정원이 찼습니다."));
+            if(participants.size()>=limit) throw new CookieException(CookieErrorCode.CONFLICT, "정원이 찼습니다.");
         }
         DuelPlayer p=existing.orElseGet(() -> DuelPlayer.builder().duelCode(roomCode).visitorId(visitor).started(false).build());
         if(!p.isDone()) { p.setNickname(nickname); p.setUpdatedAt(Instant.now()); }
@@ -93,8 +96,8 @@ public class DuelController {
     public ResponseEntity<?> create(@RequestBody Map<String, Object> body,
                                     @RequestHeader(value = "Idempotency-Key", required = false) String key) throws JsonProcessingException {
         List<String> ids = questionIds(body);
-        if (ids == null) return ResponseEntity.badRequest().body(Map.of("error", "문제 번호를 확인해 주세요. " + MIN_QUESTIONS + "~" + MAX_QUESTIONS + "개여야 합니다."));
-        if (key != null && !key.matches("[A-Za-z0-9_-]{8,64}")) return ResponseEntity.badRequest().body(Map.of("error", "요청 키를 확인해 주세요."));
+        if (ids == null) throw new CookieException(CookieErrorCode.INVALID_REQUEST, "문제 번호를 확인해 주세요. " + MIN_QUESTIONS + "~" + MAX_QUESTIONS + "개여야 합니다.");
+        if (key != null && !key.matches("[A-Za-z0-9_-]{8,64}")) throw new CookieException(CookieErrorCode.INVALID_REQUEST, "요청 키를 확인해 주세요.");
         Duel duel = duelService.create(ids, Boolean.TRUE.equals(body.get("open")), VisitorProfileService.nickname(body.get("title")), key);
         return ResponseEntity.ok(Map.of("code", duel.getCode()));
     }
@@ -121,10 +124,10 @@ public class DuelController {
     @PostMapping("/{code}/rematch")
     public ResponseEntity<?> rematch(@PathVariable String code, @RequestBody Map<String, Object> body) throws JsonProcessingException {
         List<String> ids = questionIds(body);
-        if (ids == null) return ResponseEntity.badRequest().body(Map.of("error", "문제 번호를 확인해 주세요."));
+        if (ids == null) throw new CookieException(CookieErrorCode.INVALID_REQUEST, "문제 번호를 확인해 주세요.");
         return duelService.rematch(code.toUpperCase(), ids)
                 .<ResponseEntity<?>>map(next -> ResponseEntity.ok(Map.of("code", next)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND));
     }
 
     // 쓸 수 없는 목록이면 null. 서버 정답표에 없는 문제는 채점할 수 없으므로 받지 않는다
@@ -143,7 +146,7 @@ public class DuelController {
     public ResponseEntity<?> get(@PathVariable String code,
                                  @RequestHeader(value = "X-Visitor-Id", required = false) String visitorId) throws JsonProcessingException {
         Optional<Duel> found = duelRepository.findByCode(code.toUpperCase());
-        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        if (found.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
         Duel duel = found.get();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("code", duel.getCode());
@@ -160,7 +163,7 @@ public class DuelController {
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> report(@PathVariable String code, @RequestBody Map<String, Object> body) throws JsonProcessingException {
         Optional<Duel> found = duelRepository.findForUpdate(code.toUpperCase());
-        if (found.isEmpty()) return ResponseEntity.notFound().build();
+        if (found.isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
         Duel duel = found.get();
         List<String> ids = json.readValue(duel.getQuestionIds(), new TypeReference<List<String>>() {});
         int total = ids.size();
@@ -173,7 +176,7 @@ public class DuelController {
         Integer claimed = body.get("answered") == null ? null : number(body.get("answered"), total);
         if (visitorId == null || seconds == null || graded == null
                 || (body.get("answered") != null && (claimed == null || claimed != picks.length()))) {
-            return ResponseEntity.badRequest().body(Map.of("error", "진행 상황을 확인해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "진행 상황을 확인해 주세요.");
         }
         int answered = picks.length();
         String nickname = VisitorProfileService.nickname(body.get("nickname"));
@@ -182,7 +185,7 @@ public class DuelController {
         Optional<DuelPlayer> existing = playerRepository.findByDuelCodeAndVisitorId(duel.getCode(), visitorId);
         int limit = Boolean.TRUE.equals(duel.getOpen()) ? MAX_OPEN_PLAYERS : MAX_PLAYERS;
         if (existing.isEmpty() && playerRepository.countByDuelCode(duel.getCode()) >= limit) {
-            return ResponseEntity.badRequest().body(Map.of("error", "이 대결은 정원이 찼습니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "이 대결은 정원이 찼습니다.");
         }
         DuelPlayer player = existing.orElseGet(() -> DuelPlayer.builder().duelCode(duel.getCode()).visitorId(visitorId).build());
         // 이미 끝낸 사람의 기록은 다시 고치지 못하게 한다

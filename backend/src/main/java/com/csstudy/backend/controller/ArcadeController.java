@@ -1,15 +1,16 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.ArcadeScore;
 import com.csstudy.backend.repository.ArcadeScoreRepository;
 import com.csstudy.backend.service.AdminAuth;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -70,11 +71,11 @@ public class ArcadeController {
         String nickname = nickname(body.get("nickname"));
         Board board = game == null ? null : BOARDS.get(game);
         if (board == null || visitorId == null || nickname == null || !(body.get("score") instanceof Number n)) {
-            return ResponseEntity.badRequest().body(Map.of("error", "기록을 확인해 주세요."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "기록을 확인해 주세요.");
         }
         long score = n.longValue();
         if (score < board.min() || score > board.max()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "등록할 수 없는 기록입니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "등록할 수 없는 기록입니다.");
         }
 
         Optional<ArcadeScore> mine = scoreRepository.findByGameAndVisitorId(game, visitorId);
@@ -87,7 +88,7 @@ public class ArcadeController {
         if (improves && inTop) {
             String ipHash = hash(clientIp(request));
             if (mine.isEmpty() && scoreRepository.countByGameAndIpHash(game, ipHash) >= PER_IP_PER_BOARD) {
-                return ResponseEntity.badRequest().body(Map.of("error", "이 네트워크에서는 더 등록할 수 없습니다."));
+                throw new CookieException(CookieErrorCode.INVALID_REQUEST, "이 네트워크에서는 더 등록할 수 없습니다.");
             }
             ArcadeScore row = mine.orElseGet(() -> ArcadeScore.builder().game(game).visitorId(visitorId).build());
             row.setNickname(nickname);
@@ -127,7 +128,7 @@ public class ArcadeController {
     public Map<String, Object> adminDelete(@RequestHeader(value = "X-Admin-Key", required = false) String key,
                                            @PathVariable Long id) {
         adminAuth.require(key);
-        if (!scoreRepository.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다.");
+        if (!scoreRepository.existsById(id)) throw new CookieException(CookieErrorCode.NOT_FOUND, "기록을 찾을 수 없습니다.");
         scoreRepository.deleteById(id);
         return Map.of("ok", true);
     }
@@ -137,7 +138,7 @@ public class ArcadeController {
     }
 
     private static void requireBoard(String game) {
-        if (!BOARDS.containsKey(game)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "없는 순위판입니다.");
+        if (!BOARDS.containsKey(game)) throw new CookieException(CookieErrorCode.NOT_FOUND, "없는 순위판입니다.");
     }
 
     private List<ArcadeScore> topRows(String game) {

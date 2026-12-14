@@ -1,5 +1,8 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.*;
 import com.csstudy.backend.repository.*;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -7,10 +10,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import jakarta.annotation.PostConstruct;
 import java.time.Instant;
 import java.util.*;
@@ -40,7 +41,7 @@ public class PromotionExamService {
     private String subject(HttpServletRequest request) {
         if(request.getHeader("Authorization")!=null) return "user:"+auth.requireUser(request).getId();
         String id=request.getHeader("X-Visitor-Id");
-        if(id==null || id.isBlank() || id.length()>40) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"방문자 정보를 확인해 주세요.");
+        if(id==null || id.isBlank() || id.length()>40) throw new CookieException(CookieErrorCode.INVALID_REQUEST,"방문자 정보를 확인해 주세요.");
         return "visitor:"+id;
     }
     @Transactional
@@ -59,7 +60,7 @@ public class PromotionExamService {
     }
     @Transactional(readOnly=true)
     public Paper get(String id,HttpServletRequest request) throws Exception {
-        return paper(attempts.findByIdAndSubjectKey(id,subject(request)).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        return paper(attempts.findByIdAndSubjectKey(id,subject(request)).orElseThrow(()->new CookieException(CookieErrorCode.NOT_FOUND)));
     }
     private List<Question> questions(PromotionAttempt attempt) throws Exception {
         return json.readValue(attempt.getQuestions(),new TypeReference<List<Question>>(){});
@@ -72,15 +73,15 @@ public class PromotionExamService {
     @Transactional
     public Result submit(String id,Map<String,Integer> answers,HttpServletRequest request) throws Exception {
         String key=subject(request);
-        var attempt=attempts.findForUpdate(id,key).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var attempt=attempts.findForUpdate(id,key).orElseThrow(()->new CookieException(CookieErrorCode.NOT_FOUND));
         // Return the original result for retries, even if the supplied answers change.
         if(attempt.getResult()!=null) return json.readValue(attempt.getResult(),Result.class);
         List<Question> questions=questions(attempt);
-        if(answers==null || answers.size()!=30) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"30문항에 모두 답해 주세요.");
+        if(answers==null || answers.size()!=30) throw new CookieException(CookieErrorCode.INVALID_REQUEST,"30문항에 모두 답해 주세요.");
         List<Review> review=new ArrayList<>(); int correct=0;
         for(Question q:questions) {
             Integer answer=answers.get(q.id());
-            if(answer==null || answer<0 || answer>=q.o().size()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"답안을 확인해 주세요.");
+            if(answer==null || answer<0 || answer>=q.o().size()) throw new CookieException(CookieErrorCode.INVALID_REQUEST,"답안을 확인해 주세요.");
             boolean right=answer==q.a(); if(right) correct++;
             review.add(new Review(q.id(),q.a(),answer,right,q.e()));
         }

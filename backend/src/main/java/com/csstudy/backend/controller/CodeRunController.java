@@ -1,9 +1,11 @@
 package com.csstudy.backend.controller;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.service.JavaRunner;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,21 +33,21 @@ public class CodeRunController {
     @PostMapping("/code/java")
     public ResponseEntity<?> run(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         if (!(body.get("files") instanceof Map<?, ?> raw) || raw.isEmpty() || raw.size() > MAX_FILES) {
-            return ResponseEntity.badRequest().body(Map.of("error", "파일 구성이 올바르지 않습니다."));
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "파일 구성이 올바르지 않습니다.");
         }
         Map<String, String> files = new LinkedHashMap<>();
         int total = 0;
         for (Map.Entry<?, ?> e : raw.entrySet()) {
             if (!(e.getKey() instanceof String name) || !(e.getValue() instanceof String code) || !FILE_NAME.matcher(name).matches()) {
-                return ResponseEntity.badRequest().body(Map.of("error", "파일 이름이 올바르지 않습니다."));
+                throw new CookieException(CookieErrorCode.INVALID_REQUEST, "파일 이름이 올바르지 않습니다.");
             }
             total += code.length();
             files.put(name, code);
         }
-        if (total > MAX_CHARS) return ResponseEntity.badRequest().body(Map.of("error", "코드가 너무 깁니다."));
-        if (!files.containsKey("Main.java")) return ResponseEntity.badRequest().body(Map.of("error", "Main.java가 필요합니다."));
+        if (total > MAX_CHARS) throw new CookieException(CookieErrorCode.INVALID_REQUEST, "코드가 너무 깁니다.");
+        if (!files.containsKey("Main.java")) throw new CookieException(CookieErrorCode.INVALID_REQUEST, "Main.java가 필요합니다.");
         if (!allow(addresses.resolve(request))) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", "실행 요청이 너무 잦습니다. 1분 뒤에 다시 시도해 주세요."));
+            throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "실행 요청이 너무 잦습니다. 1분 뒤에 다시 시도해 주세요.");
         }
         return ResponseEntity.ok(runner.run(files, "Main"));
     }

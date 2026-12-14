@@ -11,11 +11,8 @@ import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.*;
@@ -126,13 +123,8 @@ public class MyProfileController {
         return t;
     }
 
-    private static ResponseStatusException bad(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private static CookieException bad(String message) {
+        return new CookieException(CookieErrorCode.INVALID_REQUEST, message);
     }
 
-    // 화면이 error 문구를 그대로 보여 줄 수 있게 {error: "..."}로 돌려준다
-    @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<Map<String, String>> status(ResponseStatusException e) {
-        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", e.getReason() == null ? "요청을 처리하지 못했어요." : e.getReason()));
-    }
 }

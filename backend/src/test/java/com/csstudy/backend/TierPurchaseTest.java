@@ -19,7 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.web.server.ResponseStatusException;
+import com.csstudy.backend.exception.CookieException;
 
 import java.util.Map;
 
@@ -108,7 +108,7 @@ class TierPurchaseTest {
 
         // 토스가 거절하면 등급은 그대로
         when(toss.confirm(anyString(), eq(orderId), eq(49_900L)))
-                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "카드 한도 초과"));
+                .thenThrow(new CookieException(com.csstudy.backend.exception.CookieErrorCode.INVALID_REQUEST, "카드 한도 초과"));
         postJson("/api/v1/payments/tier/confirm", Map.of("paymentKey", "pk", "orderId", orderId, "amount", 49_900), token)
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))

@@ -1,5 +1,8 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,7 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -52,16 +54,16 @@ public class TossPaymentsClient {
         try {
             JsonNode res = http.postForObject("https://api.tosspayments.com/v1/payments/confirm",
                     new HttpEntity<>(Map.of("paymentKey", paymentKey, "orderId", orderId, "amount", amount), headers), JsonNode.class);
-            if (res == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "결제 승인 응답을 받지 못했습니다.");
+            if (res == null) throw new CookieException(CookieErrorCode.BAD_GATEWAY, "결제 승인 응답을 받지 못했습니다.");
             return new Approval(res.path("status").asText(""), res.path("orderId").asText(""),
                     res.path("totalAmount").asLong(-1), res.path("method").asText(null));
         } catch (HttpStatusCodeException e) {
             // 토스가 주는 안내 문구(예: 카드 한도 초과)를 그대로 보여 준다
             String message = "결제를 승인하지 못했습니다.";
             try { message = json.readTree(e.getResponseBodyAsString()).path("message").asText(message); } catch (Exception ignored) { /* 기본 문구 */ }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, message);
         } catch (RestClientException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "결제사와 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            throw new CookieException(CookieErrorCode.BAD_GATEWAY, "결제사와 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
         }
     }
 }

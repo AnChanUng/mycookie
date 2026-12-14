@@ -31,7 +31,7 @@ class RankAccountIsolationTest {
         var original = VisitorSolved.builder().visitorId("shared-device").userId(1L).count(295).build();
         when(authService.currentUser(request)).thenReturn(Optional.of(next));
         when(solvedRepository.findByVisitorId("shared-device")).thenReturn(Optional.of(original));
-        assertEquals(403, controller.report(Map.of("visitorId", "shared-device", "count", 1), request).getStatusCode().value());
+        assertEquals(403, assertThrows(com.csstudy.backend.exception.CookieException.class, () -> controller.report(Map.of("visitorId", "shared-device", "count", 1), request)).getErrorCode().status().value());
         assertEquals(1L, original.getUserId());
         assertEquals(295, original.getCount());
         verify(solvedRepository, never()).saveAndFlush(any());
@@ -41,7 +41,7 @@ class RankAccountIsolationTest {
         var original = VisitorSolved.builder().visitorId("shared-device").userId(1L).count(295).build();
         when(authService.currentUser(request)).thenReturn(Optional.empty());
         when(solvedRepository.findByVisitorId("shared-device")).thenReturn(Optional.of(original));
-        assertEquals(403, controller.report(Map.of("visitorId", "shared-device", "count", 0), request).getStatusCode().value());
+        assertEquals(403, assertThrows(com.csstudy.backend.exception.CookieException.class, () -> controller.report(Map.of("visitorId", "shared-device", "count", 0), request)).getErrorCode().status().value());
         assertEquals(295, original.getCount());
         verify(solvedRepository, never()).saveAndFlush(any());
     }

@@ -117,6 +117,18 @@ try {
   assert.equal(enc.category, 'resume');
   assert.deepEqual(enc.followups.map(f => [f.depth, f.question]), [[2, '왜 비동기로?']]);
   assert.ok(!before.some(c => c.id.startsWith('tech-interview:gc')), '이력서 주제가 아닌 예전 자료는 넣지 않는다');
+  // 경험별 기술 스택은 서버의 선택적 메타데이터에서만 가져온다.
+  const stackA = { name: ' 경험 A ', technologies: [' Java ', 'PostgreSQL', '', 42] };
+  const stackB = { name: '경험 B', technologies: ['Docker', 'Redis'] };
+  assert.deepEqual(hub.experienceStacks([
+    { experienceStack: stackA }, null, { experienceStack: stackB },
+    { experienceStack: { name: '경험 A', technologies: ['Java', 'Kafka'] } },
+    { experienceStack: { name: '빈 경험', technologies: [] } },
+    { experienceStack: { name: '잘못된 경험', technologies: 'Java' } },
+  ]), [{ name: '경험 A', technologies: ['Java', 'PostgreSQL', 'Kafka'] },
+      { name: '경험 B', technologies: ['Docker', 'Redis'] }]);
+  assert.deepEqual(hub.experienceStacks(null), []);
+  assert.deepEqual(hub.experienceStacks(deck), []);
   const docs = { 'tech-interview': old, 'resume-deck': deck };
   const cards = hub.buildCards({ questions: CHANUNG_QUESTIONS, techTopics, docs, portfolioTopics: PORTFOLIO_TECH_TOPICS });
   const resume = cards.filter(c => c.category === 'resume');
@@ -179,7 +191,8 @@ try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
   const requested = [];
   let savedEdits = [];
-  const migratedDeck = [...deck, ...PORTFOLIO_TECH_TOPICS.map(topic => ({ ...topic, legacyDoc: 'portfolio-tech', section: 'portfolio' }))];
+  const migratedDeck = [{ ...deck[0], experienceStack: stackA }, ...deck.slice(1),
+    ...PORTFOLIO_TECH_TOPICS.map((topic, i) => ({ ...topic, legacyDoc: 'portfolio-tech', section: 'portfolio', ...(i === 0 ? { experienceStack: stackB } : {}) }))];
   const hubDocs = async url => {
     requested.push(url);
     if (url === '/auth/me') return { data: { roles: ['OWNER'] } };
@@ -204,6 +217,10 @@ try {
   for (const key of ['resume-deck', 'tech-interview', 'official-interview-edits']) assert.ok(requested.some(u => u.endsWith(`/private/docs/${key}`)), key);
   for (const key of ['interview-answers', 'portfolio-topics', 'answer-cores']) assert.ok(remote.calls.some(u => u.endsWith(`/private/docs/${key}`)), key);
   assert.equal(text(view.root.find(n => n.props['aria-label'] === '다른 자료')), '트러블슈팅 기록', '첫 화면에 다른 자료 바로가기를 함께 둔다');
+  const stacks = view.root.findByProps({ 'aria-label': '경험별 기술 스택' });
+  assert.equal(stacks.findAllByType('dt').map(text).join(','), '경험 A,경험 B');
+  assert.deepEqual(stacks.findAllByType('dd').map(text), ['Java · PostgreSQL', 'Docker · Redis']);
+
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
   assert.ok(tabNames[0].startsWith('기술 전체'));
@@ -424,6 +441,7 @@ try {
   api.get = withShared(async url => { if (url.includes('resume-deck')) throw fail(404); return { data: { data: url.includes('tech-interview') ? old : [] } }; });
   await mount('/x');
   assert.equal(view.root.findAll(n => n.props.role === 'alert').length, 0);
+  assert.equal(view.root.findAllByProps({ className: 'ih-experience-stacks' }).length, 0, '기술 스택 자료가 없으면 빈 영역을 그리지 않는다');
   await act(async () => view.root.findAll(n => n.type === 'button' && text(n).startsWith('이력서')).at(0).props.onClick());
   assert.ok(view.root.findAll(n => n.props.className === 'ih-question').map(text).includes('무엇을 만들었나요?'));
   view.unmount();

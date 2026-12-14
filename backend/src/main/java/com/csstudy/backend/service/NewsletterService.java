@@ -11,12 +11,10 @@ import com.csstudy.backend.repository.NewsletterSubscriberRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -83,7 +81,7 @@ public class NewsletterService {
     // 같은 주소에는 60초에 한 번만 보내고, 이미 구독 중인 주소는 "이미 등록된 메일입니다"로 거절한다
     @Transactional
     public void subscribe(String rawEmail) {
-        if (!enabled()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 메일 서버가 준비되지 않아 구독할 수 없어요.");
+        if (!enabled()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "지금은 메일 서버가 준비되지 않아 구독할 수 없어요.");
         String email = EmailAccountService.normalize(rawEmail);
         NewsletterSubscriber s = subscribers.findByEmailForUpdate(email).orElse(null);
         LocalDateTime now = LocalDateTime.now(SEOUL);
@@ -328,7 +326,7 @@ public class NewsletterService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private static ResponseStatusException bad(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private static CookieException bad(String message) {
+        return new CookieException(CookieErrorCode.INVALID_REQUEST, message);
     }
 }

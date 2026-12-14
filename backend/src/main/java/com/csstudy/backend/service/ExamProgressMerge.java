@@ -1,14 +1,15 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
 
 /** Merge independent device snapshots without dropping another device's entries. */
@@ -61,7 +62,7 @@ public class ExamProgressMerge {
             }
             return json.writeValueAsString(result);
         } catch (JsonProcessingException | IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학습 기록 형식이 올바르지 않습니다.");
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "학습 기록 형식이 올바르지 않습니다.");
         }
     }
 }

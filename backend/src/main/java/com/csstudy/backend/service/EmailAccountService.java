@@ -1,17 +1,18 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.EmailToken;
 import com.csstudy.backend.entity.User;
 import com.csstudy.backend.repository.EmailTokenRepository;
 import com.csstudy.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -143,7 +144,7 @@ public class EmailAccountService {
     }
 
     private void cooldown(User user, EmailToken.Purpose purpose) {
-        if (recentlySent(user, purpose)) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "메일을 방금 보냈습니다. 1분 뒤에 다시 시도해 주세요.");
+        if (recentlySent(user, purpose)) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "메일을 방금 보냈습니다. 1분 뒤에 다시 시도해 주세요.");
     }
 
     private String link(String path, String token) {
@@ -164,11 +165,11 @@ public class EmailAccountService {
         }
     }
 
-    private static ResponseStatusException bad(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    private static CookieException bad(String message) {
+        return new CookieException(CookieErrorCode.INVALID_REQUEST, message);
     }
 
-    private ResponseStatusException unauthorized() {
-        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+    private CookieException unauthorized() {
+        return new CookieException(CookieErrorCode.UNAUTHORIZED, "로그인이 필요합니다.");
     }
 }

@@ -1,5 +1,8 @@
 package com.csstudy.backend.service;
 
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.env.Environment;
@@ -8,7 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -80,13 +82,13 @@ public class OAuthClient {
             headers.setAccept(List.of(MediaType.APPLICATION_JSON));
             JsonNode token = http.postForObject(spec.tokenUrl(), new HttpEntity<>(form, headers), JsonNode.class);
             String accessToken = token == null ? "" : token.path("access_token").asText("");
-            if (accessToken.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "로그인 제공자에게서 인증을 받지 못했습니다. 다시 시도해 주세요.");
+            if (accessToken.isBlank()) throw new CookieException(CookieErrorCode.BAD_GATEWAY, "로그인 제공자에게서 인증을 받지 못했습니다. 다시 시도해 주세요.");
 
             HttpHeaders auth = new HttpHeaders();
             auth.setBearerAuth(accessToken);
             auth.setAccept(List.of(MediaType.APPLICATION_JSON));
             JsonNode user = http.exchange(spec.userUrl(), HttpMethod.GET, new HttpEntity<>(auth), JsonNode.class).getBody();
-            if (user == null) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "사용자 정보를 읽지 못했습니다.");
+            if (user == null) throw new CookieException(CookieErrorCode.BAD_GATEWAY, "사용자 정보를 읽지 못했습니다.");
             return switch (provider) {
                 case "google" -> new Profile(provider, user.path("sub").asText(), text(user, "email"), text(user, "name"));
                 case "kakao" -> new Profile(provider, user.path("id").asText(),
@@ -101,7 +103,7 @@ public class OAuthClient {
                         text(user, "login"));
             };
         } catch (RestClientException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "로그인 제공자와 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            throw new CookieException(CookieErrorCode.BAD_GATEWAY, "로그인 제공자와 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
         }
     }
 
