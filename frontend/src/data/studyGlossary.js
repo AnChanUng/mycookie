@@ -3,6 +3,8 @@ export const GLOSSARY_KEY = 'study-glossary';
 const DAY = 86_400_000;
 const INTERVALS = [1, 3, 7, 14];
 export const RATINGS = { unknown: '모름', learning: '헷갈림', known: '잘 알아요' };
+// 복습 단추를 누르면 다음에 언제 다시 보는지
+export const RATING_HINTS = { unknown: '10분 뒤 다시', learning: '내일 다시', known: '1, 3, 7, 14일 간격' };
 
 const starters = [
   ['s3', 'AWS S3', '버킷에 객체를 저장하고 객체 키로 식별하는 AWS 객체 스토리지 서비스입니다. HTTP API로 저장·조회하며 파일, 백업, 로그 등 다양한 데이터를 저장할 수 있습니다.', 'https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html'],
