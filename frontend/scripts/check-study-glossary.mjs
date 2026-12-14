@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 import { initialGlossary, normalizeTerm, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanSources, isMastered, setMastered } from '../src/data/studyGlossary.js';
 import { normalizeCompanies } from '../src/data/companyInterviews.js';
+import { FIXTURES } from './private-fixtures.mjs';
 
 const sample = initialGlossary();
 assert.equal(normalizeTerm('  AWS  S3 '), normalizeTerm('aws s3'));
@@ -38,6 +39,11 @@ assert.equal(isMastered(rows.at(-1)), false);
 assert.equal(rows.at(-1).streak, beforeMastered.streak);
 assert.equal(rows.at(-1).lastReviewedAt, beforeMastered.lastReviewedAt);
 assert.ok(dueTerms(rows, now, 20).some(r => r.id === id));
+const pending = saveTerm([], { term: '아직 모르는 용어', related: { id: 'q', question: '질문', path: '/interview#reference-q' } }, undefined, now)[0];
+assert.equal(pending.answer, '');
+assert.equal(pending.related.path, '/interview#reference-q');
+assert.equal(dueTerms([pending], now - 1)[0].id, pending.id);
+assert.equal(saveTerm([], { term: '예시', related: { id: 'q', question: '질문', path: '//example.org' } })[0].related.path, '');
 
 const companies = normalizeCompanies({ companies: [{ id: 'a', group: 'mine', name: '예시 회사', questions: [{ q: '같은 질문' }] }] },
   { INTERVIEW_TRACKS: [{ id: 'x', name: '예시 회사' }, { id: 'y', name: '다른 회사' }],
@@ -49,14 +55,18 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.localStorage = { getItem: k => k === 'sync:account' ? JSON.stringify({ id: 'example', token: 'test-token' }) : null, setItem() {}, removeItem() {} };
 globalThis.window = new EventTarget();
 window.location = { href: 'http://localhost/', origin: 'http://localhost' };
-globalThis.document = { activeElement: null };
+globalThis.document = { activeElement: null, getElementById: () => null };
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
 let view;
 try {
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
-  let stored = null, failWrite = false;
+  let stored = null, failWrite = false, roles = ['OWNER'], glossaryReads = 0;
   const docs = new Map();
-  api.get = async url => ({ data: { data: url.endsWith('/study-glossary') ? stored : docs.get(url) ?? null } });
+  api.get = async url => {
+    if (url === '/auth/me') return { data: { roles } };
+    if (url.endsWith('/study-glossary')) glossaryReads++;
+    return { data: { data: url.endsWith('/study-glossary') ? stored : docs.get(url) ?? null } };
+  };
   api.put = async (url, body) => {
     if (failWrite) throw new Error('저장 실패');
     if (url.endsWith('/study-glossary')) stored = JSON.parse(JSON.stringify(body.data));
@@ -136,5 +146,51 @@ try {
   await click('모름', cards()[0]);
   assert.equal(JSON.stringify(stored), before);
   assert.ok(t(view.toJSON()).includes('저장 실패'));
-  console.log('PASS: glossary scheduling, duplicates, source validation, linked interview grouping, create/review/delete, mastered hide/restore, persistence, archive/restore and failure');
+  failWrite = false;
+  const mount = async (path, component) => {
+    await act(async () => view.unmount());
+    await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, { initialEntries: [path] }, component)); });
+    await act(async () => {});
+  };
+  docs.set('/private/docs/others-interviews', FIXTURES['others-interviews']);
+  const { default: FriendPage } = await server.ssrLoadModule('/src/pages/TechnicalInterviewPage.jsx');
+  await mount('/x/example/notes?track=sample', React.createElement(GlossaryProvider, null, React.createElement(FriendPage)));
+  const friend = view.root.findByProps({ id: 'sample-01-01' });
+  await click('답 보기', friend);
+  const followCapture = friend.findAllByProps({ className: 'gl-capture' }).at(-1);
+  window.getSelection = () => ({ toString: () => '예시 신규 용어' });
+  await act(async () => { followCapture.props.onPointerDown(); followCapture.props.onClick(); });
+  assert.equal(dialog().findAllByType('input')[0].props.value, '예시 신규 용어');
+  assert.equal(dialog().findByType('textarea').props.value, '');
+  await act(async () => dialog().findByType('form').props.onSubmit({ preventDefault() {} }));
+  const captured = stored.terms.find(r => r.term === '예시 신규 용어');
+  assert.equal(captured.answer, '');
+  assert.equal(captured.related.question, '예시 꼬리질문 넷');
+  assert.equal(captured.related.path, '/x/example/notes?track=sample#sample-01-01');
+  assert.ok(t(view.toJSON()).includes('예시 신규 용어 저장 완료'));
+  assert.ok(view.root.findByProps({ className: 'gl-notice' }).findByType('a').props.href.endsWith(`?term=${captured.id}`));
+  await act(async () => { followCapture.props.onPointerDown(); followCapture.props.onClick(); });
+  assert.equal(dialog().props['aria-label'], '용어 수정');
+  await click('닫기', dialog());
+  const { default: PublicPage } = await server.ssrLoadModule('/src/pages/InterviewPracticePage.jsx');
+  roles = ['MEMBER'];
+  const reads = glossaryReads;
+  await mount('/interview', React.createElement(PublicPage));
+  assert.equal(glossaryReads, reads, '일반 계정은 용어집을 요청하지 않는다');
+  assert.equal(view.root.findAllByProps({ className: 'gl-capture' }).length, 0);
+  roles = ['OWNER'];
+  await mount('/interview', React.createElement(PublicPage));
+  assert.ok(glossaryReads > reads);
+  await click('기술면접');
+  const publicCard = view.root.findByProps({ 'aria-label': '현재 면접 질문' });
+  window.getSelection = () => ({ toString: () => '예시 공통 용어' });
+  const publicCapture = publicCard.findByProps({ className: 'gl-capture' });
+  await act(async () => { publicCapture.props.onPointerDown(); publicCapture.props.onClick(); });
+  await act(async () => dialog().findByType('form').props.onSubmit({ preventDefault() {} }));
+  const fromPublic = stored.terms.find(r => r.term === '예시 공통 용어');
+  assert.ok(fromPublic.related.path.startsWith('/interview#reference-'));
+  assert.equal(fromPublic.answer, '');
+  await mount(fromPublic.related.path, React.createElement(PublicPage));
+  assert.equal(t(view.root.findByProps({ 'data-testid': 'interview-prompt' })), fromPublic.related.question);
+  console.log('PASS: glossary scheduling, duplicates, source validation, linked interview grouping, create/review/delete, mastered hide/restore, persistence, archive/restore, capture from follow-ups and public interviews, owner access and failure');
 } finally { if (view) await act(async () => view.unmount()); await server.close(); }

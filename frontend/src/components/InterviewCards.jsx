@@ -198,10 +198,10 @@ function CoreText({ text, id, phrases = [] }) {
 
 const strongAsCore = { strong: ({ children }) => <strong className="answer-core">{children}</strong> };
 
-/** 모범답안. 답이 없으면 준비 포인트나 메모를 보여 준다 */
+/** 모범답안과 답변 포인트 */
 function Answer({ item, big = false }) {
   const cores = useContext(AnswerCores);
-  const empty = !item.answer && !item.points?.length && !item.note && !item.intent;
+  const empty = !item.answer && !item.points?.length && !item.intent;
   // 단계별 보기에서 대표로 올라온 질문은 카드 id가 아니라 원래 질문 id로 핵심어를 찾는다
   const coreId = item.answerId ?? item.id;
   // 지정된 핵심어가 없는 일반 문답은 두괄식 첫 문장만 강조한다. 마크다운의 명시적 강조는 그대로 둔다.
@@ -217,7 +217,6 @@ function Answer({ item, big = false }) {
         ? <div className="ih-answer-body ih-pre"><CoreText text={item.answer} id={coreId} phrases={phrases} /></div>
         : <div className="ih-answer-body">{item.answer.split('\n').filter(l => l.trim()).map((l, i) => <p key={i}><CoreText text={l} id={coreId} phrases={phrases} /></p>)}</div>)}
     {item.points?.length > 0 && <><p className="ih-answer-label">답변 포인트</p><ul>{item.points.map((p, i) => <li key={i}>{p}</li>)}</ul></>}
-    {item.note && <p className="ih-answer-note"><strong>준비 메모</strong> {item.note}</p>}
     {empty && <p className="ih-answer-note">아직 적어 둔 답변이 없어요.</p>}
     <GlossaryCapture item={item} />
   </div>;

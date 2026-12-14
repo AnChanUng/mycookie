@@ -5,31 +5,39 @@ import { account } from '../sync';
 import { readPrivate, writePrivate, privateProblem } from '../privateDocs';
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { privatePath } from '../privatePath';
-import { GLOSSARY_KEY, RATINGS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources, isMastered, setMastered } from '../data/studyGlossary';
+import { GLOSSARY_KEY, RATINGS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources, isMastered, setMastered, normalizeTerm } from '../data/studyGlossary';
 import { GlossaryContext, useGlossary } from '../hooks/studyGlossaryContext';
 import './StudyGlossary.css';
 
 const errorText = e => e?.response?.data?.error || (e?.response ? '용어집을 저장하거나 불러오지 못했어요.' : e?.message) || '잠시 후 다시 시도해 주세요.';
 
-export function GlossaryProvider({ children }) {
+export function GlossaryProvider({ children, enabled = true }) {
   const token = account()?.token || '';
   const [state, setState] = useState({ status: 'loading', rows: [], error: '' });
   const [saving, setSaving] = useState(false);
   const [dialog, setDialog] = useState(null);
+  const [notice, setNotice] = useState(null);
   const busy = useRef(false);
   const location = useLocation();
   const reload = useCallback(async () => {
+    if (!enabled || !token) return;
     try {
       const { data } = await readPrivate(GLOSSARY_KEY, token);
       if (account()?.token !== token) return;
-      setState({ status: 'ready', rows: glossaryRows(data), error: '' });
+      setState({ token, status: 'ready', rows: glossaryRows(data), error: '' });
     } catch (e) {
-      if (account()?.token === token) setState({ status: 'error', rows: [], error: errorText(e) });
+      if (account()?.token === token) setState({ token, status: 'error', rows: [], error: errorText(e) });
     }
-  }, [token]);
+  }, [token, enabled]);
   useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const current = enabled && token && state.token === token;
   async function mutate(operation) {
-    if (busy.current || state.status !== 'ready') return false;
+    if (!current || busy.current || state.status !== 'ready') return false;
     busy.current = true; setSaving(true);
     try {
       // 편집을 시작한 시점의 값으로 덮지 않고, 저장 직전에 서버 문서를 읽어 변경을 적용한다.
@@ -42,7 +50,7 @@ export function GlossaryProvider({ children }) {
       await writePrivate(GLOSSARY_KEY, value, token);
       if (account()?.token !== token) return false;
       forgetPrivate(GLOSSARY_KEY);
-      setState({ status: 'ready', rows, error: '' });
+      setState({ token, status: 'ready', rows, error: '' });
       return true;
     } catch (e) {
       if (account()?.token === token) setState(s => ({ ...s, error: errorText(e) }));
@@ -50,13 +58,14 @@ export function GlossaryProvider({ children }) {
     } finally { busy.current = false; setSaving(false); }
   }
   const open = (term = '', item = null) => {
-    if (state.status !== 'ready') return;
+    if (!current || state.status !== 'ready') return;
     setState(s => ({ ...s, error: '' }));
-    const related = item ? { id: item.answerId || item.id, question: item.question, topic: item.topic, path: location.pathname + location.search } : null;
-    setDialog({ term: cleanTerm(term), related });
+    const related = item ? { id: item.answerId || item.id, question: item.question, topic: item.topic, path: item.path || location.pathname + location.search + location.hash } : null;
+    const previous = term && state.rows.find(row => normalizeTerm(row.term) === normalizeTerm(term));
+    setDialog(previous ? { ...previous, related: previous.related || related, token } : { term: cleanTerm(term), related, token });
   };
-  const edit = row => { setState(s => ({ ...s, error: '' })); setDialog(row); };
-  const value = { ...state, saving, reload, open, edit,
+  const edit = row => { setState(s => ({ ...s, error: '' })); setDialog({ ...row, token }); };
+  const value = { status: state.status, rows: state.rows, error: state.error, saving, reload, open, edit,
     rate: (id, rating) => mutate(rows => reviewTerm(rows, id, rating)),
     complete: (id, mastered) => mutate(rows => setMastered(rows, id, mastered)),
     remove: id => mutate(rows => {
@@ -64,12 +73,15 @@ export function GlossaryProvider({ children }) {
       return rows.filter(r => r.id !== id);
     }),
   };
-  return <GlossaryContext.Provider value={value}>{children}
-    {dialog && <GlossaryEditor key={dialog.id || 'new'} initial={dialog} saving={saving} error={state.error}
+  const noticeRow = notice && state.rows.find(row => normalizeTerm(row.term) === normalizeTerm(notice.term));
+  const noticePath = privatePath('study-glossary') + (noticeRow ? `?term=${encodeURIComponent(noticeRow.id)}${isMastered(noticeRow) ? '&view=completed' : ''}` : '');
+  return <GlossaryContext.Provider value={!enabled ? null : current ? value : { ...value, status: 'loading', rows: [], error: '' }}>{children}
+    {current && dialog?.token === token && <GlossaryEditor key={dialog.id || 'new'} initial={dialog} saving={saving} error={state.error}
       close={() => { if (!busy.current) setDialog(null); }} submit={async form => {
         const ok = await mutate(rows => saveTerm(rows, form, dialog.id));
-        if (ok) setDialog(null);
+        if (ok) { setDialog(null); if (dialog.related && location.pathname !== privatePath('study-glossary')) setNotice({ token, term: cleanTerm(form.term) }); }
       }} />}
+    {current && notice?.token === token && <div className="gl-notice" role="status"><span>{notice.term} 저장 완료</span><Link to={noticePath} onClick={() => setNotice(null)}>용어집 보기</Link></div>}
   </GlossaryContext.Provider>;
 }
 
@@ -123,15 +135,15 @@ function GlossaryEditor({ initial, saving, error, close, submit }) {
       <small>AI에는 용어만 전송됩니다. 챗봇 한도 사용 · 개인정보 입력 금지</small>
       {remaining !== null && <small>오늘 남은 AI 질문 {remaining}회</small>}
       {aiError && <p role="alert" className="gl-error">{aiError}</p>}
-      <label>모범답변<textarea rows={5} maxLength={3000} required value={form.answer} disabled={saving || drafting} onChange={e => {
+      <label>모범답변 (선택)<textarea rows={5} maxLength={3000} value={form.answer} disabled={saving || drafting} onChange={e => {
         const answer = e.target.value; setForm(f => ({ ...f, answer, origin: f.origin === 'ai-checked' ? 'ai' : f.origin === 'reference' ? 'manual' : f.origin }));
-      }} placeholder="핵심 정의와 특징을 2~3문장으로 정리하세요." /></label>
+      }} placeholder="용어만 저장한 뒤 나중에 답변을 작성할 수 있어요." /></label>
       {form.origin === 'ai' && <p className="gl-warning">AI 초안은 정확성을 확인한 뒤 저장하세요.</p>}
       <SourceLinks sources={form.sources} />
       {(form.origin === 'ai' || form.origin === 'ai-checked') && <label className="gl-check"><input type="checkbox" checked={form.origin === 'ai-checked'} onChange={e => change('origin', e.target.checked ? 'ai-checked' : 'ai')} /> 검토 완료로 표시</label>}
       {form.related && <small>연결 질문: {form.related.question}</small>}
       {error && <p role="alert" className="gl-error">{error}</p>}
-      <button type="submit" className="gl-primary" disabled={saving || drafting || !form.term.trim() || !form.answer.trim()}>{saving ? '저장 중…' : '용어집에 저장'}</button>
+      <button type="submit" className="gl-primary" disabled={saving || drafting || !form.term.trim()}>{saving ? '저장 중…' : '용어집에 저장'}</button>
     </form>
   </dialog>;
 }
@@ -146,8 +158,8 @@ export function GlossaryCapture({ item }) {
   const glossary = useGlossary();
   const selected = useRef('');
   if (!glossary || glossary.status !== 'ready') return null;
-  return <button type="button" className="gl-capture" onPointerDown={() => { selected.current = window.getSelection?.()?.toString().trim() || ''; }}
-    onClick={() => { const text = selected.current || window.getSelection?.()?.toString().trim() || ''; selected.current = ''; glossary.open(text.length <= 100 ? text : '', item); }}>+ 용어 추가</button>;
+  return <button type="button" className="gl-capture" title="모르는 용어를 드래그한 뒤 누르면 용어집에 저장할 수 있어요." onPointerDown={() => { selected.current = window.getSelection?.()?.toString().trim() || ''; }}
+    onClick={() => { const text = selected.current || window.getSelection?.()?.toString().trim() || ''; selected.current = ''; glossary.open(text.length <= 100 ? text : '', item); }}>+ 용어집에 추가</button>;
 }
 
 export function GlossaryCard({ row }) {
@@ -158,7 +170,7 @@ export function GlossaryCard({ row }) {
   return <article className="gl-card">
     <h3>{row.term}</h3>
     <div className="gl-actions">
-      <button type="button" aria-expanded={shown} onClick={() => setShown(v => !v)}>{shown ? '답변 숨기기' : '모범답변 보기'}</button>
+      {row.answer ? <button type="button" aria-expanded={shown} onClick={() => setShown(v => !v)}>{shown ? '답변 숨기기' : '모범답변 보기'}</button> : <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)}>모범답변 작성</button>}
       <button type="button" disabled={glossary.saving} onClick={() => glossary.edit(row)} aria-label={row.term + ' 수정'}>수정</button>
       <button type="button" disabled={glossary.saving} onClick={() => setConfirm(true)} aria-label={row.term + ' 삭제'}>삭제</button>
     </div>
