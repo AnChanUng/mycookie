@@ -161,6 +161,14 @@ export const EXAM_CATEGORIES = [
 // 문제은행 풀이 화면 주소. 따로 메뉴를 가진 분류는 그 메뉴 아래에 두고, slug가 있으면 키 대신 주소에 쓴다
 export const hubOf = (company) => EXAM_CATEGORIES.find(c => c.key === company.category)?.hub;
 export const companyPath = (company) => `/${hubOf(company) || 'exam'}/${company.slug || company.key}`;
+// 검색에 여는 기업 문제집(사이트맵과 검색용 HTML이 같은 목록을 쓴다). 옛 메뉴로 넘겨 주는 주소는 뺀다
+export const indexedCompanies = () => COMPANIES.filter(c => c.ready && hubOf(c) !== 'ssafy');
+// 화면(usePageMeta)과 검색용 HTML(prerender-seo)이 같은 제목과 설명을 쓰게 한곳에 둔다
+export const companyTitle = (company) => `${company.name} 필기 문제집`;
+export function companyDescription(company) {
+  const text = `${company.name} 필기 대비 문제집. ${company.meta || ''}. ${company.lede || ''}`.replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim();
+  return text.length > 120 ? `${text.slice(0, 119)}…` : text;
+}
 
 export const COMPANIES = [
   {
