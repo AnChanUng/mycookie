@@ -1,15 +1,24 @@
 // 면접 준비 화면(소유자 전용) 자료 정리. 기술 질문(화면 코드), 이력서 꼬리질문(서버에 저장한 자료),
 // 인성 질문(화면 코드의 공식 질문)을 탭별 카드로 묶는다. 화면 없이 돌아가는 순수 함수만 둔다.
 
-// 기술 카테고리
-// 기술 카테고리. 반복 연습하기 좋게 6개로 묶는다
+// 핵심 주제는 하나의 카테고리에만 표시한다.
 export const TECH_CATEGORIES = [
   { id: 'java', name: 'Java' },
-  { id: 'spring', name: 'Spring, JPA' },
-  { id: 'db', name: 'DB' },
-  { id: 'network', name: '네트워크, 보안' },
-  { id: 'os', name: 'OS' },
-  { id: 'infra', name: '인프라, Kafka' },
+  { id: 'spring', name: 'Spring' },
+  { id: 'jpa', name: 'JPA / ORM' },
+  { id: 'db', name: '데이터베이스' },
+  { id: 'algorithm', name: '자료구조 / 알고리즘' },
+  { id: 'os', name: '운영체제' },
+  { id: 'network', name: '네트워크' },
+  { id: 'web', name: '웹 / API' },
+  { id: 'security', name: '인증 / 보안' },
+  { id: 'cache', name: '캐시 / Redis' },
+  { id: 'messaging', name: '메시징 / Kafka' },
+  { id: 'design', name: '시스템 / 소프트웨어 설계' },
+  { id: 'testing', name: '테스트' },
+  { id: 'infra', name: '인프라 / 배포' },
+  { id: 'ops', name: '운영 / 장애 대응' },
+  { id: 'data', name: '데이터 처리' },
 ];
 export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오' };
 export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
@@ -45,12 +54,22 @@ export const ANSWER_TEMPLATES = [
 export const answerTemplateText = (id = 'lead') => (ANSWER_TEMPLATES.find(t => t.id === id) || ANSWER_TEMPLATES[0]).lines.map(([, line]) => line.replaceAll('**', '')).join('\n');
 
 const RULES = [
-  ['spring', /spring|스프링|\bjpa\b|hibernate|하이버네이트|@transactional|영속성|\bbean\b|빈 생명주기|\baop\b|\bioc\b|의존성 주입|\bmvc\b|querydsl|n\+1|dispatcher|인터셉터|interceptor/i],
-  ['java', /java|자바|\bjvm\b|가비지|\bgc\b|hashmap|컬렉션|제네릭|generic|람다|lambda|stream api|equals|hashcode|불변 객체|immutable|가상 스레드|virtual thread|completablefuture|synchronized|volatile|직렬화/i],
-  ['db', /\bdb\b|database|데이터베이스|\bsql|인덱스|\bindex|트랜잭션|transaction|격리 수준|isolation|정규화|postgres|mysql|oracle|tibero|티베로|redis|레디스|쿼리|query|커넥션 풀|connection pool|hikari|샤딩|sharding|레플리카|replica|nosql|mvcc|b-?tree|조인|\bjoin\b|실행 계획/i],
-  ['network', /http|\btcp|\budp|\bdns\b|네트워크|network|\brest|cors|쿠키|cookie|세션|session|\bjwt\b|oauth|\btls\b|\bssl\b|\bsse\b|websocket|웹소켓|\bosi\b|로드\s?밸런|load balanc|프록시|proxy|패킷|핸드셰이크|handshake/i],
+  ['jpa', /\bjpa\b|\borm\b|hibernate|하이버네이트|영속성|querydsl|n\+1/i],
+  ['cache', /redis|레디스|캐시 전략|cache.aside|분산 락/i],
+  ['messaging', /kafka|카프카|메시징|컨슈머|프로듀서|outbox|메시지 큐/i],
+  ['ops', /모니터링|monitoring|grafana|prometheus|loki|백업|backup|장애 대응|장애 알림|로그 수집|부하 테스트/i],
+  ['testing', /\btest\b|테스트|testcontainers/i],
+  ['security', /인증|인가|보안|암호화|\bjwt\b|oauth|\boidc\b|csrf|\bxss\b|sql injection|세션|session|쿠키|cookie/i],
+  ['data', /직렬화|역직렬화|serialization|\betl\b|배치 적재|객체 스토리지|\bs3\b|데이터 처리/i],
+  ['spring', /spring|스프링|@transactional|\bbean\b|빈 생명주기|\baop\b|\bioc\b|의존성 주입|\bmvc\b|dispatcher|인터셉터|interceptor/i],
+  ['java', /java|자바|\bjvm\b|가비지|\bgc\b|hashmap|컬렉션|제네릭|generic|람다|lambda|stream api|equals|hashcode|불변 객체|immutable|가상 스레드|virtual thread|completablefuture|synchronized|volatile/i],
+  ['db', /\bdb\b|database|데이터베이스|\bsql|인덱스|\bindex|트랜잭션|transaction|격리 수준|isolation|정규화|postgres|mysql|oracle|tibero|티베로|쿼리|query|커넥션 풀|connection pool|hikari|샤딩|sharding|레플리카|replica|nosql|mvcc|b-?tree|조인|\bjoin\b|실행 계획/i],
+  ['web', /cors|\brest|\bapi\b|\bsse\b|websocket|웹소켓|페이지네이션/i],
+  ['network', /http|\btcp|\budp|\bdns\b|네트워크|network|\btls\b|\bssl\b|\bosi\b|패킷|핸드셰이크|handshake/i],
   ['os', /운영체제|\bos\b|프로세스|process|스레드|thread|가상 메모리|메모리|memory|페이징|paging|데드락|deadlock|교착|스케줄링|scheduling|컨텍스트 스위칭|context switch|뮤텍스|mutex|세마포어|semaphore|인터럽트|interrupt|시스템 콜|system call|커널|kernel/i],
-  ['infra', /docker|도커|컨테이너|container|ci\/cd|\bci\b|\bcd\b|배포|deploy|홈서버|온프레미스|nginx|kafka|카프카|모니터링|monitoring|grafana|prometheus|loki|백업|backup|\baws\b|클라우드|cloud|\bs3\b|k8s|쿠버네티스|kubernetes|linux|리눅스|github actions|장애 알림|로그 수집/i],
+  ['infra', /docker|도커|컨테이너|container|ci\/cd|\bci\b|\bcd\b|배포|deploy|홈서버|온프레미스|nginx|\baws\b|클라우드|cloud|k8s|쿠버네티스|kubernetes|linux|리눅스|github actions|로드\s?밸런|load balanc|프록시|proxy/i],
+  ['design', /도메인 설계|시스템 설계|소프트웨어 설계|객체지향|solid|멱등|마이크로서비스|모놀리식|서킷 브레이커/i],
+  ['algorithm', /자료구조|알고리즘|복잡도|\bstack\b|\bqueue\b|\bheap\b/i],
 ];
 
 /** 제목을 먼저 보고, 못 정하면 질문 글로 다시 본다. 둘 다 아니면 fallback(기본: null, 카드에서 뺀다) */
@@ -157,6 +176,16 @@ export function buildCards({ questions = [], edits = [], docs = {}, techTopics =
   const tech = topicCards('tech', techTopics, t => (TECH_CATEGORIES.some(c => c.id === t.category) ? t.category : classify(t.title)));
   const portfolioTech = topicCards('portfolio-tech', portfolioTopics, () => 'resume');
   return [...tech, ...portfolioTech, ...resume, ...chanungCards(questions, edits)];
+}
+
+// 개인 수정은 서버 문서의 오버레이로 저장한다. 원본 데이터, 학습 ID, 주제는 그대로 둔다.
+export function applyQuestionEdits(cards, edits = []) {
+  const byId = new Map(edits.filter(row => row && !row.deleted && typeof row.question === 'string' && typeof row.answer === 'string').map(row => [row.id, row]));
+  const apply = item => {
+    const row = byId.get(item.id);
+    return row ? { ...item, question: row.question, answer: row.answer, cores: [] } : item;
+  };
+  return cards.map(card => card.category === 'personal' ? card : { ...apply(card), followups: card.followups.map(apply) });
 }
 
 // 학습 기록 조회에는 원래 카드 ID를 유지하고, 연습 화면에는 Depth 1~3만 표시한다.

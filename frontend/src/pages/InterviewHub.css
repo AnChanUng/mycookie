@@ -16,7 +16,7 @@
 /* 왼쪽 카테고리 탭 + 오른쪽 질문 목록 */
 .ih-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--ds-s6); align-items: start; margin-top: var(--ds-s5); }
 .ih-main { min-width: 0; }
-.ih-tabs { position: sticky; top: 80px; display: grid; gap: 6px; padding: var(--ds-s3); border: 1px solid var(--ds-line); border-radius: var(--ds-r-xl); background: var(--ds-surface-2); }
+.ih-tabs { position: sticky; top: 80px; max-height: calc(100dvh - 96px); overflow-y: auto; display: grid; gap: 6px; padding: var(--ds-s3); border: 1px solid var(--ds-line); border-radius: var(--ds-r-xl); background: var(--ds-surface-2); }
 .ih-tab-group { display: grid; gap: 6px; min-width: 0; }
 .ih-side-label { padding: var(--ds-s1) var(--ds-s2) 0; font-size: var(--ds-fs-caption); font-weight: 700; color: var(--ds-text-3); }
 .ih-tab-row { display: grid; gap: 2px; }
@@ -172,7 +172,7 @@
 
 @media (max-width: 760px) {
   .ih-layout { grid-template-columns: minmax(0, 1fr); gap: var(--ds-s3); margin-top: var(--ds-s4); }
-  .ih-tabs { position: static; padding: var(--ds-s2); }
+  .ih-tabs { position: static; max-height: none; overflow-y: visible; padding: var(--ds-s2); }
   .ih-side-label { display: none; }
   .ih-tab-row { display: flex; gap: 4px; overflow-x: auto; }
   .ih-tab-row--sub { padding-top: 4px; }
