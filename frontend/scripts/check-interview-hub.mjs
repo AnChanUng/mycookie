@@ -46,16 +46,24 @@ try {
   const { BACKEND_TOPICS } = await server.ssrLoadModule('/src/data/backendQuestions.ts');
   const backendTopics = BACKEND_TOPICS.filter(t => t.category !== 'ai');
   const aiTopics = BACKEND_TOPICS.filter(t => t.category === 'ai');
-  assert.ok(backendTopics.length >= 45 && backendTopics.length <= 65, '백엔드 대표 질문을 불필요하게 늘리지 않는다');
+  assert.ok(backendTopics.length >= 45 && backendTopics.length <= 80, '백엔드 대표 질문을 불필요하게 늘리지 않는다');
   assert.equal(aiTopics.length, 16, 'AI는 핵심 개념 질문만 추가한다');
   for (const id of ['ai-llm', 'ai-fine-tuning', 'ai-rag', 'ai-embedding']) assert.ok(aiTopics.some(t => t.id === id), id);
+  const definitionOnly = new Set(['java-overloading-overriding', 'spring-framework', 'spring-pojo', 'spring-psa', 'jpa-persistence-context', 'network-osi', 'network-ip-port', 'network-dns', 'network-udp', 'network-http-versions', 'security-session', 'security-jwt']);
+  const springBasics = BACKEND_TOPICS.filter(t => t.category === 'spring');
+  for (const [id, question] of [['ioc', 'IoC란 무엇인가요?'], ['spring-di', 'DI란 무엇인가요?'], ['spring-aop', 'AOP란 무엇인가요?'], ['spring-pojo', 'POJO란 무엇인가요?'], ['spring-psa', 'PSA란 무엇인가요?'], ['spring-bean', 'Spring Bean이란 무엇인가요?']]) {
+    assert.equal(springBasics.find(t => t.id === id)?.levels[0].questions[0].q, question);
+  }
+  for (const id of ['network-dns', 'network-udp', 'network-ip-port', 'network-http-versions', 'network-osi']) {
+    assert.ok(BACKEND_TOPICS.some(t => t.id === id && t.category === 'network'), id);
+  }
   const normalized = new Set();
   const titles = new Set();
   assert.ok(BACKEND_TOPICS.some(t => t.id === 'kafka' && t.levels.length === 3));
   assert.equal(new Set(BACKEND_TOPICS.map(t => t.id)).size, BACKEND_TOPICS.length, '주제 id는 겹치지 않는다');
   for (const t of BACKEND_TOPICS) {
     assert.ok(hub.TECH_CATEGORIES.some(c => c.id === t.category), t.id);
-    assert.deepEqual(t.levels.map(l => [l.depth, l.questions.length]), t.category === 'ai' ? [[1, 1]] : [[1, 1], [2, 1], [3, 1]], t.id);
+    assert.deepEqual(t.levels.map(l => [l.depth, l.questions.length]), t.category === 'ai' || definitionOnly.has(t.id) ? [[1, 1]] : [[1, 1], [2, 1], [3, 1]], t.id);
     assert.ok(!titles.has(t.title), t.title); titles.add(t.title);
     for (const l of t.levels) for (const q of l.questions) {
       assert.ok(q.q.trim() && q.answer.trim(), t.id);
@@ -203,17 +211,17 @@ try {
   assert.ok(tabNames.some(t => t.startsWith('이력서/포트폴리오')));
   assert.ok(tabNames.at(-1).startsWith('인성'), '인성은 맨 끝');
   const questions = () => view.root.findAll(n => n.props.className === 'ih-question').map(text);
-  assert.ok(questions().includes('Java 소스가 실행되기까지 어떤 과정을 거치나요?'));
+  assert.ok(questions().includes('JVM이란 무엇인가요?'));
   assert.ok(!questions().includes('자기소개'), '기술 전체에는 인성이 없다');
   assert.ok(questions().includes('LLM이란 무엇인가요?'), 'AI도 기술 전체에 표시된다');
 
   // 탭을 누르면 그 카테고리만
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
   assert.ok(questions().includes('자기소개'));
-  assert.ok(!questions().includes('Redis는 어떤 방식으로 동작하고 캐시에 적합한 이유는 무엇인가요?'));
+  assert.ok(!questions().includes('Redis란 무엇인가요?'));
   await act(async () => tabs.find(t => text(t).startsWith('데이터베이스')).props.onClick());
   assert.ok(questions().includes('DB 인덱스는 어떤 원리로 조회를 빠르게 하나요?'));
-  assert.ok(!questions().includes('Redis는 어떤 방식으로 동작하고 캐시에 적합한 이유는 무엇인가요?'));
+  assert.ok(!questions().includes('Redis란 무엇인가요?'));
   assert.ok(questions().every(q => !q.includes('JVM')));
 
   // 볼 단계는 여러 개 고를 수 있다: 1, 2를 켜면 둘 다 켜진 채로, 셋 다 켜면 전체로 돌아간다
