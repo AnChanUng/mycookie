@@ -209,6 +209,6 @@ function Prep({ docs: loaded }) {
           </ul>
         </details>
       </div>
-      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onDelete={removeFromFocus} deleting={removal.busy} deleteError={removal.error} onClose={() => setFocus(null)} />}
+      {focus && <FocusMode loop stepDone hideCores={hideCores} deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} edits={edits} onDelete={removeFromFocus} deleting={removal.busy} deleteError={removal.error} onClose={() => setFocus(null)} />}
     </div>;
 }

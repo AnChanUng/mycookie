@@ -11,7 +11,7 @@ import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
 import {
   TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY,
-  buildCards, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth,
+  buildCards, applyQuestionEdits, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
@@ -71,13 +71,16 @@ export default function InterviewHubPage({ back, extras = null }) {
 
 function Hub({ docs }) {
   const user = account();
-  // 인성 질문 수정, 삭제, 추가는 공식 질문 편집과 같은 서버 문서에 저장한다. 저장하면 그 문서로 카드를 다시 만든다
+  // 기술·경험·인성 문답의 개인 수정은 기존 소유자 전용 편집 문서로 저장한다.
   const edits = useOfficialInterviewEdits(user?.token || '');
   const editRows = edits.ready ? edits.rows : docs['official-interview-edits'];
-  const allCards = useMemo(() => buildCards({
+  const allCards = useMemo(() => applyQuestionEdits(buildCards({
     questions: list(docs['interview-answers']?.CHANUNG_QUESTIONS), techTopics: BACKEND_TOPICS,
     portfolioTopics: list(docs['portfolio-topics']?.PORTFOLIO_TECH_TOPICS), edits: editRows, docs,
-  }), [docs, editRows]);
+  }), editRows), [docs, editRows]);
+  const technicalEdits = edits.ready ? { ...edits, followups: true, editOnly: true } : null;
+  // 하나씩 보기에서는 직접 추가된 인성 문항의 기존 분류/단계도 보존한다.
+  const focusEdits = technicalEdits && { ...technicalEdits, save: row => edits.save({ ...edits.rows.find(existing => existing.id === row.id), ...row }) };
   const cards = useMemo(() => practiceCards(allCards), [allCards]);
   const ids = useMemo(() => allCards.map(c => c.id), [allCards]);
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
@@ -124,11 +127,11 @@ function Hub({ docs }) {
     {tab === RESUME_CATEGORY.id && !hasDeck && <p className="ih-intro">경험별 질문을 <Link to={privatePath('resume-deck') + '?edit=1'}>등록하기</Link></p>}
     {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} />}
     {tab === PERSONAL_CATEGORY.id && <PersonalAdd edits={edits} />}
-    {tab === PERSONAL_CATEGORY.id && edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
+    {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
     {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
       <h2>{title}<small>{list.length}</small></h2>
-      {list.map(card => <Card key={card.id} card={card} edits={card.category === 'personal' && edits.ready ? edits : null}
+      {list.map(card => <Card key={card.id} card={card} edits={card.category === 'personal' ? (edits.ready ? edits : null) : technicalEdits}
         done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
     </section> : null)}
     {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
@@ -137,12 +140,12 @@ function Hub({ docs }) {
       <summary>자료 고치기</summary>
       <ul>
         <li><Link to={privatePath('resume-deck') + '?edit=1'}>이력서 꼬리질문 자료 편집</Link></li>
-        <li><a href="https://github.com/ksundong/backend-interview-question">기술 질문 출처, ksundong 및 기여자</a> (CC BY-NC-SA, 일부 문답 수정)</li>
+        <li><a href="https://github.com/AnChanUng/mycookie/blob/dev/docs/backend-interview-curriculum.md">기술 질문 출제 근거 및 참고 자료</a></li>
       </ul>
     </details>
 
     </div>
-    {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} onClose={() => setFocus(null)} />}
+    {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} edits={focusEdits} onClose={() => setFocus(null)} />}
   </div>;
 }
 
