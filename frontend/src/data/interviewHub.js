@@ -19,6 +19,7 @@ export const TECH_CATEGORIES = [
   { id: 'infra', name: '인프라 / 배포' },
   { id: 'ops', name: '운영 / 장애 대응' },
   { id: 'data', name: '데이터 처리' },
+  { id: 'ai', name: 'AI / LLM' },
 ];
 export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오' };
 export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
@@ -54,6 +55,7 @@ export const ANSWER_TEMPLATES = [
 export const answerTemplateText = (id = 'lead') => (ANSWER_TEMPLATES.find(t => t.id === id) || ANSWER_TEMPLATES[0]).lines.map(([, line]) => line.replaceAll('**', '')).join('\n');
 
 const RULES = [
+  ['ai', /\bai\b|\bllm\b|\brag\b|\bmcp\b|파인\s?튜닝|미세\s?조정|fine[- ]?tun|머신\s?러닝|machine learning|딥\s?러닝|deep learning|임베딩|embedding|벡터\s?(?:db|데이터베이스)|vector (?:db|database)|트랜스포머|\btransformer\b|프롬프트|\bprompt\b|환각|hallucination|컨텍스트 윈도우|context window/i],
   ['jpa', /\bjpa\b|\borm\b|hibernate|하이버네이트|영속성|querydsl|n\+1/i],
   ['cache', /redis|레디스|캐시 전략|cache.aside|분산 락/i],
   ['messaging', /kafka|카프카|메시징|컨슈머|프로듀서|outbox|메시지 큐/i],
