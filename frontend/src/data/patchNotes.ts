@@ -9,6 +9,16 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.7', date: '2026-12-16', status: 'released',
+    title: '머리글 면접 메뉴와 더 정확한 Spring 서술형 채점',
+    summary: '면접 공부 화면을 머리글 면접 메뉴에서 바로 열고, Spring 서술형 답안의 부정문과 반박 문장을 더 정확히 채점합니다.',
+    items: [
+      { type: 'feature', text: '머리글에 면접 메뉴가 생겨 웹노트, CS노트, 면접 공통질문 연습을 한 곳에서 엽니다. AI 학습 코치는 메뉴에서 내렸습니다.' },
+      { type: 'improve', text: 'Spring 서술형 채점이 "~는 아니다", "~라는 설명은 틀렸다" 같은 부정문과 반박 문장을 더 정확히 읽어, 맞는 답을 깎거나 틀린 답에 점수를 주던 경우가 줄었습니다.' },
+      { type: 'feature', text: '인스타그램 프로필 링크에서 마이쿠키, 출근길 면접 문제 메일, 기술 블로그로 바로 가는 바로가기 화면이 생겼습니다.' },
+    ],
+  },
+  {
     version: '2.1.6', date: '2026-12-12', status: 'released',
     title: '읽기 쉬운 글자, 작아진 승급 알림, 다른 기기 기록 이어 보기',
     summary: '옅은 보조 글자가 진해지고, 승급 축하가 작은 카드로 바뀌고, 새 기기에서도 학습 기록이 바로 보입니다.',
