@@ -47,7 +47,6 @@
 .sw-change.down { background: rgba(214, 69, 69, 0.12); color: #d64545; }
 .sw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sw-links a { text-decoration: none; }
-.sw-source { margin: 12px 0 0; font-size: 0.78rem; color: var(--text-tertiary); }
 
 .sw-attempts { margin-top: 28px; }
 .sw-attempts h2 { margin: 0; font-size: 1.05rem; }
