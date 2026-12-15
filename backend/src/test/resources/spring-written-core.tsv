@@ -1,0 +1,336 @@
+cycle	full	11111	A를 만들려면 B가 필요하다. B를 만들려면 A가 필요하다. 순환 참조라 어느 쪽도 먼저 완성할 수 없다. 빈 생성 실패로 애플리케이션 시작이 중단된다. 공통 책임을 별도 빈으로 분리해 순환을 끊는다
+cycle	full	11111	A의 생성자 인자는 B다. B의 생성자 인자는 A다. 서로 기다려 먼저 생성할 빈이 없다. 스프링이 빈을 못 만들어 기동에 실패한다. 공통 기능을 제3의 서비스로 추출해 서로 의존하지 않게 한다
+cycle	full	11111	A가 생기려면 B부터 있어야 한다. B를 만들기 전에 A부터 있어야 한다. 의존 관계가 고리라 출발점이 없다. 빈 생성 오류로 서버가 뜨지 않는다. 겹치는 역할을 C로 옮겨 의존 고리를 끊는다
+cycle	full	11111	A는 B 없이 생성하지 못한다. B는 A 없이는 생성이 안 된다. 순환 의존 탓에 둘 다 만들지 못한다. 빈을 만드는 데 실패해 앱이 시작되지 않는다. 공통 로직을 다른 빈으로 분리해 순환 참조를 없앤다
+cycle	full	11111	A를 만들려면 B가 필요하다. B의 생성자 인자는 A다. 의존 관계가 고리라 출발점이 없다. 빈을 만드는 데 실패해 앱이 시작되지 않는다. 공통 책임을 별도 빈으로 분리해 순환을 끊는다
+cycle	full	11111	A의 생성자 인자는 B다. B를 만들기 전에 A부터 있어야 한다. 순환 의존 탓에 둘 다 만들지 못한다. 빈 생성 실패로 애플리케이션 시작이 중단된다. 공통 기능을 제3의 서비스로 추출해 서로 의존하지 않게 한다
+cycle	full	11111	A가 생기려면 B부터 있어야 한다. B는 A 없이는 생성이 안 된다. 순환 참조라 어느 쪽도 먼저 완성할 수 없다. 스프링이 빈을 못 만들어 기동에 실패한다. 겹치는 역할을 C로 옮겨 의존 고리를 끊는다
+cycle	full	11111	A는 B 없이 생성하지 못한다. B를 만들려면 A가 필요하다. 서로 기다려 먼저 생성할 빈이 없다. 빈 생성 오류로 서버가 뜨지 않는다. 공통 로직을 다른 빈으로 분리해 순환 참조를 없앤다
+cycle	part	10000	A를 만들려면 B가 필요하다
+cycle	part	01000	B를 만들기 전에 A부터 있어야 한다
+cycle	part	00100	서로 기다려 먼저 생성할 빈이 없다
+cycle	part	00010	빈 생성 실패로 애플리케이션 시작이 중단된다
+cycle	part	00001	겹치는 역할을 C로 옮겨 의존 고리를 끊는다
+cycle	part	11000	A가 생기려면 B부터 있어야 한다. B를 만들려면 A가 필요하다
+cycle	part	01100	B의 생성자 인자는 A다. 의존 관계가 고리라 출발점이 없다
+cycle	part	00110	순환 참조라 어느 쪽도 먼저 완성할 수 없다. 스프링이 빈을 못 만들어 기동에 실패한다
+cycle	part	00011	빈 생성 오류로 서버가 뜨지 않는다. 공통 책임을 별도 빈으로 분리해 순환을 끊는다
+cycle	part	10001	A를 만들려면 B가 필요하다. 공통 기능을 제3의 서비스로 추출해 서로 의존하지 않게 한다
+cycle	part	11100	A의 생성자 인자는 B다. B를 만들기 전에 A부터 있어야 한다. 순환 참조라 어느 쪽도 먼저 완성할 수 없다
+cycle	part	01110	B를 만들려면 A가 필요하다. 서로 기다려 먼저 생성할 빈이 없다. 빈 생성 오류로 서버가 뜨지 않는다
+cycle	part	00111	의존 관계가 고리라 출발점이 없다. 빈 생성 실패로 애플리케이션 시작이 중단된다. 공통 기능을 제3의 서비스로 추출해 서로 의존하지 않게 한다
+cycle	part	10011	A의 생성자 인자는 B다. 스프링이 빈을 못 만들어 기동에 실패한다. 겹치는 역할을 C로 옮겨 의존 고리를 끊는다
+cycle	part	11001	A가 생기려면 B부터 있어야 한다. B를 만들려면 A가 필요하다. 공통 책임을 별도 빈으로 분리해 순환을 끊는다
+cycle	wrong	00000	A 생성에 B가 필요하지 않다
+cycle	wrong	00000	B 생성에 A가 필요하지 않다
+cycle	wrong	00000	순환 의존이어도 먼저 완성할 수 있다
+cycle	wrong	00000	빈 생성 실패 없이 정상 기동한다
+cycle	wrong	00000	공통 책임을 분리할 필요가 없다
+cycle	wrong	00000	A 생성에 B가 필요하지 않다. B 생성에 A가 필요하지 않다
+cycle	wrong	00000	순환 의존이어도 먼저 완성할 수 있다. 빈 생성 실패 없이 정상 기동한다. 공통 책임을 분리할 필요가 없다
+cycle	alt	10000	A는 B 없이 생성하지 못한다
+cycle	alt	01000	B는 A 없이는 생성이 안 된다
+cycle	alt	00100	순환 의존 탓에 둘 다 만들지 못한다
+cycle	alt	00010	빈을 만드는 데 실패해 앱이 시작되지 않는다
+cycle	alt	00001	공통 로직을 다른 빈으로 분리해 순환 참조를 없앤다
+cycle	alt	10100	A는 B 없이 생성하지 못한다. 순환 의존 탓에 둘 다 만들지 못한다
+cycle	alt	01010	B는 A 없이는 생성이 안 된다. 빈을 만드는 데 실패해 앱이 시작되지 않는다
+cycle	conflict	00000	A를 만들려면 B가 필요하다. 동시에 A 생성에 B가 필요하지 않다
+cycle	conflict	00000	B를 만들려면 A가 필요하다. 동시에 B 생성에 A가 필요하지 않다
+cycle	conflict	00000	순환 참조라 어느 쪽도 먼저 완성할 수 없다. 동시에 순환 의존이어도 먼저 완성할 수 있다
+cycle	conflict	00000	빈 생성 실패로 애플리케이션 시작이 중단된다. 동시에 빈 생성 실패 없이 정상 기동한다
+cycle	conflict	00000	공통 책임을 별도 빈으로 분리해 순환을 끊는다. 동시에 공통 책임을 분리할 필요가 없다
+cycle	list	00000	A를, 만들려면, B를, 만들려면
+cycle	list	00000	B를, 만들려면, 순환, 참조라
+cycle	list	00000	순환, 참조라, 빈, 생성
+cycle	list	00000	빈, 생성, 공통, 책임을
+cycle	spacing	11111	A를만들려면B가필요하다. B를만들려면A가필요하다. 순환참조라어느쪽도먼저완성할수없다. 빈생성실패로애플리케이션시작이중단된다. 공통책임을별도빈으로분리해순환을끊는다
+cycle	spacing	11111	A의생성자인자는B다. B의생성자인자는A다. 서로기다려먼저생성할빈이없다. 스프링이빈을못만들어기동에실패한다. 공통기능을제3의서비스로추출해서로의존하지않게한다
+cycle	spacing	11111	A가생기려면B부터있어야한다. B를만들기전에A부터있어야한다. 의존관계가고리라출발점이없다. 빈생성오류로서버가뜨지않는다. 겹치는역할을C로옮겨의존고리를끊는다
+cycle	spacing	11111	A는B없이생성하지못한다. B는A없이는생성이안된다. 순환의존탓에둘다만들지못한다. 빈을만드는데실패해앱이시작되지않는다. 공통로직을다른빈으로분리해순환참조를없앤다
+prototype	full	11111	조회할 때마다 새 객체가 만들어진다. 스프링 컨테이너가 초기화를 수행한다. 소멸 콜백은 자동 호출되지 않는다. 사용자가 자원을 정리한다. 사용 후 close를 호출한다
+prototype	full	11111	두 번 요청하면 서로 다른 인스턴스가 온다. 스프링이 초기화 콜백을 불러 준다. 스프링은 종료 시 PreDestroy를 호출하지 않는다. 빈을 받은 쪽에서 리소스를 반환해야 한다. 다 쓰고 나서 close()를 부른다
+prototype	full	11111	빈을 꺼낼 때마다 새로 만든다. 컨테이너가 초기화까지 해 준다. 파괴 메서드는 자동으로 불리지 않는다. 클라이언트가 정리를 책임진다. 작업이 끝나면 close로 닫는다
+prototype	full	11111	요청마다 새 인스턴스를 돌려준다. 초기화는 스프링이 맡는다. 소멸 콜백의 자동 실행은 없다. 자원 해제는 호출자의 몫이다. 사용을 마친 뒤 close()를 실행한다
+prototype	full	11111	조회할 때마다 새 객체가 만들어진다. 스프링이 초기화 콜백을 불러 준다. 파괴 메서드는 자동으로 불리지 않는다. 자원 해제는 호출자의 몫이다. 사용 후 close를 호출한다
+prototype	full	11111	두 번 요청하면 서로 다른 인스턴스가 온다. 컨테이너가 초기화까지 해 준다. 소멸 콜백의 자동 실행은 없다. 사용자가 자원을 정리한다. 다 쓰고 나서 close()를 부른다
+prototype	full	11111	빈을 꺼낼 때마다 새로 만든다. 초기화는 스프링이 맡는다. 소멸 콜백은 자동 호출되지 않는다. 빈을 받은 쪽에서 리소스를 반환해야 한다. 작업이 끝나면 close로 닫는다
+prototype	full	11111	요청마다 새 인스턴스를 돌려준다. 스프링 컨테이너가 초기화를 수행한다. 스프링은 종료 시 PreDestroy를 호출하지 않는다. 클라이언트가 정리를 책임진다. 사용을 마친 뒤 close()를 실행한다
+prototype	part	10000	조회할 때마다 새 객체가 만들어진다
+prototype	part	01000	컨테이너가 초기화까지 해 준다
+prototype	part	00100	스프링은 종료 시 PreDestroy를 호출하지 않는다
+prototype	part	00010	사용자가 자원을 정리한다
+prototype	part	00001	작업이 끝나면 close로 닫는다
+prototype	part	11000	빈을 꺼낼 때마다 새로 만든다. 스프링 컨테이너가 초기화를 수행한다
+prototype	part	01100	스프링이 초기화 콜백을 불러 준다. 파괴 메서드는 자동으로 불리지 않는다
+prototype	part	00110	소멸 콜백은 자동 호출되지 않는다. 빈을 받은 쪽에서 리소스를 반환해야 한다
+prototype	part	00011	클라이언트가 정리를 책임진다. 사용 후 close를 호출한다
+prototype	part	10001	조회할 때마다 새 객체가 만들어진다. 다 쓰고 나서 close()를 부른다
+prototype	part	11100	두 번 요청하면 서로 다른 인스턴스가 온다. 컨테이너가 초기화까지 해 준다. 소멸 콜백은 자동 호출되지 않는다
+prototype	part	01110	스프링 컨테이너가 초기화를 수행한다. 스프링은 종료 시 PreDestroy를 호출하지 않는다. 클라이언트가 정리를 책임진다
+prototype	part	00111	파괴 메서드는 자동으로 불리지 않는다. 사용자가 자원을 정리한다. 다 쓰고 나서 close()를 부른다
+prototype	part	10011	두 번 요청하면 서로 다른 인스턴스가 온다. 빈을 받은 쪽에서 리소스를 반환해야 한다. 작업이 끝나면 close로 닫는다
+prototype	part	11001	빈을 꺼낼 때마다 새로 만든다. 스프링 컨테이너가 초기화를 수행한다. 사용 후 close를 호출한다
+prototype	wrong	00000	조회마다 새 객체를 만들지 않는다
+prototype	wrong	00000	컨테이너가 초기화를 수행하지 않는다
+prototype	wrong	00000	소멸 콜백을 자동 호출한다
+prototype	wrong	00000	사용자는 자원을 정리하지 않아도 된다
+prototype	wrong	00000	사용 후 close를 호출하지 않는다
+prototype	wrong	00000	조회마다 새 객체를 만들지 않는다. 컨테이너가 초기화를 수행하지 않는다
+prototype	wrong	00000	소멸 콜백을 자동 호출한다. 사용자는 자원을 정리하지 않아도 된다. 사용 후 close를 호출하지 않는다
+prototype	alt	10000	요청마다 새 인스턴스를 돌려준다
+prototype	alt	01000	초기화는 스프링이 맡는다
+prototype	alt	00100	소멸 콜백의 자동 실행은 없다
+prototype	alt	00010	자원 해제는 호출자의 몫이다
+prototype	alt	00001	사용을 마친 뒤 close()를 실행한다
+prototype	alt	10100	요청마다 새 인스턴스를 돌려준다. 소멸 콜백의 자동 실행은 없다
+prototype	alt	01010	초기화는 스프링이 맡는다. 자원 해제는 호출자의 몫이다
+prototype	conflict	00000	조회할 때마다 새 객체가 만들어진다. 동시에 조회마다 새 객체를 만들지 않는다
+prototype	conflict	00000	스프링 컨테이너가 초기화를 수행한다. 동시에 컨테이너가 초기화를 수행하지 않는다
+prototype	conflict	00000	소멸 콜백은 자동 호출되지 않는다. 동시에 소멸 콜백을 자동 호출한다
+prototype	conflict	00000	사용자가 자원을 정리한다. 동시에 사용자는 자원을 정리하지 않아도 된다
+prototype	conflict	00000	사용 후 close를 호출한다. 동시에 사용 후 close를 호출하지 않는다
+prototype	list	00000	조회할, 때마다, 스프링, 컨테이너가
+prototype	list	00000	스프링, 컨테이너가, 소멸, 콜백은
+prototype	list	00000	소멸, 콜백은, 사용자가, 자원을
+prototype	list	00000	사용자가, 자원을, 사용, 후
+prototype	spacing	11111	조회할때마다새객체가만들어진다. 스프링컨테이너가초기화를수행한다. 소멸콜백은자동호출되지않는다. 사용자가자원을정리한다. 사용후close를호출한다
+prototype	spacing	11111	두번요청하면서로다른인스턴스가온다. 스프링이초기화콜백을불러준다. 스프링은종료시PreDestroy를호출하지않는다. 빈을받은쪽에서리소스를반환해야한다. 다쓰고나서close()를부른다
+prototype	spacing	11111	빈을꺼낼때마다새로만든다. 컨테이너가초기화까지해준다. 파괴메서드는자동으로불리지않는다. 클라이언트가정리를책임진다. 작업이끝나면close로닫는다
+prototype	spacing	11111	요청마다새인스턴스를돌려준다. 초기화는스프링이맡는다. 소멸콜백의자동실행은없다. 자원해제는호출자의몫이다. 사용을마친뒤close()를실행한다
+scan	full	11111	하위 패키지도 스캔한다. @Service는 @Component를 포함한다. 주문 서비스가 빈으로 등록된다. 결제 서비스는 범위 밖이라 등록되지 않는다. 스캔 범위에 com.pay를 추가한다
+scan	full	11111	기준 패키지 아래까지 탐색한다. Service에 Component가 메타 어노테이션으로 붙었다. com.shop.order의 서비스는 등록된다. com.pay는 스캔 범위 밖이어서 제외된다. 결제 패키지도 스캔 대상에 넣는다
+scan	full	11111	자식 패키지도 검색 범위다. @Service 자체에 @Component가 달려 있다. 주문 서비스는 빈이 된다. 결제 쪽은 대상 경로 바깥이라 빠진다. ComponentScan에 com.pay도 지정한다
+scan	full	11111	하위 패키지까지 훑는다. Service는 Component의 특수화다. 주문 쪽은 컨테이너에 등록된다. 결제 서비스는 검색 범위 밖이라 빈이 안 된다. com.pay까지 탐색하도록 범위를 넓힌다
+scan	full	11111	하위 패키지도 스캔한다. Service에 Component가 메타 어노테이션으로 붙었다. 주문 서비스는 빈이 된다. 결제 서비스는 검색 범위 밖이라 빈이 안 된다. 스캔 범위에 com.pay를 추가한다
+scan	full	11111	기준 패키지 아래까지 탐색한다. @Service 자체에 @Component가 달려 있다. 주문 쪽은 컨테이너에 등록된다. 결제 서비스는 범위 밖이라 등록되지 않는다. 결제 패키지도 스캔 대상에 넣는다
+scan	full	11111	자식 패키지도 검색 범위다. Service는 Component의 특수화다. 주문 서비스가 빈으로 등록된다. com.pay는 스캔 범위 밖이어서 제외된다. ComponentScan에 com.pay도 지정한다
+scan	full	11111	하위 패키지까지 훑는다. @Service는 @Component를 포함한다. com.shop.order의 서비스는 등록된다. 결제 쪽은 대상 경로 바깥이라 빠진다. com.pay까지 탐색하도록 범위를 넓힌다
+scan	part	10000	하위 패키지도 스캔한다
+scan	part	01000	@Service 자체에 @Component가 달려 있다
+scan	part	00100	com.shop.order의 서비스는 등록된다
+scan	part	00010	결제 서비스는 범위 밖이라 등록되지 않는다
+scan	part	00001	ComponentScan에 com.pay도 지정한다
+scan	part	11000	자식 패키지도 검색 범위다. @Service는 @Component를 포함한다
+scan	part	01100	Service에 Component가 메타 어노테이션으로 붙었다. 주문 서비스는 빈이 된다
+scan	part	00110	주문 서비스가 빈으로 등록된다. com.pay는 스캔 범위 밖이어서 제외된다
+scan	part	00011	결제 쪽은 대상 경로 바깥이라 빠진다. 스캔 범위에 com.pay를 추가한다
+scan	part	10001	하위 패키지도 스캔한다. 결제 패키지도 스캔 대상에 넣는다
+scan	part	11100	기준 패키지 아래까지 탐색한다. @Service 자체에 @Component가 달려 있다. 주문 서비스가 빈으로 등록된다
+scan	part	01110	@Service는 @Component를 포함한다. com.shop.order의 서비스는 등록된다. 결제 쪽은 대상 경로 바깥이라 빠진다
+scan	part	00111	주문 서비스는 빈이 된다. 결제 서비스는 범위 밖이라 등록되지 않는다. 결제 패키지도 스캔 대상에 넣는다
+scan	part	10011	기준 패키지 아래까지 탐색한다. com.pay는 스캔 범위 밖이어서 제외된다. ComponentScan에 com.pay도 지정한다
+scan	part	11001	자식 패키지도 검색 범위다. @Service는 @Component를 포함한다. 스캔 범위에 com.pay를 추가한다
+scan	wrong	00000	하위 패키지는 스캔하지 않는다
+scan	wrong	00000	Service는 Component를 포함하지 않는다
+scan	wrong	00000	주문 서비스는 빈으로 등록되지 않는다
+scan	wrong	00000	결제 서비스는 범위 밖이라도 등록된다
+scan	wrong	00000	스캔 범위에 com.pay를 추가하지 않는다
+scan	wrong	00000	하위 패키지는 스캔하지 않는다. Service는 Component를 포함하지 않는다
+scan	wrong	00000	주문 서비스는 빈으로 등록되지 않는다. 결제 서비스는 범위 밖이라도 등록된다. 스캔 범위에 com.pay를 추가하지 않는다
+scan	alt	10000	하위 패키지까지 훑는다
+scan	alt	01000	Service는 Component의 특수화다
+scan	alt	00100	주문 쪽은 컨테이너에 등록된다
+scan	alt	00010	결제 서비스는 검색 범위 밖이라 빈이 안 된다
+scan	alt	00001	com.pay까지 탐색하도록 범위를 넓힌다
+scan	alt	10100	하위 패키지까지 훑는다. 주문 쪽은 컨테이너에 등록된다
+scan	alt	01010	Service는 Component의 특수화다. 결제 서비스는 검색 범위 밖이라 빈이 안 된다
+scan	conflict	00000	하위 패키지도 스캔한다. 동시에 하위 패키지는 스캔하지 않는다
+scan	conflict	00000	@Service는 @Component를 포함한다. 동시에 Service는 Component를 포함하지 않는다
+scan	conflict	00000	주문 서비스가 빈으로 등록된다. 동시에 주문 서비스는 빈으로 등록되지 않는다
+scan	conflict	00000	결제 서비스는 범위 밖이라 등록되지 않는다. 동시에 결제 서비스는 범위 밖이라도 등록된다
+scan	conflict	00000	스캔 범위에 com.pay를 추가한다. 동시에 스캔 범위에 com.pay를 추가하지 않는다
+scan	list	00000	하위, 패키지도, @Service는, @Component를
+scan	list	00000	@Service는, @Component를, 주문, 서비스가
+scan	list	00000	주문, 서비스가, 결제, 서비스는
+scan	list	00000	결제, 서비스는, 스캔, 범위에
+scan	spacing	11111	하위패키지도스캔한다. @Service는@Component를포함한다. 주문서비스가빈으로등록된다. 결제서비스는범위밖이라등록되지않는다. 스캔범위에com.pay를추가한다
+scan	spacing	11111	기준패키지아래까지탐색한다. Service에Component가메타어노테이션으로붙었다. com.shop.order의서비스는등록된다. com.pay는스캔범위밖이어서제외된다. 결제패키지도스캔대상에넣는다
+scan	spacing	11111	자식패키지도검색범위다. @Service자체에@Component가달려있다. 주문서비스는빈이된다. 결제쪽은대상경로바깥이라빠진다. ComponentScan에com.pay도지정한다
+scan	spacing	11111	하위패키지까지훑는다. Service는Component의특수화다. 주문쪽은컨테이너에등록된다. 결제서비스는검색범위밖이라빈이안된다. com.pay까지탐색하도록범위를넓힌다
+qualifier	full	11111	타입으로 빈 후보를 찾는다. 후보가 두 개라 하나를 고를 수 없다. 원인은 NoUniqueBeanDefinitionException이다. Qualifier로 후보를 좁힌다. 생성자 매개변수에 Qualifier를 붙인다
+qualifier	full	11111	Payment 타입인 빈을 먼저 고른다. 두 빈 중 어느 것을 넣을지 모호하다. NoUniqueBeanDefinitionException이 발생한다. @Qualifier를 이용해 후보를 걸러낸다. 생성자 인자에 @Qualifier를 단다
+qualifier	full	11111	자료형이 맞는 빈들을 추린다. 두 개가 남아서 하나로 결정되지 않는다. 근본 예외는 NoUniqueBeanDefinitionException이다. Qualifier로 대상 빈을 한정한다. @Qualifier는 생성자 파라미터에 표시한다
+qualifier	full	11111	주입할 타입으로 후보를 검색한다. 후보 둘이 경합해 선택이 불가능하다. NoUniqueBeanDefinitionException 때문에 실패한다. Qualifier가 주입 후보를 줄인다. 생성자의 Payment 인자 앞에 Qualifier를 적는다
+qualifier	full	11111	타입으로 빈 후보를 찾는다. 두 빈 중 어느 것을 넣을지 모호하다. 근본 예외는 NoUniqueBeanDefinitionException이다. Qualifier가 주입 후보를 줄인다. 생성자 매개변수에 Qualifier를 붙인다
+qualifier	full	11111	Payment 타입인 빈을 먼저 고른다. 두 개가 남아서 하나로 결정되지 않는다. NoUniqueBeanDefinitionException 때문에 실패한다. Qualifier로 후보를 좁힌다. 생성자 인자에 @Qualifier를 단다
+qualifier	full	11111	자료형이 맞는 빈들을 추린다. 후보 둘이 경합해 선택이 불가능하다. 원인은 NoUniqueBeanDefinitionException이다. @Qualifier를 이용해 후보를 걸러낸다. @Qualifier는 생성자 파라미터에 표시한다
+qualifier	full	11111	주입할 타입으로 후보를 검색한다. 후보가 두 개라 하나를 고를 수 없다. NoUniqueBeanDefinitionException이 발생한다. Qualifier로 대상 빈을 한정한다. 생성자의 Payment 인자 앞에 Qualifier를 적는다
+qualifier	part	10000	타입으로 빈 후보를 찾는다
+qualifier	part	01000	두 개가 남아서 하나로 결정되지 않는다
+qualifier	part	00100	NoUniqueBeanDefinitionException이 발생한다
+qualifier	part	00010	Qualifier로 후보를 좁힌다
+qualifier	part	00001	@Qualifier는 생성자 파라미터에 표시한다
+qualifier	part	11000	자료형이 맞는 빈들을 추린다. 후보가 두 개라 하나를 고를 수 없다
+qualifier	part	01100	두 빈 중 어느 것을 넣을지 모호하다. 근본 예외는 NoUniqueBeanDefinitionException이다
+qualifier	part	00110	원인은 NoUniqueBeanDefinitionException이다. @Qualifier를 이용해 후보를 걸러낸다
+qualifier	part	00011	Qualifier로 대상 빈을 한정한다. 생성자 매개변수에 Qualifier를 붙인다
+qualifier	part	10001	타입으로 빈 후보를 찾는다. 생성자 인자에 @Qualifier를 단다
+qualifier	part	11100	Payment 타입인 빈을 먼저 고른다. 두 개가 남아서 하나로 결정되지 않는다. 원인은 NoUniqueBeanDefinitionException이다
+qualifier	part	01110	후보가 두 개라 하나를 고를 수 없다. NoUniqueBeanDefinitionException이 발생한다. Qualifier로 대상 빈을 한정한다
+qualifier	part	00111	근본 예외는 NoUniqueBeanDefinitionException이다. Qualifier로 후보를 좁힌다. 생성자 인자에 @Qualifier를 단다
+qualifier	part	10011	Payment 타입인 빈을 먼저 고른다. @Qualifier를 이용해 후보를 걸러낸다. @Qualifier는 생성자 파라미터에 표시한다
+qualifier	part	11001	자료형이 맞는 빈들을 추린다. 후보가 두 개라 하나를 고를 수 없다. 생성자 매개변수에 Qualifier를 붙인다
+qualifier	wrong	00000	타입으로 후보를 찾지 않는다
+qualifier	wrong	00000	후보가 두 개라도 하나를 고를 수 있다
+qualifier	wrong	00000	NoUniqueBeanDefinitionException이 원인이 아니다
+qualifier	wrong	00000	Qualifier로 후보를 좁히지 않는다
+qualifier	wrong	00000	생성자 매개변수에 Qualifier를 붙이지 않는다
+qualifier	wrong	00000	타입으로 후보를 찾지 않는다. 후보가 두 개라도 하나를 고를 수 있다
+qualifier	wrong	00000	NoUniqueBeanDefinitionException이 원인이 아니다. Qualifier로 후보를 좁히지 않는다. 생성자 매개변수에 Qualifier를 붙이지 않는다
+qualifier	alt	10000	주입할 타입으로 후보를 검색한다
+qualifier	alt	01000	후보 둘이 경합해 선택이 불가능하다
+qualifier	alt	00100	NoUniqueBeanDefinitionException 때문에 실패한다
+qualifier	alt	00010	Qualifier가 주입 후보를 줄인다
+qualifier	alt	00001	생성자의 Payment 인자 앞에 Qualifier를 적는다
+qualifier	alt	10100	주입할 타입으로 후보를 검색한다. NoUniqueBeanDefinitionException 때문에 실패한다
+qualifier	alt	01010	후보 둘이 경합해 선택이 불가능하다. Qualifier가 주입 후보를 줄인다
+qualifier	conflict	00000	타입으로 빈 후보를 찾는다. 동시에 타입으로 후보를 찾지 않는다
+qualifier	conflict	00000	후보가 두 개라 하나를 고를 수 없다. 동시에 후보가 두 개라도 하나를 고를 수 있다
+qualifier	conflict	00000	원인은 NoUniqueBeanDefinitionException이다. 동시에 NoUniqueBeanDefinitionException이 원인이 아니다
+qualifier	conflict	00000	Qualifier로 후보를 좁힌다. 동시에 Qualifier로 후보를 좁히지 않는다
+qualifier	conflict	00000	생성자 매개변수에 Qualifier를 붙인다. 동시에 생성자 매개변수에 Qualifier를 붙이지 않는다
+qualifier	list	00000	타입으로, 빈, 후보가, 두
+qualifier	list	00000	후보가, 두, 원인은, NoUniqueBeanDefinitionException이다
+qualifier	list	00000	원인은, NoUniqueBeanDefinitionException이다, Qualifier로, 후보를
+qualifier	list	00000	Qualifier로, 후보를, 생성자, 매개변수에
+qualifier	spacing	11111	타입으로빈후보를찾는다. 후보가두개라하나를고를수없다. 원인은NoUniqueBeanDefinitionException이다. Qualifier로후보를좁힌다. 생성자매개변수에Qualifier를붙인다
+qualifier	spacing	11111	Payment타입인빈을먼저고른다. 두빈중어느것을넣을지모호하다. NoUniqueBeanDefinitionException이발생한다. @Qualifier를이용해후보를걸러낸다. 생성자인자에@Qualifier를단다
+qualifier	spacing	11111	자료형이맞는빈들을추린다. 두개가남아서하나로결정되지않는다. 근본예외는NoUniqueBeanDefinitionException이다. Qualifier로대상빈을한정한다. @Qualifier는생성자파라미터에표시한다
+qualifier	spacing	11111	주입할타입으로후보를검색한다. 후보둘이경합해선택이불가능하다. NoUniqueBeanDefinitionException때문에실패한다. Qualifier가주입후보를줄인다. 생성자의Payment인자앞에Qualifier를적는다
+proxy	full	11111	외부 호출은 프록시를 거친다. 프록시가 어드바이스를 실행한다. this는 대상 객체를 직접 호출한다. 내부 호출은 프록시를 우회해 어드바이스가 적용되지 않는다. 별도 빈으로 분리해 외부에서 호출한다
+proxy	full	11111	밖에서 호출하면 프록시를 통과한다. 프록시에서 부가 기능을 적용한다. this로 부르면 자기 자신의 메서드로 바로 간다. 자기 호출은 프록시를 안 거쳐 부가 기능이 빠진다. 다른 빈으로 메서드를 옮겨 그 빈을 호출한다
+proxy	full	11111	외부 요청은 대리 객체를 경유한다. 대리 객체가 advice를 수행한다. this는 실제 인스턴스에 직접 요청한다. 내부에서 부르면 프록시를 건너뛰어 advice가 실행되지 않는다. 별도 서비스로 추출한 뒤 외부 호출로 바꾼다
+proxy	full	11111	다른 빈에서 부르면 프록시를 거친다. 프록시가 횡단 관심사를 처리한다. this 호출은 타깃을 바로 부른다. 내부 호출 시 프록시 우회로 부가 기능이 동작하지 않는다. 다른 빈으로 분리하고 주입받아 호출한다
+proxy	full	11111	외부 호출은 프록시를 거친다. 프록시에서 부가 기능을 적용한다. this는 실제 인스턴스에 직접 요청한다. 내부 호출 시 프록시 우회로 부가 기능이 동작하지 않는다. 별도 빈으로 분리해 외부에서 호출한다
+proxy	full	11111	밖에서 호출하면 프록시를 통과한다. 대리 객체가 advice를 수행한다. this 호출은 타깃을 바로 부른다. 내부 호출은 프록시를 우회해 어드바이스가 적용되지 않는다. 다른 빈으로 메서드를 옮겨 그 빈을 호출한다
+proxy	full	11111	외부 요청은 대리 객체를 경유한다. 프록시가 횡단 관심사를 처리한다. this는 대상 객체를 직접 호출한다. 자기 호출은 프록시를 안 거쳐 부가 기능이 빠진다. 별도 서비스로 추출한 뒤 외부 호출로 바꾼다
+proxy	full	11111	다른 빈에서 부르면 프록시를 거친다. 프록시가 어드바이스를 실행한다. this로 부르면 자기 자신의 메서드로 바로 간다. 내부에서 부르면 프록시를 건너뛰어 advice가 실행되지 않는다. 다른 빈으로 분리하고 주입받아 호출한다
+proxy	part	10000	외부 호출은 프록시를 거친다
+proxy	part	01000	대리 객체가 advice를 수행한다
+proxy	part	00100	this로 부르면 자기 자신의 메서드로 바로 간다
+proxy	part	00010	내부 호출은 프록시를 우회해 어드바이스가 적용되지 않는다
+proxy	part	00001	별도 서비스로 추출한 뒤 외부 호출로 바꾼다
+proxy	part	11000	외부 요청은 대리 객체를 경유한다. 프록시가 어드바이스를 실행한다
+proxy	part	01100	프록시에서 부가 기능을 적용한다. this는 실제 인스턴스에 직접 요청한다
+proxy	part	00110	this는 대상 객체를 직접 호출한다. 자기 호출은 프록시를 안 거쳐 부가 기능이 빠진다
+proxy	part	00011	내부에서 부르면 프록시를 건너뛰어 advice가 실행되지 않는다. 별도 빈으로 분리해 외부에서 호출한다
+proxy	part	10001	외부 호출은 프록시를 거친다. 다른 빈으로 메서드를 옮겨 그 빈을 호출한다
+proxy	part	11100	밖에서 호출하면 프록시를 통과한다. 대리 객체가 advice를 수행한다. this는 대상 객체를 직접 호출한다
+proxy	part	01110	프록시가 어드바이스를 실행한다. this로 부르면 자기 자신의 메서드로 바로 간다. 내부에서 부르면 프록시를 건너뛰어 advice가 실행되지 않는다
+proxy	part	00111	this는 실제 인스턴스에 직접 요청한다. 내부 호출은 프록시를 우회해 어드바이스가 적용되지 않는다. 다른 빈으로 메서드를 옮겨 그 빈을 호출한다
+proxy	part	10011	밖에서 호출하면 프록시를 통과한다. 자기 호출은 프록시를 안 거쳐 부가 기능이 빠진다. 별도 서비스로 추출한 뒤 외부 호출로 바꾼다
+proxy	part	11001	외부 요청은 대리 객체를 경유한다. 프록시가 어드바이스를 실행한다. 별도 빈으로 분리해 외부에서 호출한다
+proxy	wrong	00000	외부 호출은 프록시를 거치지 않는다
+proxy	wrong	00000	프록시가 어드바이스를 실행하지 않는다
+proxy	wrong	00000	this는 대상 객체를 직접 호출하지 않는다
+proxy	wrong	00000	내부 호출은 프록시를 우회해도 어드바이스가 적용된다
+proxy	wrong	00000	별도 빈으로 분리해 외부에서 호출할 필요가 없다
+proxy	wrong	00000	외부 호출은 프록시를 거치지 않는다. 프록시가 어드바이스를 실행하지 않는다
+proxy	wrong	00000	this는 대상 객체를 직접 호출하지 않는다. 내부 호출은 프록시를 우회해도 어드바이스가 적용된다. 별도 빈으로 분리해 외부에서 호출할 필요가 없다
+proxy	alt	10000	다른 빈에서 부르면 프록시를 거친다
+proxy	alt	01000	프록시가 횡단 관심사를 처리한다
+proxy	alt	00100	this 호출은 타깃을 바로 부른다
+proxy	alt	00010	내부 호출 시 프록시 우회로 부가 기능이 동작하지 않는다
+proxy	alt	00001	다른 빈으로 분리하고 주입받아 호출한다
+proxy	alt	10100	다른 빈에서 부르면 프록시를 거친다. this 호출은 타깃을 바로 부른다
+proxy	alt	01010	프록시가 횡단 관심사를 처리한다. 내부 호출 시 프록시 우회로 부가 기능이 동작하지 않는다
+proxy	conflict	00000	외부 호출은 프록시를 거친다. 동시에 외부 호출은 프록시를 거치지 않는다
+proxy	conflict	00000	프록시가 어드바이스를 실행한다. 동시에 프록시가 어드바이스를 실행하지 않는다
+proxy	conflict	00000	this는 대상 객체를 직접 호출한다. 동시에 this는 대상 객체를 직접 호출하지 않는다
+proxy	conflict	00000	내부 호출은 프록시를 우회해 어드바이스가 적용되지 않는다. 동시에 내부 호출은 프록시를 우회해도 어드바이스가 적용된다
+proxy	conflict	00000	별도 빈으로 분리해 외부에서 호출한다. 동시에 별도 빈으로 분리해 외부에서 호출할 필요가 없다
+proxy	list	00000	외부, 호출은, 프록시가, 어드바이스를
+proxy	list	00000	프록시가, 어드바이스를, this는, 대상
+proxy	list	00000	this는, 대상, 내부, 호출은
+proxy	list	00000	내부, 호출은, 별도, 빈으로
+proxy	spacing	11111	외부호출은프록시를거친다. 프록시가어드바이스를실행한다. this는대상객체를직접호출한다. 내부호출은프록시를우회해어드바이스가적용되지않는다. 별도빈으로분리해외부에서호출한다
+proxy	spacing	11111	밖에서호출하면프록시를통과한다. 프록시에서부가기능을적용한다. this로부르면자기자신의메서드로바로간다. 자기호출은프록시를안거쳐부가기능이빠진다. 다른빈으로메서드를옮겨그빈을호출한다
+proxy	spacing	11111	외부요청은대리객체를경유한다. 대리객체가advice를수행한다. this는실제인스턴스에직접요청한다. 내부에서부르면프록시를건너뛰어advice가실행되지않는다. 별도서비스로추출한뒤외부호출로바꾼다
+proxy	spacing	11111	다른빈에서부르면프록시를거친다. 프록시가횡단관심사를처리한다. this호출은타깃을바로부른다. 내부호출시프록시우회로부가기능이동작하지않는다. 다른빈으로분리하고주입받아호출한다
+lifecycle	full	11111	객체 생성 후 필드를 주입한다. 주입 후 초기화를 수행한다. PostConstruct로 초기화한다. 컨텍스트 종료 시 PreDestroy를 호출한다. 소멸 시 연결을 닫는다
+lifecycle	full	11111	인스턴스를 만든 다음 필드에 의존성을 넣는다. 의존성을 넣고 나서 초기화한다. @PostConstruct가 초기화 콜백이다. 컨테이너를 닫으면 @PreDestroy가 실행된다. 종료할 때 커넥션을 반환한다
+lifecycle	full	11111	객체가 생기고 나서 필드 주입이 이뤄진다. 필드 주입이 끝나면 초기화가 시작된다. 초기화 메서드에 PostConstruct를 단다. 앱 컨텍스트가 끝날 때 PreDestroy를 부른다. 파괴 단계에서 연결을 해제한다
+lifecycle	full	11111	먼저 생성하고 이어서 필드를 주입한다. 주입 다음 단계가 초기화다. PostConstruct에서 초기 작업을 한다. 정상 종료하면 PreDestroy가 동작한다. 소멸할 때 연결을 끊는다
+lifecycle	full	11111	객체 생성 후 필드를 주입한다. 의존성을 넣고 나서 초기화한다. 초기화 메서드에 PostConstruct를 단다. 정상 종료하면 PreDestroy가 동작한다. 소멸 시 연결을 닫는다
+lifecycle	full	11111	인스턴스를 만든 다음 필드에 의존성을 넣는다. 필드 주입이 끝나면 초기화가 시작된다. PostConstruct에서 초기 작업을 한다. 컨텍스트 종료 시 PreDestroy를 호출한다. 종료할 때 커넥션을 반환한다
+lifecycle	full	11111	객체가 생기고 나서 필드 주입이 이뤄진다. 주입 다음 단계가 초기화다. PostConstruct로 초기화한다. 컨테이너를 닫으면 @PreDestroy가 실행된다. 파괴 단계에서 연결을 해제한다
+lifecycle	full	11111	먼저 생성하고 이어서 필드를 주입한다. 주입 후 초기화를 수행한다. @PostConstruct가 초기화 콜백이다. 앱 컨텍스트가 끝날 때 PreDestroy를 부른다. 소멸할 때 연결을 끊는다
+lifecycle	part	10000	객체 생성 후 필드를 주입한다
+lifecycle	part	01000	필드 주입이 끝나면 초기화가 시작된다
+lifecycle	part	00100	@PostConstruct가 초기화 콜백이다
+lifecycle	part	00010	컨텍스트 종료 시 PreDestroy를 호출한다
+lifecycle	part	00001	파괴 단계에서 연결을 해제한다
+lifecycle	part	11000	객체가 생기고 나서 필드 주입이 이뤄진다. 주입 후 초기화를 수행한다
+lifecycle	part	01100	의존성을 넣고 나서 초기화한다. 초기화 메서드에 PostConstruct를 단다
+lifecycle	part	00110	PostConstruct로 초기화한다. 컨테이너를 닫으면 @PreDestroy가 실행된다
+lifecycle	part	00011	앱 컨텍스트가 끝날 때 PreDestroy를 부른다. 소멸 시 연결을 닫는다
+lifecycle	part	10001	객체 생성 후 필드를 주입한다. 종료할 때 커넥션을 반환한다
+lifecycle	part	11100	인스턴스를 만든 다음 필드에 의존성을 넣는다. 필드 주입이 끝나면 초기화가 시작된다. PostConstruct로 초기화한다
+lifecycle	part	01110	주입 후 초기화를 수행한다. @PostConstruct가 초기화 콜백이다. 앱 컨텍스트가 끝날 때 PreDestroy를 부른다
+lifecycle	part	00111	초기화 메서드에 PostConstruct를 단다. 컨텍스트 종료 시 PreDestroy를 호출한다. 종료할 때 커넥션을 반환한다
+lifecycle	part	10011	인스턴스를 만든 다음 필드에 의존성을 넣는다. 컨테이너를 닫으면 @PreDestroy가 실행된다. 파괴 단계에서 연결을 해제한다
+lifecycle	part	11001	객체가 생기고 나서 필드 주입이 이뤄진다. 주입 후 초기화를 수행한다. 소멸 시 연결을 닫는다
+lifecycle	wrong	00000	객체 생성 후 필드를 주입하지 않는다
+lifecycle	wrong	00000	주입 후 초기화를 수행하지 않는다
+lifecycle	wrong	00000	PostConstruct로 초기화하지 않는다
+lifecycle	wrong	00000	컨텍스트 종료 시 PreDestroy를 호출하지 않는다
+lifecycle	wrong	00000	소멸 시 연결을 닫지 않는다
+lifecycle	wrong	00000	객체 생성 후 필드를 주입하지 않는다. 주입 후 초기화를 수행하지 않는다
+lifecycle	wrong	00000	PostConstruct로 초기화하지 않는다. 컨텍스트 종료 시 PreDestroy를 호출하지 않는다. 소멸 시 연결을 닫지 않는다
+lifecycle	alt	10000	먼저 생성하고 이어서 필드를 주입한다
+lifecycle	alt	01000	주입 다음 단계가 초기화다
+lifecycle	alt	00100	PostConstruct에서 초기 작업을 한다
+lifecycle	alt	00010	정상 종료하면 PreDestroy가 동작한다
+lifecycle	alt	00001	소멸할 때 연결을 끊는다
+lifecycle	alt	10100	먼저 생성하고 이어서 필드를 주입한다. PostConstruct에서 초기 작업을 한다
+lifecycle	alt	01010	주입 다음 단계가 초기화다. 정상 종료하면 PreDestroy가 동작한다
+lifecycle	conflict	00000	객체 생성 후 필드를 주입한다. 동시에 객체 생성 후 필드를 주입하지 않는다
+lifecycle	conflict	00000	주입 후 초기화를 수행한다. 동시에 주입 후 초기화를 수행하지 않는다
+lifecycle	conflict	00000	PostConstruct로 초기화한다. 동시에 PostConstruct로 초기화하지 않는다
+lifecycle	conflict	00000	컨텍스트 종료 시 PreDestroy를 호출한다. 동시에 컨텍스트 종료 시 PreDestroy를 호출하지 않는다
+lifecycle	conflict	00000	소멸 시 연결을 닫는다. 동시에 소멸 시 연결을 닫지 않는다
+lifecycle	list	00000	객체, 생성, 주입, 후
+lifecycle	list	00000	주입, 후, PostConstruct로, 초기화한다
+lifecycle	list	00000	PostConstruct로, 초기화한다, 컨텍스트, 종료
+lifecycle	list	00000	컨텍스트, 종료, 소멸, 시
+lifecycle	spacing	11111	객체생성후필드를주입한다. 주입후초기화를수행한다. PostConstruct로초기화한다. 컨텍스트종료시PreDestroy를호출한다. 소멸시연결을닫는다
+lifecycle	spacing	11111	인스턴스를만든다음필드에의존성을넣는다. 의존성을넣고나서초기화한다. @PostConstruct가초기화콜백이다. 컨테이너를닫으면@PreDestroy가실행된다. 종료할때커넥션을반환한다
+lifecycle	spacing	11111	객체가생기고나서필드주입이이뤄진다. 필드주입이끝나면초기화가시작된다. 초기화메서드에PostConstruct를단다. 앱컨텍스트가끝날때PreDestroy를부른다. 파괴단계에서연결을해제한다
+lifecycle	spacing	11111	먼저생성하고이어서필드를주입한다. 주입다음단계가초기화다. PostConstruct에서초기작업을한다. 정상종료하면PreDestroy가동작한다. 소멸할때연결을끊는다
+cycle	fresh	11000	A 생성자의 매개변수는 B이고 B 생성자의 매개변수는 A입니다.
+cycle	fresh	00110	서로를 기다리느라 둘 중 어느 것도 먼저 만들 수 없다. 결국 빈 생성 오류로 기동이 중단된다.
+cycle	fresh	00001	둘이 공유하는 기능을 새 컴포넌트로 추출해서 순환 의존을 제거한다.
+cycle	fresh	10000	A를 생성하려면 B가 필요하지만 B는 독립적으로 생성된다.
+cycle	fresh	00000	A와 B를 동시에 생성하면 순환 참조가 자동 해소된다.
+cycle	fresh	00000	생성 순서만 지정하면 정상적으로 시작된다.
+prototype	fresh	11000	호출자가 빈을 요청할 때마다 새 인스턴스가 생기며 스프링이 초기화도 실행한다.
+prototype	fresh	00110	자동으로 소멸 메서드가 불리지 않으니 사용하는 코드가 자원을 해제해야 한다.
+prototype	fresh	00001	finally에서 close()를 실행해 둡니다.
+prototype	fresh	01000	초기화 작업은 컨테이너가 담당하지만 소멸까지 자동으로 해 준다.
+prototype	fresh	00000	요청할 때마다 같은 인스턴스가 돌아온다.
+prototype	fresh	00000	사용자 대신 컨테이너가 자원을 정리해야 한다.
+scan	fresh	10100	하위 패키지까지 스캔하니 주문 서비스도 등록된다.
+scan	fresh	01000	@Service에 @Component가 메타 애너테이션으로 선언돼 있다.
+scan	fresh	00011	com.pay가 탐색 범위 밖이라 빠진다. 스캔 경로에 com.pay를 추가하면 된다.
+scan	fresh	00010	결제 서비스는 범위 밖이라 등록되지 않습니다.
+scan	fresh	00000	하위 패키지를 검색하지 않습니다.
+scan	fresh	00000	com.pay는 스캔 대상에 추가할 필요가 없다.
+qualifier	fresh	11000	타입에 맞는 후보를 검색한다. 두 후보 가운데 하나를 선택할 수 없다.
+qualifier	fresh	00100	중첩된 원인이 NoUniqueBeanDefinitionException입니다.
+qualifier	fresh	00011	@Qualifier를 생성자 인자에 지정해 후보를 제한한다.
+qualifier	fresh	00010	Qualifier로 후보를 필터링합니다.
+qualifier	fresh	00000	Qualifier는 후보를 제한하지 않습니다.
+qualifier	fresh	00000	생성자 인자에 Qualifier를 붙인다는 이야기는 틀렸다.
+proxy	fresh	11000	외부 요청이 프록시를 통과하면 프록시가 advice를 실행합니다.
+proxy	fresh	00110	this가 대상의 메서드를 직접 호출한다. 내부 호출은 프록시를 우회하므로 부가 기능이 적용되지 않는다.
+proxy	fresh	00001	실행할 코드를 다른 빈으로 분리한 뒤 호출을 위임한다.
+proxy	fresh	10000	외부 호출은 프록시를 통해 전달됩니다.
+proxy	fresh	00000	this로 호출해도 프록시가 항상 어드바이스를 적용한다.
+proxy	fresh	00000	외부에서 호출해도 프록시를 거치지 않는다.
+lifecycle	fresh	11000	객체를 생성한 뒤 필드에 주입한다. 주입 후 초기화가 진행된다.
+lifecycle	fresh	00100	@PostConstruct에 초기화 코드를 둔다.
+lifecycle	fresh	00011	컨테이너가 종료될 때 PreDestroy가 실행된다. 종료 시 연결을 반환한다.
+lifecycle	fresh	00010	컨텍스트를 닫으면 PreDestroy를 호출한다.
+lifecycle	fresh	00000	종료할 때 연결을 해제할 필요가 없다.
+lifecycle	fresh	00000	필드 주입 전에 초기화를 실행한다.
