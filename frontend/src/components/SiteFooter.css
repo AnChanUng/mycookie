@@ -5,7 +5,6 @@
 .sf-top { display: flex; gap: 48px 120px; flex-wrap: wrap; }
 
 .sf-brand { display: grid; align-content: start; gap: 10px; min-width: 240px; }
-.sf-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--ds-text); text-decoration: none; }
 .sf-tagline { margin: 0; font-size: 14px; color: var(--ds-text-3); word-break: keep-all; }
 
 .sf-links { display: grid; grid-template-columns: repeat(3, minmax(120px, auto)); gap: 28px 72px; }
