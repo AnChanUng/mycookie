@@ -62,13 +62,15 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
     finally { setSaving(false); }
   }
 
+  // 학생 화면은 저장한 답안이 있을 때만 이력을 보여 준다. 목록은 새 답안을 저장하면 다시 읽는다
+  if (!admin && !error && !data?.items.length && page === 0) return null;
   return <section className="sw-attempts">
     <div className="sw-row">
-      <h2>{admin ? '검수 대기 목록' : '이 문제의 내 제출 이력'}</h2>
-      <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh()}>새로고침</button>
+      <h2>{admin ? '검수 대기 목록' : '내 제출 이력'}</h2>
+      {admin && <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh()}>새로고침</button>}
     </div>
     {error && <p role="alert" className="sw-error">{error}</p>}
-    {data?.items.length === 0 && <p className="sw-muted">{admin ? '대기 중인 신고가 없어요.' : '저장한 답안이 없어요.'}</p>}
+    {admin && data?.items.length === 0 && <p className="sw-muted">대기 중인 신고가 없어요.</p>}
     {data?.items.map(entry => <details key={entry.id} className="sw-attempt">
       <summary>{new Date(entry.created).toLocaleString()}, {entry.grade.score}/5점, {labels[entry.status]}</summary>
       <p>{entry.prompt}</p>

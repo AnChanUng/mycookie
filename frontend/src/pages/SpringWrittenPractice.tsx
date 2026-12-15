@@ -58,7 +58,6 @@ function Practice({ token }: { token? }) {
     <header className="page-header">
       <Link to="/web" className="back-link">← 웹 개발</Link>
       <h1>Spring 서술형</h1>
-      <p>개념을 내 말로 설명하면 채점 기준별로 5점 만점 피드백을 받아요.</p>
     </header>
     {error && <p role="alert" className="sw-error">{error}</p>}
     {!question && (error
@@ -66,15 +65,14 @@ function Practice({ token }: { token? }) {
       : <p role="status" className="sw-muted">문제를 불러오는 중이에요.</p>)}
     {question && <>
       <nav className="sw-picker" aria-label="문제 선택">
-        {questions.map((q, i) => <button key={q.id} type="button" className="sw-pick" aria-pressed={i === index} disabled={busy}
+        {questions.map((q, i) => <button key={q.id} type="button" className="sw-pick" aria-label={`${i + 1}번 문제`} aria-pressed={i === index} disabled={busy}
           onClick={() => {
             if (i === index) return;
             setPrevious(null); setRequestId(null); setIndex(i); setAnswer(''); setResult(null); setError('');
-          }}><span className="sw-pick-num">{i + 1}</span>{q.title}</button>)}
+          }}>{i + 1}</button>)}
       </nav>
 
       <section className="sw-card sw-question" aria-labelledby="sw-title">
-        <p className="sw-kicker">문제 {index + 1} / {questions.length}</p>
         <h2 id="sw-title">{question.title}</h2>
         <p className="sw-prompt">{question.prompt}</p>
       </section>
