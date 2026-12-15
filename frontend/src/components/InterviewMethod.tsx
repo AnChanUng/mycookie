@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadPrivate } from '../hooks/usePrivateDoc';
 import { privatePath } from '../privatePath';
@@ -6,6 +6,30 @@ import { privatePath } from '../privatePath';
 // 면접준비 방법(소유자 전용). 글과 도식에 들어갈 내용은 서버 문서(interview-method)로만 받는다.
 // 이 파일에는 보여 주는 틀만 둔다. 영상은 이 기기에서 고른 파일을 바로 재생하고 서버로 보내지 않는다
 export const METHOD_DOC = 'interview-method';
+
+// 고른 영상은 이 브라우저 전용 저장 공간(OPFS)에만 복사해 두고 다음에 들어오면 바로 연다. 서버로는 보내지 않는다
+const VIDEO_FILE = 'interview-method-video';
+const videoDir = async () => (navigator.storage?.getDirectory ? navigator.storage.getDirectory() : null);
+async function loadSavedVideo() {
+  try {
+    const dir = await videoDir();
+    return dir ? await (await dir.getFileHandle(VIDEO_FILE)).getFile() : null;
+  } catch { return null; }
+}
+async function saveVideo(file) {
+  const dir = await videoDir();
+  if (!dir) return false;
+  const handle = await dir.getFileHandle(VIDEO_FILE, { create: true });
+  if (typeof handle.createWritable !== 'function') { await dir.removeEntry(VIDEO_FILE).catch(() => {}); return false; }
+  const out = await handle.createWritable();
+  try { await out.write(file); await out.close(); } catch (e) { await out.abort?.().catch(() => {}); await dir.removeEntry(VIDEO_FILE).catch(() => {}); throw e; }
+  // 저장 공간이 모자랄 때 브라우저가 먼저 지우지 않게 부탁한다
+  navigator.storage.persist?.().catch(() => {});
+  return true;
+}
+async function forgetVideo() {
+  try { await (await videoDir())?.removeEntry(VIDEO_FILE); } catch { /* 없으면 그대로 */ }
+}
 
 const list = value => (Array.isArray(value) ? value : []);
 // 객체 항목만 남긴다. 올린 자료에 null 같은 값이 섞여도 화면이 멈추지 않게 한다
@@ -109,10 +133,59 @@ function Checklist({ block, id }: { block?; id? }) {
   </ul>;
 }
 
+// 슬라이드 그림은 문서와 따로, 한 장씩 소유자 전용 문서(interview-method-slide-001 …)로 받는다
+const SlideContext = createContext<{ token?; watch? }>({});
+const slideKey = n => `interview-method-slide-${String(Math.max(0, Math.floor(Number(n) || 0))).padStart(3, '0')}`;
+
+function Slide({ n }: { n? }) {
+  const { token, watch } = useContext(SlideContext);
+  const box = useRef(null);
+  const [slide, setSlide] = useState<{ img?; at? } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    let alive = true;
+    const load = () => loadPrivate(slideKey(n), token).then(r => {
+      if (!alive) return;
+      const img = text(r?.data?.img);
+      if (r?.status === 'ready' && img.startsWith('data:image/')) setSlide({ img, at: r.data.at });
+      else setFailed(true);
+    });
+    // 화면에 가까워질 때 받는다
+    if (!el || typeof IntersectionObserver === 'undefined') { load(); return () => { alive = false; }; }
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { io.disconnect(); load(); }
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => { alive = false; io.disconnect(); };
+  }, [n, token]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = e => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [open]);
+  return <figure className="im-slide" ref={box}>
+    {slide
+      ? <button type="button" className="im-slide-img" onClick={() => setOpen(true)} aria-label="슬라이드 크게 보기"><img src={slide.img} alt="" loading="lazy" /></button>
+      : <div className="im-slide-empty">{failed ? '슬라이드를 불러오지 못했어요' : ''}</div>}
+    {slide && watch && Number.isFinite(Number(slide.at)) && <figcaption><button type="button" className="im-watch" onClick={() => watch(slide.at)}>영상 {clock(slide.at)}</button></figcaption>}
+    {open && slide && <div className="im-slide-full" role="dialog" aria-modal="true" aria-label="슬라이드" onClick={() => setOpen(false)}>
+      <img src={slide.img} alt="" />
+    </div>}
+  </figure>;
+}
+
+function Slides({ block }: { block? }) {
+  return <div className="im-slides">{list(block.items).map((n, i) => <Slide key={`${n}-${i}`} n={n} />)}</div>;
+}
+
 function Block({ block, id }: { block?; id? }) {
   if (!block || typeof block !== 'object') return null;
   const title = block.title && block.type !== 'template' ? <h4><Rich value={block.title} /></h4> : null;
   const body = {
+    slides: () => <Slides block={block} />,
     flow: () => <Flow block={block} />,
     cards: () => <Cards block={block} />,
     table: () => <Table block={block} />,
@@ -129,12 +202,20 @@ function Block({ block, id }: { block?; id? }) {
 }
 
 /** 이 기기의 영상 파일을 골라 재생한다. 파일은 브라우저 안에서만 열고 어디로도 보내지 않는다 */
-function LocalVideo({ chapters, videoRef, src, setSrc }: { chapters?; videoRef?; src?; setSrc? }) {
-  const pick = e => {
+function LocalVideo({ chapters, videoRef, src, setSrc, saved, setSaved }: { chapters?; videoRef?; src?; setSrc?; saved?; setSaved? }) {
+  const pick = async e => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     // 주소는 한 번만 만든다. 앞서 고른 영상의 주소는 아래 InterviewMethod의 정리 effect가 놓아 준다
     setSrc(URL.createObjectURL(file));
+    setSaved('saving');
+    try { setSaved(await saveVideo(file) ? 'saved' : 'temp'); } catch { setSaved('temp'); }
+  };
+  const forget = async () => {
+    await forgetVideo();
+    setSrc('');
+    setSaved('');
   };
   const jump = t => {
     const v = videoRef.current;
@@ -145,11 +226,16 @@ function LocalVideo({ chapters, videoRef, src, setSrc }: { chapters?; videoRef?;
   return <section className="im-video" aria-label="강의 영상">
     <div className="im-video-head">
       <h3>강의 영상</h3>
-      <label className="im-file">영상 파일 열기<input type="file" accept="video/*" onChange={pick} /></label>
+      <div className="im-video-acts">
+        {saved === 'saved' && <button type="button" className="im-forget" onClick={forget}>저장한 영상 지우기</button>}
+        <label className="im-file">{src ? '다른 영상 열기' : '영상 파일 열기'}<input type="file" accept="video/*" onChange={pick} /></label>
+      </div>
     </div>
     {src
       ? <video ref={videoRef} src={src} controls preload="metadata" />
-      : <p className="im-note">이 기기에 있는 영상 파일을 골라 주세요. 영상은 이 브라우저 안에서만 열리고 서버에 올라가지 않아요.</p>}
+      : <p className="im-note">이 기기에 있는 영상 파일을 한 번 골라 주세요. 다음부터는 이 브라우저에 기억해 두고 바로 재생해요. 영상은 서버에 올라가지 않아요.</p>}
+    {saved === 'saving' && <p className="im-note" role="status">다음에 바로 볼 수 있게 이 브라우저에 저장하는 중…</p>}
+    {saved === 'temp' && <p className="im-note" role="status">이 브라우저에는 저장하지 못해서 이번에만 재생해요.</p>}
     {objects(chapters).length > 0 && <ol className="im-chapters">
       {objects(chapters).map((c, i) => <li key={i}>
         <button type="button" disabled={!src} onClick={() => jump(c.t)}><span>{clock(c.t)}</span> {text(c.label)}</button>
@@ -161,12 +247,23 @@ function LocalVideo({ chapters, videoRef, src, setSrc }: { chapters?; videoRef?;
 export default function InterviewMethod({ token }: { token? }) {
   const [state, setState] = useState<{ status: string; data?; error? }>({ status: 'loading' });
   const [src, setSrc] = useState('');
+  const [saved, setSaved] = useState('');
   const videoRef = useRef(null);
   useEffect(() => {
     let alive = true;
     loadPrivate(METHOD_DOC, token).then(result => { if (alive) setState(result); });
     return () => { alive = false; };
   }, [token]);
+  // 전에 고른 영상이 이 브라우저에 있으면 바로 연다
+  useEffect(() => {
+    let alive = true;
+    loadSavedVideo().then(file => {
+      if (!alive || !file) return;
+      setSrc(old => old || URL.createObjectURL(file));
+      setSaved(old => old || 'saved');
+    });
+    return () => { alive = false; };
+  }, []);
   // 고른 영상은 화면을 떠나면 놓아 준다
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
 
@@ -176,11 +273,11 @@ export default function InterviewMethod({ token }: { token? }) {
   const sections = list(doc?.sections).filter(s => s && typeof s === 'object');
   if (!doc || !sections.length) return <p role="status" className="ih-intro">서버에 아직 면접준비 방법 자료가 없어요. <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.</p>;
 
-  return <MethodView doc={doc} videoRef={videoRef} src={src} setSrc={setSrc} />;
+  return <MethodView doc={doc} token={token} videoRef={videoRef} src={src} setSrc={setSrc} saved={saved} setSaved={setSaved} />;
 }
 
 /** 받은 문서를 그린다(불러오기와 나눠 둔다) */
-export function MethodView({ doc, videoRef, src, setSrc }: { doc?; videoRef?; src?; setSrc? }) {
+export function MethodView({ doc, token, videoRef, src, setSrc, saved = '', setSaved = () => {} }: { doc?; token?; videoRef?; src?; setSrc?; saved?; setSaved? }) {
   const sections = list(doc?.sections).filter(s => s && typeof s === 'object');
   const go = id => document.getElementById(`im-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const watch = t => {
@@ -190,7 +287,7 @@ export function MethodView({ doc, videoRef, src, setSrc }: { doc?; videoRef?; sr
     v.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
-  return <article className="im-page" aria-label="면접준비 방법">
+  return <SlideContext.Provider value={{ token, watch: src ? watch : undefined }}><article className="im-page" aria-label="면접준비 방법">
     <header className="im-head">
       <h2><Rich value={doc.title || '면접준비 방법'} /></h2>
       {doc.intro && <p><Rich value={doc.intro} /></p>}
@@ -200,7 +297,7 @@ export function MethodView({ doc, videoRef, src, setSrc }: { doc?; videoRef?; sr
         </button>)}
       </nav>
     </header>
-    <LocalVideo chapters={doc.chapters} videoRef={videoRef} src={src} setSrc={setSrc} />
+    <LocalVideo chapters={doc.chapters} videoRef={videoRef} src={src} setSrc={setSrc} saved={saved} setSaved={setSaved} />
     {sections.map((s, i) => <section key={s.id || i} id={`im-${s.id || i}`} className="im-section" aria-labelledby={`im-${s.id || i}-title`}>
       <div className="im-section-head">
         <span className="im-section-no">{i + 1}</span>
@@ -212,5 +309,5 @@ export function MethodView({ doc, videoRef, src, setSrc }: { doc?; videoRef?; sr
       </div>
       {list(s.blocks).map((b, j) => <Block key={j} block={b} id={`${s.id || i}-${j}`} />)}
     </section>)}
-  </article>;
+  </article></SlideContext.Provider>;
 }
