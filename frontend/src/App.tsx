@@ -47,6 +47,7 @@ const RankPage = lazy(() => import('./pages/RankPage'));
 const PointShopPage = lazy(() => import('./pages/PointShopPage'));
 const QuestPage = lazy(() => import('./pages/QuestPage'));
 const TechBlogsPage = lazy(() => import('./pages/TechBlogsPage'));
+const LinksPage = lazy(() => import('./pages/LinksPage'));
 const StudyCoachPage = lazy(() => import('./pages/StudyCoachPage'));
 const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
 const MajorPage = lazy(() => import('./pages/MajorPage'));
@@ -176,6 +177,7 @@ function App() {
           <Route path="notes/web-essentials" element={<WebEssentialsRedirect />} />
           <Route path="web" element={<WebPage />} />
           <Route path="tech-blogs" element={<TechBlogsPage />} />
+          <Route path="links" element={<LinksPage />} />
           <Route path="certifications" element={<CertificationsPage />} />
           <Route path="web/practical/architecture/:id?" element={<Navigate to="/web" replace />} />
           <Route path="web/practical/spring-written" element={<SpringWrittenPractice />} />
