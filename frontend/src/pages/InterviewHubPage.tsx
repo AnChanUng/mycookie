@@ -153,7 +153,7 @@ function Hub({ docs }: { docs? }) {
     <CompletionStatus status={status} retry={retry} />
 
     {tab === RESUME_CATEGORY.id && !hasDeck && <p className="ih-intro">경험별 질문을 <Link to={privatePath('resume-deck') + '?edit=1'}>등록하기</Link></p>}
-    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} />}
+    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} token={user?.token || ''} />}
     <PersonalAdd key={`add-${tab}`} edits={edits} tab={tab} />
     {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 

@@ -23,6 +23,7 @@ export const PRIVATE_DOCS = [
   { key: 'tech-interview', label: '예전 이력서 면접 자료' },
   { key: 'webnote-interview', label: '웹노트 질문지' },
   { key: 'official-interview-edits', label: '공식 질문 편집 내용' },
+  { key: 'answer-templates', label: '답변 템플릿 고친 내용' },
 ];
 // 비공개 문제집은 읽는 권한이 달라(문제집이 열린 계정도 읽는다) 따로 저장한다
 export const PRIVATE_BANKS = { key: 'private-banks', label: '비공개 문제집' };

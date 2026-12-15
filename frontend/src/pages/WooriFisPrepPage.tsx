@@ -185,7 +185,7 @@ function Prep({ docs: loaded }: { docs? }) {
         <CompletionStatus status={status} retry={retry} />
         <p className="ih-status" role="status">꼬리질문 완료 {followIds.filter(id => completed.includes(id)).length}/{followIds.length}</p>
 
-        <AnswerTemplate />
+        <AnswerTemplate token={account()?.token || ''} />
         {removal.error && <p role="alert">{removal.error}</p>}
         <AddQuestion key={group} add={add} addMany={addMany} saving={removal.busy} />
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>

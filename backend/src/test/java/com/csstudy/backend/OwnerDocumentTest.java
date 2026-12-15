@@ -91,7 +91,7 @@ class OwnerDocumentTest {
         String ordinary = register("학습문서손님");
         String owner = register("학습문서소유자");
         roles.grant("학습문서소유자", Role.OWNER);
-        for (String key : new String[]{"study-glossary", "company-prep-state"}) {
+        for (String key : new String[]{"study-glossary", "company-prep-state", "answer-templates"}) {
             String url = "/api/v1/private/docs/" + key;
             String body = "{\"data\":{\"version\":1,\"terms\":[]}}";
             mvc.perform(get(url)).andExpect(status().isUnauthorized());

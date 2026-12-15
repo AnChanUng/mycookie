@@ -198,11 +198,17 @@ try {
     if (url === '/auth/me') return { data: { roles: ['OWNER'] } };
     const key = url.split('/').pop();
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
+    if (key === 'answer-templates') return { data: { data: savedTemplates } };
     return { data: { data: key === 'official-interview-edits' ? savedEdits : key === 'resume-deck' ? migratedDeck : docs[key] } };
   };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const remote = mockPrivateApi(api, FIXTURES, hubDocs);
-  api.put = async (url, body) => { if (url.endsWith('/official-interview-edits')) savedEdits = body.data; return { data: { ok: true } }; };
+  let savedTemplates = null;
+  api.put = async (url, body) => {
+    if (url.endsWith('/official-interview-edits')) savedEdits = body.data;
+    if (url.endsWith('/answer-templates')) savedTemplates = body.data;
+    return { data: { ok: true } };
+  };
   const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.tsx');
   const mount = async entry => {
     await act(async () => {
@@ -366,13 +372,27 @@ try {
 
   // 인성 탭: 접힌 답변 템플릿과 질문 추가 칸에서 템플릿 삽입 기능을 유지한다
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
-  // 상자 하나 안에 두괄식과 두 가지 템플릿이 함께 있다
+  // 상자 하나 안에 두괄식, 두 가지, 두괄식 세 방식(일반형, 재정의, 구체화) 템플릿이 함께 있다
   const template = view.root.find(n => n.props.className === 'ih-template');
-  assert.deepEqual(template.findAllByType('h3').map(text), ['두괄식', '두 가지']);
+  assert.deepEqual(template.findAllByType('h3').map(text), ['두괄식', '두 가지', '두괄식 일반형', '두괄식 재정의', '두괄식 구체화']);
+  assert.ok(text(template).includes('제가 생각하는 ○○이란 △△라고 생각합니다.') && text(template).includes('첫째, ○○라는 생각으로'));
   assert.ok(text(template).includes('두 가지로 답변드리겠습니다.') && text(template).includes('둘째, ○○입니다.'));
   assert.equal(template.props.open, false);
   for (const line of ['힘들었던 경험은 ○○입니다.', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.']) assert.ok(text(template).includes(line), line);
   assert.equal(text(template.findAllByType('strong')[0]), '○○입니다.');
+  // 소유자는 템플릿 글을 고쳐 서버(answer-templates)에 저장하고, 기본값으로 되돌릴 수 있다
+  const section = name => view.root.find(n => n.type === 'section' && n.props['aria-label'] === `${name} 템플릿`);
+  const button = (root, label) => root.find(n => n.type === 'button' && text(n) === label);
+  await act(async () => button(section('두괄식 재정의'), '고치기').props.onClick());
+  const area = section('두괄식 재정의').findByType('textarea');
+  assert.ok(area.props.value.startsWith('나의 정의: **제가 생각하는 ○○이란'), '고치는 칸은 "라벨: 문장" 줄로 시작한다');
+  await act(async () => area.props.onChange({ target: { value: '나의 정의: 제가 생각하는 책임감이란 끝까지 확인하는 것입니다.\n결과: 그 결과 ○○를 얻었습니다.' } }));
+  await act(async () => section('두괄식 재정의').findByType('form').props.onSubmit({ preventDefault() {} }));
+  assert.deepEqual(savedTemplates, { 'lead-redefine': [['나의 정의', '제가 생각하는 책임감이란 끝까지 확인하는 것입니다.'], ['결과', '그 결과 ○○를 얻었습니다.']] });
+  assert.ok(text(section('두괄식 재정의')).includes('고침') && text(section('두괄식 재정의')).includes('끝까지 확인하는 것입니다.'));
+  await act(async () => button(section('두괄식 재정의'), '기본값으로').props.onClick());
+  assert.deepEqual(savedTemplates, { reset: true }, '모두 되돌리면 빈 문서 대신 표시만 남긴다');
+  assert.ok(text(section('두괄식 재정의')).includes('제가 생각하는 ○○이란') && !text(section('두괄식 재정의')).includes('고침'));
   // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
   const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.tsx');
   let form = { question: '질문', answer: '' };

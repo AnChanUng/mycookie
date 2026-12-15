@@ -2,7 +2,8 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { GlossaryCapture } from './StudyGlossary';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
-import { ANSWER_TEMPLATES, DEPTHS, answerTemplateText, categoryName, depthName } from '../data/interviewHub';
+import { DEPTHS, answerTemplateText, categoryName, depthName, templateToText, textToTemplate } from '../data/interviewHub';
+import useAnswerTemplates from '../hooks/useAnswerTemplates';
 import '../pages/InterviewHub.css';
 
 // 소유자 전용 면접 화면(면접 준비, 우리FIS 면접, 기업별 면접)이 같이 쓰는 부품. 양식을 고칠 때는 여기만 고친다
@@ -63,22 +64,52 @@ export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideD
 
 const emphasized = line => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 
-/** 답변 템플릿 안내. 상자 하나 안에 두괄식과 두 가지로 답하기를 나란히 둔다. 접었다 펼 수 있고, 글을 복사할 수 있다 */
-export function AnswerTemplate({ open = false }: { open? }) {
+/**
+ * 답변 템플릿 안내. 상자 하나 안에 두괄식, 두 가지, 두괄식 세 방식(일반형, 재정의, 구체화)을 나란히 둔다.
+ * 접었다 펼 수 있고, 글을 복사할 수 있다. token을 주면 소유자는 템플릿 글을 고쳐 서버에 저장하고 기본값으로 되돌릴 수 있다
+ */
+export function AnswerTemplate({ open = false, token = '' }: { open?; token? }) {
+  const { templates, owner, save, reset } = useAnswerTemplates(token);
   const [copied, setCopied] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [message, setMessage] = useState({ id: '', text: '' });
+  const [busy, setBusy] = useState(false);
   const copy = async id => {
-    try { await navigator.clipboard.writeText(answerTemplateText(id)); setCopied(id); } catch { setCopied(''); }
+    try { await navigator.clipboard.writeText(answerTemplateText(id, templates)); setCopied(id); } catch { setCopied(''); }
+  };
+  const run = async (id, job, done) => {
+    setBusy(true);
+    try { await job(); setEditing(null); setMessage({ id, text: done }); } catch { setMessage({ id, text: '저장하지 못했어요. 다시 시도해 주세요.' }); } finally { setBusy(false); }
+  };
+  const submit = (e, id) => {
+    e.preventDefault();
+    const lines = textToTemplate(editing.text);
+    if (!lines.length) { setMessage({ id, text: '한 줄 이상 적어 주세요.' }); return; }
+    run(id, () => save(id, lines), '저장했어요.');
   };
   return <details className="ih-template" open={open}>
     <summary>답변 템플릿</summary>
     <div className="ih-template-grid">
-      {ANSWER_TEMPLATES.map(({ id, name, lines }) => <section key={id} aria-label={`${name} 템플릿`}>
-        <h3>{name}</h3>
-        <ol>{lines.map(([label, line]) => <li key={label}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>
-        <p className="ih-template-foot">
+      {templates.map(({ id, name, lines, edited }) => <section key={id} aria-label={`${name} 템플릿`}>
+        <h3>{name}{edited && <small className="ih-template-edited">고침</small>}</h3>
+        {editing?.id === id
+          ? <form className="ih-template-edit" onSubmit={e => submit(e, id)}>
+            <label>
+              <span className="ih-template-hint">한 줄에 "라벨: 문장"으로 적어요. **굵게**도 쓸 수 있어요.</span>
+              <textarea rows={Math.max(4, lines.length + 2)} value={editing.text} onChange={e => setEditing({ id, text: e.target.value })} autoFocus />
+            </label>
+            <p className="ih-template-foot">
+              <button type="submit" disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
+              <button type="button" className="ih-ghost" disabled={busy} onClick={() => setEditing(null)}>취소</button>
+            </p>
+          </form>
+          : <ol>{lines.map(([label, line], i) => <li key={i}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>}
+        {editing?.id !== id && <p className="ih-template-foot">
           <button type="button" className="ih-ghost" onClick={() => copy(id)}>{name} 복사</button>
-          <span role="status">{copied === id ? '복사했어요.' : ''}</span>
-        </p>
+          {owner && <button type="button" className="ih-ghost" onClick={() => { setMessage({ id: '', text: '' }); setEditing({ id, text: templateToText(lines) }); }}>고치기</button>}
+          {owner && edited && <button type="button" className="ih-ghost" disabled={busy} onClick={() => run(id, () => reset(id), '기본값으로 되돌렸어요.')}>기본값으로</button>}
+          <span role="status">{copied === id ? '복사했어요.' : message.id === id ? message.text : ''}</span>
+        </p>}
       </section>)}
     </div>
   </details>;
@@ -95,14 +126,16 @@ export function CompletionStatus({ status, retry }: { status?; retry? }) {
 }
 
 export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }: { title?; form?; setForm?; onSubmit?; onCancel?; saving? }) {
+  // 템플릿 안내 상자에서 고친 글을 그대로 넣는다
+  const { templates } = useAnswerTemplates();
   return <form className="ih-edit-form" onSubmit={onSubmit} aria-label={title}>
     <label>질문<input value={form.question} onChange={e => setForm({ ...form, question: e.target.value })} autoFocus required /></label>
     <label>답변<textarea rows={6} value={form.answer} onChange={e => setForm({ ...form, answer: e.target.value })} /></label>
     <div className="ih-edit-actions">
       <button type="submit" disabled={saving || !form.question.trim()}>{saving ? '저장 중…' : '저장'}</button>
       {/* 쓰던 답이 있으면 지우지 않고 아래에 붙인다 */}
-      {ANSWER_TEMPLATES.map(({ id, name }) => <button key={id} type="button" className="ih-ghost"
-        onClick={() => setForm({ ...form, answer: [form.answer.trimEnd(), answerTemplateText(id)].filter(Boolean).join('\n\n') })}>{name} 템플릿 넣기</button>)}
+      {templates.map(({ id, name }) => <button key={id} type="button" className="ih-ghost"
+        onClick={() => setForm({ ...form, answer: [form.answer.trimEnd(), answerTemplateText(id, templates)].filter(Boolean).join('\n\n') })}>{name} 템플릿 넣기</button>)}
       {/* 저장 중에 닫고 다시 열면 앞선 저장이 끝날 때 새로 적던 글까지 닫힌다 */}
       <button type="button" className="ih-ghost" disabled={saving} onClick={onCancel}>취소</button>
     </div>
