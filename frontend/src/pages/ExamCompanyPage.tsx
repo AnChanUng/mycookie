@@ -154,7 +154,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     return secs.length === 1 ? { name: 'quiz', mode: 'practice', sec: secs[0], ids } : { name: 'quiz', mode: 'pick', sec: secs.join(','), ids };
   };
   const [view, setView] = useState<ExamView>(() => initialIds?.length
-    ? { name: 'quiz', mode: 'practice', ids: initialIds }
+    ? { name: 'quiz', mode: 'wrong', ids: initialIds }
     : linked() || (saved && new URLSearchParams(window.location.search).has('resume')
     ? { name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }
     : { name: 'home' }));

@@ -91,7 +91,7 @@ try {
   // 열려 있던 오답노트가 새 기록으로 다시 그려지고, 주제별 통합 문제집의 오답도 들어간다
   const page = text(view.toJSON());
   assert.ok(!page.includes('아직 풀이 기록이 없습니다'), 'open page re-renders after the pull');
-  const rows = view.root.findAll(n => n.type === 'li' && n.parent?.props.className === 'weak-hero-list').map(text);
+  const rows = view.root.findAll(n => n.type === 'li' && n.parent?.props.className === 'weak-list').map(text);
   assert.ok(rows.some(r => r.includes(topics.name)), 'topic bank wrong answers are listed');
   assert.ok(rows.some(r => r.includes(bank.name)));
   assert.equal(text(view.root.find(n => n.props.className === 'weak-hero-n')), '2문제');

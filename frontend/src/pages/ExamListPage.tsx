@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { COMPANIES, EXAM_CATEGORIES, companyPath } from '../data/examQuestions';
-import { HubHead, HubLinks, HubNote, HubSection } from '../components/HubList';
+import { HubHead, HubLinks, HubSection } from '../components/HubList';
 import { readProgress, recentScore } from '../bankRecords';
 
 // 전공필기 첫 화면. 분류를 고르는 중간 화면 없이 기업을 바로 보여 주고, 줄의 회차나 모의고사 버튼 한 번으로 시험을 연다.
@@ -99,7 +99,6 @@ function ExamHub({ initial }: { initial? }) {
       <HubSection title="기업 모의고사" note={`${single.length}곳, 한 번에 실전처럼 풀어요`} rows={single.map(examRow)} grid />
       <HubLinks title="과목으로 연습하기" note="기업 구분 없이 풀어요" links={PRACTICE} />
 
-      <HubNote>풀이 기록과 오답은 이 브라우저에 저장됩니다. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에는 문제집 화면에서 JSON으로 내려받아 두세요.</HubNote>
     </div>
   );
 }
