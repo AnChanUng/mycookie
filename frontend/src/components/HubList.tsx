@@ -40,13 +40,12 @@ function Row({ r }: { r? }) {
   return (
     <div className="eh-row">
       <div className="eh-info">
-        {/* 휴대폰에서는 영역, 오답 링크를 숨기므로 이름을 눌러도 문제집 화면으로 간다 */}
+        {/* 이름을 누르면 문제집 화면(오답노트, 이어서 풀기)으로 간다. 줄에는 바로 푸는 버튼만 둔다 */}
         {r.more ? <Link to={r.more} className="eh-name">{r.title}</Link> : <b>{r.title}</b>}
         {(r.meta || r.score) && <small>{r.meta}{r.meta && r.score && ', '}{r.score && <span className="eh-score">{r.score}</span>}</small>}
       </div>
       <div className="eh-acts">
         {r.acts.map(a => <Act key={a.label} a={a} />)}
-        {r.more && <Link to={r.more} className="eh-more">영역, 오답 ›</Link>}
       </div>
     </div>
   );
