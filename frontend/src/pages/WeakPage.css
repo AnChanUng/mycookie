@@ -6,10 +6,67 @@
 .weak-hero-cta { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 14px; background: var(--ds-brand, var(--accent-blue)); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; transition: filter .15s ease; }
 .weak-hero-cta:hover { filter: brightness(1.06); }
 .weak-hero-empty { margin: 0; color: var(--ds-text-3, var(--text-tertiary)); font-size: 14px; }
-.weak-hero-list { display: grid; gap: 2px; margin: 20px 0 0; padding: 0; list-style: none; }
-.weak-hero-list a { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px; color: var(--ds-text, var(--text-primary)); font-size: 14px; font-weight: 600; text-decoration: none; }
-.weak-hero-list a:hover { background: var(--ds-surface-2, var(--bg-secondary)); }
-.weak-hero-list b { min-width: 28px; padding: 2px 10px; border-radius: 999px; background: var(--accent-red-light); color: var(--accent-red); font-size: 12px; text-align: center; }
+
+
+
+
 .weak-analysis { margin-top: 8px; }
 .weak-analysis > summary { cursor: pointer; padding: 14px 4px; font-weight: 800; color: var(--ds-text, var(--text-primary)); }
 .weak-analysis > summary small { margin-left: 8px; font-weight: 500; color: var(--ds-text-3, var(--text-tertiary)); }
+.weak-hero-empty { margin-top: 12px; text-align: center; }
+.weak-worst { margin: 12px 0 0; font-size: 14px; color: var(--ds-text-2, var(--text-secondary)); }
+.weak-worst b { color: var(--accent-red); }
+
+/* 영역, 주제 정답률과 문제은행 진도는 표 대신 막대 목록으로 */
+.weak-bars, .weak-banks { display: grid; gap: 0; margin: 0 0 8px; padding: 4px 0; list-style: none; border: 1px solid var(--ds-line, var(--border-color)); border-radius: 16px; background: var(--ds-surface, var(--bg-primary)); overflow: hidden; }
+.weak-bars li, .weak-banks a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(80px, 160px) 72px; align-items: center; gap: 16px; padding: 12px 18px; }
+.weak-bars li + li, .weak-banks li + li { border-top: 1px solid var(--ds-line, var(--border-color)); }
+.weak-bar-name, .weak-bank-name { display: grid; gap: 2px; min-width: 0; font-size: 14px; font-weight: 700; color: var(--ds-text, var(--text-primary)); }
+.weak-bar-name small, .weak-bank-name small { font-size: 12px; font-weight: 500; color: var(--ds-text-3, var(--text-tertiary)); }
+.weak-bar { height: 8px; border-radius: 999px; background: var(--ds-surface-2, var(--bg-secondary)); overflow: hidden; }
+.weak-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-brand, var(--accent-blue)); }
+.weak-bar.low i { background: var(--accent-red); }
+.weak-bar.mid i { background: #e0a030; }
+.weak-bar.high i { background: #2e9e5b; }
+.weak-bar-pct { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+.weak-banks a { color: inherit; text-decoration: none; }
+.weak-banks a:hover { background: var(--ds-surface-2, var(--bg-secondary)); }
+.weak-bank-go { font-size: 12px; font-weight: 700; color: var(--ds-brand, var(--accent-blue)); text-align: right; white-space: nowrap; }
+@media (max-width: 600px) {
+  .weak-bars li, .weak-banks a { grid-template-columns: minmax(0, 1fr) 64px; gap: 6px 12px; }
+  .weak-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* 통합 오답노트: 과목 칩, 옵션, CBT처럼 문제 줄을 눌러 정답과 해설을 펼친다 */
+.weak-hero-acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.weak-hero-sub { display: flex; align-items: center; padding: 0 18px; border: 1px solid var(--ds-line-strong, var(--border-color)); border-radius: 14px; color: var(--ds-text, var(--text-primary)); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.weak-hero-sub:hover { border-color: var(--ds-brand, var(--accent-blue)); color: var(--ds-brand, var(--accent-blue)); }
+.weak-tools { display: grid; gap: 10px; margin: 0 0 12px; }
+.weak-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.weak-chips button { padding: 7px 12px; border: 1px solid var(--ds-line-strong, var(--border-color)); border-radius: 999px; background: var(--ds-surface, var(--bg-primary)); color: var(--ds-text-2, var(--text-secondary)); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.weak-chips button b { margin-left: 2px; color: var(--ds-text-3, var(--text-tertiary)); }
+.weak-chips button[aria-pressed='true'] { border-color: var(--ds-brand, var(--accent-blue)); background: var(--ds-brand, var(--accent-blue)); color: #fff; }
+.weak-chips button[aria-pressed='true'] b { color: rgba(255, 255, 255, .8); }
+.weak-opts { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ds-text-2, var(--text-secondary)); }
+.weak-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.weak-opts select { padding: 6px 10px; border: 1px solid var(--ds-line-strong, var(--border-color)); border-radius: 10px; background: var(--ds-surface, var(--bg-primary)); color: inherit; font: inherit; }
+.weak-list { margin: 0 0 28px; padding: 0; list-style: none; border: 1px solid var(--ds-line, var(--border-color)); border-radius: 16px; background: var(--ds-surface, var(--bg-primary)); overflow: hidden; }
+.weak-list li + li { border-top: 1px solid var(--ds-line, var(--border-color)); }
+.weak-list summary { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.weak-list summary::-webkit-details-marker { display: none; }
+.weak-list summary:hover { background: var(--ds-surface-2, var(--bg-secondary)); }
+.weak-list details[open] summary { background: var(--ds-surface-2, var(--bg-secondary)); }
+.weak-list details > .exam-rv { margin: 0; border: 0; border-radius: 0; }
+.weak-qn { font-size: 13px; font-weight: 700; color: var(--ds-text-3, var(--text-tertiary)); font-variant-numeric: tabular-nums; }
+.weak-qt { display: grid; gap: 3px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ds-text, var(--text-primary)); line-height: 1.5; }
+.weak-qt { overflow-wrap: anywhere; word-break: keep-all; }
+.weak-qt small { font-size: 12px; font-weight: 500; color: var(--ds-text-3, var(--text-tertiary)); }
+.weak-qs { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.weak-qs.open { background: var(--accent-red-light); color: var(--accent-red); }
+.weak-qs.done { background: rgba(46, 158, 91, .12); color: #2e9e5b; }
+@media (max-width: 600px) {
+  .weak-hero-acts { grid-template-columns: 1fr; }
+  .weak-hero-sub { justify-content: center; height: 44px; }
+  .weak-list summary { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
+  .weak-qn { display: none; }
+}

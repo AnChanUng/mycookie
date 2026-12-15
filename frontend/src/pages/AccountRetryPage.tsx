@@ -23,7 +23,7 @@ function LoadRetry({ user }: { user? }) {
     return () => controller.abort();
   }, [user, revision]);
   if (!result || result.failed.length) return <div className="account-page">
-    <Link to="/account">← 내 계정</Link><h1>전체 오답 다시 풀기</h1>
+    <Link to="/weak">← 오답노트</Link><h1>전체 오답 다시 풀기</h1>
     {!result ? <p role="status">모든 문제집의 오답을 불러오는 중…</p> : <>
       <p role="alert">일부 기록을 불러오지 못했습니다. 전체 오답을 불러온 뒤 시작할 수 있습니다.</p>
       <button className="exam-btn" onClick={() => { setResult(null); setRevision(n => n + 1); }}>다시 불러오기</button>
@@ -33,7 +33,10 @@ function LoadRetry({ user }: { user? }) {
 }
 
 function RetrySession({ records }: { records? }) {
-  const [retry] = useState(() => buildAccountRetry(records));
+  const [retry] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return buildAccountRetry(records, { area: params.get('area') || '', open: params.has('open'), limit: Number(params.get('n')) || 0 });
+  });
   const [data, setData] = useState(retry.data);
   const latest = useRef(data);
   const sourceRecords = useRef(records);
@@ -49,8 +52,8 @@ function RetrySession({ records }: { records? }) {
     setData(next);
   };
   if (!retry.company.questions.length) return <div className="account-page">
-    <Link to="/account">← 내 계정</Link><h1>전체 오답 다시 풀기</h1><p>다시 풀 오답이 없습니다.</p>
+    <Link to="/weak">← 오답노트</Link><h1>전체 오답 다시 풀기</h1><p>다시 풀 오답이 없습니다.</p>
   </div>;
   return <CompanyExamWithProgress company={retry.company} progress={{ data, save }}
-    initialIds={retry.company.questions.map(q => q.id)} back={{ to: '/account', label: '← 내 계정' }} />;
+    initialIds={retry.company.questions.map(q => q.id)} back={{ to: '/weak', label: '← 오답노트' }} />;
 }
