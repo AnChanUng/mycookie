@@ -106,7 +106,7 @@ export function AnswerTemplate({ open = false, token = '' }: { open?; token? }) 
           : <ol>{lines.map(([label, line], i) => <li key={i}><span className="ih-template-label">{label}</span><p>{emphasized(line)}</p></li>)}</ol>}
         {editing?.id !== id && <p className="ih-template-foot">
           <button type="button" className="ih-ghost" onClick={() => copy(id)}>{name} 복사</button>
-          {owner && <button type="button" className="ih-ghost" onClick={() => { setMessage({ id: '', text: '' }); setEditing({ id, text: templateToText(lines) }); }}>고치기</button>}
+          {owner && <button type="button" className="ih-ghost" disabled={busy} onClick={() => { setMessage({ id: '', text: '' }); setEditing({ id, text: templateToText(lines) }); }}>고치기</button>}
           {owner && edited && <button type="button" className="ih-ghost" disabled={busy} onClick={() => run(id, () => reset(id), '기본값으로 되돌렸어요.')}>기본값으로</button>}
           <span role="status">{copied === id ? '복사했어요.' : message.id === id ? message.text : ''}</span>
         </p>}
