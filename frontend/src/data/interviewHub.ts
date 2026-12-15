@@ -230,9 +230,10 @@ export function practiceCards(cards) {
 }
 
 /** 선택적 포트폴리오 목차. 문항의 ID, 편집 및 학습 기록은 바꾸지 않는다. */
-export function groupPortfolioCards(cards) {
-  const groups = new Map<string, { id: string; title: string; order: number; cards: any[] }>();
-  const other = [];
+type PortfolioGroup = { id: string; title: string; order: number };
+export function groupPortfolioCards<T extends { portfolioGroup?: PortfolioGroup }>(cards: T[]) {
+  const groups = new Map<string, PortfolioGroup & { cards: T[] }>();
+  const other: T[] = [];
   for (const card of cards) {
     const group = card.portfolioGroup;
     if (!group) { other.push(card); continue; }
