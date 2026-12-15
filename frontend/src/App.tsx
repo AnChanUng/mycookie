@@ -1,10 +1,11 @@
 import RoleGate from './components/RoleGate';
-import { lazy, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import api from './api';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import PracticeEntry from './components/PracticeEntry';
 import ScrollToTop from './components/ScrollToTop';
 import Layout from './components/Layout';
+import SplashReady from './components/SplashReady';
 import Home from './pages/Home';
 import Main from './pages/Main';
 const Landing = lazy(() => import('./pages/Landing'));
@@ -47,6 +48,9 @@ const RankPage = lazy(() => import('./pages/RankPage'));
 const PointShopPage = lazy(() => import('./pages/PointShopPage'));
 const QuestPage = lazy(() => import('./pages/QuestPage'));
 const TechBlogsPage = lazy(() => import('./pages/TechBlogsPage'));
+const LinksPage = lazy(() => import('./pages/LinksPage'));
+// 바로가기 모음은 사이트 머리글(Layout) 밖에 둔다. 페이지가 그려지면 첫 로딩 화면을 걷는다
+const LinksRoute = ({ Page }) => <Suspense fallback={null}><Page /><SplashReady /></Suspense>;
 const StudyCoachPage = lazy(() => import('./pages/StudyCoachPage'));
 const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
 const MajorPage = lazy(() => import('./pages/MajorPage'));
@@ -129,6 +133,7 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
+        <Route path="links" element={<LinksRoute Page={LinksPage} />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
           <Route path="study-coach" element={<StudyCoachPage />} />
