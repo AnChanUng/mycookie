@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 // 링크를 눌러 다른 화면으로 가면 새 화면을 맨 위부터 보여 준다.
@@ -7,9 +7,9 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 export default function ScrollToTop() {
   const { pathname, hash } = useLocation();
   const type = useNavigationType();
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (type === 'POP' || hash) return;
-    // html에 scroll-behavior: smooth가 걸려 있어, 부드럽게 올라가다 새 화면이 그려지며 멈추지 않게 바로 옮긴다
+    // 새 화면을 그리기 전에 옮겨 첫 장면부터 맨 위가 보이게 한다. html에 scroll-behavior: smooth가 걸려 있어, 부드럽게 올라가다 새 화면이 그려지며 멈추지 않게 바로 옮긴다
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
