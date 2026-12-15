@@ -11,7 +11,6 @@ import { installUsageClicks } from '../usageInsights';
 import CookieAssistant from './CookieAssistant';
 import StudyCount from './StudyCount';
 import HeaderSearch from './HeaderSearch';
-import RankWelcome from './RankWelcome';
 import AutoAttend from './AutoAttend';
 import MemberMenu from './MemberMenu';
 import HeaderSubscribe from './HeaderSubscribe';
@@ -223,7 +222,6 @@ export default function Layout() {
       {!loginOnly && showFooter && <SiteFooter />}
 
       {!loginOnly && <PromotionAnnouncements />}
-      {!loginOnly && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/private') && <RankWelcome />}
       {chatbot?.enabled && <CookieAssistant key={token} ref={assistant} token={token} />}
     </>
   );
