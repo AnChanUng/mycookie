@@ -112,11 +112,9 @@ function Practice({ token }: { token? }) {
           </div>
           {item.evidence ? <blockquote>{item.evidence}</blockquote> : <p className="sw-hint">{item.hint}</p>}
         </li>)}</ul>
-        <div className="sw-links">
-          {result.score < 5 && question.note && <a className="exam-btn sm" target="_blank" rel="noreferrer"
-            href={'/web-essentials#web-' + question.note}>관련 웹노트 복습 ↗</a>}
-          <a className="exam-btn sm" target="_blank" rel="noreferrer" href={question.url}>Spring 공식 설명 ↗</a>
-        </div>
+        {result.score < 5 && question.note && <div className="sw-links">
+          <a className="exam-btn sm" target="_blank" rel="noreferrer" href={'/web-essentials#web-' + question.note}>관련 웹노트 복습 ↗</a>
+        </div>}
       </section>}
 
       {token && <Attempts key={question.id} revision={revision} token={token} question={question.id}
