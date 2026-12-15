@@ -45,9 +45,7 @@
 .eh-btn.line { border-color: color-mix(in srgb, var(--ds-brand) 35%, transparent); color: var(--ds-brand); }
 .eh-btn.line:hover { background: var(--ds-brand-soft); }
 .eh-btn.off { color: var(--ds-text-disabled); background: var(--ds-surface-2); pointer-events: none; }
-.eh-btn:focus-visible, .eh-more:focus-visible, .eh-practice a:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
-.eh-more { margin-left: 4px; font-size: var(--ds-fs-caption); color: var(--ds-text-3); text-decoration: none; white-space: nowrap; }
-.eh-more:hover { color: var(--ds-brand); }
+.eh-btn:focus-visible, .eh-practice a:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
 
 .eh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--ds-line); }
 .eh-grid .eh-row { border-top: 0; padding: 11px 16px; background: var(--ds-surface); }
@@ -55,9 +53,6 @@
 .eh-grid .eh-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .eh-grid .eh-info b, .eh-grid .eh-name { font-size: 14.5px; }
 .eh-grid .eh-btn { min-height: 32px; padding: 0 12px; }
-/* 두 칸에서는 영역, 오답 링크를 줄에 올렸을 때만 보여 준다(키보드로 오면 보인다) */
-.eh-grid .eh-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.eh-grid .eh-row:hover .eh-more, .eh-grid .eh-more:focus-visible { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
 .eh-practice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .eh-practice a { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-lg); background: var(--ds-surface); color: var(--ds-text); text-decoration: none; }
@@ -72,7 +67,6 @@
   .eh-list > .eh-row { grid-template-columns: 1fr; gap: 10px; }
   .eh-list > .eh-row .eh-acts { justify-content: flex-start; }
   .eh-grid { grid-template-columns: 1fr; }
-  .eh-grid .eh-more { display: none; }
   .eh-practice { grid-template-columns: 1fr 1fr; }
 }
 
