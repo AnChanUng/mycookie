@@ -16,7 +16,11 @@ final class SpringWrittenGrader {
         }
 
         boolean conflicts(String text) {
-            if (contradiction.matcher(text).find()) return true;
+            var claimed = contradiction.matcher(text);
+            while (claimed.find()) {
+                // "...가능하다는 주장은 틀렸다" rebuts the contradicting claim instead of making it.
+                if (!REBUTTED.matcher(text.substring(claimed.end())).find()) return true;
+            }
             if (affirmative) {
                 for (String clause : CONTRAST.split(text)) {
                     if (NEGATED_END.matcher(clause).find() && matchesClaim(clause)) return true;
@@ -27,7 +31,20 @@ final class SpringWrittenGrader {
                     }
                 }
             }
-            return DENIAL.matcher(text).find() && supports(text);
+            var denial = DENIAL.matcher(text);
+            while (denial.find()) {
+                if (supports(deniedPart(text, denial.start()))) return true;
+            }
+            return false;
+        }
+
+        // "X라는 설명은 틀렸다" denies only X, not an earlier sentence joined for context.
+        private static String deniedPart(String text, int start) {
+            String prefix = text.substring(0, start);
+            var quoted = QUOTED.matcher(prefix);
+            if (!quoted.find()) return text;
+            String claim = prefix.substring(0, quoted.start());
+            return claim.substring(Math.max(claim.lastIndexOf(". "), claim.lastIndexOf("? ")) + 1);
         }
 
         boolean supports(String text) {
@@ -97,9 +114,15 @@ final class SpringWrittenGrader {
         "(?:지\\s*(?:않|못)|필요(?:가)?\\s*없|아니(?:다|에요|었|라고|라)|아닙)"
             + "(?:는다|는다고|지만|는데|고|았다|습니다|합니다|다|어요|아요|음|니다|한다|하다|해요)?$");
     private static final Pattern DENIAL = Pattern.compile(
-        "(?:틀렸|틀리|오해|사실이 아니|잘못됐|잘못된 설명|거짓|동의하지 않|불가능한 방법|(?:방법|것)은 불가능)");
+        "(?:틀렸|틀리(?!지\\s*않)|오해(?!(?:를|을)\\s*(?:줄|막|없애|피하|방지|해소|풀))"
+            + "|사실이 아니|잘못됐|잘못된 설명|거짓|동의하지 않|불가능한 방법|(?:방법|것)은 불가능)");
+    // "정정할 내용은 없다" keeps the earlier sentences.
     private static final Pattern RETRACTION = Pattern.compile(
-        "^(?:(?:방금|앞|이전|위).{0,15})?(?:취소|철회|정정)");
+        "^(?:(?:방금|앞|이전|위).{0,15})?(?:취소|철회|정정)(?!\\S*\\s*(?:내용|것|부분|점)(?:은|이|는)?\\s*없)");
+    private static final Pattern QUOTED = Pattern.compile(
+        "(?:다|라)고?\\s*(?:하)?는\\s*(?:주장|설명|말|생각|이야기|견해)?\\s*(?:은|는|이|가|도)?\\s*$");
+    private static final Pattern REBUTTED = Pattern.compile(
+        "^\\S{0,3}는\\s*(?:주장|설명|말|생각|이야기|견해)\\S*\\s*(?:틀렸|틀리다|틀립|잘못|거짓|사실이 아니)");
     private static final Pattern CONTINUATION = Pattern.compile(
         "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면)");
 
