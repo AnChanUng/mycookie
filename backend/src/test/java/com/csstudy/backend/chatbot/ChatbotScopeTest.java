@@ -146,7 +146,26 @@ class ChatbotScopeTest {
         when(model.answer("질문", code)).thenReturn(new GeminiClient.Reply(GeminiClient.Intent.CS,
             "버블 정렬은 이웃한 두 값을 바꿉니다. [1]\n```\nSystem.exit(0);\n```"));
         var invented=controller.ask(new ChatbotController.Question("질문"), new MockHttpServletRequest());
-        assertEquals("INSUFFICIENT_EVIDENCE",invented.get("status"));
+        assertEquals("ANSWERED",invented.get("status"));
+        assertEquals(false,invented.get("grounded"));
+        assertEquals(List.of(),invented.get("sources"));
+        assertEquals("버블 정렬은 이웃한 두 값을 바꿉니다.\n```\nSystem.exit(0);\n```",invented.get("answer"));
+    }
+
+    @Test void csAnswerWithBrokenCitationBecomesUnverified() throws Exception {
+        var response=ask("{\"intent\":\"CS\",\"answer\":\"HTTP는 상태를 저장하지 않는 무상태 프로토콜입니다. [1]\\n상태는 쿠키나 세션으로 이어 갑니다. [1]\"}");
+        assertEquals("ANSWERED",response.get("status"));
+        assertEquals(false,response.get("grounded"));
+        assertEquals(List.of(),response.get("sources"));
+        assertEquals("HTTP는 상태를 저장하지 않는 무상태 프로토콜입니다.\n상태는 쿠키나 세션으로 이어 갑니다.",response.get("answer"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={"근거 부족", "근거 부족 [1]"})
+    void csWithoutEvidenceAsksForDetailInsteadOfFeedbackMenu(String answer) throws Exception {
+        var response=ask(new ObjectMapper().writeValueAsString(java.util.Map.of("intent","CS","answer",answer)));
+        assertEquals("INSUFFICIENT_EVIDENCE",response.get("status"));
+        assertFalse(((String)response.get("answer")).contains("제보"));
     }
 
     @ParameterizedTest

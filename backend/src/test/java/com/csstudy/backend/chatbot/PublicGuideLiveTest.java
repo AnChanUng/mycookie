@@ -23,6 +23,8 @@ class PublicGuideLiveTest {
         "루비 쿠키가 되면 매달 현금으로 얼마를 받나요?,INSUFFICIENT_EVIDENCE,",
         "승급시험 30문제 중 28개만 맞혀도 통과야?,/promotion-exam,29문제",
         "승급하고 나면 지금까지 푼 문제 수가 0으로 돌아가?,/promotion-exam,초기화",
+        "승급 시험은 어디서 봐요?,/promotion-exam,시험 화면",
+        "친구랑 대결하려면 어떻게 들어가?,/duel,방 번호",
         "은 쿠키 되려고 같은 문제만 50번 풀어도 돼?,/promotion-exam,한 문제",
         "내 순위 말고 내가 공부한 기록은 어디서 확인해?,/stats,학습 통계",
         "실시간 대결에서 이기면 기프티콘을 며칠 안에 보내줘?,INSUFFICIENT_EVIDENCE,",
