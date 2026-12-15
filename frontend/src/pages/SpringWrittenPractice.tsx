@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import api from '../api';
-import './ArchitecturePractice.css';
+import { Link } from 'react-router-dom';
+import './SpringWritten.css';
 import { account, onAccountChange } from '../sync';
 import { Attempts } from './SpringAttempts';
 
@@ -53,42 +54,74 @@ function Practice({ token }: { token? }) {
     finally { setBusy(false); }
   }
 
-  return <main className="architecture-practice fade-in">
-    <h1>Spring 서술형 연습</h1>
-    {error && <p role="alert">{error}</p>}
+  return <main className="sw-page fade-in">
+    <header className="page-header">
+      <Link to="/web" className="back-link">← 웹 개발</Link>
+      <h1>Spring 서술형</h1>
+      <p>개념을 내 말로 설명하면 채점 기준별로 5점 만점 피드백을 받아요.</p>
+    </header>
+    {error && <p role="alert" className="sw-error">{error}</p>}
     {!question && (error
-      ? <button onClick={() => { setError(''); setReload(reload + 1); }}>다시 불러오기</button>
-      : <p>문제를 불러오는 중이에요.</p>)}
+      ? <button type="button" className="exam-btn sm" onClick={() => { setError(''); setReload(reload + 1); }}>다시 불러오기</button>
+      : <p role="status" className="sw-muted">문제를 불러오는 중이에요.</p>)}
     {question && <>
-      <label>문제 선택 <select disabled={busy} value={index} onChange={e => {
-        setPrevious(null); setRequestId(null); setIndex(Number(e.target.value)); setAnswer(''); setResult(null); setError('');
-      }}>{questions.map((q, i) => <option key={q.id} value={i}>{q.title}</option>)}</select></label>
-      <h2>{question.title}</h2><p>{question.prompt}</p>
-      {previous && <aside className="architecture-scenario">
-        <strong>이전 답안, {previous.grade.score}/5점</strong>
+      <nav className="sw-picker" aria-label="문제 선택">
+        {questions.map((q, i) => <button key={q.id} type="button" className="sw-pick" aria-pressed={i === index} disabled={busy}
+          onClick={() => {
+            if (i === index) return;
+            setPrevious(null); setRequestId(null); setIndex(i); setAnswer(''); setResult(null); setError('');
+          }}><span className="sw-pick-num">{i + 1}</span>{q.title}</button>)}
+      </nav>
+
+      <section className="sw-card sw-question" aria-labelledby="sw-title">
+        <p className="sw-kicker">문제 {index + 1} / {questions.length}</p>
+        <h2 id="sw-title">{question.title}</h2>
+        <p className="sw-prompt">{question.prompt}</p>
+      </section>
+
+      {previous && <aside className="sw-card sw-previous">
+        <div className="sw-row">
+          <strong>이전 답안, {previous.grade.score} / 5점</strong>
+          <button type="button" className="exam-btn sm ghost" disabled={busy} onClick={() => setPrevious(null)}>비교 끝내기</button>
+        </div>
         <blockquote>{previous.answer}</blockquote>
-        <button disabled={busy} onClick={() => setPrevious(null)}>비교 종료</button>
       </aside>}
-      <form className="architecture-answer" onSubmit={submit}>
-        <label>내 답안<textarea maxLength={2000} rows={6} required disabled={busy} value={answer}
-          onChange={e => { setRequestId(null); setAnswer(e.target.value); setResult(null); }} /></label>
-        {token ? <label><input type="checkbox" checked={save} disabled={busy}
-          onChange={e => setSave(e.target.checked)} /> 답안 원문과 채점 결과를 내 계정에 삭제할 때까지 저장</label>
-          : <p>로그인하면 답안을 저장하고 이전 점수와 비교할 수 있어요.</p>}
-        <button className="exam-btn" disabled={busy || !answer.trim()}>{busy ? '채점 중…' : '연습 점수 확인'}</button>
+
+      <form className="sw-card sw-answer" onSubmit={submit}>
+        <label htmlFor="sw-answer" className="sw-label">내 답안</label>
+        <textarea id="sw-answer" maxLength={2000} rows={7} required disabled={busy} value={answer}
+          placeholder="핵심 개념, 이유, 예시 순서로 적어 보세요."
+          onChange={e => { setRequestId(null); setAnswer(e.target.value); setResult(null); }} />
+        <div className="sw-row">
+          <span className="sw-count">{answer.length} / 2000</span>
+          <button className="exam-btn primary" disabled={busy || !answer.trim()}>{busy ? '채점 중…' : '채점하기'}</button>
+        </div>
+        {token ? <label className="sw-save"><input type="checkbox" checked={save} disabled={busy}
+          onChange={e => setSave(e.target.checked)} /> 답안과 채점 결과를 내 계정에 저장해요(삭제하기 전까지)</label>
+          : <p className="sw-muted">로그인하면 답안을 저장하고 이전 점수와 비교할 수 있어요.</p>}
       </form>
-      {result && <section aria-live="polite">
-        <h2>{previous && <>{previous.grade.score}점 → </>}{result.score} / 5점</h2>
-        <p>항목당 1점입니다. 다른 표현으로 쓴 답은 자동 채점에서 놓칠 수 있어요.</p>
-        <ul>{result.items.map(item => <li key={item.criterion}>
-          <strong>{item.evidence ? '1점' : '0점'}</strong>, {item.criterion}
-          {previous && <Change item={item} previous={previous} />}
-          {item.evidence ? <blockquote>{item.evidence}</blockquote> : <p>{item.hint}</p>}
+
+      {result && <section className="sw-card sw-result" aria-live="polite">
+        <div className="sw-score">
+          <p><strong>{result.score}</strong> / 5점{previous && <span className="sw-delta"> (이전 {previous.grade.score}점)</span>}</p>
+          <div className="sw-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < result.score ? 'on' : ''} />)}</div>
+        </div>
+        <p className="sw-muted">기준 하나에 1점이에요. 다른 표현으로 쓴 답은 자동 채점이 놓칠 수 있어요.</p>
+        <ul className="sw-criteria">{result.items.map(item => <li key={item.criterion} className={item.evidence ? 'ok' : 'miss'}>
+          <div className="sw-row sw-criterion">
+            <span className="sw-mark" aria-label={item.evidence ? '충족' : '부족'}>{item.evidence ? '✓' : '✕'}</span>
+            <span>{item.criterion}{previous && <Change item={item} previous={previous} />}</span>
+          </div>
+          {item.evidence ? <blockquote>{item.evidence}</blockquote> : <p className="sw-hint">{item.hint}</p>}
         </li>)}</ul>
-        {result.score < 5 && question.note && <p><a target="_blank" rel="noreferrer"
-          href={'/web-essentials#web-' + question.note}>관련 웹노트 복습하기 ↗</a></p>}
-        <p>{question.source.replace(/\s*·\s*/g, ', ')}, <a target="_blank" rel="noreferrer" href={question.url}>Spring 공식 설명 읽기</a></p>
+        <div className="sw-links">
+          {result.score < 5 && question.note && <a className="exam-btn sm" target="_blank" rel="noreferrer"
+            href={'/web-essentials#web-' + question.note}>관련 웹노트 복습 ↗</a>}
+          <a className="exam-btn sm" target="_blank" rel="noreferrer" href={question.url}>Spring 공식 설명 ↗</a>
+        </div>
+        <p className="sw-source">출처: {question.source.replace(/\s*·\s*/g, ', ')}</p>
       </section>}
+
       {token && <Attempts key={question.id} revision={revision} token={token} question={question.id}
         busy={busy} onDelete={id => {
           if (previous?.id === id) setPrevious(null);
@@ -98,7 +131,7 @@ function Practice({ token }: { token? }) {
           setAnswer(entry.answer);
           setResult(null);
           setRequestId(null);
-          document.querySelector<HTMLElement>('.architecture-answer textarea')?.focus();
+          document.querySelector<HTMLElement>('#sw-answer')?.focus();
         }} />}
     </>}
   </main>;
@@ -106,7 +139,7 @@ function Practice({ token }: { token? }) {
 
 function Change({ item, previous }: { item?; previous? }) {
   const old = previous.grade.items.find(other => item.criterion === other.criterion);
-  if (!old) return <strong> (기준 변경)</strong>;
+  if (!old) return <em className="sw-change">기준 변경</em>;
   if (Boolean(old.evidence) === Boolean(item.evidence)) return null;
-  return <strong>{item.evidence ? ' (새로 충족)' : ' (다시 확인)'}</strong>;
+  return <em className={'sw-change ' + (item.evidence ? 'up' : 'down')}>{item.evidence ? '새로 충족' : '다시 확인'}</em>;
 }

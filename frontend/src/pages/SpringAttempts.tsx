@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import api from '../api';
+import './SpringWritten.css';
 import { account, onAccountChange } from '../sync';
 
 const root = '/practice/spring-written';
@@ -61,12 +62,14 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
     finally { setSaving(false); }
   }
 
-  return <section className="architecture-practice">
-    <h2>{admin ? '검수 대기 목록' : '이 문제의 내 제출 이력'}</h2>
-    <button disabled={saving} onClick={() => refresh()}>새로고침</button>
-    {error && <p role="alert">{error}</p>}
-    {data?.items.length === 0 && <p>{admin ? '대기 중인 신고가 없습니다.' : '저장한 답안이 없습니다.'}</p>}
-    {data?.items.map(entry => <details key={entry.id} className="architecture-scenario">
+  return <section className="sw-attempts">
+    <div className="sw-row">
+      <h2>{admin ? '검수 대기 목록' : '이 문제의 내 제출 이력'}</h2>
+      <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh()}>새로고침</button>
+    </div>
+    {error && <p role="alert" className="sw-error">{error}</p>}
+    {data?.items.length === 0 && <p className="sw-muted">{admin ? '대기 중인 신고가 없어요.' : '저장한 답안이 없어요.'}</p>}
+    {data?.items.map(entry => <details key={entry.id} className="sw-attempt">
       <summary>{new Date(entry.created).toLocaleString()}, {entry.grade.score}/5점, {labels[entry.status]}</summary>
       <p>{entry.prompt}</p>
       <blockquote>{entry.answer}</blockquote>
@@ -74,11 +77,11 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
         {i.evidence && <blockquote>{i.evidence}</blockquote>}</li>)}</ul>
       {entry.reason && <p>신고 사유: {entry.reason}</p>}
       {entry.review && <p>검수 의견: {entry.review}</p>}
-      {!admin && <>
-        <button disabled={busy || saving} onClick={() => onRewrite(entry)}>고쳐 쓰고 비교하기</button>
-        <button disabled={busy || saving} onClick={() => change(entry, 'delete')}>기록 삭제</button>
-      </>}
-      {(admin || entry.status === 'saved') && <form className="architecture-answer" onSubmit={e => {
+      {!admin && <div className="sw-links">
+        <button type="button" className="exam-btn sm primary" disabled={busy || saving} onClick={() => onRewrite(entry)}>고쳐 쓰고 비교하기</button>
+        <button type="button" className="exam-btn sm ghost" disabled={busy || saving} onClick={() => change(entry, 'delete')}>기록 삭제</button>
+      </div>}
+      {(admin || entry.status === 'saved') && <form className="sw-report" onSubmit={e => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         change(entry, form.get('decision') || 'report', form.get('comment'));
@@ -89,10 +92,12 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
           : <p>신고하면 관리자에게 이 답안과 채점 결과, 사유가 공유됩니다. 개인정보는 입력하지 마세요.</p>}
         <label>{admin ? '학생에게 보일 검수 의견' : '오판으로 생각한 항목과 이유'}
           <textarea required name="comment" maxLength={500} /></label>
-        <button disabled={busy || saving}>{admin ? '검수 완료' : '오판 신고'}</button>
+        <button className="exam-btn sm" disabled={busy || saving}>{admin ? '검수 완료' : '오판 신고'}</button>
       </form>}
     </details>)}
-    {page > 0 && <button disabled={saving} onClick={() => refresh(page - 1)}>이전</button>}
-    {data?.more && <button disabled={saving} onClick={() => refresh(page + 1)}>다음</button>}
+    {(page > 0 || data?.more) && <div className="sw-links">
+      {page > 0 && <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh(page - 1)}>이전</button>}
+      {data?.more && <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh(page + 1)}>다음</button>}
+    </div>}
   </section>;
 }

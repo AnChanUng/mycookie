@@ -1,0 +1,73 @@
+/* Spring 서술형 연습. 다른 문제 화면과 같은 카드, 버튼(exam-btn), 색 변수를 쓴다 */
+.sw-page { max-width: 760px; margin: 0 auto; padding: 8px 0 56px; }
+.sw-page .page-header { margin-bottom: 20px; }
+.sw-muted { margin: 0; font-size: 0.85rem; color: var(--text-tertiary); }
+.sw-error { margin: 0 0 12px; color: #d64545; font-size: 0.9rem; }
+.sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.sw-picker { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.sw-pick { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-primary); color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: var(--transition); }
+.sw-pick:hover:not(:disabled) { border-color: var(--accent-blue); color: var(--text-primary); }
+.sw-pick[aria-pressed='true'] { border-color: var(--accent-blue); background: var(--accent-blue-light); color: var(--accent-blue); }
+.sw-pick:disabled { opacity: 0.5; cursor: not-allowed; }
+.sw-pick-num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg-secondary); font-size: 0.75rem; }
+.sw-pick[aria-pressed='true'] .sw-pick-num { background: var(--accent-blue); color: #fff; }
+
+.sw-card { padding: 20px 22px; margin-bottom: 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-primary); }
+.sw-kicker { margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; color: var(--accent-blue); }
+.sw-question h2 { margin: 0 0 10px; font-size: 1.2rem; line-height: 1.4; }
+.sw-prompt { margin: 0; line-height: 1.7; color: var(--text-secondary); word-break: keep-all; overflow-wrap: anywhere; }
+
+.sw-label { display: block; margin-bottom: 8px; font-size: 0.85rem; font-weight: 700; color: var(--text-primary); }
+.sw-answer textarea { display: block; box-sizing: border-box; width: 100%; min-height: 160px; margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 0.95rem; line-height: 1.65; resize: vertical; transition: var(--transition); }
+.sw-answer textarea:focus { outline: none; border-color: var(--accent-blue); background: var(--bg-primary); box-shadow: 0 0 0 3px var(--accent-blue-light); }
+.sw-count { font-size: 0.78rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.sw-save { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; }
+.sw-answer .sw-muted { margin-top: 12px; }
+
+.sw-previous blockquote, .sw-result blockquote, .sw-attempt blockquote { margin: 10px 0 0; padding: 10px 14px; border-left: 3px solid var(--accent-blue); border-radius: 0 8px 8px 0; background: var(--bg-secondary); font-size: 0.88rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.sw-score { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.sw-score p { margin: 0; font-size: 1rem; color: var(--text-secondary); }
+.sw-score strong { font-size: 2.2rem; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.sw-delta { font-size: 0.85rem; color: var(--text-tertiary); }
+.sw-bar { display: grid; grid-template-columns: repeat(5, 28px); gap: 4px; }
+.sw-bar span { height: 8px; border-radius: 4px; background: var(--bg-secondary); border: 1px solid var(--border-color); }
+.sw-bar span.on { background: var(--accent-blue); border-color: var(--accent-blue); }
+.sw-criteria { display: grid; gap: 10px; margin: 16px 0; padding: 0; list-style: none; }
+.sw-criteria li { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border-color); }
+.sw-criteria li.ok { border-color: rgba(46, 158, 91, 0.4); background: rgba(46, 158, 91, 0.06); }
+.sw-criteria li.miss { border-color: rgba(214, 69, 69, 0.35); background: rgba(214, 69, 69, 0.05); }
+.sw-criterion { justify-content: flex-start; flex-wrap: nowrap; align-items: flex-start; font-weight: 600; line-height: 1.5; }
+.sw-mark { flex: 0 0 auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; color: #fff; }
+.ok .sw-mark { background: #2e9e5b; }
+.miss .sw-mark { background: #d64545; }
+.sw-criteria blockquote { border-left-color: #2e9e5b; }
+.sw-hint { margin: 8px 0 0 32px; font-size: 0.88rem; line-height: 1.6; color: var(--text-secondary); }
+.sw-change { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-style: normal; font-size: 0.72rem; font-weight: 700; background: var(--bg-secondary); color: var(--text-secondary); }
+.sw-change.up { background: rgba(46, 158, 91, 0.15); color: #2e9e5b; }
+.sw-change.down { background: rgba(214, 69, 69, 0.12); color: #d64545; }
+.sw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sw-links a { text-decoration: none; }
+.sw-source { margin: 12px 0 0; font-size: 0.78rem; color: var(--text-tertiary); }
+
+.sw-attempts { margin-top: 28px; }
+.sw-attempts h2 { margin: 0; font-size: 1.05rem; }
+.sw-attempts > .sw-row { margin-bottom: 10px; }
+.sw-attempt { margin-bottom: 8px; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); }
+.sw-attempt summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+.sw-attempt[open] summary { margin-bottom: 8px; }
+.sw-attempt p, .sw-attempt li { font-size: 0.88rem; line-height: 1.6; }
+.sw-report { display: grid; gap: 8px; margin-top: 12px; }
+.sw-report label { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 600; }
+.sw-report textarea, .sw-report select { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 0.88rem; }
+.sw-report textarea { min-height: 80px; resize: vertical; }
+.sw-report button { justify-self: start; }
+
+@media (max-width: 600px) {
+  .sw-picker { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 0 4px 6px; scrollbar-width: none; }
+  .sw-picker::-webkit-scrollbar { display: none; }
+  .sw-card { padding: 16px; }
+  .sw-hint { margin-left: 0; }
+  .sw-bar { grid-template-columns: repeat(5, 20px); }
+}
