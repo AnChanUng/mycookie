@@ -1,0 +1,83 @@
+{
+  "label": "A-t16-r1 threads=16",
+  "clients": 300,
+  "slow": 15,
+  "slowMode": "read",
+  "senders": 25,
+  "sendEveryMs": 2500,
+  "durationS": 60,
+  "connected": 300,
+  "refused": 0,
+  "refusedReasons": {},
+  "disconnectedDuringRun": 0,
+  "reconnects": {
+    "attempted": 0,
+    "connected": 0
+  },
+  "sendAttempts": 598,
+  "messagesSent": 598,
+  "sendFail": {},
+  "sendSuccessRate": 1,
+  "sendRatePerSec": 9.97,
+  "lossRate": 0,
+  "expected": 179400,
+  "received": 179400,
+  "excludedByClose": 0,
+  "lossRateStrict": 0,
+  "strictExpected": 179400,
+  "strictReceived": 179400,
+  "reconnectRecovery": {
+    "gapMessages": 0,
+    "recovered": 0
+  },
+  "latencyMs": {
+    "p50": 35,
+    "p95": 89,
+    "p99": 32031,
+    "max": 44064
+  },
+  "latencyMsNormalClients": {
+    "p50": 34,
+    "p95": 55,
+    "p99": 71
+  },
+  "latencyMsSlowClients": {
+    "p50": 14691,
+    "p95": 40722,
+    "p99": 43132
+  },
+  "liveDeliveriesPerSec": 2660.3,
+  "bytesPerClientPerMessage": 4552,
+  "totalMB": 778.8,
+  "server": {
+    "cpuPercentOfMachine": {
+      "avg": 9.7,
+      "max": 69.8
+    },
+    "heapUsedMB": {
+      "avg": 263.7,
+      "max": 414.9
+    },
+    "rssMB": {
+      "avg": 816.3,
+      "max": 828.7
+    },
+    "liveThreads": {
+      "avg": 104,
+      "max": 104
+    },
+    "deliveryThreads": {
+      "samples": 19,
+      "total": 16,
+      "avgIdle": 15.8,
+      "avgWriting": 0.2,
+      "avgRunnable": 0,
+      "avgBlocked": 0,
+      "avgOther": 0,
+      "maxWriting": 3,
+      "cpuMsDuringSend": 14391
+    }
+  },
+  "loadToolCpuSeconds": 25.4,
+  "elapsedS": 83
+}

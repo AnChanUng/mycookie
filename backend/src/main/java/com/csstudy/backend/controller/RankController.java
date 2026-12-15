@@ -190,7 +190,7 @@ public class RankController {
         Map<String, String> names = profileService.nicknames(loose);
         if (names.isEmpty()) return;
         Map<String, String> ownerOf = new HashMap<>();
-        nicknameClaims.findAllById(names.values().stream().map(com.csstudy.backend.service.NicknameService::key).distinct().toList())
+        com.csstudy.backend.util.InChunks.query(names.values().stream().map(com.csstudy.backend.service.NicknameService::key).distinct().toList(), nicknameClaims::findAllById)
                 .forEach(c -> ownerOf.put(c.getName(), c.getOwner()));
         names.forEach((visitorId, name) -> {
             String owner = ownerOf.get(com.csstudy.backend.service.NicknameService.key(name));
@@ -223,7 +223,7 @@ public class RankController {
         saved.keySet().forEach(id -> devices.computeIfAbsent(id, key -> new ArrayList<>()));
         linkDevicesByNickname(counts, devices);
         Map<Long, User> accounts = new HashMap<>();
-        userRepository.findAllById(devices.keySet()).forEach(u -> accounts.put(u.getId(), u));
+        com.csstudy.backend.util.InChunks.query(devices.keySet(), userRepository::findAllById).forEach(u -> accounts.put(u.getId(), u));
         Map<String, UserTier> visitorTiers = new HashMap<>();
         grants.findAll().forEach(g -> visitorTiers.put(g.getVisitorId(), g.getTier()));
 
