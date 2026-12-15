@@ -42,7 +42,7 @@ public class LoungeStreamService {
 
     public LoungeStreamService(ObjectMapper json,
                                @Value("${app.lounge.max-streams:1000}") int maxClients,
-                               @Value("${app.lounge.delivery-threads:4}") int threads) {
+                               @Value("${app.lounge.delivery-threads:16}") int threads) {
         this.json = json;
         this.maxClients = maxClients;
         this.delivery = Executors.newFixedThreadPool(threads, task -> {
