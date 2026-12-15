@@ -117,7 +117,6 @@ function Practice({ token }: { token? }) {
             href={'/web-essentials#web-' + question.note}>관련 웹노트 복습 ↗</a>}
           <a className="exam-btn sm" target="_blank" rel="noreferrer" href={question.url}>Spring 공식 설명 ↗</a>
         </div>
-        <p className="sw-source">출처: {question.source.replace(/\s*·\s*/g, ', ')}</p>
       </section>}
 
       {token && <Attempts key={question.id} revision={revision} token={token} question={question.id}
