@@ -2,13 +2,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const dir = 'C:/SSAFY/cs-study-platform/frontend/src/data';
+// 문제 자료는 TypeScript 파일이다(*Questions.ts). 이 스크립트 위치를 기준으로 찾는다
+const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../frontend/src/data');
 const len = (s) => String(s).replace(/\s+/g, '').length;
 const rows = [];
 const detail = process.argv[2];
 
-for (const f of readdirSync(dir).filter(f => f.endsWith('Questions.js') && f !== 'cosproQuestions.js')) {
+for (const f of readdirSync(dir).filter(f => f.endsWith('Questions.ts') && f !== 'cosproQuestions.ts')) {
   let mod;
   if (f === 'examQuestions.ts') {
     // 다른 파일을 확장자 없이 import하므로 HF_QUESTIONS 배열만 잘라서 읽는다
@@ -36,7 +38,7 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('Questions.js') && f !==
       chance += 1 / q.o.length;
       if (Math.max(...L) >= 12) text++;
     }
-    rows.push({ file: f.replace('Questions.js', ''), name, n: qs.length, longest, 'long%': Math.round(longest / qs.length * 100),
+    rows.push({ file: f.replace('Questions.ts', ''), name, n: qs.length, longest, 'long%': Math.round(longest / qs.length * 100),
       'chance%': Math.round(chance / qs.length * 100), 'short%': Math.round(shortest / qs.length * 100), ratio: +(ratio / qs.length).toFixed(2) });
     if (detail && name === detail) for (const q of bad) console.log(q.id, '|', q.q.slice(0, 50), '|', q.o.map(len).join(','), '| a=' + q.a);
   }

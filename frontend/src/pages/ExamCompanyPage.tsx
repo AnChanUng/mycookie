@@ -361,6 +361,20 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     </>
   );
 
+  // 풀던 문제 이어 풀기: 단출한 첫 화면에서도 보여 준다
+  const resumeBlock = saved && (
+    <div className="exam-resume">
+      <div className="exam-resume-text">
+        <strong>풀던 문제가 있습니다</strong>
+        <span>
+          {label(saved.mode, saved.sec)}, {saved.ids.length}문제 중 {Object.keys(saved.answers || {}).length}문제 답함
+        </span>
+      </div>
+      <button className="exam-btn primary" onClick={() => { setView({ name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }); window.scrollTo({ top: 0 }); }}>이어서 풀기</button>
+      <button className="exam-btn ghost" onClick={() => { if (confirm('풀던 기록을 지울까요? 모의고사는 답한 내용이 채점되지 않고 사라집니다.')) clearResume(); }}>지우기</button>
+    </div>
+  );
+
   if (lean) {
     const areas = Object.values(SECTIONS).filter(sec => !sec.extra).map(sec => sec.name);
     return (
@@ -372,6 +386,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
           <ul className="sp-areas" aria-label="출제 영역">{areas.map(name => <li key={name}>{name}</li>)}</ul>
         </header>
 
+        {resumeBlock}
         <section className="sp-hero" aria-label="모의고사">
           <dl className="sp-facts">
             <div><dt>문항</dt><dd>{examCount}</dd></div>
@@ -410,18 +425,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
           </span>
         </div>
       )}
-      {saved && !lean && (
-        <div className="exam-resume">
-          <div className="exam-resume-text">
-            <strong>풀던 문제가 있습니다</strong>
-            <span>
-              {label(saved.mode, saved.sec)}, {saved.ids.length}문제 중 {Object.keys(saved.answers || {}).length}문제 답함
-            </span>
-          </div>
-          <button className="exam-btn primary" onClick={() => { setView({ name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }); window.scrollTo({ top: 0 }); }}>이어서 풀기</button>
-          <button className="exam-btn ghost" onClick={() => { if (confirm('풀던 기록을 지울까요? 모의고사는 답한 내용이 채점되지 않고 사라집니다.')) clearResume(); }}>지우기</button>
-        </div>
-      )}
+      {resumeBlock}
       {/* 모의고사 시작을 맨 위 큰 카드 하나로: 숫자 몇 개 + 시작 버튼(회차가 있으면 회차 목록) */}
       <section className="sp-hero exam-hero" aria-label="모의고사">
         <dl className="sp-facts">
