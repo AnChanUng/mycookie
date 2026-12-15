@@ -43,6 +43,7 @@ public class ChatbotController {
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("(?m)\\s\\[[1-9][0-9]?\\]\\.?\\s*$");
     private static final String CODE_FENCE = "```";
+    private static final Pattern LINE_CITATION = Pattern.compile("\\s+\\[[1-9][0-9]?\\](\\.?)\\s*$");
     @GetMapping("/status")
     public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
     @PostMapping("/ask")
@@ -100,6 +101,7 @@ public class ChatbotController {
             return result.response(remaining);
         }
         if(reply.intent()==GeminiClient.Intent.CS && !CITATION.matcher(answer).find()){
+            if(noEvidence(answer)) return csMissing(remaining);
             return Map.of("status","ANSWERED","answer",answer,"grounded",false,
                 "sources",List.of(),"remainingToday",remaining);
         }
@@ -111,18 +113,18 @@ public class ChatbotController {
             var citation=CITED_LINE.matcher(line);
             if(inCode && !citation.matches()){
                 int n=sourceLine(hits,line);
-                if(n==0) return missingEvidence(remaining);
+                if(n==0) return unverified(reply.intent(),answer,remaining);
                 var hit=hits.get(n-1);
                 sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
                 continue;
             }
-            if(!citation.matches()) return missingEvidence(remaining);
+            if(!citation.matches()) return unverified(reply.intent(),answer,remaining);
             int n=Integer.parseInt(citation.group(2));
-            if(n>hits.size()) return missingEvidence(remaining);
+            if(n>hits.size()) return unverified(reply.intent(),answer,remaining);
             var hit=hits.get(n-1);
             // Require the entire source line so dropping a condition or negation cannot pass.
             String quote=citation.group(1);
-            if(hit.text().lines().map(String::strip).noneMatch(quote::equals)) return missingEvidence(remaining);
+            if(hit.text().lines().map(String::strip).noneMatch(quote::equals)) return unverified(reply.intent(),answer,remaining);
             sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
         }
         return Map.of("status","ANSWERED","answer",answer,"grounded",true,"sources",List.copyOf(sources.values()),"remainingToday",remaining);
@@ -139,6 +141,24 @@ public class ChatbotController {
             case "이문제해설보여줘", "이문제해설보여주세요", "해설보여줘", "해설보여주세요" -> true;
             default -> false;
         };
+    }
+
+    // 개념 질문은 인용 줄이 자료 원문과 어긋나도 답을 버리지 않는다. 번호를 떼고 출처 없는 일반 설명으로 돌려준다.
+    // 사이트 기능, 정책 답은 지금처럼 모든 줄이 자료와 맞아야만 내보낸다.
+    private Map<String,Object> unverified(GeminiClient.Intent intent, String answer, int remaining){
+        if(intent!=GeminiClient.Intent.CS) return missingEvidence(remaining);
+        String plain=answer.lines().map(line->LINE_CITATION.matcher(line).replaceAll("$1"))
+            .collect(java.util.stream.Collectors.joining("\n")).strip();
+        if(plain.isEmpty() || noEvidence(plain)) return csMissing(remaining);
+        return Map.of("status","ANSWERED","answer",plain,"grounded",false,"sources",List.of(),"remainingToday",remaining);
+    }
+
+    private static boolean noEvidence(String answer){ return answer.replaceAll("[\\s.]","").equals("근거부족"); }
+
+    // 개념 질문에는 제보 메뉴 안내가 맞지 않아 다른 문구를 쓴다
+    private Map<String,Object> csMissing(int remaining){
+        return Map.of("status","INSUFFICIENT_EVIDENCE","answer","자료에서 확실한 답을 찾지 못했어요. 궁금한 개념을 조금 더 구체적으로 적어 주세요.",
+            "grounded",false,"sources",List.of(),"remainingToday",remaining);
     }
 
     private Map<String,Object> missingEvidence(int remaining){
