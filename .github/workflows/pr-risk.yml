@@ -180,7 +180,11 @@ jobs:
           # master 최신 커밋을 품은 동기화 PR(운영 배포 PR 충돌 해결)은 병합 커밋으로 합친다.
           # squash로 합치면 master 쪽 부모가 빠져 운영 배포 PR의 충돌이 그대로 남는다.
           method=--squash
-          status=$(gh api "repos/$REPO/compare/master...$HEAD_SHA" --jq '.status' 2>/dev/null || true)
+          # 비교 요청이 실패하면 squash로 넘어가지 않게 자동 병합을 켜기 전에 멈춘다(단계를 다시 실행하면 된다)
+          if ! status=$(gh api "repos/$REPO/compare/master...$HEAD_SHA" --jq '.status'); then
+            echo "::error::master와 비교하지 못해 병합 방식을 정할 수 없어요. 이 단계를 다시 실행해 주세요."
+            exit 1
+          fi
           if [ "$status" = ahead ] || [ "$status" = identical ]; then
             method=--merge
             echo "master를 품은 동기화 PR이라 병합 커밋으로 합쳐요."
