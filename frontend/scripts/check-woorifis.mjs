@@ -20,7 +20,7 @@ const text = n => (typeof n === 'string' ? n : (n?.children || []).map(text).joi
 try {
   // 순서를 보려고 예시 문항에 종류를 더한다(뒤섞어 넣어도 정해진 순서로 나와야 한다)
   const extra = (id, category, q) => ({ id, category, q, cores: [], a: `${q} 답변`, followups: [] });
-  const data = { ...FIXTURES['prep-plan'], ESSAY_QUESTIONS: [extra('e-last', '마무리', '예시 마지막 질문'), ...FIXTURES['prep-plan'].ESSAY_QUESTIONS,
+  const data = { ...FIXTURES['prep-plan'], SOURCE_LABELS: { 'essay:e-intro': '예시 대표 출처 · 예시 보조 출처' }, ESSAY_QUESTIONS: [extra('e-last', '마무리', '예시 마지막 질문'), ...FIXTURES['prep-plan'].ESSAY_QUESTIONS,
     extra('e-motive', '지원동기', '예시 지원동기 질문'), extra('e-trait', '자기소개', '예시 장점 질문'), extra('e-intro', '자기소개', '예시 자기소개 질문')] };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const { default: api } = await server.ssrLoadModule('/src/api.ts');
@@ -85,6 +85,14 @@ try {
     assert.equal(labelled[0].question, sample[0].question);
     assert.equal(labelled[0].id, sample[0].id);
     assert.equal(cardsMod.filterPlan(labelled, { query: '자소서 1번' }).length, 1);
+    const sources = { 'essay:example': ' 자소서 3번 · 이력서 1번 ' };
+    const single = cardsMod.withSourceLabels(sample, sources);
+    assert.equal(single[0].sourceLabel, '자소서 3번');
+    assert.equal(single[0].id, sample[0].id);
+    assert.equal(single[0].question, sample[0].question);
+    assert.equal(cardsMod.filterPlan(single, { query: '이력서 1번' }).length, 1, '보조 출처도 검색할 수 있다');
+    assert.equal(sources['essay:example'], ' 자소서 3번 · 이력서 1번 ', '원본 메타데이터를 수정하지 않는다');
+    assert.equal(cardsMod.withSourceLabels(sample, { 'essay:example': ' · ' })[0].sourceLabel, undefined);
     // 삭제 또는 문서 교체 후 같은 ID의 기본 역질문에 이전 출처가 남지 않는다.
     const reversePlan = { ESSAY_QUESTIONS: [{ id: 'reverse', category: '역질문', q: '예시 역질문', a: '예시 답변' }], SOURCE_LABELS: { 'essay:reverse': '예시 출처', 'builtin:sample': '기본 질문 출처' } };
     const readPlan = plan => cardsMod.withSourceLabels(cardsMod.studyFlow(cardsMod.planData({ 'prep-plan': plan })), plan.SOURCE_LABELS).find(c => c.id === 'essay:reverse');
@@ -150,7 +158,7 @@ try {
     assert.equal(follows()[0].find(n => n.type === 'input').props.checked, false);
   }
   await click('꼬리질문', builtin()[0]);
-  assert.deepEqual(questions(), ['예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘',
+  assert.deepEqual(questions(), ['[예시 대표 출처] 예시 자기소개 질문', '예시 지원동기 질문', '예시 장점 질문', '예시 문항 질문 하나', '예시 문항 질문 둘',
     '예시 마지막 질문', '마지막으로 우리에게 궁금한 것이 있나요?', '예시 첫 질문', '예시 둘째 주제 질문']);
   assert.deepEqual(view.root.findAllByType('h2').map(h => text(h).replace(/\d+$/, '')), ['인성 질문', '자기소개서 질문']);
   assert.ok(!text(view.toJSON()).includes('예시 CS 질문') && !text(view.toJSON()).includes('예시 장 하나'));
@@ -227,6 +235,7 @@ try {
 
   // 하나씩 보기: 질문마다 한 장이고, 마지막 장 다음은 첫 장으로, 첫 장 이전은 마지막 장으로 돈다
   await click('하나씩 보기');
+  assert.equal(text(dialog().findByProps({ className: 'ih-focus-q' })), '[예시 대표 출처] 예시 자기소개 질문');
   const count = () => text(dialog().find(n => n.props.className === 'ih-focus-count'));
   const pages = Number(count().split(' / ')[1]);
   assert.ok(pages > total && count().startsWith('1 /') && text(dialog()).includes('예시 자기소개 질문'));
@@ -374,7 +383,7 @@ try {
   await act(async () => view.root.findAll(n => n.type === 'select' && n.props.value === 'resume')[0].props.onChange({ target: { value: 'intro' } }));
   await fill(form('질문 추가'), '새로 넣은 질문', '새 답변');
   assert.equal(cards().length, before + 3);
-  assert.deepEqual(questions().slice(0, 2), ['예시 자기소개 질문', '새로 넣은 질문']);
+  assert.deepEqual(questions().slice(0, 2), ['[예시 대표 출처] 예시 자기소개 질문', '새로 넣은 질문']);
   assert.ok(button('+ 질문 추가'));
 
   // 붙여 넣으면서 지금 있는 문항을 모두 지우고 그 글만 남길 수 있다(묻고 나서 바꾼다)
