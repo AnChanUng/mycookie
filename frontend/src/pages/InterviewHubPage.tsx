@@ -57,6 +57,10 @@ export default function InterviewHubPage({ back, extras = null }: { back?; extra
   }, []);
   useEffect(() => load(), [load]);
   const stacks = state.status === 'ready' ? experienceStacks(state.docs['resume-deck']) : [];
+  // 면접준비 방법은 질문 자료와 따로 읽는다. 질문 자료가 없거나 못 읽어도 준비 방법은 열 수 있게 한다
+  const [params] = useSearchParams();
+  const methodOnly = state.status === 'empty' || state.status === 'error';
+  const methodLink = <> <Link to={`?c=${METHOD_TAB.id}`}>{METHOD_TAB.name}</Link>은 따로 볼 수 있어요.</>;
 
   return <div className="ih-page fade-in">
     <header className="ih-head">
@@ -73,8 +77,9 @@ export default function InterviewHubPage({ back, extras = null }: { back?; extra
     <TodayGlossary />
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {/* 일부만 받은 채로 열면 학습 완료 기록에서 그 질문들이 빠질 수 있어, 모두 받은 뒤에만 연다 */}
-    {state.status === 'empty' && <p role="status">서버에 아직 자료가 없어요({state.missing.map(docLabel).join(', ')}). <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.</p>}
-    {state.status === 'error' && <p role="alert">{state.error || '질문을 불러오지 못했어요.'} 로그인 상태를 확인하고 <button type="button" className="ih-link-btn" onClick={() => { setState({ status: 'loading', docs: {} }); load(); }}>다시 불러오기</button></p>}
+    {state.status === 'empty' && <p role="status">서버에 아직 자료가 없어요({state.missing.map(docLabel).join(', ')}). <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.{methodLink}</p>}
+    {state.status === 'error' && <p role="alert">{state.error || '질문을 불러오지 못했어요.'} 로그인 상태를 확인하고 <button type="button" className="ih-link-btn" onClick={() => { setState({ status: 'loading', docs: {} }); load(); }}>다시 불러오기</button>{methodLink}</p>}
+    {methodOnly && params.get('c') === METHOD_TAB.id && <div className="ih-main"><InterviewMethod token={account()?.token || ''} /></div>}
     {state.status === 'ready' && <AnswerCores.Provider value={state.docs['answer-cores']?.ANSWER_CORES || {}}><Hub docs={state.docs} /></AnswerCores.Provider>}
   </div>;
 }

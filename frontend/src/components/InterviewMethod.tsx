@@ -8,6 +8,8 @@ import { privatePath } from '../privatePath';
 export const METHOD_DOC = 'interview-method';
 
 const list = value => (Array.isArray(value) ? value : []);
+// 객체 항목만 남긴다. 올린 자료에 null 같은 값이 섞여도 화면이 멈추지 않게 한다
+const objects = value => list(value).filter(v => v && typeof v === 'object' && !Array.isArray(v));
 const text = value => (typeof value === 'string' ? value : '');
 
 /** **굵게** 표시만 살린 글. 나머지는 그대로 글자로 보여 준다 */
@@ -25,7 +27,7 @@ const clock = seconds => {
 
 function Flow({ block }: { block? }) {
   return <ol className="im-flow">
-    {list(block.items).map((item, i) => <li key={i}>
+    {objects(block.items).map((item, i) => <li key={i}>
       <span className="im-flow-step">{text(item.tag) || i + 1}</span>
       <b><Rich value={item.title} /></b>
       {item.text && <p><Rich value={item.text} /></p>}
@@ -35,7 +37,7 @@ function Flow({ block }: { block? }) {
 
 function Cards({ block }: { block? }) {
   return <div className="im-cards">
-    {list(block.items).map((item, i) => <div className={`im-card${item.strong ? ' im-card--strong' : ''}`} key={i}>
+    {objects(block.items).map((item, i) => <div className={`im-card${item.strong ? ' im-card--strong' : ''}`} key={i}>
       <b><Rich value={item.title} /></b>
       {item.text && <p><Rich value={item.text} /></p>}
       {list(item.points).length > 0 && <ul>{list(item.points).map((p, j) => <li key={j}><Rich value={p} /></li>)}</ul>}
@@ -55,7 +57,7 @@ function Table({ block }: { block? }) {
 
 function Bars({ block }: { block? }) {
   return <ul className="im-bars">
-    {list(block.items).map((item, i) => {
+    {objects(block.items).map((item, i) => {
       const value = Math.min(100, Math.max(0, Number(item.value) || 0));
       return <li key={i}>
         <span className="im-bar-label"><Rich value={item.label} /></span>
@@ -131,7 +133,8 @@ function LocalVideo({ chapters, videoRef, src, setSrc }: { chapters?; videoRef?;
   const pick = e => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setSrc(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(file); });
+    // 주소는 한 번만 만든다. 앞서 고른 영상의 주소는 아래 InterviewMethod의 정리 effect가 놓아 준다
+    setSrc(URL.createObjectURL(file));
   };
   const jump = t => {
     const v = videoRef.current;
@@ -147,8 +150,8 @@ function LocalVideo({ chapters, videoRef, src, setSrc }: { chapters?; videoRef?;
     {src
       ? <video ref={videoRef} src={src} controls preload="metadata" />
       : <p className="im-note">이 기기에 있는 영상 파일을 골라 주세요. 영상은 이 브라우저 안에서만 열리고 서버에 올라가지 않아요.</p>}
-    {list(chapters).length > 0 && <ol className="im-chapters">
-      {list(chapters).map((c, i) => <li key={i}>
+    {objects(chapters).length > 0 && <ol className="im-chapters">
+      {objects(chapters).map((c, i) => <li key={i}>
         <button type="button" disabled={!src} onClick={() => jump(c.t)}><span>{clock(c.t)}</span> {text(c.label)}</button>
       </li>)}
     </ol>}

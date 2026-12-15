@@ -204,10 +204,11 @@ try {
   };
   // 면접준비 방법 문서(서버에만 둔다). 시험용 글만 넣는다
   const methodDoc = {
-    title: '시험 안내', intro: '**순서**대로 본다.', chapters: [{ t: 65, label: '첫 장면' }],
+    title: '시험 안내', intro: '**순서**대로 본다.', chapters: [null, { t: 65, label: '첫 장면' }],
     sections: [
       { id: 'a', title: '첫 장', summary: '요약', at: 65, blocks: [
-        { type: 'flow', items: [{ title: '하나', text: '첫 단계' }, { title: '둘', text: '둘째 단계' }] },
+        { type: 'flow', items: [{ title: '하나', text: '첫 단계' }, null, { title: '둘', text: '둘째 단계' }] },
+        { type: 'cards', items: [null, { title: '카드' }] },
         { type: 'bars', items: [{ label: '막대', value: 140 }] },
         { type: 'table', rowHead: true, head: ['가', '나'], rows: [['행', '칸']] },
         { type: 'compare', bad: { title: '나쁜 답', points: ['길다'] }, good: { title: '좋은 답', points: ['짧다'] } },
@@ -416,6 +417,8 @@ try {
   assert.equal(text(method.findByType('strong')), '순서');
   assert.deepEqual(method.findAll(n => n.type === 'section' && n.props.className === 'im-section').map(n => text(n.findByType('h3'))), ['첫 장', '둘째 장']);
   assert.equal(method.findAll(n => n.props.className === 'im-flow').length, 1);
+  assert.equal(method.find(n => n.props.className === 'im-flow').findAllByType('li').length, 2, '객체가 아닌 항목은 건너뛴다');
+  assert.equal(method.findAll(n => n.props.className === 'im-chapters')[0].findAllByType('li').length, 1);
   assert.equal(method.find(n => n.props.className === 'im-bar-fill').props.style.width, '100%', '막대는 100%를 넘지 않는다');
   assert.ok(!text(method).includes('그리지 않는다'), '모르는 블록은 건너뛴다');
   assert.ok(text(method).includes('저는 ____입니다.'));
@@ -487,6 +490,12 @@ try {
   await mount('/x');
   assert.equal(view.root.findAll(n => n.props.className === 'ih-question').length, 0);
   assert.ok(text(view.toJSON()).includes('서버에 아직 자료가 없어요') && text(view.toJSON()).includes('공식 면접 질문과 답변'));
+  assert.equal(view.root.findAll(n => n.type === 'article' && n.props['aria-label'] === '면접준비 방법').length, 0);
+  view.unmount();
+  // 질문 자료가 없어도 면접준비 방법은 따로 열린다
+  await mount('/x?c=method');
+  assert.ok(text(view.toJSON()).includes('서버에 아직 자료가 없어요'));
+  assert.equal(text(view.root.find(n => n.type === 'article' && n.props['aria-label'] === '면접준비 방법').findByType('h2')), '시험 안내');
   view.unmount();
   remote.deny('interview-answers'); forgetPrivate();
   await mount('/x');
