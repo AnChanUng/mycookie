@@ -56,12 +56,49 @@ export const TWO_POINT_TEMPLATE = [
   ['둘째', '둘째, **○○입니다.** △△에서 □□를 했고, 그 결과 ○○를 얻었습니다.'],
   ['맺음', '이 두 가지를 바탕으로 ○○에 기여하겠습니다.'],
 ];
-export const ANSWER_TEMPLATES = [
+// 두괄식 첫 문장을 여는 세 가지 방식. 일반형은 노력과 결과를 한 문장에, 재정의는 키워드의 내 정의로 시작,
+// 구체화는 상황 한 줄 뒤 첫째, 둘째로 행동을 나눈다
+export const LEAD_GENERAL_TEMPLATE = [
+  ['노력과 결과', '○○ 당시 **△△를 위해 □□하는 노력을 했기에**, ◇◇를 해내며 ○○ 달성에 기여할 수 있었습니다.'],
+];
+export const LEAD_REDEFINE_TEMPLATE = [
+  ['나의 정의', '**제가 생각하는 ○○이란 △△라고 생각합니다.**'],
+  ['근거와 결과', '이러한 노력으로 □□ 당시 ◇◇하며 ○○ 성과를 얻을 수 있었습니다.'],
+];
+export const LEAD_CONCRETE_TEMPLATE = [
+  ['상황', '□□ 당시, △△ 상황에서'],
+  ['첫째', '첫째, **○○라는 생각으로** □□했고'],
+  ['둘째', '둘째, ◇◇를 반영해 **△△를 실행할 수 있었습니다.**'],
+  ['결과', '이를 통해 ○○ 성과를 얻었습니다.'],
+];
+export type AnswerTemplateDef = { id: string; name: string; lines: string[][]; edited?: boolean };
+export const ANSWER_TEMPLATES: AnswerTemplateDef[] = [
   { id: 'lead', name: '두괄식', lines: ANSWER_TEMPLATE },
   { id: 'two', name: '두 가지', lines: TWO_POINT_TEMPLATE },
+  { id: 'lead-general', name: '두괄식 일반형', lines: LEAD_GENERAL_TEMPLATE },
+  { id: 'lead-redefine', name: '두괄식 재정의', lines: LEAD_REDEFINE_TEMPLATE },
+  { id: 'lead-concrete', name: '두괄식 구체화', lines: LEAD_CONCRETE_TEMPLATE },
 ];
+
+/** 서버에 저장한 고친 템플릿({ [id]: [[라벨, 문장], ...] })을 기본 템플릿 위에 덮는다. 모양이 틀린 값은 버린다 */
+export function mergeAnswerTemplates(saved): AnswerTemplateDef[] {
+  const custom = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  return ANSWER_TEMPLATES.map(t => {
+    const lines = custom[t.id];
+    const ok = Array.isArray(lines) && lines.length > 0 && lines.every(l => Array.isArray(l) && l.length === 2 && l.every(v => typeof v === 'string'));
+    return ok ? { ...t, lines, edited: true } : t;
+  });
+}
+/** 고치는 칸의 글: 한 줄에 "라벨: 문장" */
+export const templateToText = lines => lines.map(([label, line]) => `${label}: ${line}`).join('\n');
+/** 고친 글을 줄 목록으로. 콜론이 없는 줄은 라벨 없이 문장만 둔다. 빈 줄은 뺀다 */
+export const textToTemplate = text => text.split('\n').map(s => s.trim()).filter(Boolean).map(s => {
+  const i = s.indexOf(':');
+  return i > 0 && i <= 20 ? [s.slice(0, i).trim(), s.slice(i + 1).trim()] : ['', s];
+});
+
 /** 답변 칸에 넣는 글. 직접 쓴 답은 적은 그대로 보여 주므로 굵게 표시(**)는 뺀다 */
-export const answerTemplateText = (id = 'lead') => (ANSWER_TEMPLATES.find(t => t.id === id) || ANSWER_TEMPLATES[0]).lines.map(([, line]) => line.replaceAll('**', '')).join('\n');
+export const answerTemplateText = (id = 'lead', templates = ANSWER_TEMPLATES) => (templates.find(t => t.id === id) || templates[0]).lines.map(([, line]) => line.replaceAll('**', '')).join('\n');
 
 const RULES: [string, RegExp][] = [
   ['ai', /\bai\b|\bllm\b|\brag\b|\bmcp\b|파인\s?튜닝|미세\s?조정|fine[- ]?tun|머신\s?러닝|machine learning|딥\s?러닝|deep learning|임베딩|embedding|벡터\s?(?:db|데이터베이스)|vector (?:db|database)|트랜스포머|\btransformer\b|프롬프트|\bprompt\b|환각|hallucination|컨텍스트 윈도우|context window/i],
