@@ -21,6 +21,15 @@ export const TECH_CATEGORIES = [
   { id: 'data', name: '데이터 처리' },
   { id: 'ai', name: 'AI / LLM' },
 ];
+// 세부 카테고리 ID와 기존 주소는 유지하면서 상위 분류로 탐색한다.
+export const TECH_GROUPS = [
+  { id: 'cs', name: 'CS', categories: ['algorithm', 'os', 'network', 'design'] },
+  { id: 'java-spring', name: 'Java / Spring', categories: ['java', 'spring', 'jpa'] },
+  { id: 'database', name: 'DB', categories: ['db', 'cache', 'data'] },
+  { id: 'backend', name: '백엔드 / 운영', categories: ['web', 'security', 'messaging', 'testing', 'infra', 'ops'] },
+  { id: 'ai', name: 'AI / LLM', categories: ['ai'] },
+];
+export const techGroupFor = id => TECH_GROUPS.find(g => g.id === id || g.categories.includes(id));
 export const RESUME_CATEGORY = { id: 'resume', name: '이력서/포트폴리오' };
 export const PERSONAL_CATEGORY = { id: 'personal', name: '인성' };
 export const ALL_CATEGORIES = [...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY];
@@ -176,7 +185,10 @@ export function topicCards(doc, topics, place) {
     const category = place(t, qs);
     if (!qs.length || !category) return [];
     const [first, ...followups] = qs;
-    return [{ ...first, category, topic: t.title.trim(), source: text(t.source), ...(category === 'resume' ? { resumeSection: t.section === 'portfolio' || doc === 'portfolio-tech' ? 'portfolio' : 'experience' } : {}), followups }];
+    const meta = t.portfolioGroup;
+    const portfolioGroup = category === 'resume' && text(meta?.id) && text(meta?.title) && Number.isFinite(meta?.order)
+      ? { id: text(meta.id), title: text(meta.title), order: meta.order } : null;
+    return [{ ...first, category, topic: t.title.trim(), source: text(t.source), ...(category === 'resume' ? { resumeSection: t.section === 'portfolio' || doc === 'portfolio-tech' ? 'portfolio' : 'experience' } : {}), ...(portfolioGroup ? { portfolioGroup } : {}), followups }];
   });
 }
 
@@ -217,6 +229,19 @@ export function practiceCards(cards) {
     }));
 }
 
+/** 선택적 포트폴리오 목차. 문항의 ID, 편집 및 학습 기록은 바꾸지 않는다. */
+export function groupPortfolioCards(cards) {
+  const groups = new Map<string, { id: string; title: string; order: number; cards: any[] }>();
+  const other = [];
+  for (const card of cards) {
+    const group = card.portfolioGroup;
+    if (!group) { other.push(card); continue; }
+    if (!groups.has(group.id)) groups.set(group.id, { ...group, cards: [] });
+    groups.get(group.id).cards.push(card);
+  }
+  return { groups: [...groups.values()].sort((a, b) => a.order - b.order), other };
+}
+
 /** 카테고리별 카드 수 */
 export function countByCategory(cards) {
   const counts = Object.fromEntries(ALL_CATEGORIES.map(c => [c.id, 0]));
@@ -229,9 +254,10 @@ export function filterCards(cards, { tab = 'all', query = '', hideDone = false, 
   const techIds = new Set(TECH_CATEGORIES.map(c => c.id));
   const done = new Set(completed);
   const q = query.trim().toLowerCase();
-  return cards.filter(card => (tab === 'all' ? techIds.has(card.category) : card.category === tab)
+  const group = TECH_GROUPS.find(g => g.id === tab);
+  return cards.filter(card => (tab === 'all' ? techIds.has(card.category) : group ? group.categories.includes(card.category) : card.category === tab)
     && (!hideDone || !done.has(card.id))
-    && (!q || [card.question, card.topic, ...card.followups.map(f => f.question)].some(v => v?.toLowerCase().includes(q))));
+    && (!q || [card.question, card.topic, card.portfolioGroup?.title, ...card.followups.map(f => f.question)].some(v => v?.toLowerCase().includes(q))));
 }
 
 /**
@@ -270,6 +296,6 @@ export function visibleQuestions(cards, completed, hideDone) {
 export function focusDeck(cards) {
   return cards.flatMap(card => [
     { ...card, cardId: card.id, followupIndex: 0 },
-    ...card.followups.map((f, i) => ({ ...f, category: card.category, topic: card.topic, cardId: card.id, followupIndex: i + 1, parent: card.question })),
+    ...card.followups.map((f, i) => ({ ...f, category: card.category, topic: card.topic, sourceLabel: card.sourceLabel, cardId: card.id, followupIndex: i + 1, parent: card.question })),
   ]);
 }

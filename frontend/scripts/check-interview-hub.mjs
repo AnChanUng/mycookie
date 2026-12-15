@@ -224,6 +224,19 @@ try {
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
   assert.ok(tabNames[0].startsWith('기술 전체'));
+  assert.deepEqual(tabNames.slice(1, 6).map(t => t.replace(/\d+$/, '')), ['CS', 'Java / Spring', 'DB', '백엔드 / 운영', 'AI / LLM']);
+  assert.equal(tabNames.length, 8);
+  assert.deepEqual(hub.TECH_GROUPS.flatMap(g => g.categories).sort(), hub.TECH_CATEGORIES.map(c => c.id).sort());
+  const grouped = hub.groupPortfolioCards(hub.topicCards('resume-deck', [
+    { ...deck[0], portfolioGroup: { id: 'b', title: '두 번째 예시', order: 2 } },
+    { ...deck[0], id: 'first', portfolioGroup: { id: 'a', title: '첫 번째 예시', order: 1 } },
+    { ...deck[0], id: 'extra' },
+    { ...deck[0], id: 'second-related', portfolioGroup: { id: 'b', title: '두 번째 예시', order: 2 } },
+  ], () => 'resume'));
+  assert.deepEqual(grouped.groups.map(g => [g.id, g.cards.length]), [['a', 1], ['b', 2]]);
+  assert.equal(grouped.other.length, 1);
+  assert.equal(grouped.groups[1].cards[0].id, resume[0].id);
+  assert.equal(hub.filterCards(grouped.groups[1].cards, { tab: 'resume', query: '두 번째' }).length, 2);
   assert.ok(tabNames.some(t => t.startsWith('AI / LLM')));
   assert.ok(tabNames.some(t => t.startsWith('이력서/포트폴리오')));
   assert.ok(tabNames.at(-1).startsWith('인성'), '인성은 맨 끝');
@@ -236,7 +249,9 @@ try {
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
   assert.ok(questions().includes('자기소개'));
   assert.ok(!questions().includes('Redis란 무엇인가요?'));
-  await act(async () => tabs.find(t => text(t).startsWith('데이터베이스')).props.onClick());
+  await act(async () => tabs.find(t => /^DB\d/.test(text(t))).props.onClick());
+  assert.ok(questions().includes('Redis란 무엇인가요?'), 'DB 상위 분류에는 캐시도 표시한다');
+  await act(async () => view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab')).find(t => text(t).startsWith('데이터베이스')).props.onClick());
   assert.ok(questions().includes('DB 인덱스는 어떤 원리로 조회를 빠르게 하나요?'));
   assert.ok(!questions().includes('Redis란 무엇인가요?'));
   assert.ok(questions().every(q => !q.includes('JVM')));
@@ -285,7 +300,9 @@ try {
   await act(async () => addAi().props.onSubmit({ preventDefault() {} }));
   assert.ok(questions().includes('AI 테스트 질문'));
   assert.equal(savedEdits.find(row => row.question === 'AI 테스트 질문').hub, 'ai');
-  await act(async () => tabs.find(t => text(t).startsWith('데이터베이스')).props.onClick());
+  await act(async () => tabs.find(t => /^DB\d/.test(text(t))).props.onClick());
+  assert.ok(questions().includes('Redis란 무엇인가요?'), 'DB 상위 분류에는 캐시도 표시한다');
+  await act(async () => view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab')).find(t => text(t).startsWith('데이터베이스')).props.onClick());
   await pick('Depth 1');
   assert.deepEqual(checkedNames(), ['Depth 1']);
   await pick('Depth 2');

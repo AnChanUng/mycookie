@@ -79,6 +79,12 @@ try {
   {
     // 기본 카드와 그 꼬리질문을 고치면 고친 글만 문서의 BUILTIN_EDITS에 남고, 화면에는 고친 글이 보인다
     const cardsMod = await server.ssrLoadModule('/src/data/planCards.ts');
+    const sample = [{ id: 'essay:example', question: '예시 질문', followups: [] }];
+    const labelled = cardsMod.withSourceLabels(sample, { 'essay:example': '자소서 1번' });
+    assert.equal(labelled[0].sourceLabel, '자소서 1번');
+    assert.equal(labelled[0].question, sample[0].question);
+    assert.equal(labelled[0].id, sample[0].id);
+    assert.equal(cardsMod.filterPlan(labelled, { query: '자소서 1번' }).length, 1);
     const first = cardsMod.withBuiltin([], PREP_TOPICS)[0];
     const next = cardsMod.withEdit(cardsMod.withEdit({ ESSAY_QUESTIONS: [] }, first.id, { question: '고친 질문', answer: '고친 답' }), first.followups[1].id, { question: '고친 꼬리', answer: '고친 꼬리 답' });
     assert.deepEqual(Object.keys(next.BUILTIN_EDITS), [first.id, first.followups[1].id]);

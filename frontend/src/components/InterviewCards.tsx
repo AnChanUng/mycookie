@@ -113,9 +113,9 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
  * 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습).
  * follow({ completed, toggle, hideDone })를 주면 꼬리질문마다 학습 완료를 표시하고, hideDone이면 완료한 꼬리질문을 숨긴다
  */
-export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null }: { card?; done?; toggleDone?; startFocus?; edits?; hideCores?; follow? }) {
+export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null, defaultFollowOpen = false }: { card?; done?; toggleDone?; startFocus?; edits?; hideCores?; follow?; defaultFollowOpen? }) {
   const [answerOpen, setAnswerOpen] = useState(false);
-  const [followOpen, setFollowOpen] = useState(false);
+  const [followOpen, setFollowOpen] = useState(defaultFollowOpen);
   const [form, setForm] = useState(null);
   // 직접 추가한 질문은 추가할 때의 값(단계, 분류)을 그대로 두고 질문과 답만 바꾼다
   const saved = edits?.rows.find(r => r.id === card.id);
@@ -144,7 +144,7 @@ export function Card({ card, done, toggleDone, startFocus, edits = null, hideCor
     </div>
     {card.parent && <p className="ih-parent">앞 질문: {card.parent}</p>}
     {/* 질문을 누르면 그 질문부터 하나씩 보기로 들어가 바로 답해 볼 수 있다 */}
-    <h3 className="ih-question"><button type="button" className="ih-question-btn" title="이 질문부터 하나씩 보기" onClick={startFocus}>{card.question}</button></h3>
+    <h3 className="ih-question"><button type="button" className="ih-question-btn" title="이 질문부터 하나씩 보기" onClick={startFocus}>{card.sourceLabel && <span className="ih-question-source">[{card.sourceLabel}] </span>}{card.question}</button></h3>
     {card.cores?.length > 0 && !hideCores && <p className="ih-cores">{card.cores.join(' → ')}</p>}
     <div className="ih-card-actions">
       <button type="button" aria-expanded={answerOpen} onClick={() => setAnswerOpen(v => !v)}>{answerOpen ? `${answerLabel} 접기` : answerLabel}</button>
@@ -364,7 +364,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
       {(deleteError || edits?.error) && <p role="alert" className="ih-edit-error">{deleteError || edits?.error}</p>}
       {editing ? <QuestionForm title="질문 수정" form={form} setForm={setForm} onSubmit={submitEdit} onCancel={() => setForm(null)} saving={busy} /> : <>
       {item.parent && <p className="ih-focus-parent">앞 질문: {item.parent}</p>}
-      <h2 className="ih-focus-q">{item.question}</h2>
+      <h2 className="ih-focus-q">{item.sourceLabel && <span className="ih-question-source">[{item.sourceLabel}] </span>}{item.question}</h2>
       {!shown && <GlossaryCapture item={item} />}
       {item.cores?.length > 0 && !hideCores && <p className="ih-cores ih-focus-cores">{item.cores.join(' → ')}</p>}
       <Draft key={item.id} id={item.id} />

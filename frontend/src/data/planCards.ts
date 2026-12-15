@@ -112,6 +112,14 @@ export function withTargetedFollowups(cards, recipes, edited = {}, aliases = [])
   });
 }
 
+/** 제출 자료의 출처는 선택적 서버 메타데이터로 유지한다. 질문 자체와 편집/학습 ID는 바꾸지 않는다. */
+export function withSourceLabels(cards, labels = {}) {
+  return cards.map(card => {
+    const label = labels?.[card.id];
+    return typeof label === 'string' && label.trim() ? { ...card, sourceLabel: label.trim() } : card;
+  });
+}
+
 // 왼쪽 메뉴는 둘로만 나눈다: 프로젝트 경험(자기소개서와 발표에 쓴 경험에서 나오는 질문)과 그 밖의 인성 질문.
 // 카드의 group(자기소개, 지원동기 …)은 한 줄로 늘어놓는 순서와 문항을 넣을 묶음에 그대로 쓴다
 export const PREP_TABS = ['인성 질문', '자기소개서 질문'];
@@ -287,5 +295,5 @@ export function filterPlan(cards, { group = 'all', query = '', hideDone = false,
   const done = new Set(completed);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter(card => (group === 'all' || card.group === group) && (!hideDone || !done.has(card.id) || card.followups.some(f => !done.has(f.id)))
-    && words.every(w => [card.topic, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
+    && words.every(w => [card.topic, card.sourceLabel, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
 }
