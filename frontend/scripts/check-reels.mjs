@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 // Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { embedHeightFrom, estimateEmbedHeight, mergeReels, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.ts');
+  const { embedHeightFrom, estimateEmbedHeight, mergeReels, onInstagram, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.ts');
   const list = [
     { id: 'a', no: 1, category: 'Spring', categoryNo: null, title: '첫 편', cover: '/a.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/AAAAA1/' },
     { id: 'b', no: 2, category: 'DB', categoryNo: 1, title: '예약 편', cover: '/b.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
@@ -54,6 +54,14 @@ try {
     publishedAt: new Date(Date.parse('2026-12-10T09:00:00Z') + i * 86400_000).toISOString(),
   }));
   assert.equal(mergeReels(full, list).find(r => r.id === 'a').url, 'https://www.instagram.com/reel/AAAAA1/');
+
+  // 화면에는 서버가 지금 돌려준 편만 남긴다: 인스타그램에서 보관(숨김)하거나 지운 편(a)은 저장소에 주소가 있어도 뺀다
+  const hiddenItems = [{ url: 'https://www.instagram.com/reel/BBBBB2/', publishedAt: '2026-12-07T09:07:00Z' }];
+  assert.deepEqual(onInstagram(publishedReels(Date.parse('2026-12-08T12:00:00Z'), list, { needUrl: true }), hiddenItems).map(r => r.id), []);
+  assert.deepEqual(onInstagram(publishedReels(Date.parse('2026-12-08T12:00:00Z'), mergeReels(hiddenItems, list), { needUrl: true }), hiddenItems).map(r => r.id), ['b']);
+  // 서버가 30편을 꽉 채워 주어 합칠 때 주소가 남은 오래된 편도 화면에서는 뺀다
+  assert.ok(!onInstagram(mergeReels(full, list), full).some(r => r.id === 'a'));
+  assert.deepEqual(onInstagram(list, []), []);
 
   // 서버가 준 조회수는 같은 주소의 편에 붙고, 숫자가 아니면 붙지 않는다
   const counted = mergeReels([
