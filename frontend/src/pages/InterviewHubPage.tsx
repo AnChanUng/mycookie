@@ -15,6 +15,7 @@ import {
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
+import InterviewMethod from '../components/InterviewMethod';
 import './InterviewHub.css';
 
 // 면접 준비(소유자 전용). 기술 질문, 이력서 꼬리질문, 인성 질문을 한 화면에 모은다.
@@ -27,6 +28,8 @@ const SHARED_OPTIONAL = ['answer-cores'];
 const docLabel = key => PRIVATE_DOCS.find(d => d.key === key)?.label || key;
 const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
 const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_GROUPS];
+// 맨 위의 준비 방법 안내. 질문 목록이 아니라 서버 문서(면접준비 방법)를 보여 준다
+const METHOD_TAB = { id: 'method', name: '면접준비 방법' };
 const list = value => (Array.isArray(value) ? value : []);
 
 // extras: 머리말 아래에 둘 다른 자료 바로가기(선택)
@@ -102,7 +105,7 @@ function Hub({ docs }: { docs? }) {
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
   const [params, setParams] = useSearchParams();
   // 지운 카테고리처럼 모르는 주소로 들어오면 기술 전체를 연다
-  const tab = [...TABS, ...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
+  const tab = [...TABS, ...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY, METHOD_TAB].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
   const [hideCores, setHideCores] = useState(false);
@@ -140,12 +143,13 @@ function Hub({ docs }: { docs? }) {
   const summaryCount = list => list.reduce((sum, c) => sum + 1 + c.followups.length, 0);
   return <div className="ih-layout ih-layout--compact">
     <SideTabs label="면접 질문 카테고리" groups={[
+      { label: '준비', current: tab, choose, items: [METHOD_TAB] },
       { label: '기술', current: activeGroup?.id || tab, choose, items: TABS.map(t => ({ ...t, count: t.id === 'all' ? techTotal : TECH_GROUPS.find(g => g.id === t.id).categories.reduce((sum, id) => sum + counts[id], 0) })).filter(t => t.id === 'all' || t.count) },
       { label: '세부 분류', soft: true, current: tab, choose, items: activeGroup?.categories.length > 1 ? TECH_CATEGORIES.filter(c => activeGroup.categories.includes(c.id) && counts[c.id]).map(c => ({ ...c, count: counts[c.id] })) : [] },
       { label: '이력서, 인성', sub: true, current: tab, choose, items: [RESUME_CATEGORY, PERSONAL_CATEGORY].map(t => ({ ...t, count: t.id === RESUME_CATEGORY.id && fullPortfolio.groups.length ? fullPortfolio.groups.length + Number(fullPortfolio.other.length > 0) : counts[t.id] })) },
     ]} />
 
-    <div className="ih-main">
+    {tab === METHOD_TAB.id ? <div className="ih-main"><InterviewMethod token={user?.token || ''} /></div> : <div className="ih-main">
     <Toolbar query={query} setQuery={setQuery} depths={depths} setDepths={setDepths} hideDone={hideDone} setHideDone={setHideDone}
       done={doneCount} total={questionIds.length} canFocus={visible.length > 0} openFocus={() => openFocus()}>
       <label className="ih-check"><input type="checkbox" checked={hideCores} onChange={e => setHideCores(e.target.checked)} /> 핵심어 가리기</label>
@@ -153,7 +157,7 @@ function Hub({ docs }: { docs? }) {
     <CompletionStatus status={status} retry={retry} />
 
     {tab === RESUME_CATEGORY.id && !hasDeck && <p className="ih-intro">경험별 질문을 <Link to={privatePath('resume-deck') + '?edit=1'}>등록하기</Link></p>}
-    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} />}
+    {(tab === PERSONAL_CATEGORY.id || tab === RESUME_CATEGORY.id) && <AnswerTemplate key={tab} token={user?.token || ''} />}
     <PersonalAdd key={`add-${tab}`} edits={edits} tab={tab} />
     {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
@@ -182,7 +186,7 @@ function Hub({ docs }: { docs? }) {
       </ul>
     </details>
 
-    </div>
+    </div>}
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} edits={technicalEdits} stepDone hideCores={hideCores} onDelete={technicalEdits ? removeFromFocus : null} deleting={edits.saving} onClose={() => setFocus(null)} />}
   </div>;
 }

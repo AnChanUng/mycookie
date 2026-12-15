@@ -198,11 +198,30 @@ try {
     if (url === '/auth/me') return { data: { roles: ['OWNER'] } };
     const key = url.split('/').pop();
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
+    if (key === 'answer-templates') return { data: { data: savedTemplates } };
+    if (key === 'interview-method') return { data: { data: methodDoc } };
     return { data: { data: key === 'official-interview-edits' ? savedEdits : key === 'resume-deck' ? migratedDeck : docs[key] } };
+  };
+  // 면접준비 방법 문서(서버에만 둔다). 시험용 글만 넣는다
+  const methodDoc = {
+    title: '시험 안내', intro: '**순서**대로 본다.', chapters: [{ t: 65, label: '첫 장면' }],
+    sections: [
+      { id: 'a', title: '첫 장', summary: '요약', at: 65, blocks: [
+        { type: 'flow', items: [{ title: '하나', text: '첫 단계' }, { title: '둘', text: '둘째 단계' }] },
+        { type: 'bars', items: [{ label: '막대', value: 140 }] },
+        { type: 'table', rowHead: true, head: ['가', '나'], rows: [['행', '칸']] },
+        { type: 'compare', bad: { title: '나쁜 답', points: ['길다'] }, good: { title: '좋은 답', points: ['짧다'] } },
+        { type: 'unknown', text: '그리지 않는다' }] },
+      { id: 'b', title: '둘째 장', blocks: [{ type: 'checklist', items: ['할 일'] }, { type: 'template', title: '틀', lines: [['첫 문장', '저는 ____입니다.']] }] }],
   };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const remote = mockPrivateApi(api, FIXTURES, hubDocs);
-  api.put = async (url, body) => { if (url.endsWith('/official-interview-edits')) savedEdits = body.data; return { data: { ok: true } }; };
+  let savedTemplates = null;
+  api.put = async (url, body) => {
+    if (url.endsWith('/official-interview-edits')) savedEdits = body.data;
+    if (url.endsWith('/answer-templates')) savedTemplates = body.data;
+    return { data: { ok: true } };
+  };
   const { default: Page } = await server.ssrLoadModule('/src/pages/InterviewHubPage.tsx');
   const mount = async entry => {
     await act(async () => {
@@ -223,9 +242,10 @@ try {
 
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
-  assert.ok(tabNames[0].startsWith('기술 전체'));
-  assert.deepEqual(tabNames.slice(1, 6).map(t => t.replace(/\d+$/, '')), ['CS', 'Java / Spring', 'DB', '백엔드 / 운영', 'AI / LLM']);
-  assert.equal(tabNames.length, 8);
+  assert.equal(tabNames[0], '면접준비 방법', '면접준비 방법이 맨 위');
+  assert.ok(tabNames[1].startsWith('기술 전체'));
+  assert.deepEqual(tabNames.slice(2, 7).map(t => t.replace(/\d+$/, '')), ['CS', 'Java / Spring', 'DB', '백엔드 / 운영', 'AI / LLM']);
+  assert.equal(tabNames.length, 9);
   assert.deepEqual(hub.TECH_GROUPS.flatMap(g => g.categories).sort(), hub.TECH_CATEGORIES.map(c => c.id).sort());
   const grouped = hub.groupPortfolioCards(hub.topicCards('resume-deck', [
     { ...deck[0], portfolioGroup: { id: 'b', title: '두 번째 예시', order: 2 } },
@@ -366,13 +386,44 @@ try {
 
   // 인성 탭: 접힌 답변 템플릿과 질문 추가 칸에서 템플릿 삽입 기능을 유지한다
   await act(async () => tabs.find(t => text(t).startsWith('인성')).props.onClick());
-  // 상자 하나 안에 두괄식과 두 가지 템플릿이 함께 있다
+  // 상자 하나 안에 두괄식, 두 가지, 두괄식 세 방식(일반형, 재정의, 구체화) 템플릿이 함께 있다
   const template = view.root.find(n => n.props.className === 'ih-template');
-  assert.deepEqual(template.findAllByType('h3').map(text), ['두괄식', '두 가지']);
+  assert.deepEqual(template.findAllByType('h3').map(text), ['두괄식', '두 가지', '두괄식 일반형', '두괄식 재정의', '두괄식 구체화']);
+  assert.ok(text(template).includes('제가 생각하는 ○○이란 △△라고 생각합니다.') && text(template).includes('첫째, ○○라는 생각으로'));
   assert.ok(text(template).includes('두 가지로 답변드리겠습니다.') && text(template).includes('둘째, ○○입니다.'));
   assert.equal(template.props.open, false);
   for (const line of ['힘들었던 경험은 ○○입니다.', '인턴십에서 XX 업무를 하며 △△가 어려웠습니다.', '저는 □□로 개선했고, 그 결과 ○○를 얻었습니다.']) assert.ok(text(template).includes(line), line);
   assert.equal(text(template.findAllByType('strong')[0]), '○○입니다.');
+  // 소유자는 템플릿 글을 고쳐 서버(answer-templates)에 저장하고, 기본값으로 되돌릴 수 있다
+  const section = name => view.root.find(n => n.type === 'section' && n.props['aria-label'] === `${name} 템플릿`);
+  const button = (root, label) => root.find(n => n.type === 'button' && text(n) === label);
+  await act(async () => button(section('두괄식 재정의'), '고치기').props.onClick());
+  const area = section('두괄식 재정의').findByType('textarea');
+  assert.ok(area.props.value.startsWith('나의 정의: **제가 생각하는 ○○이란'), '고치는 칸은 "라벨: 문장" 줄로 시작한다');
+  await act(async () => area.props.onChange({ target: { value: '나의 정의: 제가 생각하는 책임감이란 끝까지 확인하는 것입니다.\n결과: 그 결과 ○○를 얻었습니다.' } }));
+  await act(async () => section('두괄식 재정의').findByType('form').props.onSubmit({ preventDefault() {} }));
+  assert.deepEqual(savedTemplates, { 'lead-redefine': [['나의 정의', '제가 생각하는 책임감이란 끝까지 확인하는 것입니다.'], ['결과', '그 결과 ○○를 얻었습니다.']] });
+  assert.ok(text(section('두괄식 재정의')).includes('고침') && text(section('두괄식 재정의')).includes('끝까지 확인하는 것입니다.'));
+  await act(async () => button(section('두괄식 재정의'), '기본값으로').props.onClick());
+  assert.deepEqual(savedTemplates, { reset: true }, '모두 되돌리면 빈 문서 대신 표시만 남긴다');
+  assert.ok(text(section('두괄식 재정의')).includes('제가 생각하는 ○○이란') && !text(section('두괄식 재정의')).includes('고침'));
+  // 면접준비 방법: 서버 문서를 도식으로 그리고, 영상은 이 기기 파일을 골라야 장면 이동이 켜진다
+  await act(async () => tabs.find(t => text(t) === '면접준비 방법').props.onClick());
+  await act(async () => { await new Promise(r => setTimeout(r, 20)); });
+  assert.ok(remote.calls.concat(requested).some(u => u.endsWith('/private/docs/interview-method')), '면접준비 방법은 서버 문서에서 받는다');
+  const method = view.root.find(n => n.props['aria-label'] === '면접준비 방법' && n.type === 'article');
+  assert.equal(text(method.findByType('h2')), '시험 안내');
+  assert.equal(text(method.findByType('strong')), '순서');
+  assert.deepEqual(method.findAll(n => n.type === 'section' && n.props.className === 'im-section').map(n => text(n.findByType('h3'))), ['첫 장', '둘째 장']);
+  assert.equal(method.findAll(n => n.props.className === 'im-flow').length, 1);
+  assert.equal(method.find(n => n.props.className === 'im-bar-fill').props.style.width, '100%', '막대는 100%를 넘지 않는다');
+  assert.ok(!text(method).includes('그리지 않는다'), '모르는 블록은 건너뛴다');
+  assert.ok(text(method).includes('저는 ____입니다.'));
+  assert.equal(view.root.findAll(n => n.props.className === 'ih-toolbar').length, 0, '면접준비 방법에서는 질문 도구 줄을 숨긴다');
+  const chapter = method.find(n => n.type === 'button' && text(n).includes('첫 장면'));
+  assert.equal(chapter.props.disabled, true, '영상을 고르기 전에는 장면 이동을 끈다');
+  assert.ok(text(chapter).startsWith('1:05'));
+  assert.equal(method.findAllByType('video').length, 0, '영상은 서버에서 받지 않는다');
   // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
   const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.tsx');
   let form = { question: '질문', answer: '' };
