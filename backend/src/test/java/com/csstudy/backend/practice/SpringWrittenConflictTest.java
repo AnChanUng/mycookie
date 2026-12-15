@@ -26,4 +26,15 @@ class SpringWrittenConflictTest {
         assertEquals(1, score("qualifier", "타입으로 후보를 찾는다. Qualifier로 후보를 좁히지 않는다."));
         assertEquals(1, score("prototype", "조회마다 새 객체를 만들지 않는다. 정정하면 조회마다 새 객체를 만든다."));
     }
+
+    @Test void negationOnlyCancelsTheNegatedClaim() throws Exception {
+        assertEquals(2, score("qualifier",
+            "타입으로 후보를 찾는다. 타입으로 후보를 찾되 이름만 비교하는 것은 아니며 Qualifier로 후보를 좁힌다."));
+        assertEquals(1, score("di", "final은 참조 재할당을 막지만 객체 내부 데이터를 덮어쓸 수 있다."));
+        assertEquals(1, score("cycle", "빈 생성 실패로 기동이 중단된다. 오류 없이 기동할 수 없다."));
+        assertEquals(1, score("prototype", "조회마다 같은 인스턴스는 아니고 새 인스턴스를 만든다."));
+        assertEquals(1, score("scope", "여러 번 호출해도 B는 처음 주입받은 객체와 동일하다."));
+        assertEquals(0, score("scope", "여러 번 호출해도 B는 처음 주입받은 객체와 동일하지 않다."));
+        assertEquals(0, score("cycle", "빈 생성 실패 없이 정상 기동한다."));
+    }
 }

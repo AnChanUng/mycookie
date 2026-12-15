@@ -23,10 +23,7 @@ export default function SiteFooter() {
       <div className="sf-inner">
         <div className="sf-top">
           <div className="sf-brand">
-            <Link to="/" className="sf-logo">
-              <img src="/brand-cookie.svg" alt="" width="24" height="24" />
-            </Link>
-            <p className="sf-tagline">개발자 올인원 학습 플랫폼, 마이쿠키.</p>
+            <p className="sf-tagline">개발자 올인원 학습 플랫폼</p>
           </div>
           <nav className="sf-links" aria-label="사이트 안내">
             <div>
