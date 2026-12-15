@@ -121,7 +121,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     return Object.entries(company.draw).flatMap(([sec, n]) =>
       shuffle(Q.filter(q => q.sec === sec)).sort((x, y) => rank(x) - rank(y)).slice(0, n).map(q => q.id));
   };
-  // 메뉴 첫 화면 표의 바로가기: ?start=exam은 모의고사를(회차가 있는 은행은 회차를 골라야 하므로 제외),
+  // 메뉴 첫 화면 표의 바로가기: ?start=exam은 모의고사를(회차가 있는 은행은 첫 회차를),
   // ?secs=영역,영역은 고른 영역 연습을 연다. &wrong=1이면 마지막에 틀린 문제만, &order=1이면 섞지 않는다.
   // ?set=회차키는 전공필기 첫 화면의 회차 버튼에서 그 회차 시험을 바로 연다
   const linked = () => {
@@ -136,7 +136,12 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     const sec = params.get('sec');
     const secIds = sec && SECTIONS[sec] ? Q.filter(q => q.sec === sec).map(q => q.id) : [];
     if (secIds.length) return { name: 'quiz', mode: 'practice', sec, ids: secIds };
-    if (params.get('start') === 'exam' && !(company.sets?.length)) {
+    if (params.get('start') === 'exam') {
+      // 회차가 있는 은행은 첫 회차를 바로 연다
+      if (SETS.length) {
+        const ids = Q.filter(q => q.set === SETS[0].key).map(q => q.id);
+        return ids.length ? { name: 'quiz', mode: 'set', sec: SETS[0].key, ids } : null;
+      }
       const ids = examIds();
       return ids.length ? { name: 'quiz', mode: 'exam', ids } : null;
     }
