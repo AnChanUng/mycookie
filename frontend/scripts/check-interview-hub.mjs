@@ -200,6 +200,8 @@ try {
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
     if (key === 'answer-templates') return { data: { data: savedTemplates } };
     if (key === 'interview-method') return { data: { data: methodDoc } };
+    if (key === 'interview-method-slide-001') return { data: { data: { at: 70, img: 'data:image/jpeg;base64,AAAA' } } };
+    if (key === 'interview-method-slide-002') return { data: { data: { img: 'javascript:alert(1)' } } };
     return { data: { data: key === 'official-interview-edits' ? savedEdits : key === 'resume-deck' ? migratedDeck : docs[key] } };
   };
   // 면접준비 방법 문서(서버에만 둔다). 시험용 글만 넣는다
@@ -207,6 +209,7 @@ try {
     title: '시험 안내', intro: '**순서**대로 본다.', chapters: [null, { t: 65, label: '첫 장면' }],
     sections: [
       { id: 'a', title: '첫 장', summary: '요약', at: 65, blocks: [
+        { type: 'slides', items: [1, 2] },
         { type: 'flow', items: [{ title: '하나', text: '첫 단계' }, null, { title: '둘', text: '둘째 단계' }] },
         { type: 'cards', items: [null, { title: '카드' }] },
         { type: 'bars', items: [{ label: '막대', value: 140 }] },
@@ -416,6 +419,10 @@ try {
   assert.equal(text(method.findByType('h2')), '시험 안내');
   assert.equal(text(method.findByType('strong')), '순서');
   assert.deepEqual(method.findAll(n => n.type === 'section' && n.props.className === 'im-section').map(n => text(n.findByType('h3'))), ['첫 장', '둘째 장']);
+  // 슬라이드 그림은 한 장씩 서버 문서로 받고, 그림 주소가 아닌 값은 그리지 않는다
+  assert.ok(requested.some(u => u.endsWith('/private/docs/interview-method-slide-001')), '슬라이드는 서버 문서에서 받는다');
+  assert.deepEqual(method.findAllByType('img').map(n => n.props.src), ['data:image/jpeg;base64,AAAA']);
+  assert.ok(text(method).includes('슬라이드를 불러오지 못했어요'));
   assert.equal(method.findAll(n => n.props.className === 'im-flow').length, 1);
   assert.equal(method.find(n => n.props.className === 'im-flow').findAllByType('li').length, 2, '객체가 아닌 항목은 건너뛴다');
   assert.equal(method.findAll(n => n.props.className === 'im-chapters')[0].findAllByType('li').length, 1);

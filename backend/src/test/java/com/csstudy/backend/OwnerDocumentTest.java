@@ -78,6 +78,17 @@ class OwnerDocumentTest {
         // 비공개 문제집 자료는 이 API로 읽을 수 없다(전용 API가 권한을 따로 확인한다)
         mvc.perform(get("/api/v1/private/docs/private-bank-data").header("Authorization", "Bearer " + owner)).andExpect(status().isNotFound());
 
+        // 면접준비 방법 슬라이드는 세 자리 번호 이름으로만 한 장씩 오가고, 같은 권한이 필요하다
+        String slide = "{\"data\":{\"at\":34,\"img\":\"data:image/jpeg;base64,AAAA\"}}";
+        mvc.perform(get("/api/v1/private/docs/interview-method-slide-001")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/private/docs/interview-method-slide-001").header("Authorization", "Bearer " + ordinary)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/private/docs/interview-method-slide-001").header("Authorization", "Bearer " + owner)
+                .contentType(MediaType.APPLICATION_JSON).content(slide)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/private/docs/interview-method-slide-001").header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.at").value(34));
+        mvc.perform(get("/api/v1/private/docs/interview-method-slide-1").header("Authorization", "Bearer " + owner)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/private/docs/interview-method-slide-0001").header("Authorization", "Bearer " + owner)).andExpect(status().isNotFound());
+
         // 포트폴리오(기술 항목) 질문 모음도 같은 권한으로만 오간다
         mvc.perform(get("/api/v1/private/docs/portfolio-tech")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/private/docs/portfolio-tech").header("Authorization", "Bearer " + ordinary)).andExpect(status().isForbidden());

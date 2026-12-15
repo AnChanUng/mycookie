@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 // 소유자(OWNER)만 읽고 쓰는 개인 자료. 이력서에서 만든 기술면접 질문처럼 저장소에 둘 수 없는 내용을 DB에 두고 권한으로 내려 준다
 @RestController
@@ -65,8 +66,11 @@ public class OwnerDocumentController {
         return Map.of("ok", true, "updatedAt", now);
     }
 
+    // 면접준비 방법의 슬라이드 그림은 한 장씩 따로 둔다(문서 하나의 글자 수 제한 안에 들게)
+    private static final Pattern SLIDE_KEY = Pattern.compile("interview-method-slide-\\d{3}");
+
     private static void checkKey(String key) {
-        if (!KEYS.contains(key)) throw new CookieException(CookieErrorCode.NOT_FOUND);
+        if (!KEYS.contains(key) && !SLIDE_KEY.matcher(key).matches()) throw new CookieException(CookieErrorCode.NOT_FOUND);
     }
 
     private JsonNode parse(String text) {
