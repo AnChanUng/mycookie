@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { allQuestions } from '../data/examQuestions';
 import { ACCOUNT_BANKS, bankPath } from '../accountRecords';
 import { useRecordsVersion } from '../hooks/useExamProgress';
 import { dailyWrongRows } from '../dailyPracticeRecords';
+import { ReviewCard } from './ExamCompanyPage';
+import { areaName } from '../accountRetry';
 import './DailyPracticePage.css';
 import './WeakPage.css';
 
@@ -26,6 +28,7 @@ function collect() {
   const areas = new Map();
   const topics = new Map();
   const banks = [];
+  const wrongs = []; // 한 번이라도 틀린 문제를 문제집 구분 없이 한 목록으로
   let seen = 0, correct = 0, wrong = 0, total = 0, marks = 0, lastAt = 0;
 
   for (const bank of ACCOUNT_BANKS) {
@@ -45,7 +48,7 @@ function collect() {
       bankC += s.c;
       bankW += s.w;
       if (s.last === 'w') bankOpen++;
-      if (s.w > 0) bankEver++;
+      if (s.w > 0) { bankEver++; wrongs.push({ key: `${bank.key}:${q.id}`, bank, q, s }); }
       if ((s.at || 0) > lastAt) lastAt = s.at || 0;
 
       const areaName = bank.sections?.[q.sec]?.name || q.sec || '기타';
@@ -84,6 +87,7 @@ function collect() {
     topics: [...topics.values()].filter(t => t.c + t.w >= 2).sort(byWeakest).slice(0, 15),
     banks: banks.sort((a, b) => b.open - a.open || b.seen - a.seen),
     everWrong: banks.reduce((n, b) => n + b.ever, 0),
+    wrongs,
   };
 }
 
@@ -107,16 +111,14 @@ export default function WeakPage() {
         <div className="page-header">
           <Link to="/" className="back-link">← 홈으로</Link>
           <h1>오답노트</h1>
-          <p>틀린 문제를 모아서 다시 풀 수 있어요.</p>
+
         </div>
-        <div className="empty">
-          <div className="empty-icon">📊</div>
-          아직 풀이 기록이 없습니다. 문제은행에서 몇 문제만 풀고 오면 약한 영역이 바로 보입니다.
-        </div>
-        <div className="exam-filters">
-          <Link className="exam-btn primary" to="/exam">기업별 기출문제</Link>
-          <Link className="exam-btn" to="/ncs">NCS</Link>
-        </div>
+        <section className="weak-hero">
+          <p className="weak-hero-k">다시 풀 문제</p>
+          <p className="weak-hero-n"><b>0</b>문제</p>
+          <Link className="weak-hero-cta" to="/exam">문제 풀러 가기<span aria-hidden="true">→</span></Link>
+          <p className="weak-hero-empty">아직 풀이 기록이 없습니다. 틀린 문제는 여기에 자동으로 모여요.</p>
+        </section>
         <PracticalLink />
       </div>
     );
@@ -130,10 +132,10 @@ export default function WeakPage() {
       <div className="page-header">
         <Link to="/" className="back-link">← 홈으로</Link>
         <h1>오답노트</h1>
-        <p>지금까지 틀린 문제를 모아서 다시 풀어요.</p>
+
       </div>
 
-      <WrongHero total={s.everWrong} banks={s.banks.filter(b => b.ever > 0)} />
+      <WrongNote rows={s.wrongs} />
 
       {daily.length > 0 && <DailyWrongSection rows={daily} />}
 
@@ -147,93 +149,105 @@ export default function WeakPage() {
       </div>
 
       {worst && worst.c + worst.w >= 3 && (
-        <p className="exam-lede">
-          지금 가장 약한 영역은 <b>{worst.name}</b>입니다. {worst.c + worst.w}번 풀어서 정답률 {rate(worst.c, worst.w)}%,
-          아직 {worst.open}문제가 틀린 상태입니다.
-        </p>
+        <p className="weak-worst">가장 약한 영역은 <b>{worst.name}</b>, 정답률 {rate(worst.c, worst.w)}%</p>
       )}
 
-      <div className="section-title">영역별 정답률 (낮은 순)</div>
-      <div className="exam-table-wrap">
-        <table className="exam-table admin-table">
-          <thead><tr><th>영역</th><th>정답률</th><th>푼 횟수</th><th>틀린 상태</th><th>문제은행</th><th className="admin-barcol">정답률</th></tr></thead>
-          <tbody>
-            {s.areas.map(a => (
-              <tr key={a.name}>
-                <td>{a.name}</td>
-                <td className="num">{rate(a.c, a.w)}%</td>
-                <td className="num">{a.c + a.w}</td>
-                <td className="num">{a.open}</td>
-                <td className="num">{a.banks.size}</td>
-                <td className="admin-barcol"><span className="admin-bar"><i style={{ width: `${rate(a.c, a.w)}%` }} /></span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="exam-note">푼 횟수가 적은 영역은 정답률이 크게 흔들립니다. 5회 이상 푼 영역부터 믿을 만합니다.</p>
+      <div className="section-title">영역별 정답률</div>
+      <ul className="weak-bars">
+        {s.areas.map(a => <BarRow key={a.name} name={a.name} pct={rate(a.c, a.w)} meta={`${a.c + a.w}회 풀이${a.open ? `, 틀린 상태 ${a.open}` : ''}`} />)}
+      </ul>
 
-      {s.topics.length > 0 && (
-        <>
-          <div className="section-title">약한 세부 주제</div>
-          <div className="exam-table-wrap">
-            <table className="exam-table admin-table">
-              <thead><tr><th>주제</th><th>영역</th><th>정답률</th><th>푼 횟수</th></tr></thead>
-              <tbody>
-                {s.topics.map(t => (
-                  <tr key={t.name}>
-                    <td>{t.name}</td>
-                    <td>{t.area}</td>
-                    <td className="num">{rate(t.c, t.w)}%</td>
-                    <td className="num">{t.c + t.w}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="exam-note">두 번 이상 푼 주제만 모았습니다. 정답률이 낮은 순서입니다.</p>
-        </>
-      )}
+      {s.topics.length > 0 && <>
+        <div className="section-title">약한 세부 주제</div>
+        <ul className="weak-bars">
+          {s.topics.map(t => <BarRow key={t.name} name={t.name} pct={rate(t.c, t.w)} meta={`${t.area}, ${t.c + t.w}회 풀이`} />)}
+        </ul>
+      </>}
 
       <div className="section-title">문제은행별 진도</div>
-      <p className="exam-lede">전체 {s.banks.length}개 문제은행 중 {s.banks.filter(b => b.seen).length}개를 풀기 시작했습니다. 아직 시작하지 않은 문제은행도 함께 보여 줍니다.</p>
-      <div className="exam-table-wrap">
-        <table className="exam-table admin-table">
-          <thead><tr><th>문제은행</th><th>푼 문제</th><th className="admin-barcol">진도</th><th>정답률</th><th>틀린 상태</th><th>바로 가기</th></tr></thead>
-          <tbody>
-            {s.banks.map(b => (
-              <tr key={b.key}>
-                <td>{b.name}</td>
-                <td className="num">{b.seen} / {b.total}</td>
-                <td className="admin-barcol"><span className="admin-bar"><i style={{ width: `${Math.round(b.seen / b.total * 100)}%` }} /></span></td>
-                <td className="num">{b.seen ? `${b.percent}%` : '–'}</td>
-                <td className="num">{b.seen ? b.open : '–'}</td>
-                <td><Link className="exam-btn sm" to={b.to}>{!b.seen ? '시작하기' : b.open ? '오답 다시 풀기' : '이어서 풀기'}</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="weak-banks">
+        {s.banks.map(b => (
+          <li key={b.key}>
+            <Link to={b.to}>
+              <span className="weak-bank-name">{b.name}<small>{b.seen} / {b.total}문제{b.seen ? `, 정답률 ${b.percent}%` : ''}</small></span>
+              <span className="weak-bar" aria-hidden="true"><i style={{ width: `${Math.round(b.seen / b.total * 100)}%` }} /></span>
+              <span className="weak-bank-go">{!b.seen ? '시작하기' : b.open ? `오답 ${b.open}` : '이어서 풀기'}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
       </details>}
       <PracticalLink />
     </div>
   );
 }
 
-// 틀렸던 문제 전체를 한 번에 다시 풀게 하는 입구. 풀이 엔진은 '전체 오답 다시 풀기'(/account/retry)를 그대로 쓴다
-function WrongHero({ total, banks }: { total?; banks? }) {
-  return (
+// 문제집 구분 없이 틀린 문제를 한곳에 모은 오답노트. 자격증 CBT처럼 과목으로 거르고, 고른 범위를 바로 다시 푼다.
+// 다시 풀기는 '전체 오답 다시 풀기'(/account/retry) 엔진에 거르기 조건(area, open, n)을 넘긴다
+function WrongNote({ rows }: { rows? }) {
+  const [area, setArea] = useState('all');
+  const [onlyOpen, setOnlyOpen] = useState(true);
+  const [sort, setSort] = useState('many');
+  const areaOf = r => areaName(r.bank, r.q);
+  const scoped = rows.filter(r => !onlyOpen || r.s.last === 'w');
+  const counts = new Map();
+  for (const r of scoped) counts.set(areaOf(r), (counts.get(areaOf(r)) || 0) + 1);
+  const areas = [...counts.entries()].sort((x, y) => y[1] - x[1]);
+  const pick = area !== 'all' && !counts.has(area) ? 'all' : area;
+  const list = scoped.filter(r => pick === 'all' || areaOf(r) === pick)
+    .sort(sort === 'many' ? (x, y) => y.s.w - x.s.w || (y.s.at || 0) - (x.s.at || 0) : (x, y) => (y.s.at || 0) - (x.s.at || 0));
+  const params = new URLSearchParams();
+  if (pick !== 'all') params.set('area', pick);
+  if (onlyOpen) params.set('open', '1');
+  const retry = n => `/account/retry${params.size || n ? '?' : ''}${[params.toString(), n ? `n=${n}` : ''].filter(Boolean).join('&')}`;
+
+  return <>
     <section className="weak-hero">
-      <p className="weak-hero-k">지금까지 틀린 문제</p>
-      <p className="weak-hero-n"><b>{total.toLocaleString()}</b>문제</p>
-      {total > 0
-        ? <Link className="weak-hero-cta" to="/account/retry">틀린 문제 다시 풀기<span aria-hidden="true">→</span></Link>
-        : <p className="weak-hero-empty">아직 틀린 문제가 없어요. 문제를 풀다 틀리면 여기에 모입니다.</p>}
-      {banks.length > 0 && <ul className="weak-hero-list" aria-label="문제집별 틀린 문제">
-        {banks.map(b => <li key={b.key}><Link to={b.to}><span>{b.name}</span><b>{b.ever}</b></Link></li>)}
-      </ul>}
+      <p className="weak-hero-k">{onlyOpen ? '아직 틀린 상태인 문제' : '한 번이라도 틀린 문제'}{pick !== 'all' && `, ${pick}`}</p>
+      <p className="weak-hero-n"><b>{list.length.toLocaleString()}</b>문제</p>
+      {list.length > 0
+        ? <div className="weak-hero-acts">
+          <Link className="weak-hero-cta" to={retry(0)}>{list.length}문제 다시 풀기<span aria-hidden="true">→</span></Link>
+          {list.length > 20 && <Link className="weak-hero-sub" to={retry(20)}>20문제만 랜덤</Link>}
+        </div>
+        : <p className="weak-hero-empty">{rows.length ? '다시 풀 문제를 모두 맞혔어요.' : '아직 틀린 문제가 없어요. 문제를 풀다 틀리면 여기에 모입니다.'}</p>}
     </section>
-  );
+
+    {rows.length > 0 && <>
+      <div className="weak-tools">
+        <div className="weak-chips" role="group" aria-label="과목">
+          <button type="button" aria-pressed={pick === 'all'} onClick={() => setArea('all')}>전체 <b>{scoped.length}</b></button>
+          {areas.map(([name, n]) => <button key={name} type="button" aria-pressed={pick === name} onClick={() => setArea(name)}>{name} <b>{n}</b></button>)}
+        </div>
+        <div className="weak-opts">
+          <label><input type="checkbox" checked={onlyOpen} onChange={e => setOnlyOpen(e.target.checked)} /> 맞힌 문제 숨기기</label>
+          <select value={sort} onChange={e => setSort(e.target.value)} aria-label="정렬">
+            <option value="many">많이 틀린 순</option>
+            <option value="recent">최근 틀린 순</option>
+          </select>
+        </div>
+      </div>
+      <ol className="weak-list">
+        {list.map((r, i) => <li key={r.key}>
+          <WrongRow r={r} n={i + 1} area={areaOf(r)} />
+        </li>)}
+      </ol>
+    </>}
+  </>;
+}
+
+// 펼친 문제만 정답과 해설을 그린다(해설 그림, 쿠키에게 묻기는 펼칠 때 불러온다)
+function WrongRow({ r, n, area }: { r?; n?; area? }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary>
+      <span className="weak-qn">{n}</span>
+      <span className="weak-qt">{r.q.q}<small>{area}, {r.bank.name}</small></span>
+      <span className={`weak-qs ${r.s.last === 'w' ? 'open' : 'done'}`}>{r.s.last === 'w' ? `${r.s.w}회 틀림` : '맞힘'}</span>
+    </summary>
+    {open && <ReviewCard studyBank={r.bank.key} q={r.q} sections={r.bank.sections || { [r.q.sec]: { name: area } }}
+      extra={<span className="exam-chip wrong">오답 {r.s.w}회</span>} />}
+  </details>;
 }
 
 const MARKS = ['①', '②', '③', '④'];
@@ -253,7 +267,7 @@ function DailyWrongSection({ rows }: { rows? }) {
             <Link className="exam-btn sm" to={`/daily/${r.day}`}>이 주제 다시 풀기</Link>
           </details>
           : <details key={r.id} className="weak-daily-item">
-            <summary>{r.question.title} <small>· {r.theme}</small></summary>
+            <summary>{r.question.title} <small>{r.theme}</small></summary>
             {r.question.code && <pre className="daily-code"><code>{r.question.code}</code></pre>}
             <p>{r.question.prompt}</p>
             <p><b>정답 {MARKS[r.question.answer]}</b> {r.question.options[r.question.answer]}</p>
@@ -272,6 +286,14 @@ function PracticalLink() {
     <span><b>실무에서는 이렇게 나와요</b><small>실제 코드를 읽고 무엇이 문제인지 찾는 실무형 문제</small></span>
     <span aria-hidden="true">→</span>
   </Link>;
+}
+
+function BarRow({ name, pct, meta }: { name?; pct?; meta? }) {
+  return <li>
+    <span className="weak-bar-name">{name}<small>{meta}</small></span>
+    <span className={`weak-bar ${pct < 50 ? 'low' : pct < 80 ? 'mid' : 'high'}`} aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>
+    <b className="weak-bar-pct">{pct}%</b>
+  </li>;
 }
 
 function Tile({ k, v, sub, unit }: { k?; v?; sub?; unit? }) {
