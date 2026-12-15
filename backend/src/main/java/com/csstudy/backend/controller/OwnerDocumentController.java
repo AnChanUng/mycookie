@@ -32,7 +32,9 @@ public class OwnerDocumentController {
             // 기업별 면접 질문(내가 본 곳, 지인이 본 곳). 외부에 공개하지 않는 후기라 서버에만 둔다
             "company-interviews", "study-glossary", "company-prep-state",
             // 면접 화면의 답변 템플릿을 소유자가 고친 내용
-            "answer-templates");
+            "answer-templates",
+            // 면접 화면 맨 위의 면접준비 방법 안내(글과 도식에 들어갈 내용)
+            "interview-method");
     private static final int MAX_CHARS = 300_000;
 
     private final OwnerDocumentRepository docs;

@@ -199,7 +199,20 @@ try {
     const key = url.split('/').pop();
     if (key.startsWith('chanung-completion') || url.includes('/exam/progress/')) return { data: {} };
     if (key === 'answer-templates') return { data: { data: savedTemplates } };
+    if (key === 'interview-method') return { data: { data: methodDoc } };
     return { data: { data: key === 'official-interview-edits' ? savedEdits : key === 'resume-deck' ? migratedDeck : docs[key] } };
+  };
+  // 면접준비 방법 문서(서버에만 둔다). 시험용 글만 넣는다
+  const methodDoc = {
+    title: '시험 안내', intro: '**순서**대로 본다.', chapters: [{ t: 65, label: '첫 장면' }],
+    sections: [
+      { id: 'a', title: '첫 장', summary: '요약', at: 65, blocks: [
+        { type: 'flow', items: [{ title: '하나', text: '첫 단계' }, { title: '둘', text: '둘째 단계' }] },
+        { type: 'bars', items: [{ label: '막대', value: 140 }] },
+        { type: 'table', rowHead: true, head: ['가', '나'], rows: [['행', '칸']] },
+        { type: 'compare', bad: { title: '나쁜 답', points: ['길다'] }, good: { title: '좋은 답', points: ['짧다'] } },
+        { type: 'unknown', text: '그리지 않는다' }] },
+      { id: 'b', title: '둘째 장', blocks: [{ type: 'checklist', items: ['할 일'] }, { type: 'template', title: '틀', lines: [['첫 문장', '저는 ____입니다.']] }] }],
   };
   const { forgetPrivate } = await server.ssrLoadModule('/src/hooks/usePrivateDoc.ts');
   const remote = mockPrivateApi(api, FIXTURES, hubDocs);
@@ -229,9 +242,10 @@ try {
 
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));
-  assert.ok(tabNames[0].startsWith('기술 전체'));
-  assert.deepEqual(tabNames.slice(1, 6).map(t => t.replace(/\d+$/, '')), ['CS', 'Java / Spring', 'DB', '백엔드 / 운영', 'AI / LLM']);
-  assert.equal(tabNames.length, 8);
+  assert.equal(tabNames[0], '면접준비 방법', '면접준비 방법이 맨 위');
+  assert.ok(tabNames[1].startsWith('기술 전체'));
+  assert.deepEqual(tabNames.slice(2, 7).map(t => t.replace(/\d+$/, '')), ['CS', 'Java / Spring', 'DB', '백엔드 / 운영', 'AI / LLM']);
+  assert.equal(tabNames.length, 9);
   assert.deepEqual(hub.TECH_GROUPS.flatMap(g => g.categories).sort(), hub.TECH_CATEGORIES.map(c => c.id).sort());
   const grouped = hub.groupPortfolioCards(hub.topicCards('resume-deck', [
     { ...deck[0], portfolioGroup: { id: 'b', title: '두 번째 예시', order: 2 } },
@@ -393,6 +407,23 @@ try {
   await act(async () => button(section('두괄식 재정의'), '기본값으로').props.onClick());
   assert.deepEqual(savedTemplates, { reset: true }, '모두 되돌리면 빈 문서 대신 표시만 남긴다');
   assert.ok(text(section('두괄식 재정의')).includes('제가 생각하는 ○○이란') && !text(section('두괄식 재정의')).includes('고침'));
+  // 면접준비 방법: 서버 문서를 도식으로 그리고, 영상은 이 기기 파일을 골라야 장면 이동이 켜진다
+  await act(async () => tabs.find(t => text(t) === '면접준비 방법').props.onClick());
+  await act(async () => { await new Promise(r => setTimeout(r, 20)); });
+  assert.ok(remote.calls.concat(requested).some(u => u.endsWith('/private/docs/interview-method')), '면접준비 방법은 서버 문서에서 받는다');
+  const method = view.root.find(n => n.props['aria-label'] === '면접준비 방법' && n.type === 'article');
+  assert.equal(text(method.findByType('h2')), '시험 안내');
+  assert.equal(text(method.findByType('strong')), '순서');
+  assert.deepEqual(method.findAll(n => n.type === 'section' && n.props.className === 'im-section').map(n => text(n.findByType('h3'))), ['첫 장', '둘째 장']);
+  assert.equal(method.findAll(n => n.props.className === 'im-flow').length, 1);
+  assert.equal(method.find(n => n.props.className === 'im-bar-fill').props.style.width, '100%', '막대는 100%를 넘지 않는다');
+  assert.ok(!text(method).includes('그리지 않는다'), '모르는 블록은 건너뛴다');
+  assert.ok(text(method).includes('저는 ____입니다.'));
+  assert.equal(view.root.findAll(n => n.props.className === 'ih-toolbar').length, 0, '면접준비 방법에서는 질문 도구 줄을 숨긴다');
+  const chapter = method.find(n => n.type === 'button' && text(n).includes('첫 장면'));
+  assert.equal(chapter.props.disabled, true, '영상을 고르기 전에는 장면 이동을 끈다');
+  assert.ok(text(chapter).startsWith('1:05'));
+  assert.equal(method.findAllByType('video').length, 0, '영상은 서버에서 받지 않는다');
   // 질문 추가, 수정 칸: 눌러서 답변에 넣는다. 쓰던 답은 지우지 않고 아래에 붙인다
   const { QuestionForm } = await server.ssrLoadModule('/src/components/InterviewCards.tsx');
   let form = { question: '질문', answer: '' };
