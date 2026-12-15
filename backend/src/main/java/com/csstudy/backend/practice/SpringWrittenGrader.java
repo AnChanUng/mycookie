@@ -20,10 +20,10 @@ final class SpringWrittenGrader {
             if (affirmative) {
                 for (String clause : CONTRAST.split(text)) {
                     if (NEGATED_END.matcher(clause).find() && matchesClaim(clause)) return true;
-                    // Only negate a claim already present before the contrast.
+                    // Only negate the claim in the sub-clause right before the disavowal.
                     var denial = DISAVOWAL.matcher(clause);
                     while (denial.find()) {
-                        if (matchesClaim(clause.substring(0, denial.start()))) return true;
+                        if (matchesClaim(negatedPart(clause.substring(0, denial.start())))) return true;
                     }
                 }
             }
@@ -40,6 +40,13 @@ final class SpringWrittenGrader {
 
         private boolean eligible(String text) {
             return !reject.matcher(text).find() && matchesClaim(text);
+        }
+
+        private static String negatedPart(String prefix) {
+            var breaks = CLAUSE_BREAK.matcher(prefix);
+            int start = 0;
+            while (breaks.find()) start = breaks.end();
+            return prefix.substring(start);
         }
 
         private static boolean matches(List<Pattern> required, String text) {
@@ -84,7 +91,9 @@ final class SpringWrittenGrader {
     // Opt in only for claims that require an affirmative predicate.
     private static final Pattern DISAVOWAL = Pattern.compile(
         "(?:는|인|된|한)\\s*(?:게|것이|건|것은)\\s*(?:아니|아닙|아닌)(?!지 않)");
-    private static final Pattern NEGATED_END = Pattern.compile(
+    // Connectives such as "찾되" or "하며" start a new sub-clause inside one sentence.
+    private static final Pattern CLAUSE_BREAK = Pattern.compile("(?:되|며|면서)\\s+");
+    private static final Pattern NEGATED_END =Pattern.compile(
         "(?:지\\s*(?:않|못)|필요(?:가)?\\s*없|아니(?:다|에요|었|라고|라)|아닙)"
             + "(?:는다|는다고|지만|는데|고|았다|습니다|합니다|다|어요|아요|음|니다|한다|하다|해요)?$");
     private static final Pattern DENIAL = Pattern.compile(
