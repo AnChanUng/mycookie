@@ -5,7 +5,7 @@ import PrivateDocs from '../components/PrivateDocs';
 import { TodayGlossary } from '../components/StudyGlossary';
 import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTabs, Toolbar } from '../components/InterviewCards';
 import { focusDeck, onlyDepth } from '../data/interviewHub';
-import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withTargetedFollowups, withoutCard, withoutFollowup } from '../data/planCards';
+import { ADD_GROUPS, PREP_TABS, filterPlan, parseOutline, planData, studyFlow, tabFor, tabOf, withAdded, withBuiltin, withEdit, withImported, withReplaced, withSourceLabels, withTargetedFollowups, withoutCard, withoutFollowup } from '../data/planCards';
 import { PREP_TOPICS } from '../data/prepTopics';
 import { TARGETED_FOLLOWUPS, QUESTION_ALIASES, focusCompanyCards } from '../data/companyPractice';
 import useChanungCompletion from '../hooks/useChanungCompletion';
@@ -93,7 +93,7 @@ function Prep({ docs: loaded }: { docs? }) {
   const { meta, all } = useMemo(() => {
     const plan = planData(docs);
     const edited = docs['prep-plan']?.BUILTIN_EDITS || {};
-    return { meta: plan.meta, all: withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited, QUESTION_ALIASES) };
+    return { meta: plan.meta, all: withSourceLabels(withTargetedFollowups(withBuiltin(studyFlow(plan), PREP_TOPICS, edited), TARGETED_FOLLOWUPS, edited, QUESTION_ALIASES), docs['prep-plan']?.SOURCE_LABELS) };
   }, [docs]);
   // 바뀐 문서를 통째로 저장한다. 성공하면 true
   const store = async next => {
@@ -190,7 +190,7 @@ function Prep({ docs: loaded }: { docs? }) {
         <AddQuestion key={group} add={add} addMany={addMany} saving={removal.busy} />
         {PREP_TABS.map(name => ({ name, list: visible.filter(c => tabOf(c) === name) })).filter(g => g.list.length).map(g => <section key={g.name} className="ih-section" aria-label={g.name}>
           <h2>{g.name}<small>{g.list.length}</small></h2>
-          {g.list.map(card => <Card key={card.id} card={card} hideCores={hideCores}
+          {g.list.map(card => <Card key={card.id} card={card} hideCores={hideCores} defaultFollowOpen={Boolean(card.sourceLabel)}
             done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} edits={edits} follow={{ completed, toggle, hideDone }} />)}
         </section>)}
         {hideDone && hiddenCards > 0 && <p className="ih-hidden-note" role="status">완료 질문 {hiddenCards}개 숨김</p>}

@@ -10,7 +10,7 @@ import { AnswerTemplate, Card, CompletionStatus, FocusMode, QuestionForm, SideTa
 import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
 import {
-  TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY,
+  TECH_CATEGORIES, TECH_GROUPS, techGroupFor, groupPortfolioCards, RESUME_CATEGORY, PERSONAL_CATEGORY,
   buildCards, experienceStacks, applyQuestionEdits, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth, visibleQuestions,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
@@ -26,7 +26,7 @@ const SHARED = ['interview-answers', 'portfolio-topics', 'answer-cores'];
 const SHARED_OPTIONAL = ['answer-cores'];
 const docLabel = key => PRIVATE_DOCS.find(d => d.key === key)?.label || key;
 const headers = () => ({ Authorization: `Bearer ${account()?.token || ''}` });
-const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_CATEGORIES];
+const TABS = [{ id: 'all', name: '기술 전체' }, ...TECH_GROUPS];
 const list = value => (Array.isArray(value) ? value : []);
 
 // extras: 머리말 아래에 둘 다른 자료 바로가기(선택)
@@ -102,7 +102,7 @@ function Hub({ docs }: { docs? }) {
   const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'interview-hub-completion-v1', importBank: 'chanung-completion-v1' });
   const [params, setParams] = useSearchParams();
   // 지운 카테고리처럼 모르는 주소로 들어오면 기술 전체를 연다
-  const tab = [...TABS, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
+  const tab = [...TABS, ...TECH_CATEGORIES, RESUME_CATEGORY, PERSONAL_CATEGORY].some(t => t.id === params.get('c')) ? params.get('c') : 'all';
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
   const [hideCores, setHideCores] = useState(false);
@@ -113,12 +113,16 @@ function Hub({ docs }: { docs? }) {
   // 단계를 먼저 고르고 그 안에서 찾는다(가려진 단계의 글만 맞는 카드가 나오지 않게)
   const visible = filterCards(visibleQuestions(onlyDepth(cards, depths), completed, hideDone), { tab, query });
   const tabCards = filterCards(cards, { tab });
+  const activeGroup = techGroupFor(tab);
+  const portfolio = groupPortfolioCards(visible);
+  const fullPortfolio = groupPortfolioCards(cards.filter(c => c.category === RESUME_CATEGORY.id));
+  const groupedResume = tab === RESUME_CATEGORY.id && fullPortfolio.groups.length > 0;
   const questionIds = tabCards.flatMap(c => [c.id, ...c.followups.map(f => f.id)]);
   const doneCount = questionIds.filter(id => completed.includes(id)).length;
   const hasDeck = Array.isArray(docs['resume-deck']) && docs['resume-deck'].length > 0;
   const choose = id => setParams(id === 'all' ? {} : { c: id }, { replace: true });
   const openFocus = (startCardId = null) => {
-    const deck = focusDeck(visible);
+    const deck = focusDeck(groupedResume ? [...portfolio.groups.flatMap(g => g.cards), ...portfolio.other] : visible);
     if (!deck.length) return;
     setFocus({ deck, start: Math.max(0, deck.findIndex(d => d.cardId === startCardId && d.followupIndex === 0)) });
   };
@@ -131,10 +135,14 @@ function Hub({ docs }: { docs? }) {
   if (tab === PERSONAL_CATEGORY.id) sections.push([PERSONAL_CATEGORY.name, visible]);
 
   // 왼쪽에 카테고리 탭, 오른쪽에 질문 목록(좁은 화면에서는 탭이 위로 올라간다)
-  return <div className="ih-layout">
+  const renderCard = (card, defaultFollowOpen = false) => <Card key={card.id} card={card} edits={technicalEdits} hideCores={hideCores} follow={{ completed, toggle, hideDone }} defaultFollowOpen={defaultFollowOpen}
+    done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />;
+  const summaryCount = list => list.reduce((sum, c) => sum + 1 + c.followups.length, 0);
+  return <div className="ih-layout ih-layout--compact">
     <SideTabs label="면접 질문 카테고리" groups={[
-      { label: '기술', current: tab, choose, items: TABS.filter(t => t.id === 'all' || counts[t.id]).map(t => ({ ...t, count: t.id === 'all' ? techTotal : counts[t.id] })) },
-      { label: '이력서, 인성', sub: true, current: tab, choose, items: [RESUME_CATEGORY, PERSONAL_CATEGORY].map(t => ({ ...t, count: counts[t.id] })) },
+      { label: '기술', current: activeGroup?.id || tab, choose, items: TABS.map(t => ({ ...t, count: t.id === 'all' ? techTotal : TECH_GROUPS.find(g => g.id === t.id).categories.reduce((sum, id) => sum + counts[id], 0) })).filter(t => t.id === 'all' || t.count) },
+      { label: '세부 분류', soft: true, current: tab, choose, items: activeGroup?.categories.length > 1 ? TECH_CATEGORIES.filter(c => activeGroup.categories.includes(c.id) && counts[c.id]).map(c => ({ ...c, count: counts[c.id] })) : [] },
+      { label: '이력서, 인성', sub: true, current: tab, choose, items: [RESUME_CATEGORY, PERSONAL_CATEGORY].map(t => ({ ...t, count: t.id === RESUME_CATEGORY.id && fullPortfolio.groups.length ? fullPortfolio.groups.length + Number(fullPortfolio.other.length > 0) : counts[t.id] })) },
     ]} />
 
     <div className="ih-main">
@@ -149,10 +157,20 @@ function Hub({ docs }: { docs? }) {
     <PersonalAdd key={`add-${tab}`} edits={edits} tab={tab} />
     {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
 
-    {sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
+    {groupedResume ? <>
+      <section className="ih-section ih-portfolio-list" aria-label="포트폴리오 경험">
+        {portfolio.groups.map(group => <details className="ih-portfolio-group" key={group.id} open={query.trim() || depths.length ? true : undefined}>
+          <summary><span>{group.title}</span><small>{summaryCount(group.cards)}문항</small></summary>
+          <div className="ih-portfolio-content">{group.cards.map(card => renderCard(card, true))}</div>
+        </details>)}
+        {portfolio.other.length > 0 && <details className="ih-portfolio-group ih-portfolio-other" open={query.trim() || depths.length ? true : undefined}>
+          <summary><span>기타 이력서 경험</span><small>{summaryCount(portfolio.other)}문항</small></summary>
+          <div className="ih-portfolio-content">{portfolio.other.map(card => renderCard(card))}</div>
+        </details>}
+      </section>
+    </> : sections.map(([title, list]) => list.length ? <section key={title} className="ih-section" aria-label={title}>
       <h2>{title}<small>{list.length}</small></h2>
-      {list.map(card => <Card key={card.id} card={card} edits={technicalEdits} hideCores={hideCores} follow={{ completed, toggle, hideDone }}
-        done={completed.includes(card.id)} toggleDone={() => toggle(card.id)} startFocus={() => openFocus(card.id)} />)}
+      {list.map(card => renderCard(card))}
     </section> : null)}
     {!visible.length && <p className="ih-empty">표시할 질문이 없어요. 검색어나 볼 단계를 바꾸거나 완료 숨기기를 꺼 보세요.</p>}
 
@@ -171,7 +189,8 @@ function Hub({ docs }: { docs? }) {
 
 /** 인성 탭 맨 위의 질문 추가. 누르면 입력 칸이 열리고, 저장하면 목록 끝에 붙는다 */
 function PersonalAdd({ edits, tab }: { edits?; tab? }) {
-  const [category, setCategory] = useState(tab === 'all' ? TECH_CATEGORIES[0].id : tab);
+  const categoryOptions = tab === 'all' ? TECH_CATEGORIES : TECH_CATEGORIES.filter(c => TECH_GROUPS.find(g => g.id === tab)?.categories.includes(c.id));
+  const [category, setCategory] = useState(categoryOptions[0]?.id || tab);
   const [stage, setStage] = useState(1);
   const [form, setForm] = useState(null);
   if (!edits.ready) return null;
@@ -184,7 +203,7 @@ function PersonalAdd({ edits, tab }: { edits?; tab? }) {
     if (await edits.save(row)) setForm(null);
   };
   return <><div className="ih-edit-form">
-    {tab === 'all' && <label>카테고리<select value={category} onChange={e => setCategory(e.target.value)}>{TECH_CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+    {categoryOptions.length > 1 && <label>카테고리<select value={category} onChange={e => setCategory(e.target.value)}>{categoryOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     {category !== 'personal' && category !== 'ai' && <label>Depth<select value={stage} onChange={e => setStage(Number(e.target.value))}>{[1, 2, 3].map(d => <option key={d} value={d}>Depth {d}</option>)}</select></label>}
   </div><QuestionForm title="질문 추가" form={form} setForm={setForm} onSubmit={submit} onCancel={() => setForm(null)} saving={edits.saving} /></>;
 }

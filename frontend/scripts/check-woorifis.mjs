@@ -79,6 +79,26 @@ try {
   {
     // 기본 카드와 그 꼬리질문을 고치면 고친 글만 문서의 BUILTIN_EDITS에 남고, 화면에는 고친 글이 보인다
     const cardsMod = await server.ssrLoadModule('/src/data/planCards.ts');
+    const sample = [{ id: 'essay:example', question: '예시 질문', followups: [] }];
+    const labelled = cardsMod.withSourceLabels(sample, { 'essay:example': '자소서 1번' });
+    assert.equal(labelled[0].sourceLabel, '자소서 1번');
+    assert.equal(labelled[0].question, sample[0].question);
+    assert.equal(labelled[0].id, sample[0].id);
+    assert.equal(cardsMod.filterPlan(labelled, { query: '자소서 1번' }).length, 1);
+    // 삭제 또는 문서 교체 후 같은 ID의 기본 역질문에 이전 출처가 남지 않는다.
+    const reversePlan = { ESSAY_QUESTIONS: [{ id: 'reverse', category: '역질문', q: '예시 역질문', a: '예시 답변' }], SOURCE_LABELS: { 'essay:reverse': '예시 출처', 'builtin:sample': '기본 질문 출처' } };
+    const readPlan = plan => cardsMod.withSourceLabels(cardsMod.studyFlow(cardsMod.planData({ 'prep-plan': plan })), plan.SOURCE_LABELS).find(c => c.id === 'essay:reverse');
+    assert.equal(readPlan(reversePlan).sourceLabel, '예시 출처');
+    const deletedReverse = cardsMod.withoutCard(reversePlan, 'essay:reverse');
+    assert.equal(readPlan(deletedReverse).fixed, true);
+    assert.equal(readPlan(deletedReverse).sourceLabel, undefined);
+    assert.deepEqual(deletedReverse.SOURCE_LABELS, { 'builtin:sample': '기본 질문 출처' });
+    assert.equal(readPlan({ ...deletedReverse, SOURCE_LABELS: reversePlan.SOURCE_LABELS }).sourceLabel, undefined, '예전 문서에 남은 출처도 기본 역질문에는 붙이지 않는다');
+    const recreated = cardsMod.withEdit(deletedReverse, 'essay:reverse', { question: '새 역질문', answer: '새 답변' });
+    assert.equal(readPlan(recreated).sourceLabel, undefined);
+    const replacedReverse = cardsMod.withReplaced(reversePlan, { questions: [], topics: [] }, 'new');
+    assert.equal(readPlan(replacedReverse).sourceLabel, undefined);
+    assert.deepEqual(replacedReverse.SOURCE_LABELS, { 'builtin:sample': '기본 질문 출처' });
     const first = cardsMod.withBuiltin([], PREP_TOPICS)[0];
     const next = cardsMod.withEdit(cardsMod.withEdit({ ESSAY_QUESTIONS: [] }, first.id, { question: '고친 질문', answer: '고친 답' }), first.followups[1].id, { question: '고친 꼬리', answer: '고친 꼬리 답' });
     assert.deepEqual(Object.keys(next.BUILTIN_EDITS), [first.id, first.followups[1].id]);

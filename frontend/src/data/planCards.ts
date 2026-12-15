@@ -112,6 +112,16 @@ export function withTargetedFollowups(cards, recipes, edited = {}, aliases = [])
   });
 }
 
+/** 제출 자료의 출처는 선택적 서버 메타데이터로 유지한다. 질문 자체와 편집/학습 ID는 바꾸지 않는다. */
+export function withSourceLabels(cards, labels = {}) {
+  return cards.map(card => {
+    // 같은 ID로 표시되는 기본 역질문은 실제 제출 자료의 문항이 아니다.
+    if (card.fixed) return card;
+    const label = labels?.[card.id];
+    return typeof label === 'string' && label.trim() ? { ...card, sourceLabel: label.trim() } : card;
+  });
+}
+
 // 왼쪽 메뉴는 둘로만 나눈다: 프로젝트 경험(자기소개서와 발표에 쓴 경험에서 나오는 질문)과 그 밖의 인성 질문.
 // 카드의 group(자기소개, 지원동기 …)은 한 줄로 늘어놓는 순서와 문항을 넣을 묶음에 그대로 쓴다
 export const PREP_TABS = ['인성 질문', '자기소개서 질문'];
@@ -211,7 +221,9 @@ export function withImported(plan, { questions, topics }, idBase) {
 
 /** 지금 있는 문항과 한 줄 소개를 모두 지우고, 나눈 문항과 주제만 남긴 새 문서 */
 export function withReplaced(plan, found, idBase) {
-  return withImported({ ...plan, WOORIFIS_META: {}, ESSAY_QUESTIONS: [], PROJECT_TOPICS: [], CS_QUESTIONS: [], PT_PLAN: {} }, found, idBase);
+  // 문서를 교체하면 이전 문항의 출처도 제거한다. 유지되는 기본 기술 질문의 출처는 보존한다.
+  const sourceLabels = plan?.SOURCE_LABELS && Object.fromEntries(Object.entries(plan.SOURCE_LABELS).filter(([id]) => id.startsWith('builtin:')));
+  return withImported({ ...plan, ...(sourceLabels ? { SOURCE_LABELS: sourceLabels } : {}), WOORIFIS_META: {}, ESSAY_QUESTIONS: [], PROJECT_TOPICS: [], CS_QUESTIONS: [], PT_PLAN: {} }, found, idBase);
 }
 
 /** 카드의 질문과 답변을 바꾼 새 문서. 자리만 잡아 둔 카드는 그 묶음의 새 문항으로 넣는다. 바꿀 것이 없으면 null */
@@ -253,7 +265,10 @@ export function withoutCard(plan, cardId) {
   const field = kind === 'essay' ? 'ESSAY_QUESTIONS' : kind === 'project' ? 'PROJECT_TOPICS' : '';
   if (!field || !plan) return null;
   const next = list(plan[field]).filter(item => String(item.id) !== id);
-  return next.length === list(plan[field]).length ? null : { ...plan, [field]: next };
+  if (next.length === list(plan[field]).length) return null;
+  const sourceLabels = plan.SOURCE_LABELS && { ...plan.SOURCE_LABELS };
+  if (sourceLabels) delete sourceLabels[cardId];
+  return { ...plan, [field]: next, ...(sourceLabels ? { SOURCE_LABELS: sourceLabels } : {}) };
 }
 
 /** 질문과 답변을 제거하되 빈 삭제 표시로 기존 순번을 예약한다. 뒤 문항의 학습 ID를 유지한다. */
@@ -287,5 +302,5 @@ export function filterPlan(cards, { group = 'all', query = '', hideDone = false,
   const done = new Set(completed);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter(card => (group === 'all' || card.group === group) && (!hideDone || !done.has(card.id) || card.followups.some(f => !done.has(f.id)))
-    && words.every(w => [card.topic, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
+    && words.every(w => [card.topic, card.sourceLabel, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
 }
