@@ -20,6 +20,11 @@ final class SpringWrittenGrader {
             if (affirmative) {
                 for (String clause : CONTRAST.split(text)) {
                     if (NEGATED_END.matcher(clause).find() && matchesClaim(clause)) return true;
+                    // Only negate a claim already present before the contrast.
+                    var denial = DISAVOWAL.matcher(clause);
+                    while (denial.find()) {
+                        if (matchesClaim(clause.substring(0, denial.start()))) return true;
+                    }
                 }
             }
             return DENIAL.matcher(text).find() && supports(text);
@@ -77,6 +82,8 @@ final class SpringWrittenGrader {
     private static final Pattern SENTENCE = Pattern.compile("[^!?。\\n;.]++(?:\\.(?=[a-zA-Z])[^!?。\\n;.]++)*");
     private static final Pattern CONTRAST = Pattern.compile("(?<=지만|는데|않고),?\\s+|,?\\s+(?:하지만|그러나|반면)\\s+");
     // Opt in only for claims that require an affirmative predicate.
+    private static final Pattern DISAVOWAL = Pattern.compile(
+        "(?:는|인|된|한)\\s*(?:게|것이|건|것은)\\s*(?:아니|아닙|아닌)(?!지 않)");
     private static final Pattern NEGATED_END = Pattern.compile(
         "(?:지\\s*(?:않|못)|필요(?:가)?\\s*없|아니(?:다|에요|었|라고|라)|아닙)"
             + "(?:는다|는다고|지만|는데|고|았다|습니다|합니다|다|어요|아요|음|니다|한다|하다|해요)?$");
