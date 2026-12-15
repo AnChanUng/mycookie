@@ -112,13 +112,15 @@ export function withTargetedFollowups(cards, recipes, edited = {}, aliases = [])
   });
 }
 
-/** 제출 자료의 출처는 선택적 서버 메타데이터로 유지한다. 질문 자체와 편집/학습 ID는 바꾸지 않는다. */
+/** 제출 자료의 출처는 서버 메타데이터로 보존하고, 화면에는 대표 출처 하나만 표시한다. */
 export function withSourceLabels(cards, labels = {}) {
   return cards.map(card => {
     // 같은 ID로 표시되는 기본 역질문은 실제 제출 자료의 문항이 아니다.
     if (card.fixed) return card;
     const label = labels?.[card.id];
-    return typeof label === 'string' && label.trim() ? { ...card, sourceLabel: label.trim() } : card;
+    if (typeof label !== 'string') return card;
+    const primary = label.split('·').map(part => part.trim()).find(Boolean);
+    return primary ? { ...card, sourceLabel: primary, sourceSearch: label.trim() } : card;
   });
 }
 
@@ -302,5 +304,5 @@ export function filterPlan(cards, { group = 'all', query = '', hideDone = false,
   const done = new Set(completed);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter(card => (group === 'all' || card.group === group) && (!hideDone || !done.has(card.id) || card.followups.some(f => !done.has(f.id)))
-    && words.every(w => [card.topic, card.sourceLabel, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
+    && words.every(w => [card.topic, card.sourceSearch || card.sourceLabel, ...list(card.cores), ...[card, ...card.followups].flatMap(q => [q.question, q.answer])].join(' ').toLowerCase().includes(w)));
 }
