@@ -10,10 +10,36 @@ import java.util.function.UnaryOperator;
 
 final class SpringWrittenGrader {
     record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
-                     List<List<Pattern>> alternatives, Pattern contradiction, String hint) {
-        boolean supports(String text) {
-            if (reject.matcher(text).find()) return false;
+                     List<List<Pattern>> alternatives, Pattern contradiction, boolean affirmative, String hint) {
+        private boolean matchesClaim(String text) {
             return matches(terms, text) || alternatives.stream().anyMatch(group -> matches(group, text));
+        }
+
+        boolean conflicts(String text) {
+            if (contradiction.matcher(text).find()) return true;
+            if (affirmative) {
+                for (String clause : CONTRAST.split(text)) {
+                    if (NEGATED_END.matcher(clause).find() && matchesClaim(clause)) return true;
+                    // Only negate a claim already present before the contrast.
+                    var denial = DISAVOWAL.matcher(clause);
+                    while (denial.find()) {
+                        if (matchesClaim(clause.substring(0, denial.start()))) return true;
+                    }
+                }
+            }
+            return DENIAL.matcher(text).find() && supports(text);
+        }
+
+        boolean supports(String text) {
+            if (!affirmative) return eligible(text);
+            for (String clause : CONTRAST.split(text)) {
+                if (eligible(clause)) return true;
+            }
+            return false;
+        }
+
+        private boolean eligible(String text) {
+            return !reject.matcher(text).find() && matchesClaim(text);
         }
 
         private static boolean matches(List<Pattern> required, String text) {
@@ -54,6 +80,13 @@ final class SpringWrittenGrader {
     }
 
     private static final Pattern SENTENCE = Pattern.compile("[^!?。\\n;.]++(?:\\.(?=[a-zA-Z])[^!?。\\n;.]++)*");
+    private static final Pattern CONTRAST = Pattern.compile("(?<=지만|는데|않고),?\\s+|,?\\s+(?:하지만|그러나|반면)\\s+");
+    // Opt in only for claims that require an affirmative predicate.
+    private static final Pattern DISAVOWAL = Pattern.compile(
+        "(?:는|인|된|한)\\s*(?:게|것이|건|것은)\\s*(?:아니|아닙|아닌)(?!지 않)");
+    private static final Pattern NEGATED_END = Pattern.compile(
+        "(?:지\\s*(?:않|못)|필요(?:가)?\\s*없|아니(?:다|에요|었|라고|라)|아닙)"
+            + "(?:는다|는다고|지만|는데|고|았다|습니다|합니다|다|어요|아요|음|니다|한다|하다|해요)?$");
     private static final Pattern DENIAL = Pattern.compile(
         "(?:틀렸|틀리|오해|사실이 아니|잘못됐|잘못된 설명|거짓|동의하지 않|불가능한 방법|(?:방법|것)은 불가능)");
     private static final Pattern RETRACTION = Pattern.compile(
@@ -92,11 +125,7 @@ final class SpringWrittenGrader {
         List<Passage> passages = passages(answer, normalize);
         // Each rubric searches the answer for evidence. Keep the closest eligible passage.
         List<Item> items = q.criteria.stream().map(c -> {
-            boolean conflict = passages.stream().anyMatch(p -> {
-                String text = p.normalized;
-                return c.contradiction.matcher(text).find()
-                    || (c.supports(text) && DENIAL.matcher(text).find());
-            });
+            boolean conflict = passages.stream().anyMatch(p -> c.conflicts(p.normalized));
             if (conflict) return new Item(c.label, null, c.hint);
             double[] target = vector(c.example);
             String evidence = passages.stream().filter(p -> {

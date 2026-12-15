@@ -37,11 +37,6 @@ const shuffle = (arr) => {
   }
   return a;
 };
-const fmtDate = (ts) => {
-  const d = new Date(ts);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
 const modeLabel = (sections, mode, sec, sets) =>
   mode === 'exam' ? '모의고사'
     : mode === 'set' ? sets?.find(s => s.key === sec)?.name || '회차별 모의고사'
@@ -188,13 +183,6 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
   const markedIds = ALL.filter(q => isMarked(data, q.id)).map(q => q.id);
   const onMark = (qid) => save(prev => ({ ...prev, marks: toggleMark(prev.marks, qid) }));
 
-  // 문제가 많은 은행(practiceSize)은 영역별 연습을 조금씩 끊어서 낸다. 안 푼 문제 → 틀린 문제 → 맞힌 문제 순
-  const practiceIds = (qs) => {
-    const ids = shuffle(qs.map(q => q.id));
-    if (!company.practiceSize) return ids;
-    const rank = (id) => { const s = data.stats[id]; return !s ? 0 : s.last === 'w' ? 1 : 2; };
-    return ids.sort((x, y) => rank(x) - rank(y)).slice(0, company.practiceSize);
-  };
 
   const start = (mode, ids, sec?) => {
     if (!ids.length) return;
@@ -475,23 +463,6 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
         </>
       )}
 
-      {!lean && <div className="section-title">영역별 연습<Kind kind={mainKind} /></div>}
-      {!lean && <div className="exam-sections">
-        {Object.entries(SECTIONS).filter(([, s]) => !s.extra).map(([k, s]) => {
-          const qs = Q.filter(q => q.sec === k);
-          const done = qs.filter(q => data.stats[q.id]).length;
-          const right = qs.filter(q => data.stats[q.id]?.last === 'r').length;
-          return (
-            <button key={k} className="exam-section" onClick={() => start('practice', practiceIds(qs), k)}>
-              <span className="t">{s.name}</span>
-              <span className="d">{s.sub}</span>
-              <span className="d">{qs.length}문제{company.practiceSize ? ` 중 ${company.practiceSize}문제씩` : ''}, 최근 {done}문제 중 {right}문제 정답</span>
-              <span className="bar"><i style={{ width: `${qs.length ? Math.round(right / qs.length * 100) : 0}%` }} /></span>
-            </button>
-          );
-        })}
-      </div>}
-
       {UNITS && (
         <>
           <div className="section-title">{UNITS.title}</div>
@@ -543,26 +514,6 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
         </>
       )}
 
-      {!lean && data.history.length > 0 && (
-        <>
-          <div className="section-title">응시 기록</div>
-          <div className="exam-table-wrap">
-            <table className="exam-table">
-              <thead><tr><th>일시</th><th>유형</th><th>점수</th><th>{secKeys.map(k => SECTIONS[k].short).join(', ')}</th></tr></thead>
-              <tbody>
-                {data.history.slice().reverse().slice(0, 15).map((h, i) => (
-                  <tr key={i}>
-                    <td>{fmtDate(h.at)}</td>
-                    <td>{label(h.mode, h.sec)}</td>
-                    <td className="num">{h.score} / {h.total}</td>
-                    <td className="num">{h.sections ? secKeys.map(k => h.sections[k] ?? 0).join(' / ') : '–'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
     </div>
   );
 }
