@@ -49,6 +49,13 @@ server {
         try_files /index.html =404;
     }
 
+    # 인스타그램 프로필 링크(/links)는 정적 HTML 한 장이다. 다시 열 때 서버를 거치지 않게 브라우저가 5분 보관한다
+    location = /links {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=300";
+        try_files /links.html =404;
+    }
+
     # /notes → notes.html(검색용 본문이 든 화면), 그 밖의 경로는 앱(index.html)
     location / {
         add_header Cache-Control "no-cache";
