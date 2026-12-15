@@ -64,4 +64,16 @@ class SpringWrittenConflictTest {
         assertEquals(0, score("scan", "Component는 Service를 포함한다."));
         assertEquals(1, score("scan", "Service는 Component를 포함한다."));
     }
+
+    @Test void rejectsNegatedPredicatesButKeepsContrasts() throws Exception {
+        assertEquals(0, score("di", "생성자 인자로 저장소를 받는 것은 아니다.\n필수 저장소가 누락되어도 생성 오류가 발생하지 않는다.\n"
+            + "final 필드의 재할당 방지는 불가능하다.\n가짜 저장소를 전달하는 것은 아니다.\n컨테이너 없이 테스트하는 것은 불가능하다."));
+        assertEquals(0, score("di", "서비스를 만들 때 협력자를 외부에서 넣지 않는다."));
+        assertEquals(1, score("di", "서비스를 만들 때 협력자를 외부에서 넣는다."));
+        assertEquals(1, score("di", "스프링 없이 단위 테스트는 불가능하지 않다."));
+        assertEquals(0, score("scope", "메서드를 호출할 때마다 컨테이너에서 B를 찾아야 하는 것은 아니다."));
+        assertEquals(1, score("scope", "메서드를 호출할 때마다 컨테이너에서 B를 찾아야 한다."));
+        assertEquals(2, score("scope", "컨테이너에서 싱글톤 빈은 하나를 공유하고 프로토타입은 요청마다 새 인스턴스를 반환한다."));
+        assertEquals(1, score("scope", "프로토타입은 같은 객체를 반환하는 대신 컨테이너에 요청할 때마다 새 객체를 준다."));
+    }
 }
