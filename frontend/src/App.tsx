@@ -51,7 +51,6 @@ const TechBlogsPage = lazy(() => import('./pages/TechBlogsPage'));
 const LinksPage = lazy(() => import('./pages/LinksPage'));
 // 바로가기 모음은 사이트 머리글(Layout) 밖에 둔다. 페이지가 그려지면 첫 로딩 화면을 걷는다
 const LinksRoute = ({ Page }) => <Suspense fallback={null}><Page /><SplashReady /></Suspense>;
-const StudyCoachPage = lazy(() => import('./pages/StudyCoachPage'));
 const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
 const MajorPage = lazy(() => import('./pages/MajorPage'));
 const MajorExamPage = lazy(() => import('./pages/MajorExamPage'));
@@ -136,7 +135,8 @@ function App() {
         <Route path="links" element={<LinksRoute Page={LinksPage} />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
-          <Route path="study-coach" element={<StudyCoachPage />} />
+          {/* AI 학습 코치는 내렸다. 예전 주소는 첫 화면으로 보낸다 */}
+          <Route path="study-coach" element={<Navigate to="/" replace />} />
           <Route path="intro" element={<Landing />} />
           <Route path="all" element={<Home />} />
           <Route path="category/:slug" element={<CategoryPage />} />

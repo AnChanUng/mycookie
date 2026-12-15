@@ -29,15 +29,16 @@ const FOOTER_PATHS = [/^\/$/, /^\/(intro|changelog|terms|privacy|feedback)(\/|$)
 
 // 주 메뉴. 하위 화면에 있어도 해당 메뉴가 켜져 보이게 경로 묶음으로 판단한다
 const startsWithAny = (p, list) => list.some(x => p === x || p.startsWith(x + '/'));
-// 가운데 메뉴는 공부 분야만 둔다(내 학습은 오른쪽 위 내 계정 메뉴에서 들어간다). 인적성, 자격증, 코테, 면접, 기업 소식, AI 학습 코치는 "취업 준비"를 누르면 펼쳐지고,
+// 가운데 메뉴는 공부 분야만 둔다(내 학습은 오른쪽 위 내 계정 메뉴에서 들어간다). 웹노트, CS노트, 면접 공통질문은 "면접"을, 인적성, 자격증, 코테는 "취업 준비"를 누르면 펼쳐지고,
 // 서비스 소개, 패치노트, 건의는 푸터에 있다
 const NAV = [
   { to: '/', label: '홈', match: p => p === '/' },
-  { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam', '/notes', '/cs']) },
-  { to: '/web', label: '웹 개발', match: p => startsWithAny(p, ['/web', '/web-essentials']) },
+  { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam', '/cs']) },
+  { to: '/web', label: '웹 개발', match: p => startsWithAny(p, ['/web']) },
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
+  { to: '/interview', label: '면접', menu: 'interview', match: p => startsWithAny(p, ['/interview', '/web-essentials', '/notes']) },
   { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs', '/news']) },
-  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt', '/interview', '/study-coach']) },
+  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt']) },
 ];
 
 // "취업 준비"를 누르면 펼쳐지는 마이쿠키 안 화면. 성격별로 세 묶음으로 나누고, 칸마다 분야 색과 선 아이콘을 둔다
@@ -46,12 +47,17 @@ const CAREER_GROUPS = [
     { to: '/aptitude', name: 'NCS와 인적성', desc: '언어, 수리, 추리', icon: 'puzzle', tone: 'var(--tone-aptitude, #c9961a)' },
     { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서', icon: 'medal', tone: 'var(--tone-cert, #2f9a63)' },
   ] },
-  { title: '면접과 코칭', items: [
-    { to: '/interview', name: '면접 공통질문 연습', desc: '자기소개부터 마지막 한마디까지', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
-    { to: '/study-coach', name: 'AI 학습 코치', desc: '베타, 공부 계획 세우기', icon: 'bolt', tone: 'var(--tone-ai, #d0458a)' },
-  ] },
   { title: '실무 감각', items: [
     { to: '/bug-hunt', name: '버그 찾기', desc: '코드 읽고 원인 찾기', icon: 'bug', tone: 'var(--tone-web, #4f7cf0)' },
+  ] },
+];
+
+// "면접"을 누르면 펼쳐지는 면접 공부 화면
+const INTERVIEW_GROUPS = [
+  { title: '면접 준비', items: [
+    { to: '/web-essentials', name: '웹노트', desc: 'HTTP, 쿠키, 세션, Spring 단골 질문', icon: 'globe', tone: 'var(--tone-web, #4f7cf0)' },
+    { to: '/notes', name: 'CS노트', desc: '운영체제, 네트워크, DB, 자료구조', icon: 'book', tone: 'var(--tone-exam, #7a6cf0)' },
+    { to: '/interview', name: '면접 공통질문 연습', desc: '자기소개부터 마지막 한마디까지', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },
   ] },
 ];
 
@@ -175,11 +181,11 @@ export default function Layout() {
             <HeaderSubscribe />
           </div>
         </div>
-        {!hideStudyNav && openMenu === 'career' && (
+        {!hideStudyNav && (openMenu === 'career' || openMenu === 'interview') && (
           <div id="ct-panel" className="ct-panel hd2-panel" ref={menuRef}>
             <div className="container cm">
-              <nav className="cm-groups" aria-label="마이쿠키에서 준비하기">
-                {CAREER_GROUPS.map(group => (
+              <nav className="cm-groups" aria-label={openMenu === 'interview' ? '면접 준비하기' : '마이쿠키에서 준비하기'}>
+                {(openMenu === 'interview' ? INTERVIEW_GROUPS : CAREER_GROUPS).map(group => (
                   <div key={group.title} className="cm-group">
                     <p className="cm-title">{group.title}</p>
                     {group.items.map(item => (
@@ -191,7 +197,7 @@ export default function Layout() {
                   </div>
                 ))}
               </nav>
-              <aside className="cm-out" aria-label="추천 연습 사이트">
+              {openMenu === 'career' && <aside className="cm-out" aria-label="추천 연습 사이트">
                 <p className="cm-title">추천 연습 사이트 <small>새 탭에서 열려요</small></p>
                 {[{ title: '인적성 모의고사', sites: APTITUDE_SITES.filter(site => site.href) }, { title: '코딩테스트', sites: CODING_SITES }].map(part => (
                   <div key={part.title} className="cm-out-part">
@@ -207,7 +213,7 @@ export default function Layout() {
                     </ul>
                   </div>
                 ))}
-              </aside>
+              </aside>}
             </div>
           </div>
         )}
