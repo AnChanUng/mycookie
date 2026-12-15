@@ -64,7 +64,7 @@ try {
   await mount(`/private/banks/${encodePrivateId('sample-one')}`);
   assert.equal(tokens.length, 1);
   assert.ok(text(view.toJSON()).includes('예시 문제집 하나'));
-  assert.ok(text(view.toJSON()).includes('← 전공필기 문제집') && text(view.toJSON()).includes('예시 범위'), '서버에서 받은 문제집으로 문제집 화면을 연다');
+  assert.ok(text(view.toJSON()).includes('← 전공필기 문제집') && text(view.toJSON()).includes('예시 과목'), '서버에서 받은 문제집으로 문제집 화면을 연다');
   await mount(`/private/banks/${encodePrivateId('sample-none')}`);
   assert.ok(text(view.root.find(n => n.props.role === 'alert')).includes('찾을 수 없는 문제집'));
   assert.ok(![...localStorage.values.values()].some(v => v.includes('예시 문제 하나')), '문제 자료는 브라우저 저장소에 두지 않는다');
