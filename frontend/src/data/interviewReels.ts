@@ -11,7 +11,7 @@
 //   practice: 이 편과 이어지는 사이트 문제를 찾는 검색어. 적으면 영상 아래에 "이 문제 풀어 보기"가 붙는다
 // 조회수는 서버가 인스타그램에서 한 시간마다 받아 /reels로 주고, 받은 편만 영상 아래에 "조회수 1.2천회"처럼 작게 보인다
 // 예약해 둔 편은 미리 적어 두면 된다. 게시 시각 전에는 화면에 나오지 않고, 시각이 되면 새로고침 없이 바로 띠에 뜬다.
-// 시각이 지났는데 주소를 아직 못 찾았으면 썸네일 카드가 프로필 릴스 목록으로 연결되고, 주소가 생기면 그 자리에 인스타그램 재생기가 뜬다
+// 화면에는 서버가 인스타그램에서 지금 읽어 온 편만 재생기로 뜬다. 인스타그램에서 지우거나 보관(숨김)한 편은 주소를 적어 두었어도 보이지 않는다
 export const REELS_PROFILE = 'https://www.instagram.com/mycookie.dev/reels/';
 
 export const INTERVIEW_REELS = [
@@ -131,6 +131,13 @@ export function embedHeightFrom(data) {
   }
   const height = Number(message?.type === 'MEASURE' ? message.details?.height : NaN);
   return Number.isFinite(height) && height >= 200 && height <= 3000 ? Math.ceil(height) : null;
+}
+
+/** 서버가 인스타그램에서 지금 읽어 온 목록(items)에 주소가 있는 편만 남긴다.
+ *  인스타그램에서 지우거나 보관(숨김)한 편은 그래프 API가 돌려주지 않아 서버 목록에서 빠지므로, 저장소에 주소가 적혀 있어도 뺀다 */
+export function onInstagram(list: Reel[], items = []): Reel[] {
+  const codes = new Set(items.map(it => codeOf(it?.url)).filter(Boolean));
+  return list.filter(r => codes.has(codeOf(r.url)));
 }
 
 /** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
