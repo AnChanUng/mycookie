@@ -18,6 +18,22 @@ function RobotIcon({ size }: { size? }) {
   </svg>;
 }
 
+// 말풍선 옆 시간: "오전 10:02"
+const clock = (time) => new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' }).format(time);
+const SUGGESTIONS = ['트랜잭션 격리 수준이 뭐예요?', '등급은 어떻게 올라가요?', '대결은 어떻게 해요?', '전공노트 사용법을 알려주세요.'];
+const Chevron = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+// 도우미 말풍선: 왼쪽 프로필, 위에 이름, 옆에 시간
+function BotSays({ children, time }: { children; time? }) {
+  return <div className="cookie-bot">
+    <span className="cookie-avatar" aria-hidden="true"><RobotIcon size={22} /></span>
+    <div className="cookie-bot-body">
+      <span className="cookie-bot-name">쿠키 도우미</span>
+      <div className="cookie-row">{children}{time && <time className="cookie-time">{clock(time)}</time>}</div>
+    </div>
+  </div>;
+}
+
 export default function CookieAssistant({ ref, token }: { ref?; token? }) {
   const { key: pageKey } = useLocation();
   const [selection, setSelection] = useState(null);
@@ -56,8 +72,9 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
     setBusy(true); setMessage('');
     // 보낼 때 연결된 문제를 대화에 함께 남겨, 답을 기다리는 동안 다른 문제를 골라도 답이 어느 문제의 것인지 보이게 한다
     const studyTitle = study?.title;
-    setTurns(old=>[...old,{question,studyTitle}]);
-    const finish = reply => setTurns(old=>[...old.slice(0,-1),{question,studyTitle,...reply}]);
+    const askedAt = new Date();
+    setTurns(old=>[...old,{question,studyTitle,askedAt}]);
+    const finish = reply => setTurns(old=>[...old.slice(0,-1),{question,studyTitle,askedAt,answeredAt:new Date(),...reply}]);
     try {
       const studyReference = study ? { bank: study.bank, id: study.id } : undefined;
       const {data}=await api.post('/chatbot/ask',{message:question, studyReference},{timeout:32000,headers:token?{Authorization:'Bearer '+token}:{}});
@@ -83,8 +100,8 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
     </button>
     {open && <section aria-label="쿠키 도우미">
       <header className="cookie-head">
-        <span className="cookie-badge" aria-hidden="true"><RobotIcon size={24} /></span>
-        <div className="cookie-head-text"><strong>쿠키 도우미</strong><small>개인정보는 입력하지 마세요.</small></div>
+        <span className="cookie-badge" aria-hidden="true"><RobotIcon size={26} /></span>
+        <div className="cookie-head-text"><strong>쿠키 도우미</strong><small>마이쿠키 학습 도우미</small></div>
         <button type="button" className="cookie-new" disabled={busy} onClick={()=>{ setTurns([]); setSelection(null); }}>새 대화</button>
         <button type="button" className="cookie-close" aria-label="닫기" onClick={close}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       </header>
@@ -93,13 +110,36 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
         <button type="button" onClick={() => setSelection(null)}>연결 해제</button>
       </div>}
       <div className="cookie-turns" aria-live="polite">
-      {(study || !turns.length) && <div className="cookie-suggestions">{(study ? ['이 문제 해설 보여 줘'] : ['트랜잭션 격리 수준이 뭐예요?','등급은 어떻게 올라가요?','대결은 어떻게 해요?','전공노트 사용법을 알려주세요.']).map(q=><button type="button" key={q} disabled={busy} onClick={()=>{ send(q); input.current?.focus(); }}>{q}</button>)}</div>}
-      {turns.map((t,i)=><article key={i} ref={i===turns.length-1?latestTurn:null}><p className="cookie-question">{t.studyTitle && <small className="cookie-turn-study">문제: {t.studyTitle}</small>}{t.question}</p>
-        {!t.answer ? <p className="cookie-wait">자료를 찾아 답변을 작성하고 있어요…</p> : <CookieAnswer turn={t}/>}</article>)}</div>
-      <form onSubmit={event=>{event.preventDefault();send(message);}}><textarea ref={input} aria-label="질문" placeholder={study ? '예: ③번은 왜 틀렸어요?' : '궁금한 점을 물어보세요'} rows={2} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}
+      <div className="cookie-day"><span>오늘</span></div>
+      {/* 처음 열면 인사 말풍선과 "무엇을 도와드릴까요?" 메뉴를 보여 준다. 문제를 연결했으면 그 문제 해설 질문만 */}
+      {!turns.length && <>
+        <BotSays><p className="cookie-bubble">안녕하세요, 쿠키 도우미예요.<br />공부하다 막힌 개념이나 사이트 사용법을 물어보세요.</p></BotSays>
+        <div className="cookie-menu">
+          <strong>무엇을 도와드릴까요?</strong>
+          {(study ? ['이 문제 해설 보여 줘'] : SUGGESTIONS).map(q=><button type="button" key={q} disabled={busy} onClick={()=>{ send(q); input.current?.focus(); }}>
+            <span>{q}</span><Chevron />
+          </button>)}
+        </div>
+      </>}
+      {turns.map((t,i)=><article key={i} ref={i===turns.length-1?latestTurn:null}>
+        <div className="cookie-row cookie-row-me">
+          <time className="cookie-time">{clock(t.askedAt)}</time>
+          <p className="cookie-question">{t.studyTitle && <small className="cookie-turn-study">문제: {t.studyTitle}</small>}{t.question}</p>
+        </div>
+        <BotSays time={t.answeredAt}>{!t.answer ? <p className="cookie-wait">자료를 찾아 답변을 작성하고 있어요…</p> : <CookieAnswer turn={t}/>}</BotSays>
+      </article>)}</div>
+      {/* 대화 중에는 아직 묻지 않은 질문을 입력칸 위에 빠른 답장으로 둔다 */}
+      {!study && turns.length > 0 && <div className="cookie-quick" aria-label="이어서 물어보기">
+        {SUGGESTIONS.filter(q => !turns.some(t => t.question === q)).map(q=><button type="button" key={q} disabled={busy} onClick={()=>{ send(q); input.current?.focus(); }}>{q}</button>)}
+      </div>}
+      <div className="cookie-foot">
+      <form onSubmit={event=>{event.preventDefault();send(message);}}><textarea ref={input} aria-label="질문" placeholder={study ? '예: ③번은 왜 틀렸어요?' : '궁금한 점을 물어보세요'} rows={1} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}
         onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form.requestSubmit();}}}/>
-        <button className="cookie-send" disabled={busy || !message.trim()}>질문 보내기</button></form>
+        <button className="cookie-send" aria-label="질문 보내기" title="질문 보내기" disabled={busy || !message.trim()}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button></form>
       {remaining!==null && <small className="cookie-remaining">오늘 남은 개인 질문 {remaining}회</small>}
+      </div>
     </section>}
   </aside>;
 }
