@@ -53,12 +53,10 @@ Gemini(gemini-flash-lite-latest)가 후보마다 0~3점을 매기는 재정렬�
 
 로컬 컨트롤러에서 실제 Gemini와 키워드 검색을 사용했다. 등급·전공노트·제보의 두 번째 요청은 변경 전 각각 1,068ms, 6,917ms, 4,496ms였고 변경 후 같은 세 질문은 각 1ms 미만이었다. 인증과 횟수 제한 DB는 테스트 대역을 사용하므로 브라우저 왕복 및 홈서버 지연은 별도로 측정해야 한다. 답변 품질 검사 11문항을 함께 실행하고, 캐시 적중 시 본문과 출처가 같고 모델 호출 없이 개인 한도를 다시 적용하는지 회귀 테스트로 확인한다.
 
-재현할 때는 아래 두 옵션과 로컬 Gemini 키를 설정한다. 테스트 결과 XML의 표준 출력에 최초·반복 시간이 남는다.
+위 시간은 당시 실제 Gemini를 부르는 테스트로 잰 값이다. 자동화에서 유료 API를 부르지 않도록 그 테스트는 가짜 모델을 쓰는 `PublicGuideAnswerTest`로 바꿨다. 이 테스트는 공개 안내 자료에 필요한 문구가 있는지, 원문 인용 검증을 통과해 안내 주소가 출처로 나가는지, 근거 부족과 범위 밖 응답이 그대로 나가는지를 본다. 실제 모델의 답변 품질은 확인하지 않는다.
 
 ~~~powershell
-$env:CHATBOT_GUIDE_LIVE = "1"
-$env:CHATBOT_REPEAT_TIMING = "1"
-.\gradlew.bat test --tests com.csstudy.backend.chatbot.PublicGuideLiveTest --rerun-tasks
+.\gradlew.bat test --tests com.csstudy.backend.chatbot.PublicGuideAnswerTest
 ~~~
 
 ### 검색과 답변 경로
