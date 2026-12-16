@@ -249,6 +249,9 @@ export default function InterviewMethod({ token }: { token? }) {
   const [src, setSrc] = useState('');
   const [saved, setSaved] = useState('');
   const videoRef = useRef(null);
+  // 저장해 둔 영상을 읽는 동안 사용자가 영상을 새로 고르거나 지웠으면, 늦게 읽힌 저장본으로 덮지 않는다
+  const picked = useRef(false);
+  const choose = url => { picked.current = true; setSrc(url); };
   useEffect(() => {
     let alive = true;
     loadPrivate(METHOD_DOC, token).then(result => { if (alive) setState(result); });
@@ -258,9 +261,10 @@ export default function InterviewMethod({ token }: { token? }) {
   useEffect(() => {
     let alive = true;
     loadSavedVideo().then(file => {
-      if (!alive || !file) return;
-      setSrc(old => old || URL.createObjectURL(file));
-      setSaved(old => old || 'saved');
+      if (!alive || !file || picked.current) return;
+      // 주소는 상태 갱신 함수 밖에서 한 번만 만든다(개발 모드에서 갱신 함수가 두 번 돌아도 주소가 새지 않게)
+      setSrc(URL.createObjectURL(file));
+      setSaved('saved');
     });
     return () => { alive = false; };
   }, []);
@@ -273,7 +277,7 @@ export default function InterviewMethod({ token }: { token? }) {
   const sections = list(doc?.sections).filter(s => s && typeof s === 'object');
   if (!doc || !sections.length) return <p role="status" className="ih-intro">서버에 아직 면접준비 방법 자료가 없어요. <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.</p>;
 
-  return <MethodView doc={doc} token={token} videoRef={videoRef} src={src} setSrc={setSrc} saved={saved} setSaved={setSaved} />;
+  return <MethodView doc={doc} token={token} videoRef={videoRef} src={src} setSrc={choose} saved={saved} setSaved={setSaved} />;
 }
 
 /** 받은 문서를 그린다(불러오기와 나눠 둔다) */
