@@ -11,6 +11,8 @@ REPO=git@github.com:AnChanUng/mycookie.git
 # 배포할 브랜치. 바꾸려면 .env에 PROD_BRANCH · STAGING_BRANCH를 넣는다(처음 시험할 때 등)
 PROD_BRANCH=$(grep -E '^PROD_BRANCH=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- || true); PROD_BRANCH=${PROD_BRANCH:-master}
 STAGING_BRANCH=$(grep -E '^STAGING_BRANCH=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- || true); STAGING_BRANCH=${STAGING_BRANCH:-dev}
+# 빌드를 시작할 때 필요한 최소 남은 메모리(MB). .env의 MIN_BUILD_MEM_MB로 바꾼다
+MIN_BUILD_MEM_MB=$(grep -E '^MIN_BUILD_MEM_MB=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- || true); MIN_BUILD_MEM_MB=${MIN_BUILD_MEM_MB:-1536}
 COMPOSE=(docker compose --project-directory "$ROOT" -f "$ROOT/app/deploy/homeserver/docker-compose.yml" --env-file "$ROOT/.env")
 FORCE=${1:-}
 
@@ -48,7 +50,16 @@ deploy() {
   if [ "$FORCE" = "--force" ] || ! docker image inspect "devcookie-backend:$tag" >/dev/null 2>&1 || grep -q '^backend/' <<<"$changed"; then need_backend=1; fi
   if [ "$FORCE" = "--force" ] || ! docker image inspect "devcookie-frontend:$tag" >/dev/null 2>&1 || grep -q '^frontend/' <<<"$changed"; then need_frontend=1; fi
   if [ "$need_backend$need_frontend" = "00" ]; then echo "$target" > "$done_file"; return; fi
-  echo "[$(date '+%F %T')] $tag: ${current:0:7} → ${target:0:7} (백엔드 $need_backend, 화면 $need_frontend)"
+  # 빌드(Gradle, Vite)는 mem_limit 밖에서 1GB 넘게 쓴다. 남은 메모리가 적을 때 빌드하면 운영 컨테이너와 터널까지
+  # 메모리 부족으로 멈출 수 있어(2026-12-16 장애), 이번 회차는 건너뛰고 5분 뒤 다시 본다(완료 기록을 남기지 않음)
+  local avail_mb
+  avail_mb=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo)
+  # 값을 못 읽으면(MemAvailable이 없는 커널) 막지 않고 빌드한다
+  if [ "$FORCE" != "--force" ] && [ -n "$avail_mb" ] && [ "$avail_mb" -lt "$MIN_BUILD_MEM_MB" ]; then
+    echo "[$(date '+%F %T')] $tag: 남은 메모리 ${avail_mb}MB < ${MIN_BUILD_MEM_MB}MB라 빌드를 미룹니다" >&2
+    return
+  fi
+  echo "[$(date '+%F %T')] $tag: ${current:0:7} → ${target:0:7} (백엔드 $need_backend, 화면 $need_frontend, 남은 메모리 ${avail_mb}MB)"
   # 빌드가 실패하면 set -e로 여기서 멈추고, 돌던 컨테이너는 이전 이미지로 계속 돈다
   if [ "$need_backend" = 1 ]; then
     docker build --quiet -t "devcookie-backend:$tag" "$ROOT/$dir/backend"
