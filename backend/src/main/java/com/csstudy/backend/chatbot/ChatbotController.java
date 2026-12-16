@@ -43,6 +43,7 @@ public class ChatbotController {
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("(?m)\\s\\[[1-9][0-9]?\\]\\.?\\s*$");
     private static final String CODE_FENCE = "```";
+    private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile("`{3,}");
     private static final Pattern LINE_CITATION = Pattern.compile("\\s+\\[[1-9][0-9]?\\](\\.?)\\s*$");
     @GetMapping("/status")
     public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
@@ -157,7 +158,10 @@ public class ChatbotController {
         var out=new StringBuilder();
         boolean inCode=false;
         for(String line:answer.lines().toList()){
-            if(line.strip().startsWith(CODE_FENCE)) inCode=!inCode;
+            String s=line.strip();
+            // 여는 펜스는 언어 이름이 붙을 수 있지만(```java), 닫는 펜스는 ``` 뿐이다. 코드 안의 ```java 줄로는 닫지 않는다
+            if(!inCode && s.startsWith(CODE_FENCE)) inCode=true;
+            else if(inCode && CLOSING_FENCE.matcher(s).matches()) inCode=false;
             else if(!inCode) line=LINE_CITATION.matcher(line).replaceAll("$1");
             if(out.length()>0) out.append('\n');
             out.append(line);
