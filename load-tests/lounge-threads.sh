@@ -54,7 +54,8 @@ while read -r name threads slow clients senders every duration extra; do
   started=$SECONDS
   # 연결만 받고 응답을 안 주는 경우에도 멈추지 않게, 요청 한 번에도 남은 시작 시간까지만 기다린다
   until left=$(( STARTUP_TIMEOUT_S - (SECONDS - started) )); (( left < 1 )) && left=1
-        [ "$(curl -s -o /dev/null --max-time "$left" -w '%{http_code}' http://127.0.0.1:18080/api/v1/categories)" = 200 ]; do
+        # 200 헤더를 받은 뒤 본문 전송이 멈춰도 준비로 보지 않게, curl 종료 코드가 0이고 응답 코드가 200일 때만 통과
+        code=$(curl -s -o /dev/null --max-time "$left" -w '%{http_code}' http://127.0.0.1:18080/api/v1/categories) && [ "$code" = 200 ]; do
     kill -0 "$java_pid" 2>/dev/null || { echo "서버가 뜨기 전에 꺼졌어요. 로그: $log" >&2; exit 1; }
     grep -q "Application run failed" "$log" && { echo "서버 시작 실패. 로그: $log" >&2; exit 1; }
     (( SECONDS - started < STARTUP_TIMEOUT_S )) || { echo "서버가 ${STARTUP_TIMEOUT_S}초 안에 뜨지 않았어요. 로그: $log" >&2; exit 1; }
