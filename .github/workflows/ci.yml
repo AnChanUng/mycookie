@@ -53,6 +53,12 @@ jobs:
         if: steps.scope.outputs.run == 'true'
       - run: ./gradlew test --no-daemon
         if: steps.scope.outputs.run == 'true'
+      - name: Spring 서술형 항목별 회귀 검사 결과
+        if: always() && steps.scope.outputs.run == 'true'
+        run: |
+          report=build/reports/spring-written/regression.md
+          test -s "$report" || { echo "::error::서술형 채점 결과가 없습니다."; exit 1; }
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
       - name: 실패한 테스트 보고서 올리기
         if: failure()
         uses: actions/upload-artifact@v4
