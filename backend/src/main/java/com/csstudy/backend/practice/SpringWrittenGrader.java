@@ -33,7 +33,9 @@ final class SpringWrittenGrader {
             }
             var denial = DENIAL.matcher(text);
             while (denial.find()) {
-                if (supports(deniedPart(text, denial.start()))) return true;
+                String denied = deniedPart(text, denial.start());
+                // Refuting the opposite claim must not cancel independent evidence.
+                if (!contradiction.matcher(denied).find() && supports(denied)) return true;
             }
             return false;
         }
@@ -48,7 +50,14 @@ final class SpringWrittenGrader {
         }
 
         boolean supports(String text) {
-            if (!affirmative) return eligible(text);
+            if (!affirmative) {
+                if (eligible(text)) return true;
+                // Preserve an independent assertion before a different, disavowed claim.
+                var contrast = CONTRAST.matcher(text);
+                if (!contrast.find() || !DISAVOWAL.matcher(text.substring(contrast.end())).find()) return false;
+                String later = text.substring(contrast.end());
+                return !matchesClaim(later) && eligible(text.substring(0, contrast.start()));
+            }
             for (String clause : CONTRAST.split(text)) {
                 if (eligible(clause)) return true;
             }
@@ -56,7 +65,8 @@ final class SpringWrittenGrader {
         }
 
         private boolean eligible(String text) {
-            return !reject.matcher(text).find() && matchesClaim(text);
+            return !reject.matcher(text).find() && matchesClaim(text)
+                && !(contradiction.matcher(text).find() && DENIAL.matcher(text).find());
         }
 
         private static String negatedPart(String prefix) {
@@ -98,9 +108,15 @@ final class SpringWrittenGrader {
 
     private static boolean isTermList(String passage) {
         String[] fragments = passage.split("[,，]");
-        return fragments.length >= 3 && Arrays.stream(fragments)
-            .allMatch(fragment -> fragment.strip().split("\\s+").length <= 2)
-            && !passage.matches(".*(다|요|함|음|니다)$");
+        if (fragments.length < 3) return false;
+        int isolated = 0;
+        for (String fragment : fragments) {
+            String part = fragment.strip();
+            if (part.split("\\s+").length > 2) return false;
+            if (!part.isEmpty() && !part.contains(" ")) isolated++;
+        }
+        // A sentence ending on the last token doesn't connect isolated keywords.
+        return isolated >= 3 || !passage.matches(".*(다|요|함|음|니다)$");
     }
 
     private static final Pattern SENTENCE = Pattern.compile("[^!?。\\n;.]++(?:\\.(?=[a-zA-Z])[^!?。\\n;.]++)*");
