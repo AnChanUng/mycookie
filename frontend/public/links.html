@@ -14,24 +14,30 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;background:#f2f3f7;color:#111827;font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:480px;margin:0 auto;padding:16px 20px 48px;min-height:100dvh}
-.bar{display:flex;align-items:center;min-height:52px}
-.round{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:#111827;box-shadow:0 2px 10px rgba(0,0,0,.06);cursor:pointer}
-.toast{margin-left:10px;padding:6px 12px;border-radius:999px;background:#111827;color:#fff;font-size:14px}
+main{max-width:440px;margin:0 auto;padding:20px 18px 40px;min-height:100dvh}
+header{position:relative;display:flex;align-items:center;gap:12px;margin:4px 0 20px}
+.logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.home{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.who{min-width:0}
+h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.who p{margin:2px 0 0;font-size:13px;color:#6b7280}
+.round{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#374151;box-shadow:0 2px 8px rgba(0,0,0,.06);cursor:pointer}
+.toast{position:absolute;right:0;top:48px;padding:6px 12px;border-radius:999px;background:#111827;color:#fff;font-size:13px;white-space:nowrap}
 .toast[hidden]{display:none}
-header{display:grid;justify-items:center;gap:14px;margin:8px 0 28px}
-.logo{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.06)}
-h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
-nav{display:grid;gap:14px}
+nav{display:grid;gap:10px}
 a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.card,.row{display:block;border-radius:20px;background:#fff;transition:transform .15s ease,box-shadow .15s ease}
-.card:hover,.row:hover{box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.card,.row{display:flex;align-items:center;gap:12px;border-radius:16px;transition:transform .15s ease,box-shadow .15s ease}
+.card{padding:18px;background:linear-gradient(135deg,#6366f1,#8b7cf6);color:#fff;box-shadow:0 6px 18px rgba(99,102,241,.25)}
+.card b{display:block;font-size:17px;font-weight:700;line-height:1.4;word-break:keep-all}
+.card small{display:block;margin-top:2px;font-size:13px;opacity:.85}
+.row{padding:14px 16px;background:#fff;font-size:15px;font-weight:600}
+.ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#f3f4f6;font-size:17px}
+.txt{flex:1;min-width:0}
+.go{flex:none;color:#9ca3af;font-size:20px;line-height:1}
+.card .go{color:#fff;opacity:.8}
+.row:hover{box-shadow:0 4px 14px rgba(0,0,0,.07)}
 .card:active,.row:active{transform:scale(.98)}
-.card{display:flex;align-items:center;gap:16px;padding:12px}
-.thumb{flex:none;display:grid;place-items:center;width:108px;height:108px;border-radius:16px;background:linear-gradient(135deg,#6366f1,#8b7cf6)}
-.card span:last-child{flex:1;text-align:center;font-size:16px;font-weight:600;line-height:1.5;word-break:keep-all}
-.row{padding:22px 16px;text-align:center;font-size:17px;font-weight:600}
-a:focus-visible,.round:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
+.home:focus-visible,a:focus-visible,.round:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.card,.row{transition:none}.card:active,.row:active{transform:none}}
 </style>
 </head>
@@ -39,25 +45,26 @@ a:focus-visible,.round:focus-visible{outline:2px solid #6366f1;outline-offset:2p
 <!-- 쿠키 그림을 문서에 넣어 따로 받지 않는다(요청 한 번에 화면이 다 그려지게) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ck" viewBox="0 0 64 64"><defs><radialGradient id="dough" cx="42%" cy="38%" r="62%"><stop offset="0" stop-color="#f3d3a1"/><stop offset=".6" stop-color="#e2b67c"/><stop offset="1" stop-color="#c48d55"/></radialGradient><radialGradient id="chunk" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#6b4330"/><stop offset="1" stop-color="#3a2218"/></radialGradient></defs><path d="M32 3.5c4.2 0 6.6 1.2 10 2.6 3.8 1.6 7.4 3.4 9.9 6.6 2.6 3.3 4.3 6.6 5.6 10.6 1.2 3.7 2.2 6.5 1.9 10.5-.3 4.2-1.8 7.6-3.9 11.1-2 3.4-4.4 6.2-7.8 8.4-3.5 2.2-7 3.4-11.3 3.9-4.1.5-7.5.2-11.3-1.2-3.9-1.4-7-3.3-9.6-6.4-2.7-3.1-4.6-6.3-5.6-10.3-1-3.9-1.5-7.2-.8-11.2.7-4 2.5-7.1 4.8-10.4 2.3-3.3 4.9-5.8 8.5-7.6C25.7 4.8 28.3 3.5 32 3.5Z" fill="url(#dough)" stroke="#b07a46" stroke-width="1.2"/><path d="M14 20c4-6 10-9.5 17-10" fill="none" stroke="#fff6e6" stroke-width="2.4" stroke-linecap="round" opacity=".55"/><g fill="#c9965f" opacity=".55"><circle cx="22" cy="40" r="1.1"/><circle cx="44" cy="22" r="1"/><circle cx="36" cy="49" r="1.2"/><circle cx="16" cy="29" r=".9"/><circle cx="48" cy="40" r="1"/><circle cx="30" cy="16" r=".9"/></g><g fill="url(#chunk)"><path d="M21.5 12.8 27 11.6l2 4.4-2.6 4.1-5.6-.9-1.4-3.9Z"/><path d="M38.5 9.8l5.2 1.6 1 4.6-3.6 2.4-4.6-1.8-.6-4.2Z"/><path d="M11.8 25.5l4.8-1.4 3.1 3.6-1.7 4.6-4.9.4-2.6-3.7Z"/><path d="M29.6 26.6l6.1-1.2 3 4.8-2.5 5-6.2.5-2.6-4.6Z"/><path d="M46.4 24.4l5.4.6 2 4.8-3 3.8-5-1.1-1.4-4.6Z"/><path d="M17.6 40.4l5.4-.8 2.4 4.6-2.9 4-5.1-.9-1.4-4.2Z"/><path d="M33 45.6l5.8-.6 2.4 4.2-3 3.9-5.4-.6-1.6-4Z"/><path d="M44.2 39.4l5-.9 2.3 4-2.8 3.8-4.9-.8-1.2-3.7Z"/></g><g fill="#8a5a3f" opacity=".7"><path d="M23.4 13.4l2.2-.4.7 1.6-1.6.8Z"/><path d="M31.2 27.6l2.5-.5 1 1.8-2 .9Z"/><path d="M47.8 25.6l2-.2.8 1.6-1.7.6Z"/></g></symbol></svg>
 <main>
-  <div class="bar">
+  <header>
+    <a class="home" href="/" aria-label="마이쿠키 홈으로"><span class="logo"><svg width="32" height="32" aria-hidden="true"><use href="#ck"/></svg></span>
+    <div class="who">
+      <h1>마이쿠키</h1>
+      <p>개발자 올인원 학습 플랫폼</p>
+    </div></a>
     <button type="button" class="round" id="share" aria-label="이 페이지 공유하기">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
     </button>
     <span class="toast" id="toast" role="status" hidden>주소를 복사했어요</span>
-  </div>
-  <header>
-    <span class="logo"><svg width="64" height="64" aria-hidden="true"><use href="#ck"/></svg></span>
-    <h1>마이쿠키</h1>
   </header>
   <nav aria-label="마이쿠키 바로가기">
     <a class="card" href="/cs">
-      <span class="thumb" aria-hidden="true"><svg width="72" height="72" aria-hidden="true"><use href="#ck"/></svg></span>
-      <span>백엔드 면접 질문<br />모범답안까지 무료 🍪</span>
+      <span class="txt"><b>백엔드 면접 질문, 모범답안까지 무료</b><small>CS 면접 문제 바로 풀기</small></span>
+      <span class="go" aria-hidden="true">›</span>
     </a>
-    <a class="row" href="/">🍪 마이쿠키 바로가기</a>
-    <a class="row" href="/?subscribe=1">☕ 출근길 면접 문제 한 통 받기</a>
-    <a class="row" href="/tech-blogs">📰 기업 기술 블로그 보기</a>
-    <a class="row" href="https://cookie.tistory.com" rel="noopener">✍️ 마이쿠키 개발 블로그</a>
+    <a class="row" href="/"><span class="ico" aria-hidden="true">🍪</span><span class="txt">마이쿠키 바로가기</span><span class="go" aria-hidden="true">›</span></a>
+    <a class="row" href="/?subscribe=1"><span class="ico" aria-hidden="true">☕</span><span class="txt">출근길 면접 문제 한 통 받기</span><span class="go" aria-hidden="true">›</span></a>
+    <a class="row" href="/tech-blogs"><span class="ico" aria-hidden="true">📰</span><span class="txt">기업 기술 블로그 보기</span><span class="go" aria-hidden="true">›</span></a>
+    <a class="row" href="https://cookie.tistory.com" rel="noopener"><span class="ico" aria-hidden="true">✍️</span><span class="txt">마이쿠키 개발 블로그</span><span class="go" aria-hidden="true">›</span></a>
   </nav>
 </main>
 <script src="/links.js" defer></script>
