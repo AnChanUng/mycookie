@@ -42,7 +42,7 @@ class SpringWrittenRegressionTest {
         var mapper = new ObjectMapper();
         var grader = new SpringWrittenPractice(mapper);
         var cases = samples(mapper);
-        assertEquals(804, cases.size());
+        assertEquals(810, cases.size());
         var known = new HashSet<>(resource("known-misses.tsv").lines().toList());
         var errors = new ArrayList<String>();
         var seen = new HashSet<String>();

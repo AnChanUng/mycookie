@@ -29,8 +29,9 @@ final class SpringWrittenGrader {
             String text = passage.normalized;
             if (asserts(contradiction, text)) return true;
             // A demonstrative can reverse the immediately preceding claim, not an arbitrary earlier one.
-            if (passage.previous != null && asserts(followUpContradiction, text)
-                    && supports(passage.previous) && !isTermList(passage.previous)) return true;
+            // A sentence joined with its predecessor counts too, so a rebuttal can cancel joined evidence.
+            if (asserts(followUpContradiction, text) && passage.previous.stream()
+                    .anyMatch(previous -> supports(previous) && !isTermList(previous))) return true;
             if (affirmative) {
                 for (String clause : CONTRAST.split(text)) {
                     if (NEGATED_END.matcher(clause).find() && matchesClaim(clause)) return true;
@@ -75,8 +76,15 @@ final class SpringWrittenGrader {
         }
 
         private boolean eligible(String text) {
-            return !reject.matcher(text).find() && matchesClaim(text)
-                && !(contradiction.matcher(text).find() && DENIAL.matcher(text).find());
+            if (contradiction.matcher(text).find()) {
+                var denial = DENIAL.matcher(text);
+                if (denial.find()) {
+                    // Drop only the refuted claim and still judge the clause after "...틀렸고".
+                    var rest = NEXT_WORD.matcher(text).region(denial.end(), text.length());
+                    return rest.lookingAt() && eligible(text.substring(rest.end()));
+                }
+            }
+            return !reject.matcher(text).find() && matchesClaim(text);
         }
 
         private static String negatedPart(String prefix) {
@@ -93,8 +101,8 @@ final class SpringWrittenGrader {
     record Question(String id, String title, String prompt, String source, String url, String note, List<Criterion> criteria) {}
     record Item(String criterion, String evidence, String hint) {}
     record Grade(int score, List<Item> items) {}
-    record Passage(String text, String normalized, double[] vector, String previous) {
-        Passage(String text, UnaryOperator<String> normalize, String previous) {
+    record Passage(String text, String normalized, double[] vector, List<String> previous) {
+        Passage(String text, UnaryOperator<String> normalize, List<String> previous) {
             this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), SpringWrittenGrader.vector(text), previous);
         }
     }
@@ -149,6 +157,7 @@ final class SpringWrittenGrader {
         "(?:다|라)고?\\s*(?:하)?는\\s*(?:주장|설명|말|생각|이야기|견해)?\\s*(?:은|는|이|가|도)?\\s*$");
     private static final Pattern REBUTTED = Pattern.compile(
         "^\\S{0,3}는\\s*(?:주장|설명|말|생각|이야기|견해)\\S*\\s*(?:틀렸|틀리다|틀립|잘못|거짓|사실이 아니)");
+    private static final Pattern NEXT_WORD = Pattern.compile("\\S*\\s+");
     private static final Pattern CONTINUATION = Pattern.compile(
         "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면|(?:그|이) (?:자리|인자|인수|매개변수|부분))");
 
@@ -164,11 +173,13 @@ final class SpringWrittenGrader {
                 result.subList(previousSize, result.size()).clear();
                 previousStart = -1;
             }
-            String previous = previousStart < 0 ? null : result.get(result.size() - 1).normalized;
+            // The previous sentence alone and its joined passage can both be the evidence a rebuttal reverses.
+            List<String> previous = previousStart < 0 ? List.of()
+                : result.subList(previousSize, result.size()).stream().map(Passage::normalized).toList();
             previousSize = result.size();
             if (previousStart >= 0 && CONTINUATION.matcher(text).find()) {
                 String joined = answer.substring(previousStart, matcher.end()).strip();
-                result.add(new Passage(joined, normalize, null));
+                result.add(new Passage(joined, normalize, List.of()));
             }
             result.add(new Passage(text, normalize, previous));
             previousStart = matcher.start();
