@@ -20,6 +20,9 @@ function RobotIcon({ size }: { size? }) {
 
 // 말풍선 옆 시간: "오전 10:02"
 const clock = (time) => new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' }).format(time);
+// 날짜 구분선: 오늘 물은 것은 "오늘", 창을 열어 둔 채 날이 바뀌었으면 그 날짜("12월 15일 월요일")
+const dayLabel = (time) => time.toDateString() === new Date().toDateString() ? '오늘'
+  : new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(time);
 const SUGGESTIONS = ['트랜잭션 격리 수준이 뭐예요?', '등급은 어떻게 올라가요?', '대결은 어떻게 해요?', '전공노트 사용법을 알려주세요.'];
 const Chevron = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
@@ -110,7 +113,7 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
         <button type="button" onClick={() => setSelection(null)}>연결 해제</button>
       </div>}
       <div className="cookie-turns" aria-live="polite">
-      <div className="cookie-day"><span>오늘</span></div>
+      {!turns.length && <div className="cookie-day"><span>오늘</span></div>}
       {/* 처음 열면 인사 말풍선과 "무엇을 도와드릴까요?" 메뉴를 보여 준다. 문제를 연결했으면 그 문제 해설 질문만 */}
       {!turns.length && <>
         <BotSays><p className="cookie-bubble">안녕하세요, 쿠키 도우미예요.<br />공부하다 막힌 개념이나 사이트 사용법을 물어보세요.</p></BotSays>
@@ -122,15 +125,16 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
         </div>
       </>}
       {turns.map((t,i)=><article key={i} ref={i===turns.length-1?latestTurn:null}>
+        {(i===0 || t.askedAt.toDateString()!==turns[i-1].askedAt.toDateString()) && <div className="cookie-day"><span>{dayLabel(t.askedAt)}</span></div>}
         <div className="cookie-row cookie-row-me">
           <time className="cookie-time">{clock(t.askedAt)}</time>
           <p className="cookie-question">{t.studyTitle && <small className="cookie-turn-study">문제: {t.studyTitle}</small>}{t.question}</p>
         </div>
         <BotSays time={t.answeredAt}>{!t.answer ? <p className="cookie-wait">자료를 찾아 답변을 작성하고 있어요…</p> : <CookieAnswer turn={t}/>}</BotSays>
       </article>)}</div>
-      {/* 대화 중에는 아직 묻지 않은 질문을 입력칸 위에 빠른 답장으로 둔다 */}
-      {!study && turns.length > 0 && <div className="cookie-quick" aria-label="이어서 물어보기">
-        {SUGGESTIONS.filter(q => !turns.some(t => t.question === q)).map(q=><button type="button" key={q} disabled={busy} onClick={()=>{ send(q); input.current?.focus(); }}>{q}</button>)}
+      {/* 대화 중에는 아직 묻지 않은 질문을 입력칸 위에 빠른 답장으로 둔다. 대화 중에 문제를 연결했으면 그 문제 해설 질문을 둔다 */}
+      {turns.length > 0 && <div className="cookie-quick" aria-label="이어서 물어보기">
+        {(study ? ['이 문제 해설 보여 줘'] : SUGGESTIONS.filter(q => !turns.some(t => t.question === q))).map(q=><button type="button" key={q} disabled={busy} onClick={()=>{ send(q); input.current?.focus(); }}>{q}</button>)}
       </div>}
       <div className="cookie-foot">
       <form onSubmit={event=>{event.preventDefault();send(message);}}><textarea ref={input} aria-label="질문" placeholder={study ? '예: ③번은 왜 틀렸어요?' : '궁금한 점을 물어보세요'} rows={1} maxLength={500} value={message} onChange={e=>setMessage(e.target.value)}

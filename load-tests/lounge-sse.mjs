@@ -212,26 +212,30 @@ const max = arr => arr.length ? +Math.max(...arr).toFixed(1) : null;
       if (seen) { got++; lat.push(seen - at); (c.slow ? latSlow : latFast).push(seen - at); }
     }
   }
-  // 엄격한 유실률: 처음 연결 이후 보낸 모든 메시지를, 끊김과 다시 연결(처음 목록 포함)까지 합쳐 받았는지 센다
-  let strictExpected = 0, strictGot = 0;
+  // 엄격한 유실률: 처음 연결 이후 보낸 모든 메시지를, 끊김과 다시 연결(처음 목록 포함)까지 합쳐 받았는지 센다.
+  // 지연도 같은 기준으로 한 번 더 센다: 메시지마다 사람(연결 묶음)이 처음 받은 시각까지. 다시 연결해 되찾은 메시지가 여기 들어간다
+  let strictExpected = 0, strictGot = 0; const latFirst = [];
   const firsts = measured.filter(c => !c.previous);
   for (const c of firsts) {
     const chain = []; for (let x = c; x; x = x.next) chain.push(x);
     for (const [seq, at] of sent) {
       if (at < c.connectedAt) continue;
       strictExpected++;
-      if (chain.some(x => x.seen.has(seq))) strictGot++;
+      let first = null;
+      for (const x of chain) { const t = x.seen.get(seq); if (t != null && (first == null || t < first)) first = t; }
+      if (first != null) { strictGot++; latFirst.push(first - at); }
     }
   }
   // 다시 연결한 사람이 끊긴 동안의 메시지를 처음 목록으로 되찾았는지
-  let gapMessages = 0, gapRecovered = 0;
+  // 되찾은 메시지의 지연(보낸 시각부터 다시 연결한 쪽에서 받은 시각까지)은 위 latencyMs에 들어가지 않아 따로 낸다
+  let gapMessages = 0, gapRecovered = 0; const latRecovered = [];
   for (const c of measured) {
     if (!c.next) continue;
     for (const [seq, at] of sent) {
       if (at < c.closedAt - 1000 || at > c.next.connectedAt) continue;
       if (c.seen.has(seq)) continue;
       gapMessages++;
-      if (c.next.seen.has(seq)) gapRecovered++;
+      if (c.next.seen.has(seq)) { gapRecovered++; latRecovered.push(c.next.seen.get(seq) - at); }
     }
   }
   const msgs = sent.size;
@@ -248,12 +252,16 @@ const max = arr => arr.length ? +Math.max(...arr).toFixed(1) : null;
     sendRatePerSec: +(msgs / DURATION_S).toFixed(2),
     lossRate: expected ? +(1 - got / expected).toFixed(4) : null, expected, received: got, excludedByClose,
     lossRateStrict: strictExpected ? +(1 - strictGot / strictExpected).toFixed(4) : null, strictExpected, strictReceived: strictGot,
-    reconnectRecovery: { gapMessages, recovered: gapRecovered },
+    reconnectRecovery: { gapMessages, recovered: gapRecovered,
+      latencyMs: { p50: pct(latRecovered, 50), p95: pct(latRecovered, 95), p99: pct(latRecovered, 99), max: pct(latRecovered, 100) } },
     latencyMs: { p50: pct(lat, 50), p95: pct(lat, 95), p99: pct(lat, 99), max: pct(lat, 100) },
+    // 사람마다 처음 받은 시각 기준(다시 연결해 되찾은 메시지 포함). lossRateStrict와 같은 대상이다
+    latencyMsFirstReceive: { p50: pct(latFirst, 50), p95: pct(latFirst, 95), p99: pct(latFirst, 99), max: pct(latFirst, 100) },
     latencyMsNormalClients: { p50: pct(latFast, 50), p95: pct(latFast, 95), p99: pct(latFast, 99) },
     latencyMsSlowClients: { p50: pct(latSlow, 50), p95: pct(latSlow, 95), p99: pct(latSlow, 99) },
     liveDeliveriesPerSec: +(liveDeliveries / elapsedSend).toFixed(1),
-    bytesPerClientPerMessage: msgs && measured.length ? Math.round(totalBytes / measured.length / msgs) : null,
+    // 다시 연결한 연결은 같은 사람이라 처음 연결한 사람 수로 나눈다(다시 연결 때 받은 처음 목록 바이트도 그 사람 몫에 들어간다)
+    bytesPerClientPerMessage: msgs && firsts.length ? Math.round(totalBytes / firsts.length / msgs) : null,
     totalMB: +(totalBytes / 1048576).toFixed(1),
     server: SERVER_PID ? {
       cpuPercentOfMachine: { avg: avg(samples.cpu), max: max(samples.cpu) },

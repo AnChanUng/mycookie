@@ -140,16 +140,28 @@ def chart(groups, path, ylabel, title, filename, keys=THREADS, xlabel="전송 �
     keys = [k for k in keys if k in groups]
     if not keys:
         return
-    meds, los, his = [], [], []
+    # 값이 없는 조건(서버 지표를 재지 않은 회차 등)은 0으로 그리지 않고 빈 칸에 "미측정"이라고 적는다
+    meds, los, his, measured = [], [], [], []
     for k in keys:
         med, lo, hi = stat([get(r, path) for r in groups[k]])
-        meds.append(med or 0)
-        los.append((med or 0) - (lo or 0))
-        his.append((hi or 0) - (med or 0))
+        measured.append(med is not None)
+        meds.append(med if med is not None else 0)
+        los.append(med - lo if med is not None else 0)
+        his.append(hi - med if med is not None else 0)
     fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=120)
-    ax.bar(keys, meds, yerr=[los, his], capsize=4, color="#3b6ea5")
-    for i, v in enumerate(meds):
-        ax.annotate(f"{v:,.0f}" if v >= 10 else f"{v:,.1f}", (i, v), ha="center", va="bottom", fontsize=9,
+    if not any(measured):
+        # 모두 미측정이면 예전 측정 그림이 남지 않게 "미측정" 안내 그림으로 덮어쓴다
+        ax.text(0.5, 0.5, "미측정", ha="center", va="center", fontsize=16, color="gray", transform=ax.transAxes)
+        ax.set_title(title, fontsize=11)
+        ax.set_axis_off()
+        fig.tight_layout()
+        fig.savefig(CHARTS / filename)
+        plt.close(fig)
+        return
+    ax.bar(keys, meds, yerr=[los, his], capsize=4, color=["#3b6ea5" if m else "none" for m in measured])
+    for i, (v, m) in enumerate(zip(meds, measured)):
+        label = (f"{v:,.0f}" if v >= 10 else f"{v:,.1f}") if m else "미측정"
+        ax.annotate(label, (i, v), ha="center", va="bottom", fontsize=9, color="black" if m else "gray",
                     xytext=(0, 3), textcoords="offset points")
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)

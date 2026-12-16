@@ -242,7 +242,7 @@ try {
   assert.equal(text(view.root.find(n => n.props['aria-label'] === '다른 자료')), '트러블슈팅 기록', '첫 화면에 다른 자료 바로가기를 함께 둔다');
   const stacks = view.root.findByProps({ 'aria-label': '경험별 기술 스택' });
   assert.equal(stacks.findAllByType('dt').map(text).join(','), '경험 A,경험 B');
-  assert.deepEqual(stacks.findAllByType('dd').map(text), ['Java · PostgreSQL', 'Docker · Redis']);
+  assert.deepEqual(stacks.findAllByType('dd').map(text), ['Java, PostgreSQL', 'Docker, Redis']);
 
   const tabs = view.root.findAll(n => n.type === 'button' && n.props.className?.includes('ih-tab'));
   const tabNames = tabs.map(t => text(t));

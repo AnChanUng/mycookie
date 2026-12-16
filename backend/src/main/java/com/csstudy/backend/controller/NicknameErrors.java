@@ -19,7 +19,7 @@ public class NicknameErrors {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> duplicate(DataIntegrityViolationException e) {
         CookieErrorCode code = isNicknameDuplicate(e) ? CookieErrorCode.NICKNAME_DUPLICATED : CookieErrorCode.CONFLICT;
-        if (code == CookieErrorCode.CONFLICT) log.warn("DB 제약 위반: {}", e.getMostSpecificCause().getClass().getSimpleName());
+        if (code == CookieErrorCode.CONFLICT) log.warn("DB 제약 위반: {}", code.code());
         return ResponseEntity.status(code.status()).body(ErrorResponse.of(code));
     }
 

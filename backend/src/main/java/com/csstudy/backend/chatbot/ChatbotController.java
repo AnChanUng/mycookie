@@ -43,6 +43,7 @@ public class ChatbotController {
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("(?m)\\s\\[[1-9][0-9]?\\]\\.?\\s*$");
     private static final String CODE_FENCE = "```";
+    private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile("`{3,}");
     private static final Pattern LINE_CITATION = Pattern.compile("\\s+\\[[1-9][0-9]?\\](\\.?)\\s*$");
     @GetMapping("/status")
     public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
@@ -147,10 +148,25 @@ public class ChatbotController {
     // 사이트 기능, 정책 답은 지금처럼 모든 줄이 자료와 맞아야만 내보낸다.
     private Map<String,Object> unverified(GeminiClient.Intent intent, String answer, int remaining){
         if(intent!=GeminiClient.Intent.CS) return missingEvidence(remaining);
-        String plain=answer.lines().map(line->LINE_CITATION.matcher(line).replaceAll("$1"))
-            .collect(java.util.stream.Collectors.joining("\n")).strip();
+        String plain=stripCitations(answer);
         if(plain.isEmpty() || noEvidence(plain)) return csMissing(remaining);
         return Map.of("status","ANSWERED","answer",plain,"grounded",false,"sources",List.of(),"remainingToday",remaining);
+    }
+
+    // 줄 끝 인용 번호([1])를 뗀다. 코드 블록(```) 안의 줄은 items [1] 같은 코드일 수 있어 그대로 둔다
+    static String stripCitations(String answer){
+        var out=new StringBuilder();
+        boolean inCode=false;
+        for(String line:answer.lines().toList()){
+            String s=line.strip();
+            // 여는 펜스는 언어 이름이 붙을 수 있지만(```java), 닫는 펜스는 ``` 뿐이다. 코드 안의 ```java 줄로는 닫지 않는다
+            if(!inCode && s.startsWith(CODE_FENCE)) inCode=true;
+            else if(inCode && CLOSING_FENCE.matcher(s).matches()) inCode=false;
+            else if(!inCode) line=LINE_CITATION.matcher(line).replaceAll("$1");
+            if(out.length()>0) out.append('\n');
+            out.append(line);
+        }
+        return out.toString().strip();
     }
 
     private static boolean noEvidence(String answer){ return answer.replaceAll("[\\s.]","").equals("근거부족"); }
