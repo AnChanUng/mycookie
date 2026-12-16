@@ -8,6 +8,7 @@ import com.csstudy.backend.service.DevLogHeaderService;
 import com.csstudy.backend.service.DevLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -43,7 +44,7 @@ public class DevLogController {
     @PutMapping("/header")
     public Map<String, Object> saveHeader(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         var user = roles.require(request, com.csstudy.backend.entity.AccountRole.Role.OWNER);
-        Map<String, Object> out = new java.util.LinkedHashMap<>(header.save(body, user));
+        Map<String, Object> out = new java.util.LinkedHashMap<>(guardStale(() -> header.save(body, user)));
         out.put("canEdit", true);
         return out;
     }
@@ -51,14 +52,29 @@ public class DevLogController {
     @PutMapping("/{date}")
     public Map<String, Object> save(@PathVariable String date, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         var user = roles.require(request, com.csstudy.backend.entity.AccountRole.Role.TEAM);
-        return devLog.save(parse(date), body, java.util.Optional.of(user));
+        LocalDate day = parse(date);
+        return guardStale(() -> devLog.save(day, body, java.util.Optional.of(user)));
     }
 
     @DeleteMapping("/{date}")
     public Map<String, Object> delete(@PathVariable String date, HttpServletRequest request) {
         roles.require(request, com.csstudy.backend.entity.AccountRole.Role.TEAM);
-        devLog.delete(parse(date));
+        LocalDate day = parse(date);
+        guardStale(() -> {
+            devLog.delete(day);
+            return null;
+        });
         return Map.of("ok", true);
+    }
+
+    // 같은 순간 두 사람이 저장해 version이 엇갈리면(@Version) "다른 사람이 먼저 고쳤어요"로 알려 준다.
+    // 저장은 서비스 트랜잭션이 끝날 때 확정되므로 서비스 호출을 감싸 일지 전용 충돌 코드로 바꿔 던진다
+    private static <T> T guardStale(java.util.function.Supplier<T> action) {
+        try {
+            return action.get();
+        } catch (ObjectOptimisticLockingFailureException e) {
+            throw new CookieException(CookieErrorCode.DEVLOG_EDIT_CONFLICT);
+        }
     }
 
     private static LocalDate parse(String date) {

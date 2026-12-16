@@ -147,10 +147,22 @@ public class ChatbotController {
     // 사이트 기능, 정책 답은 지금처럼 모든 줄이 자료와 맞아야만 내보낸다.
     private Map<String,Object> unverified(GeminiClient.Intent intent, String answer, int remaining){
         if(intent!=GeminiClient.Intent.CS) return missingEvidence(remaining);
-        String plain=answer.lines().map(line->LINE_CITATION.matcher(line).replaceAll("$1"))
-            .collect(java.util.stream.Collectors.joining("\n")).strip();
+        String plain=stripCitations(answer);
         if(plain.isEmpty() || noEvidence(plain)) return csMissing(remaining);
         return Map.of("status","ANSWERED","answer",plain,"grounded",false,"sources",List.of(),"remainingToday",remaining);
+    }
+
+    // 줄 끝 인용 번호([1])를 뗀다. 코드 블록(```) 안의 줄은 items [1] 같은 코드일 수 있어 그대로 둔다
+    static String stripCitations(String answer){
+        var out=new StringBuilder();
+        boolean inCode=false;
+        for(String line:answer.lines().toList()){
+            if(line.strip().startsWith(CODE_FENCE)) inCode=!inCode;
+            else if(!inCode) line=LINE_CITATION.matcher(line).replaceAll("$1");
+            if(out.length()>0) out.append('\n');
+            out.append(line);
+        }
+        return out.toString().strip();
     }
 
     private static boolean noEvidence(String answer){ return answer.replaceAll("[\\s.]","").equals("근거부족"); }

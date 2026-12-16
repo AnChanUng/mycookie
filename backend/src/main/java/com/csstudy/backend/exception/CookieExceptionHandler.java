@@ -43,7 +43,7 @@ public class CookieExceptionHandler extends ResponseEntityExceptionHandler {
     // 유일 제약 위반 같은 DB 충돌. 어떤 제약인지는 내부 정보라 문구에 넣지 않는다
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException e) {
-        log.warn("DB 제약 위반: {}", e.getMostSpecificCause().getClass().getSimpleName());
+        log.warn("DB 제약 위반: {}", CookieErrorCode.CONFLICT.code());
         return ResponseEntity.status(CookieErrorCode.CONFLICT.status()).body(ErrorResponse.of(CookieErrorCode.CONFLICT));
     }
 
