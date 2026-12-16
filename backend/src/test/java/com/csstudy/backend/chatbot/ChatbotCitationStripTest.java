@@ -39,6 +39,21 @@ class ChatbotCitationStripTest {
     }
 
     @Test
+    void 여는_펜스보다_짧은_펜스로는_닫지_않는다() {
+        String answer = String.join("\n",
+            "````markdown", "```java", "```", "list [2]", "````", "설명 [3]");
+        String expected = String.join("\n",
+            "````markdown", "```java", "```", "list [2]", "````", "설명");
+        assertEquals(expected, ChatbotController.stripCitations(answer));
+    }
+
+    @Test
+    void 한_줄_인라인_코드는_펜스로_보지_않는다() {
+        String answer = String.join("\n", "설명 [1]", "```java```", "설명 [2]");
+        assertEquals(String.join("\n", "설명", "```java```", "설명"), ChatbotController.stripCitations(answer));
+    }
+
+    @Test
     void 닫히지_않은_코드_블록_안도_그대로_둔다() {
         String answer = "설명 [1]\n```\nlist [2]";
         assertEquals("설명\n```\nlist [2]", ChatbotController.stripCitations(answer));

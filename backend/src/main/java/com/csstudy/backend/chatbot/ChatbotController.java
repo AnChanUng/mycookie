@@ -43,7 +43,8 @@ public class ChatbotController {
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("(?m)\\s\\[[1-9][0-9]?\\]\\.?\\s*$");
     private static final String CODE_FENCE = "```";
-    private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile("`{3,}");
+    private static final java.util.regex.Pattern OPENING_FENCE = java.util.regex.Pattern.compile(" {0,3}(`{3,})[^`]*");
+    private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile(" {0,3}(`{3,})\\s*");
     private static final Pattern LINE_CITATION = Pattern.compile("\\s+\\[[1-9][0-9]?\\](\\.?)\\s*$");
     @GetMapping("/status")
     public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
@@ -156,13 +157,15 @@ public class ChatbotController {
     // 줄 끝 인용 번호([1])를 뗀다. 코드 블록(```) 안의 줄은 items [1] 같은 코드일 수 있어 그대로 둔다
     static String stripCitations(String answer){
         var out=new StringBuilder();
-        boolean inCode=false;
+        int fence=0;   // 열린 코드 블록의 백틱 수(0이면 코드 밖)
         for(String line:answer.lines().toList()){
-            String s=line.strip();
-            // 여는 펜스는 언어 이름이 붙을 수 있지만(```java), 닫는 펜스는 ``` 뿐이다. 코드 안의 ```java 줄로는 닫지 않는다
-            if(!inCode && s.startsWith(CODE_FENCE)) inCode=true;
-            else if(inCode && CLOSING_FENCE.matcher(s).matches()) inCode=false;
-            else if(!inCode) line=LINE_CITATION.matcher(line).replaceAll("$1");
+            // CommonMark 규칙: 여는 펜스는 백틱 3개 이상 뒤에 백틱 없는 언어 이름만 올 수 있고(```java),
+            // 닫는 펜스는 여는 펜스 이상 길이의 백틱만 있는 줄이다. ```java``` 같은 인라인 코드는 펜스가 아니다
+            var open=OPENING_FENCE.matcher(line);
+            var close=CLOSING_FENCE.matcher(line);
+            if(fence==0 && open.matches()) fence=open.group(1).length();
+            else if(fence>0 && close.matches() && close.group(1).length()>=fence) fence=0;
+            else if(fence==0) line=LINE_CITATION.matcher(line).replaceAll("$1");
             if(out.length()>0) out.append('\n');
             out.append(line);
         }

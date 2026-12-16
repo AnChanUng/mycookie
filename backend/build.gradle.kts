@@ -75,6 +75,8 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Spring 서술형 회귀 보고서도 테스트 출력으로 두어 빌드 캐시에서 복원될 때 함께 돌아오게 한다(CI가 이 파일을 확인한다)
+    outputs.dir(layout.buildDirectory.dir("reports/spring-written"))
     // 전체 통합 테스트의 Spring 컨텍스트와 검색 인덱스를 담을 테스트 JVM 메모리.
     // 운영 앱이나 Gradle 데몬의 메모리 설정에는 영향을 주지 않는다.
     // 홈서버에서 평가만 돌릴 때는 -PtestHeap=512m처럼 줄인다

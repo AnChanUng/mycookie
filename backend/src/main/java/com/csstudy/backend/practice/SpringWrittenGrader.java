@@ -10,17 +10,28 @@ import java.util.function.UnaryOperator;
 
 final class SpringWrittenGrader {
     record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
-                     List<List<Pattern>> alternatives, Pattern contradiction, boolean affirmative, String hint) {
+                     List<List<Pattern>> alternatives, Pattern contradiction, Pattern followUpContradiction,
+                     boolean affirmative, String hint) {
         private boolean matchesClaim(String text) {
             return matches(terms, text) || alternatives.stream().anyMatch(group -> matches(group, text));
         }
 
-        boolean conflicts(String text) {
-            var claimed = contradiction.matcher(text);
+        private static boolean asserts(Pattern pattern, String text) {
+            var claimed = pattern.matcher(text);
             while (claimed.find()) {
                 // "...가능하다는 주장은 틀렸다" rebuts the contradicting claim instead of making it.
                 if (!REBUTTED.matcher(text.substring(claimed.end())).find()) return true;
             }
+            return false;
+        }
+
+        boolean conflicts(Passage passage) {
+            String text = passage.normalized;
+            if (asserts(contradiction, text)) return true;
+            // A demonstrative can reverse the immediately preceding claim, not an arbitrary earlier one.
+            // A sentence joined with its predecessor counts too, so a rebuttal can cancel joined evidence.
+            if (asserts(followUpContradiction, text) && passage.previous.stream()
+                    .anyMatch(previous -> supports(previous) && !isTermList(previous))) return true;
             if (affirmative) {
                 for (String clause : CONTRAST.split(text)) {
                     if (NEGATED_END.matcher(clause).find() && matchesClaim(clause)) return true;
@@ -33,7 +44,9 @@ final class SpringWrittenGrader {
             }
             var denial = DENIAL.matcher(text);
             while (denial.find()) {
-                if (supports(deniedPart(text, denial.start()))) return true;
+                String denied = deniedPart(text, denial.start());
+                // Refuting the opposite claim must not cancel independent evidence.
+                if (!contradiction.matcher(denied).find() && supports(denied)) return true;
             }
             return false;
         }
@@ -48,7 +61,14 @@ final class SpringWrittenGrader {
         }
 
         boolean supports(String text) {
-            if (!affirmative) return eligible(text);
+            if (!affirmative) {
+                if (eligible(text)) return true;
+                // Preserve an independent assertion before a different, disavowed claim.
+                var contrast = CONTRAST.matcher(text);
+                if (!contrast.find() || !DISAVOWAL.matcher(text.substring(contrast.end())).find()) return false;
+                String later = text.substring(contrast.end());
+                return !matchesClaim(later) && eligible(text.substring(0, contrast.start()));
+            }
             for (String clause : CONTRAST.split(text)) {
                 if (eligible(clause)) return true;
             }
@@ -56,6 +76,14 @@ final class SpringWrittenGrader {
         }
 
         private boolean eligible(String text) {
+            if (contradiction.matcher(text).find()) {
+                var denial = DENIAL.matcher(text);
+                if (denial.find()) {
+                    // Drop only the refuted claim and still judge the clause after "...틀렸고".
+                    var rest = NEXT_WORD.matcher(text).region(denial.end(), text.length());
+                    return rest.lookingAt() && eligible(text.substring(rest.end()));
+                }
+            }
             return !reject.matcher(text).find() && matchesClaim(text);
         }
 
@@ -73,9 +101,9 @@ final class SpringWrittenGrader {
     record Question(String id, String title, String prompt, String source, String url, String note, List<Criterion> criteria) {}
     record Item(String criterion, String evidence, String hint) {}
     record Grade(int score, List<Item> items) {}
-    record Passage(String text, String normalized, double[] vector) {
-        Passage(String text, UnaryOperator<String> normalize) {
-            this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), SpringWrittenGrader.vector(text));
+    record Passage(String text, String normalized, double[] vector, List<String> previous) {
+        Passage(String text, UnaryOperator<String> normalize, List<String> previous) {
+            this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), SpringWrittenGrader.vector(text), previous);
         }
     }
     // Unit-normalized character bigrams, shared by the in-memory and pgvector experiments.
@@ -98,9 +126,15 @@ final class SpringWrittenGrader {
 
     private static boolean isTermList(String passage) {
         String[] fragments = passage.split("[,，]");
-        return fragments.length >= 3 && Arrays.stream(fragments)
-            .allMatch(fragment -> fragment.strip().split("\\s+").length <= 2)
-            && !passage.matches(".*(다|요|함|음|니다)$");
+        if (fragments.length < 3) return false;
+        int isolated = 0;
+        for (String fragment : fragments) {
+            String part = fragment.strip();
+            if (part.split("\\s+").length > 2) return false;
+            if (!part.isEmpty() && !part.contains(" ")) isolated++;
+        }
+        // A sentence ending on the last token doesn't connect isolated keywords.
+        return isolated >= 3 || !passage.matches(".*(다|요|함|음|니다)$");
     }
 
     private static final Pattern SENTENCE = Pattern.compile("[^!?。\\n;.]++(?:\\.(?=[a-zA-Z])[^!?。\\n;.]++)*");
@@ -123,8 +157,9 @@ final class SpringWrittenGrader {
         "(?:다|라)고?\\s*(?:하)?는\\s*(?:주장|설명|말|생각|이야기|견해)?\\s*(?:은|는|이|가|도)?\\s*$");
     private static final Pattern REBUTTED = Pattern.compile(
         "^\\S{0,3}는\\s*(?:주장|설명|말|생각|이야기|견해)\\S*\\s*(?:틀렸|틀리다|틀립|잘못|거짓|사실이 아니)");
+    private static final Pattern NEXT_WORD = Pattern.compile("\\S*\\s+");
     private static final Pattern CONTINUATION = Pattern.compile(
-        "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면)");
+        "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면|(?:그|이) (?:자리|인자|인수|매개변수|부분))");
 
     private static List<Passage> passages(String answer, UnaryOperator<String> normalize) {
         var result = new ArrayList<Passage>();
@@ -138,12 +173,15 @@ final class SpringWrittenGrader {
                 result.subList(previousSize, result.size()).clear();
                 previousStart = -1;
             }
+            // The previous sentence alone and its joined passage can both be the evidence a rebuttal reverses.
+            List<String> previous = previousStart < 0 ? List.of()
+                : result.subList(previousSize, result.size()).stream().map(Passage::normalized).toList();
             previousSize = result.size();
             if (previousStart >= 0 && CONTINUATION.matcher(text).find()) {
                 String joined = answer.substring(previousStart, matcher.end()).strip();
-                result.add(new Passage(joined, normalize));
+                result.add(new Passage(joined, normalize, List.of()));
             }
-            result.add(new Passage(text, normalize));
+            result.add(new Passage(text, normalize, previous));
             previousStart = matcher.start();
         }
         return result;
@@ -157,7 +195,7 @@ final class SpringWrittenGrader {
         List<Passage> passages = passages(answer, normalize);
         // Each rubric searches the answer for evidence. Keep the closest eligible passage.
         List<Item> items = q.criteria.stream().map(c -> {
-            boolean conflict = passages.stream().anyMatch(p -> c.conflicts(p.normalized));
+            boolean conflict = passages.stream().anyMatch(c::conflicts);
             if (conflict) return new Item(c.label, null, c.hint);
             double[] target = vector(c.example);
             String evidence = passages.stream().filter(p -> {
