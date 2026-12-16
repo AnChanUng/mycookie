@@ -148,9 +148,16 @@ def chart(groups, path, ylabel, title, filename, keys=THREADS, xlabel="전송 �
         meds.append(med if med is not None else 0)
         los.append(med - lo if med is not None else 0)
         his.append(hi - med if med is not None else 0)
-    if not any(measured):
-        return
     fig, ax = plt.subplots(figsize=(6.4, 3.8), dpi=120)
+    if not any(measured):
+        # 모두 미측정이면 예전 측정 그림이 남지 않게 "미측정" 안내 그림으로 덮어쓴다
+        ax.text(0.5, 0.5, "미측정", ha="center", va="center", fontsize=16, color="gray", transform=ax.transAxes)
+        ax.set_title(title, fontsize=11)
+        ax.set_axis_off()
+        fig.tight_layout()
+        fig.savefig(CHARTS / filename)
+        plt.close(fig)
+        return
     ax.bar(keys, meds, yerr=[los, his], capsize=4, color=["#3b6ea5" if m else "none" for m in measured])
     for i, (v, m) in enumerate(zip(meds, measured)):
         label = (f"{v:,.0f}" if v >= 10 else f"{v:,.1f}") if m else "미측정"

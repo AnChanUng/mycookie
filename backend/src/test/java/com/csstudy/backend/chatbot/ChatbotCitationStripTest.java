@@ -22,6 +22,23 @@ class ChatbotCitationStripTest {
     }
 
     @Test
+    void 코드_안의_언어_이름_붙은_펜스_줄로는_코드_블록을_닫지_않는다() {
+        String answer = String.join("\n",
+            "````markdown",
+            "```java",
+            "list [1]",
+            "````",
+            "설명 [2]");
+        String expected = String.join("\n",
+            "````markdown",
+            "```java",
+            "list [1]",
+            "````",
+            "설명");
+        assertEquals(expected, ChatbotController.stripCitations(answer));
+    }
+
+    @Test
     void 닫히지_않은_코드_블록_안도_그대로_둔다() {
         String answer = "설명 [1]\n```\nlist [2]";
         assertEquals("설명\n```\nlist [2]", ChatbotController.stripCitations(answer));
