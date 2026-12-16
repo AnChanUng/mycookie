@@ -9,3 +9,13 @@
 - [스테이징과 운영 환경](staging.md)
 - [모니터링 구성과 로그](monitoring.md)
 - [인프라 이전 기록](blog/2026-11-gram-onprem/post.md)
+
+## 홈서버가 꺼졌을 때 점검 안내 띄우기
+
+홈서버가 꺼지면 Cloudflare가 `502`나 `530` 오류 화면을 보여 줍니다. 이때는 홈서버가 아니라 Cloudflare에서 안내 화면을 내보내야 해서, `deploy/cloudflare/maintenance-worker.js`를 Cloudflare Worker로 겁니다. 평소 요청은 그대로 홈서버로 넘기고, 홈서버가 응답하지 못할 때(502, 504, 520~530, 연결 실패)만 화면에는 점검 안내를, API에는 `{code, error}` 모양의 503을 돌려줍니다.
+
+1. Cloudflare 대시보드 → Workers 및 Pages → 만들기 → Worker를 만들고, 편집 화면에 이 파일 내용을 그대로 붙여 넣어 배포합니다.
+2. 그 Worker의 설정 → 도메인 및 경로 → 경로 추가에서 `mycookie.dev/*`(영역 mycookie.dev)를 겁니다. 요청 한도를 넘으면 원래대로 홈서버로 보내도록 "실패 시 열림"을 고릅니다.
+3. 홈서버가 살아나면 경로를 지워도 되고, 그대로 둬도 평소에는 응답을 바꾸지 않습니다.
+
+무료 요금제는 Worker 요청이 하루 10만 건까지입니다. 이 Worker는 장애 대비용일 뿐이라, 빼도 사이트는 그대로 돕니다.
