@@ -70,7 +70,7 @@ export default function InterviewHubPage({ back, extras = null }: { back?; extra
       {stacks.length > 0 && <dl className="ih-experience-stacks" aria-label="경험별 기술 스택">
         {stacks.map(({ name, technologies }) => <div className="ih-experience-stack" key={name}>
           <dt>{name}</dt>
-          <dd>{technologies.join(' · ')}</dd>
+          <dd>{technologies.join(', ')}</dd>
         </div>)}
       </dl>}
     </header>
