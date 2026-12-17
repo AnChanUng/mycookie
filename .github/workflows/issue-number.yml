@@ -11,10 +11,8 @@ on:
 permissions:
   issues: write
 
-# 이슈가 한꺼번에 열려도 하나씩 처리한다
-concurrency:
-  group: issue-number
-  cancel-in-progress: false
+# 동시 실행 묶음(concurrency)을 두지 않는다. 같은 묶음은 기다리는 실행을 하나만 남기고 나머지를 취소해서,
+# 이슈 여러 개를 한꺼번에 열면 가운데 이슈가 순번 없이 남았다. 순번은 이슈 번호로 따로 세므로 함께 돌아도 겹치지 않는다
 
 jobs:
   number:
