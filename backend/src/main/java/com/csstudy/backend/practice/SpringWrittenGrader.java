@@ -156,7 +156,9 @@ final class SpringWrittenGrader {
     private static final Pattern QUOTED = Pattern.compile(
         "(?:다|라)고?\\s*(?:하)?는\\s*(?:주장|설명|말|생각|이야기|견해)?\\s*(?:은|는|이|가|도)?\\s*$");
     private static final Pattern REBUTTED = Pattern.compile(
-        "^\\S{0,3}는\\s*(?:주장|설명|말|생각|이야기|견해)\\S*\\s*(?:틀렸|틀리다|틀립|잘못|거짓|사실이 아니)");
+        "^\\S{0,3}는\\s*(?:(?:주장|설명|말|생각|이야기|견해)\\S*\\s*(?:틀렸|틀리다|틀립|잘못|거짓|사실이 아니)"
+            // "...준다는 것은 아니다"처럼 바로 뒤에서 그 주장을 부정하면 주장한 것으로 보지 않는다
+            + "|(?:게|것은|것이|건)\\s*(?:아니|아닙))");
     private static final Pattern NEXT_WORD = Pattern.compile("\\S*\\s+");
     private static final Pattern CONTINUATION = Pattern.compile(
         "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면|(?:그|이) (?:자리|인자|인수|매개변수|부분))");

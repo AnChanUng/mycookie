@@ -43,8 +43,8 @@ public class ChatbotController {
     private static final Pattern CITED_LINE = Pattern.compile("(.+?)\\s+\\[([1-9][0-9]?)\\]\\.?");
     private static final Pattern CITATION = Pattern.compile("(?m)\\s\\[[1-9][0-9]?\\]\\.?\\s*$");
     private static final String CODE_FENCE = "```";
-    private static final java.util.regex.Pattern OPENING_FENCE = java.util.regex.Pattern.compile(" {0,3}(`{3,})[^`]*");
-    private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile(" {0,3}(`{3,})\\s*");
+    private static final java.util.regex.Pattern OPENING_FENCE = java.util.regex.Pattern.compile("[ \\t]*(`{3,})[^`]*");   // 목록 안 펜스는 더 들여써지므로 들여쓰기 칸 수를 묻지 않는다
+    private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile("[ \\t]*(`{3,})\\s*");
     private static final Pattern LINE_CITATION = Pattern.compile("\\s+\\[[1-9][0-9]?\\](\\.?)\\s*$");
     @GetMapping("/status")
     public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }

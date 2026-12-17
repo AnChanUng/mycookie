@@ -38,6 +38,15 @@ class SpringWrittenConflictTest {
         assertEquals(0, score("cycle", "빈 생성 실패 없이 정상 기동한다."));
     }
 
+    @Test void negatedFollowUpClaimsKeepEarlierEvidence() throws Exception {
+        assertEquals(score("scope", "프로토타입은 조회할 때마다 새 객체를 준다."),
+            score("scope", "프로토타입은 조회할 때마다 새 객체를 준다. 이 빈은 늘 같은 객체를 준다는 것은 아니다."));
+        assertEquals(score("di", "final로 참조 재할당을 막는다."),
+            score("di", "final로 참조 재할당을 막는다. 그 필드는 교체가 가능하다는 것이 아니다."));
+        assertTrue(score("di", "필수 인수를 비우면 생성이 불가능하지 않다.")
+            < score("di", "필수 인수를 비우면 생성이 불가능하다."));
+    }
+
     @Test void rebuttalsAndNonRetractionsKeepEvidence() throws Exception {
         assertEquals(1, score("di", "final로 재할당을 막는다. 정정할 내용은 없다."));
         assertEquals(0, score("di", "final로 재할당을 막는다. 정정합니다. 막지 않는다."));
