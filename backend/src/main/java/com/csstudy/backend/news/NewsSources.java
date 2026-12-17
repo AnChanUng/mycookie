@@ -46,7 +46,8 @@ public final class NewsSources {
             tech("watcha", "왓챠", "왓챠 기술 블로그", "https://medium.com/feed/watcha"),
             newsroom("samsung", "삼성전자", "삼성전자 뉴스룸", "https://news.samsung.com/kr/feed"),
             newsroom("sktelecom", "SK텔레콤", "SK텔레콤 뉴스룸", "https://news.sktelecom.com/feed"),
-            newsroom("skhynix", "SK하이닉스", "SK하이닉스 뉴스룸", "https://news.skhynix.co.kr/feed")
+            newsroom("skhynix", "SK하이닉스", "SK하이닉스 뉴스룸", "https://news.skhynix.co.kr/feed"),
+            newsroom("lgcns", "LG CNS", "LG CNS 블로그", "https://blog.lgcns.com/feed")
     );
 
     public static List<String> companies() {
