@@ -12,7 +12,9 @@ REPO=git@github.com:AnChanUng/mycookie.git
 PROD_BRANCH=$(grep -E '^PROD_BRANCH=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- || true); PROD_BRANCH=${PROD_BRANCH:-master}
 STAGING_BRANCH=$(grep -E '^STAGING_BRANCH=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- || true); STAGING_BRANCH=${STAGING_BRANCH:-dev}
 # 빌드를 시작할 때 필요한 최소 남은 메모리(MB). .env의 MIN_BUILD_MEM_MB로 바꾼다
-MIN_BUILD_MEM_MB=$(grep -E '^MIN_BUILD_MEM_MB=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- || true); MIN_BUILD_MEM_MB=${MIN_BUILD_MEM_MB:-1536}
+MIN_BUILD_MEM_MB=$(grep -E '^MIN_BUILD_MEM_MB=' "$ROOT/.env" 2>/dev/null | cut -d= -f2- | tr -d '"\047[:space:]' || true)
+# .env 값에 따옴표가 있어도 숫자만 남기고, 숫자가 아니면 기본값을 쓴다(비교 오류로 검사가 빠지지 않게)
+[[ "$MIN_BUILD_MEM_MB" =~ ^[0-9]+$ ]] || MIN_BUILD_MEM_MB=1536
 COMPOSE=(docker compose --project-directory "$ROOT" -f "$ROOT/app/deploy/homeserver/docker-compose.yml" --env-file "$ROOT/.env")
 FORCE=${1:-}
 
@@ -55,8 +57,10 @@ deploy() {
   local avail_mb
   avail_mb=$(awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo)
   # 값을 못 읽으면(MemAvailable이 없는 커널) 막지 않고 빌드한다
-  if [ "$FORCE" != "--force" ] && [ -n "$avail_mb" ] && [ "$avail_mb" -lt "$MIN_BUILD_MEM_MB" ]; then
+  if [ "$FORCE" != "--force" ] && [[ "$avail_mb" =~ ^[0-9]+$ ]] && [ "$avail_mb" -lt "$MIN_BUILD_MEM_MB" ]; then
     echo "[$(date '+%F %T')] $tag: 남은 메모리 ${avail_mb}MB < ${MIN_BUILD_MEM_MB}MB라 빌드를 미룹니다" >&2
+    # 완료 기록이 없으면 지금 비교 기준(이전 커밋)을 남긴다. 안 남기면 다음 회차가 HEAD를 기준으로 삼아 빌드 없이 완료 처리한다
+    [ -f "$done_file" ] || echo "$current" > "$done_file"
     return
   fi
   echo "[$(date '+%F %T')] $tag: ${current:0:7} → ${target:0:7} (백엔드 $need_backend, 화면 $need_frontend, 남은 메모리 ${avail_mb}MB)"

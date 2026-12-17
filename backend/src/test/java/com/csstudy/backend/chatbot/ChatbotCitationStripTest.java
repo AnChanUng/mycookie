@@ -54,6 +54,15 @@ class ChatbotCitationStripTest {
     }
 
     @Test
+    void 목록_안에서_들여쓴_펜스도_코드_블록으로_본다() {
+        String answer = String.join("\n",
+            "- 예제", "", "    ```java", "    int first = items [1]", "    ```", "", "설명 [2]");
+        String expected = String.join("\n",
+            "- 예제", "", "    ```java", "    int first = items [1]", "    ```", "", "설명");
+        assertEquals(expected, ChatbotController.stripCitations(answer));
+    }
+
+    @Test
     void 닫히지_않은_코드_블록_안도_그대로_둔다() {
         String answer = "설명 [1]\n```\nlist [2]";
         assertEquals("설명\n```\nlist [2]", ChatbotController.stripCitations(answer));

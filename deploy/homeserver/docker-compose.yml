@@ -8,6 +8,7 @@
 # 화면 서버만 그램 안 확인용으로 127.0.0.1:8080(운영) · 8081(스테이징)에 붙여 둔다.
 # nginx는 X-Forwarded-For를 덧붙이지 않고 그대로 넘기므로 백엔드는 그 마지막 값(Cloudflare가 붙인 실제 접속 IP)을 쓴다.
 # 이미지는 deploy.sh가 브랜치별 작업 폴더에서 빌드한다(devcookie-backend:prod · :staging, devcookie-frontend:prod · :staging).
+# .env의 PROD_BRANCH, STAGING_BRANCH, MIN_BUILD_MEM_MB(빌드 전 필요한 남은 메모리, 기본 1536MB)는 deploy.sh만 읽는 호스트 설정이라 컨테이너에 넘기지 않는다.
 name: devcookie
 
 x-backend: &backend
