@@ -121,79 +121,101 @@ public class NewsletterLetter {
         return new Letter("[마이쿠키] " + main.title() + " | 웹 필수지식", doc.text.toString(), doc.html());
     }
 
-    private static final String[] MARKS = {"①", "②", "③", "④"};
 
     private static final java.time.ZoneId SEOUL = java.time.ZoneId.of("Asia/Seoul");
     private static final java.time.format.DateTimeFormatter DATE = java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd");
 
+    /** 메일에 싣는 읽을거리 한 편. date와 summary는 비어 있을 수 있다. related는 오늘 질문과 이어지는 글인지 */
+    public record Reading(String company, String title, String url, String date, String summary, String source, boolean related) {
+        public Reading(String company, String title, String url, String date, String summary, String source) {
+            this(company, title, url, date, summary, source, true);
+        }
+
+        public Reading unrelated() {
+            return new Reading(company, title, url, date, summary, source, false);
+        }
+
+        public static Reading of(NewsArticle a) {
+            String summary = a.getSummary() == null ? "" : a.getSummary().strip();
+            summary = summary.replace(" · ", ", ").replace("·", ", ");
+            if (summary.length() > 180) summary = summary.substring(0, 179).strip() + "…";
+            return new Reading(a.getCompany(), a.getTitle(), a.getUrl(), DATE.format(a.getPublishedAt().atZone(SEOUL)), summary, a.getSourceName());
+        }
+
+        public static Reading of(NewsletterDailySets.Blog b) {
+            return new Reading(b.company(), b.title(), b.url(), b.published() == null ? "" : b.published(), b.note() == null ? "" : b.note(), null);
+        }
+    }
+
     /**
-     * 오늘의 학습 세트 메일: 오늘의 문제(보기마다 사이트 채점 링크) → (오늘의 CS, 있을 때만) → 문제와 이어지는 기술블로그 → 개념 정리 → 정답과 해설 → 더 풀기.
-     * 정답과 해설은 메일 맨 아래에 실어 사이트에 들어오지 않아도 볼 수 있게 한다.
-     * 기술블로그는 세트에 정해 둔 글을 쓰고, 없으면 발송할 때 고른 수집 글(crawled)을 쓴다. 둘 다 없으면 그 칸을 건너뛴다.
-     * 마지막에는 문제에 나온 개념을 한 줄씩 정리하고, 개념마다 사이트의 자세한 설명 페이지(/concepts/{slug})로 가는 링크를 단다.
-     * 긴 설명은 메일에 넣지 않는다.
+     * 오늘의 학습 메일. 빠르게 정독해 3~5분이 걸리도록 세 칸으로 싣는다.
+     * 1) 오늘의 면접 질문: 백엔드 신입 면접에 자주 나오는 질문, 30초 답변, 설명, 자주 하는 실수, 꼬리질문, 키워드
+     * 2) 실무에서는 이렇게: 질문 주제와 이어지는 기업 기술블로그 글(practice, 없으면 건너뛴다)
+     * 3) 기업이 주목하는 기술과 사업: 최근 기업 뉴스룸 글(trend, 없으면 건너뛴다)
+     * 그날의 4지선다 실무 문제가 있으면(practiceUrl) 맨 아래에 링크 한 줄만 남긴다.
      */
-    public Letter buildDaily(NewsletterDailySets.DailySet set, List<NewsletterConcepts.Concept> concepts, NewsArticle crawled, String baseUrl, String unsubscribeUrl) {
-        NewsletterDailySets.Question q = set.question();
-        NewsletterDailySets.Cs cs = set.cs();
-        int section = 1;
+    public Letter buildDaily(int day, NewsletterBasicQuestions.BasicQuestion q, String questionUrl, Reading practice, Reading trend,
+                             String practiceUrl, String baseUrl, String unsubscribeUrl) {
         Doc doc = new Doc();
-        doc.title("마이쿠키 오늘의 학습 #" + set.day() + " | " + set.theme());
-        doc.line("오늘의 주제는 **" + set.theme() + "**입니다. 문제를 먼저 풀고, 관련 자료를 읽은 뒤 정답을 확인해 보세요.");
+        doc.title("마이쿠키 오늘의 학습 #" + day);
+        doc.line("면접 질문 하나, 실무 사례 하나, 기업 소식 하나를 담았어요. 3~4분이면 다 읽을 수 있어요.");
 
-        doc.heading(section++ + ". 오늘의 문제 · " + q.title());
-        if (q.context() != null && !q.context().isBlank()) doc.line(q.context());
-        if (q.code() != null && !q.code().isBlank()) doc.code(q.code());
-        doc.line("**Q. " + q.prompt() + "**");
-        // 보기마다 사이트 채점 화면으로 가는 링크를 단다. 메일 안에서는 무엇을 골랐는지 알 수 없어서, 사이트에서 채점해야
-        // 로그인한 계정의 '내 학습'에 풀이가 남는다(메일 주소로 계정을 짐작해 연결하지 않는다)
-        String dailyUrl = baseUrl + "/daily/" + set.day();
-        for (int i = 0; i < q.options().size(); i++) doc.option(MARKS[i], q.options().get(i), dailyUrl + "?pick=" + (i + 1));
-        doc.note("보기를 누르면 마이쿠키에서 바로 채점해요. 로그인해 두면 '내 학습'에 풀이가 남아요. 정답과 해설은 메일 맨 아래에도 있으니 먼저 풀어 본 뒤 내려 보세요.");
-
-        if (cs != null) {
-            doc.heading(section++ + ". 오늘의 CS · " + cs.title());
-            for (String paragraph : cs.body()) doc.line(paragraph);
-            doc.subheading("핵심 정리");
-            for (String point : cs.points()) doc.bullet(point);
-            if (cs.followUp() != null) {
-                doc.subheading("면접 꼬리질문");
-                doc.line("**Q. " + cs.followUp().question() + "**");
-                doc.line(cs.followUp().answer());
+        doc.hero("1. 오늘의 면접 질문", q.question());
+        doc.note("답을 보기 전에 30초만, 면접관 앞이라고 생각하고 내 말로 먼저 답해 보세요.");
+        doc.heading("30초 답변");
+        doc.line(q.shortAnswer());
+        if (!q.explanation().isEmpty()) {
+            doc.heading("조금 더 자세히");
+            // 메일용으로 쓴 설명(자주 하는 실수가 있는 것)은 문단 그대로, 문제 파일에서 뽑은 글은 목록과 소제목을 살려 싣는다
+            for (String paragraph : q.explanation()) {
+                if (q.pitfall().isBlank()) doc.answer(paragraph);
+                else doc.line(paragraph);
             }
         }
+        if (!q.pitfall().isBlank()) {
+            doc.heading("자주 하는 실수");
+            doc.line(q.pitfall());
+        }
+        if (!q.tip().isBlank()) {
+            doc.heading("면접 팁");
+            doc.answer(q.tip());
+        }
+        if (!q.followUps().isEmpty()) {
+            doc.heading("꼬리질문 연습");
+            for (NewsletterBasicQuestions.FollowUp f : q.followUps()) {
+                doc.line("**Q. " + f.q() + "**");
+                doc.line(f.a());
+            }
+        }
+        if (!q.keywords().isEmpty()) {
+            doc.heading("답에 꼭 들어갈 키워드");
+            doc.line(String.join(", ", q.keywords()));
+        }
+        doc.button("사이트에서 전체 답과 예시 코드 보기", questionUrl);
 
-        NewsletterDailySets.Blog blog = set.blog();
-        if (blog != null) {
-            doc.heading(section + ". 이 문제와 이어지는 읽을거리 · " + blog.company());
-            doc.link(blog.title() + (blog.published() == null || blog.published().isBlank() ? "" : " (" + blog.published() + ")"), blog.url());
-            if (blog.note() != null && !blog.note().isBlank()) doc.line(blog.note());
-            doc.note("전체 내용은 원문에서 읽어 주세요.");
-        } else if (crawled != null) {
-            doc.heading(section + ". 오늘의 기술블로그 · " + crawled.getCompany());
-            doc.link(crawled.getTitle() + " (" + DATE.format(crawled.getPublishedAt().atZone(SEOUL)) + ")", crawled.getUrl());
-            String summary = crawled.getSummary() == null ? "" : crawled.getSummary().strip();
-            if (!summary.isEmpty()) doc.line(summary.length() > 160 ? summary.substring(0, 159).strip() + "…" : summary);
-            doc.note(crawled.getSourceName() + "에 올라온 글입니다. 전체 내용은 원문에서 읽어 주세요.");
+        if (practice != null) {
+            doc.section("2. 실무에서는 이렇게: " + practice.company());
+            doc.link(practice.title() + (practice.date().isBlank() ? "" : " (" + practice.date() + ")"), practice.url());
+            if (!practice.summary().isBlank()) doc.line(practice.summary());
+            doc.note(practice.related()
+                    ? "이 글을 읽으며 오늘 질문의 개념이 실제 서비스에서 어떤 문제를 풀었는지 찾아 보세요. 면접에서 \"실무에서는 어떻게 쓰나요?\"라는 질문에 꺼낼 사례가 됩니다."
+                    : "오늘 질문과 바로 이어지는 글은 아니지만, 백엔드 실무에서 자주 만나는 문제를 다룬 글이에요. 어떤 문제를 어떻게 풀었는지 한 문장으로 정리해 두면 면접에서 꺼낼 사례가 됩니다.");
         }
 
-        if (concepts != null && !concepts.isEmpty()) {
-            doc.heading("이 문제에 나온 개념 한 줄 정리");
-            for (NewsletterConcepts.Concept c : concepts) doc.concept(c.term(), c.summary(), baseUrl + "/concepts/" + c.slug());
-            doc.note("개념 이름을 누르면 마이쿠키에서 자세한 설명, 심화 학습 질문, 근거가 되는 공식 문서를 볼 수 있어요.");
+        if (trend != null) {
+            doc.section((practice != null ? "3" : "2") + ". 기업이 주목하는 기술과 사업: " + trend.company());
+            doc.link(trend.title() + (trend.date().isBlank() ? "" : " (" + trend.date() + ")"), trend.url());
+            if (!trend.summary().isBlank()) doc.line(trend.summary());
+            doc.note((trend.source() == null ? trend.company() : trend.source()) + "에 올라온 글이에요. 지원하는 회사가 요즘 어디에 힘을 쏟는지 알아 두면 면접의 지원 동기와 마지막 질문에 쓸 수 있어요.");
         }
 
-        // 정답과 해설: 문제를 먼저 풀어 보도록 메일 맨 아래에 둔다. 사이트에 들어오지 않아도 메일만으로 답을 확인할 수 있다
-        doc.heading("정답과 해설");
-        doc.line("**정답 " + MARKS[q.answer()] + " " + q.options().get(q.answer()) + "**");
-        for (String paragraph : q.explanation()) doc.line(paragraph);
-
-        // 사이트 채점 화면은 오늘의 문제부터 시작해 같은 주제의 연습 문제 5개로 이어진다
-        boolean hasPractice = set.practice() != null && !set.practice().isEmpty();
-        doc.button(hasPractice ? "마이쿠키에서 5문제 더 풀기" : "마이쿠키에서 풀고 기록 남기기", dailyUrl);
+        if (practiceUrl != null) {
+            doc.heading("여유가 있다면");
+            doc.link("오늘의 실무 문제(4지선다) 풀고 5문제 더 풀기", practiceUrl);
+        }
         doc.footer("이 메일은 마이쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
                 "수신 거부", unsubscribeUrl);
-        return new Letter("[마이쿠키] 오늘의 학습 #" + set.day() + " | " + set.theme(), doc.text.toString(), doc.html());
+        return new Letter("[마이쿠키] 오늘의 학습 #" + day + " | " + q.title(), doc.text.toString(), doc.html());
     }
 
     // 글자 본문과 HTML 본문을 함께 만든다
@@ -204,6 +226,21 @@ public class NewsletterLetter {
         void title(String value) {
             text.append(plain(value)).append("\n\n");
             html.append("<h1 style=\"font-size:20px;margin:0 0 16px;color:#1f2a44\">").append(inline(value)).append("</h1>");
+        }
+
+        // 메일 맨 위의 큰 질문 상자
+        void hero(String label, String value) {
+            text.append("[").append(label).append("]\n").append(plain(value)).append("\n\n");
+            html.append("<div style=\"margin:0 0 18px;padding:28px 22px;border-radius:16px;background:#4f46e5;color:#ffffff;text-align:center\">")
+                    .append("<p style=\"margin:0 0 12px;font-size:14px;font-weight:700;opacity:.85\">").append(escape(label)).append("</p>")
+                    .append("<p style=\"margin:0;font-size:21px;font-weight:800;line-height:1.45\">").append(escape(plain(value))).append("</p></div>");
+        }
+
+        // 큰 칸을 나누는 제목(1, 2, 3번 칸)
+        void section(String value) {
+            text.append("\n\n==== ").append(plain(value)).append(" ====\n");
+            html.append("<h2 style=\"font-size:19px;margin:40px 0 12px;padding-top:24px;border-top:2px solid #e2e8f0;color:#4338ca\">")
+                    .append(inline(value)).append("</h2>");
         }
 
         void heading(String value) {
@@ -283,7 +320,7 @@ public class NewsletterLetter {
             boolean code = false;
             for (String paragraph : markdown.split("\\n\\s*\\n")) {
                 String[] rows = paragraph.split("\\n");
-                boolean structured = code || paragraph.startsWith("```") || rows.length > 1;
+                boolean structured = code || paragraph.startsWith("```") || paragraph.startsWith("**") || rows.length > 1;
                 if (!structured) {
                     for (String sentence : paragraph.trim().split("(?<=[.!?])\\s+")) {
                         if (!sentence.isBlank()) line(sentence);

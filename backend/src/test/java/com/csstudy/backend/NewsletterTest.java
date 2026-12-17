@@ -8,6 +8,7 @@ import com.csstudy.backend.repository.NewsletterDailySetRepository;
 import com.csstudy.backend.repository.NewsletterSubscriberRepository;
 import com.csstudy.backend.service.MailService;
 import com.csstudy.backend.repository.NewsletterConceptRepository;
+import com.csstudy.backend.service.NewsletterBasicQuestions;
 import com.csstudy.backend.service.NewsletterConcepts;
 import com.csstudy.backend.service.NewsletterDailySets;
 import com.csstudy.backend.service.NewsletterLetter;
@@ -33,6 +34,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalMatchers.and;
+import static org.mockito.AdditionalMatchers.not;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,6 +51,7 @@ class NewsletterTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired NewsletterLetter letters;
+    @Autowired NewsletterBasicQuestions basicQuestions;
     @Autowired NewsletterService newsletter;
     @Autowired NewsletterSubscriberRepository subscribers;
     @Autowired NewsletterDailySets dailySets;
@@ -105,7 +109,7 @@ class NewsletterTest {
 
         // 다음 아침 발송(8시 30분)에 1번 세트가 간다
         newsletter.sendDue(LocalDate.now().plusDays(1));
-        verify(mail).send(eq("reader@example.com"), startsWith("[마이쿠키] 오늘의 학습 #1"), contains("/daily/1?pick=1"), contains("<a href"), contains("/newsletter/unsubscribe?key="));
+        verify(mail).send(eq("reader@example.com"), startsWith("[마이쿠키] 오늘의 학습 #1"), contains("/daily/1"), contains("<a href"), contains("/newsletter/unsubscribe?key="));
         assertThat(subscriber("reader@example.com").getSetsSent()).isEqualTo(1);
         // 예전에 보낸 확인 링크가 잘못되면 거절한다
         postJson("confirm", Map.of("token", "nope")).andExpect(status().isBadRequest());
@@ -186,11 +190,11 @@ class NewsletterTest {
         newsletter.sendDue(day.plusDays(3));
         verify(mail).send(eq("order@example.com"), startsWith("[마이쿠키] 오늘의 학습 #60 |"),
                 contains("/daily/60"), contains("/daily/60"), anyString());
+        // 실무 문제 세트를 다 받은 뒤에도 면접 질문 메일은 이어진다(실무 문제 링크만 빠진다)
         clearInvocations(mail);
         newsletter.sendDue(day.plusDays(4));
-        verify(mail).send(eq("order@example.com"), contains("웹 필수지식"), contains("문제 풀러 가기"), anyString(), anyString());
-        assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(60);
-        assertThat(subscriber("order@example.com").getNextIndex()).isEqualTo(1);
+        verify(mail).send(eq("order@example.com"), startsWith("[마이쿠키] 오늘의 학습 #61 |"), not(contains("4지선다")), anyString(), anyString());
+        assertThat(subscriber("order@example.com").getSetsSent()).isEqualTo(61);
     }
 
     @Test
@@ -223,60 +227,98 @@ class NewsletterTest {
     }
 
     @Test
-    void dailySetLetterIsQuestionWithScoringLinksThenRelatedBlog() {
-        NewsletterDailySets.DailySet set = dailySets.find(1).orElseThrow();
-        NewsletterLetter.Letter letter = letters.buildDaily(set, concepts.findAll(set.concepts()), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
+    void dailyLetterHasInterviewQuestionThenCompanyPracticeThenCompanyTrend() throws Exception {
+        NewsletterBasicQuestions.BasicQuestion q = basicQuestions.forDay(1);
+        NewsletterLetter.Reading practice = new NewsletterLetter.Reading("배민", "실무 글", "https://techblog.woowahan.com/1", "2026.12.01", "실무 글 요약", "우아한형제들 기술 블로그");
+        NewsletterLetter.Reading trend = new NewsletterLetter.Reading("SK텔레콤", "새 사업 소식", "https://news.sktelecom.com/1", "2026.12.15", "사업 요약", "SK텔레콤 뉴스룸");
+        NewsletterLetter.Letter letter = letters.buildDaily(1, q, "https://mycookie.dev/question/7", practice, trend,
+                "https://mycookie.dev/daily/1", "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
         String text = letter.text();
-        assertThat(text).contains("[1. 오늘의 문제", "[2. 이 문제와 이어지는 읽을거리 · " + set.blog().company(), set.blog().url(),
-                "마이쿠키에서 5문제 더 풀기", "https://mycookie.dev/daily/1", "수신 거부");
-        assertThat(text).doesNotContain("10분").doesNotContain("오늘의 CS");
-        // 보기마다 사이트 채점 화면으로 가는 링크가 붙어, 사이트에서 채점해야 로그인한 계정의 '내 학습'에 남는다
-        for (int i = 0; i < set.question().options().size(); i++) {
-            String url = "https://mycookie.dev/daily/1?pick=" + (i + 1);
-            assertThat(text).contains(new String[]{"①", "②", "③", "④"}[i] + " ", url);
-            assertThat(letter.html()).contains("href=\"" + url + "\"");
-        }
-        // 정답과 해설은 메일 맨 아래에 실어 사이트에 들어오지 않아도 볼 수 있다
-        int answer = set.question().answer();
-        assertThat(text).contains("[정답과 해설]", "정답 " + new String[]{"①", "②", "③", "④"}[answer] + " " + set.question().options().get(answer));
-        for (String line : set.question().explanation()) assertThat(text).contains(line);
-        assertThat(letter.html()).contains("정답과 해설");
-        // 문제(보기 링크) → 관련 기술블로그 → 정답과 해설 → 더 풀기 순서
-        assertThat(text.indexOf("[2. 이 문제와 이어지는 읽을거리")).isGreaterThan(text.indexOf("https://mycookie.dev/daily/1?pick=4"));
-        assertThat(text.indexOf("[정답과 해설]")).isGreaterThan(text.indexOf("[2. 이 문제와 이어지는 읽을거리"));
-        assertThat(text.indexOf("마이쿠키에서 5문제 더 풀기")).isGreaterThan(text.indexOf("[정답과 해설]"));
-        assertThat(letter.html()).contains("<pre").contains("href=\"" + set.blog().url() + "\"")
+        assertThat(letter.subject()).isEqualTo("[마이쿠키] 오늘의 학습 #1 | " + q.title());
+        // 1. 면접 질문 → 30초 답변 → 설명 → 자주 하는 실수 → 꼬리질문 → 2. 실무 사례 → 3. 기업 소식 → 실무 문제 링크
+        int question = text.indexOf("[1. 오늘의 면접 질문]\n" + q.question());
+        int answer = text.indexOf("[30초 답변]");
+        int detail = text.indexOf("[조금 더 자세히]");
+        int pitfall = text.indexOf("[자주 하는 실수]");
+        int follow = text.indexOf("[꼬리질문 연습]");
+        int second = text.indexOf("==== 2. 실무에서는 이렇게: 배민 ====");
+        int third = text.indexOf("==== 3. 기업이 주목하는 기술과 사업: SK텔레콤 ====");
+        int quiz = text.indexOf("오늘의 실무 문제(4지선다) 풀고 5문제 더 풀기: https://mycookie.dev/daily/1");
+        assertThat(question).isPositive();
+        assertThat(java.util.List.of(question, answer, detail, pitfall, follow, second, third, quiz)).isSorted().doesNotContain(-1);
+        assertThat(text).contains(q.shortAnswer(), q.pitfall(), q.followUps().get(0).q(), "https://mycookie.dev/question/7",
+                "실무 글 (2026.12.01): https://techblog.woowahan.com/1", "새 사업 소식 (2026.12.15): https://news.sktelecom.com/1", "수신 거부");
+        assertThat(letter.html()).contains("href=\"https://techblog.woowahan.com/1\"", "href=\"https://news.sktelecom.com/1\"")
                 .doesNotContain("**").doesNotContain("<script");
 
-        // 세트에 글이 없으면 수집 글을, 그것도 없으면 그 칸을 건너뛴다
-        NewsletterDailySets.DailySet bare = new NewsletterDailySets.DailySet(99, "주제", set.question(), null, null, null, null);
-        NewsArticle crawled = NewsArticle.builder().company("toss").sourceName("토스 기술블로그").url("https://toss.tech/article/sample")
-                .title("샘플 글").summary("요약 문장").publishedAt(Instant.parse("2026-11-20T00:00:00Z")).build();
-        assertThat(letters.buildDaily(bare, java.util.List.of(), crawled, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text())
-                .contains("[2. 오늘의 기술블로그 · toss]", "샘플 글 (2026.11.20)", "요약 문장");
-        assertThat(letters.buildDaily(bare, java.util.List.of(), null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text())
-                .doesNotContain("기술블로그").contains("https://mycookie.dev/daily/99?pick=1", "[정답과 해설]", "마이쿠키에서 풀고 기록 남기기").doesNotContain("개념 한 줄 정리");
+        // 실무 사례와 기업 소식이 없으면 그 칸을 건너뛰고, 그날 실무 문제가 없으면 링크도 뺀다
+        String bare = letters.buildDaily(70, basicQuestions.forDay(70), "https://mycookie.dev/category/java", null, null, null,
+                "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text();
+        assertThat(bare).contains("[1. 오늘의 면접 질문]").doesNotContain("====").doesNotContain("4지선다");
     }
 
     @Test
-    void letterListsConceptsInOneLineWithLinksToTheConceptPage() {
-        NewsletterDailySets.DailySet set = dailySets.find(1).orElseThrow();
-        java.util.List<NewsletterConcepts.Concept> found = concepts.findAll(set.concepts());
-        NewsletterLetter.Letter letter = letters.buildDaily(set, found, null, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
-        String text = letter.text();
-        assertThat(found).hasSize(set.concepts().size());
-        for (NewsletterConcepts.Concept c : found) {
-            assertThat(text).contains("- " + c.term() + ": " + c.summary(), "https://mycookie.dev/concepts/" + c.slug());
-            assertThat(letter.html()).contains("href=\"https://mycookie.dev/concepts/" + c.slug() + "\"");
-            // 자세한 설명은 메일에 넣지 않고 개념 페이지에서 보여 준다
-            assertThat(text).doesNotContain(c.body().get(0));
+    void writtenQuestionsComeFirstAndEveryLetterTakesThreeToFiveMinutes() throws Exception {
+        // 메일용 설명을 쓴 질문(백엔드 신입 면접에 자주 나오는 질문)이 1일부터 순서대로 나온다
+        assertThat(basicQuestions.forDay(1).file()).isEqualTo("spring/15-dependency-injection.md");
+        assertThat(basicQuestions.forDay(2).file()).isEqualTo("database/08-transaction.md");
+        assertThat(basicQuestions.size()).isGreaterThanOrEqualTo(80);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int day = 1; day <= basicQuestions.size(); day++) assertThat(seen.add(basicQuestions.forDay(day).file())).as("%d일 질문이 겹침", day).isTrue();
+
+        NewsletterLetter.Reading practice = new NewsletterLetter.Reading("토스", "실무 글 제목", "https://toss.tech/a", "2026.11.20",
+                "결제 서버에서 이 개념을 어떻게 썼는지 정리한 글로, 장애를 겪고 구조를 바꾼 과정이 나옵니다.", "토스 기술 블로그");
+        NewsletterLetter.Reading trend = new NewsletterLetter.Reading("삼성전자", "새 기술 발표", "https://news.samsung.com/kr/a", "2026.12.15",
+                "새로 발표한 기술과 사업 방향을 소개하는 글로, 어떤 시장을 노리는지 설명합니다.", "삼성전자 뉴스룸");
+        for (int day = 1; day <= 20; day++) {
+            NewsletterBasicQuestions.BasicQuestion q = basicQuestions.forDay(day);
+            assertThat(q.pitfall()).as("%d일 자주 하는 실수", day).isNotBlank();
+            assertThat(q.followUps()).as("%d일 꼬리질문", day).hasSizeGreaterThanOrEqualTo(2);
+            assertThat(q.blogKeywords()).as("%d일 실무 사례 낱말", day).isNotEmpty();
+            String text = letters.buildDaily(day, q, "https://mycookie.dev/question/1", practice, trend, null,
+                    "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k").text();
+            // 빠르게 정독해 3~5분: 주소와 공백을 뺀 글자 수로 1,200~2,600자(1분에 450~550자 기준)
+            int chars = text.replaceAll("https?://\\S+", "").replaceAll("\\s", "").length();
+            assertThat(chars).as("%d일 메일 글자 수", day).isBetween(1200, 2600);
+            assertThat(text).as("%d일 가운데점", day).doesNotContain("·");
         }
-        // 보기 링크 → 개념 한 줄 정리 → 정답과 해설 → 더 풀기 버튼 순서
-        int section = text.indexOf("[이 문제에 나온 개념 한 줄 정리]");
-        assertThat(section).isGreaterThan(text.indexOf("https://mycookie.dev/daily/1?pick=1"));
-        assertThat(text.indexOf("[정답과 해설]")).isGreaterThan(section);
-        assertThat(text.indexOf("마이쿠키에서 5문제 더 풀기")).isGreaterThan(text.indexOf("[정답과 해설]"));
-        assertThat(text).contains("https://mycookie.dev/daily/1");
+
+        // 환경변수 NEWSLETTER_SAMPLE=폴더 로 실행하면 실제 메일 본문을 파일로 남겨 눈으로 확인할 수 있다
+        String sample = System.getenv("NEWSLETTER_SAMPLE");
+        if (sample != null) {
+            java.nio.file.Path dir = java.nio.file.Path.of(sample);
+            java.nio.file.Files.createDirectories(dir);
+            for (int day : new int[]{1, 2, 5}) {
+                NewsletterLetter.Letter l = letters.buildDaily(day, basicQuestions.forDay(day), "https://mycookie.dev/question/1", practice, trend,
+                        "https://mycookie.dev/daily/" + day, "https://mycookie.dev", "https://mycookie.dev/newsletter/unsubscribe?key=k");
+                java.nio.file.Files.writeString(dir.resolve("day" + day + ".html"), l.html());
+                java.nio.file.Files.writeString(dir.resolve("day" + day + ".txt"), l.subject() + "\n\n" + l.text());
+            }
+        }
+    }
+
+    @Test
+    void practiceIsATechBlogPostAboutTheQuestionAndTrendIsARecentNewsroomPost() throws Exception {
+        NewsArticle old = articles.save(NewsArticle.builder().sourceKey("woowahan").company("배민").sourceName("우아한형제들 기술 블로그")
+                .urlHash("tx-old" + System.nanoTime()).url("https://techblog.woowahan.com/tx-old").title("트랜잭션 격리 수준 정리")
+                .publishedAt(Instant.now().minusSeconds(86400L * 400)).fetchedAt(Instant.now()).build());
+        NewsArticle fresh = articles.save(NewsArticle.builder().sourceKey("toss").company("토스").sourceName("토스 기술 블로그")
+                .urlHash("tx-new" + System.nanoTime()).url("https://toss.tech/tx-new").title("결제에서 @Transactional을 다시 보다")
+                .publishedAt(Instant.now().minusSeconds(86400L * 3)).fetchedAt(Instant.now()).build());
+        NewsArticle news = articles.save(NewsArticle.builder().sourceKey("sktelecom").company("SK텔레콤").sourceName("SK텔레콤 뉴스룸")
+                .urlHash("trend" + System.nanoTime()).url("https://news.sktelecom.com/trend").title("새 사업 발표")
+                .publishedAt(Instant.now().minusSeconds(86400L)).fetchedAt(Instant.now()).build());
+        subscribed("practice@example.com");
+        NewsletterSubscriber s = subscriber("practice@example.com");
+        s.setSetsSent(1); // 다음은 2일: 트랜잭션 질문
+        subscribers.save(s);
+        clearInvocations(mail);
+        newsletter.sendDue(LocalDate.now().plusDays(200));
+        // 질문 낱말이 제목에 들어간 기술블로그 글 중 가장 최근 글, 그리고 최근 뉴스룸 글
+        verify(mail).send(eq("practice@example.com"), startsWith("[마이쿠키] 오늘의 학습 #2 |"),
+                and(contains("https://toss.tech/tx-new"), contains("https://news.sktelecom.com/trend")), anyString(), anyString());
+        verify(mail, never()).send(eq("practice@example.com"), anyString(), contains("https://techblog.woowahan.com/tx-old"), anyString(), anyString());
+        articles.deleteAll(java.util.List.of(old, fresh, news));
     }
 
     @Test

@@ -9,6 +9,14 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.8', date: '2026-12-17', status: 'dev',
+    title: '3~4분이면 읽는 학습 메일',
+    summary: '학습 메일이 면접 질문, 실무 사례, 기업 소식 세 칸으로 바뀌어 아침에 3~4분이면 읽습니다.',
+    items: [
+      { type: 'improve', text: '학습 메일 맨 위에 백엔드 신입 면접에 자주 나오는 질문이 오고, 30초 답변, 설명, 자주 하는 실수, 꼬리질문이 이어집니다. 그 아래에 같은 주제를 다룬 기업 기술블로그 글과, 기업이 요즘 주목하는 기술과 사업을 다룬 뉴스룸 글이 붙습니다.' },
+    ],
+  },
+  {
     version: '2.1.7', date: '2026-12-16', status: 'released',
     title: '머리글 면접 메뉴와 더 정확한 Spring 서술형 채점',
     summary: '면접 공부 화면을 머리글 면접 메뉴에서 바로 열고, Spring 서술형 답안의 부정문과 반박 문장을 더 정확히 채점합니다.',

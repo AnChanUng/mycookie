@@ -38,6 +38,9 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     long countByStudyCountGreaterThan(int count);
 
+    // 학습 메일의 오늘의 질문을 사이트 문제 화면으로 잇는다(content 파일의 제목과 과목으로 찾는다)
+    Optional<Question> findFirstByTitleAndCategorySlug(String title, String slug);
+
     long countByCategoryId(Long categoryId);
 
     long countByDifficulty(Difficulty difficulty);

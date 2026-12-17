@@ -4,10 +4,12 @@ import com.csstudy.backend.entity.NewsletterSubscriber;
 import com.csstudy.backend.news.NewsArticle;
 import com.csstudy.backend.news.NewsArticleRepository;
 import com.csstudy.backend.news.NewsHidden;
+import com.csstudy.backend.news.NewsSources;
 import com.csstudy.backend.entity.NewsletterSubscriber.Status;
 import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.repository.NewsletterSubscriberRepository;
+import com.csstudy.backend.repository.QuestionRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -40,13 +42,15 @@ public class NewsletterService {
     static final Duration RESEND_WAIT = Duration.ofSeconds(60);
     // 기술블로그는 최근 30일 안에 올라온 글만 보낸다
     static final Duration BLOG_WINDOW = Duration.ofDays(30);
+    static final Duration TREND_WINDOW = Duration.ofDays(14);
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final NewsletterSubscriberRepository subscribers;
     private final NewsletterLetter letters;
     private final NewsletterDailySets dailySets;
-    private final NewsletterConcepts concepts;
+    private final NewsletterBasicQuestions basicQuestions;
+    private final QuestionRepository questions;
     private final NewsArticleRepository articles;
     private final NewsHidden hidden;
     private final MailService mail;
@@ -55,7 +59,8 @@ public class NewsletterService {
     private final int dailyLimit;
     private final int maxSubscribers;
 
-    public NewsletterService(NewsletterSubscriberRepository subscribers, NewsletterLetter letters, NewsletterDailySets dailySets, NewsletterConcepts concepts, NewsArticleRepository articles, MailService mail,
+    public NewsletterService(NewsletterSubscriberRepository subscribers, NewsletterLetter letters, NewsletterDailySets dailySets,
+                             NewsletterBasicQuestions basicQuestions, QuestionRepository questions, NewsArticleRepository articles, MailService mail,
                              TransactionTemplate tx, NewsHidden hidden,
                              @Value("${app.base-url:http://localhost:3000}") String baseUrl,
                              @Value("${app.newsletter.daily-limit:400}") int dailyLimit,
@@ -64,7 +69,8 @@ public class NewsletterService {
         this.hidden = hidden;
         this.letters = letters;
         this.dailySets = dailySets;
-        this.concepts = concepts;
+        this.basicQuestions = basicQuestions;
+        this.questions = questions;
         this.articles = articles;
         this.mail = mail;
         this.tx = tx;
@@ -283,28 +289,54 @@ public class NewsletterService {
 
     private void deliver(NewsletterSubscriber s, LocalDate today) {
         String unsubscribeUrl = baseUrl + "/newsletter/unsubscribe?key=" + s.getUnsubscribeKey();
-        int sent = s.getSetsSent() == null ? 0 : s.getSetsSent();
-        NewsletterLetter.Letter letter = dailySets.find(sent + 1)
-                .map(found -> {
-                    s.setSetsSent(sent + 1);
-                    // 세트에 정해 둔 글을 숨겼으면(NEWS_HIDDEN) 없는 것으로 보고 수집 글에서 고른다
-                    NewsletterDailySets.Blog fixed = found.blog();
-                    NewsletterDailySets.DailySet set = fixed != null && hidden.hides(null, fixed.company(), fixed.url())
-                            ? new NewsletterDailySets.DailySet(found.day(), found.theme(), found.question(), found.cs(), null, found.practice(), found.concepts())
-                            : found;
-                    // 세트에 문제와 이어지는 글이 정해져 있으면 그것을 쓰고, 없을 때만 수집 글에서 고른다
-                    NewsArticle blog = set.blog() == null ? nextBlog(s) : null;
-                    if (blog != null) s.setLastBlogArticleId(blog.getId());
-                    return letters.buildDaily(set, concepts.findAll(set.concepts()), blog, baseUrl, unsubscribeUrl);
-                })
-                .orElseGet(() -> {
-                    // 받을 세트가 아직 없으면 같은 세트를 되풀이하지 않고 웹 필수지식 편지를 보낸다
-                    NewsletterLetter.Letter fallback = letters.build(s.getNextIndex(), baseUrl, unsubscribeUrl);
-                    s.setNextIndex((s.getNextIndex() + 1) % letters.size());
-                    return fallback;
-                });
+        int day = (s.getSetsSent() == null ? 0 : s.getSetsSent()) + 1;
+        NewsletterBasicQuestions.BasicQuestion question = basicQuestions.forDay(day);
+        NewsletterDailySets.DailySet set = dailySets.find(day).orElse(null);
+        NewsletterLetter.Letter letter = letters.buildDaily(day, question, questionUrl(question), practice(s, question, set),
+                trend(day), set == null ? null : baseUrl + "/daily/" + day, baseUrl, unsubscribeUrl);
+        s.setSetsSent(day);
         s.setLastSentOn(today);
         mail.send(s.getEmail(), letter.subject(), letter.text(), letter.html(), unsubscribeUrl);
+    }
+
+    // 실무 사례: 1) 제목에 오늘 질문의 낱말이 들어간 기술블로그 글 2) 그날 세트에 정해 둔 글 3) 이 구독자가 받은 글 다음에 수집된 글.
+    // 숨긴 글(NEWS_HIDDEN)은 건너뛴다
+    private NewsletterLetter.Reading practice(NewsletterSubscriber s, NewsletterBasicQuestions.BasicQuestion question, NewsletterDailySets.DailySet set) {
+        NewsArticle matched = null;
+        List<String> techKeys = NewsSources.keys(NewsSources.Kind.TECH);
+        for (String word : question.blogKeywords()) {
+            for (NewsArticle a : articles.findBySourceKeyInAndTitleContaining(techKeys, word, PageRequest.of(0, 5))) {
+                if (hidden.hides(a)) continue;
+                if (matched == null || a.getPublishedAt().isAfter(matched.getPublishedAt())) matched = a;
+                break;
+            }
+        }
+        if (matched != null) return NewsletterLetter.Reading.of(matched);
+        NewsletterDailySets.Blog fixed = set == null ? null : set.blog();
+        if (fixed != null && !hidden.hides(null, fixed.company(), fixed.url())) return NewsletterLetter.Reading.of(fixed).unrelated();
+        NewsArticle next = nextBlog(s);
+        if (next == null) return null;
+        s.setLastBlogArticleId(next.getId());
+        return NewsletterLetter.Reading.of(next).unrelated();
+    }
+
+    // 기업이 주목하는 기술과 사업: 최근 2주 안의 뉴스룸 글 중 하나. 날마다 회사를 돌아가며 고르고, 그 회사 글이 없으면 가장 최근 글
+    NewsletterLetter.Reading trend(int day) {
+        List<NewsArticle> recent = articles.findTop40BySourceKeyInAndPublishedAtAfterOrderByPublishedAtDesc(
+                NewsSources.keys(NewsSources.Kind.NEWSROOM), Instant.now().minus(TREND_WINDOW));
+        recent = recent.stream().filter(a -> !hidden.hides(a)).toList();
+        if (recent.isEmpty()) return null;
+        List<String> companies = NewsSources.companies(NewsSources.Kind.NEWSROOM);
+        String company = companies.get(Math.floorMod(day, companies.size()));
+        NewsArticle pick = recent.stream().filter(a -> company.equals(a.getCompany())).findFirst().orElse(recent.get(0));
+        return NewsletterLetter.Reading.of(pick);
+    }
+
+    // 오늘의 질문의 전체 답을 볼 사이트 주소. 문제를 못 찾으면 과목 목록으로 보낸다
+    private String questionUrl(NewsletterBasicQuestions.BasicQuestion basic) {
+        return questions.findFirstByTitleAndCategorySlug(basic.title(), basic.category())
+                .map(q -> baseUrl + "/question/" + q.getId())
+                .orElse(baseUrl + "/category/" + basic.category());
     }
 
     // 크롤링해 둔 기업 블로그 글 중 이 구독자가 받은 글 다음에 수집된 최근 글. 새 글이 없으면 보내지 않는다(같은 글 되풀이 금지)
