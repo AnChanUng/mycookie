@@ -2,7 +2,6 @@ package com.csstudy.backend.practice;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -101,14 +100,20 @@ final class SpringWrittenGrader {
     record Question(String id, String title, String prompt, String source, String url, String note, List<Criterion> criteria) {}
     record Item(String criterion, String evidence, String hint) {}
     record Grade(int score, List<Item> items) {}
-    record Passage(String text, String normalized, double[] vector, List<String> previous) {
+    record Passage(String text, String normalized, boolean termList, List<String> previous) {
         Passage(String text, UnaryOperator<String> normalize, List<String> previous) {
-            this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), SpringWrittenGrader.vector(text), previous);
+            this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), previous);
+        }
+
+        private Passage(String text, String normalized, List<String> previous) {
+            this(text, normalized, isTermList(normalized), previous);
         }
     }
     // Unit-normalized character bigrams, shared by the in-memory and pgvector experiments.
+    private static final Pattern NON_WORD = Pattern.compile("[^\\p{L}\\p{N}]");
+
     static double[] vector(String text) {
-        String compact = text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
+        String compact = NON_WORD.matcher(text.toLowerCase(Locale.ROOT)).replaceAll("");
         double[] result = new double[256];
         for (int i = 1; i < compact.length(); i++) {
             result[(31 * compact.charAt(i - 1) + compact.charAt(i)) % result.length]++;
@@ -125,6 +130,7 @@ final class SpringWrittenGrader {
     }
 
     private static boolean isTermList(String passage) {
+        if (passage.indexOf(',') < 0 && passage.indexOf('，') < 0) return false;
         String[] fragments = passage.split("[,，]");
         if (fragments.length < 3) return false;
         int isolated = 0;
@@ -161,7 +167,7 @@ final class SpringWrittenGrader {
             + "|(?:게|것은|것이|건)\\s*(?:아니|아닙))");
     private static final Pattern NEXT_WORD = Pattern.compile("\\S*\\s+");
     private static final Pattern CONTINUATION = Pattern.compile(
-        "^(?:이때|그때|이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면|(?:그|이) (?:자리|인자|인수|매개변수|부분))");
+        "^(?:이때|그때|그 안에서 (?:같은|동일한) |이 방법|그 결과|그 객체|이 필드|그 값|그러면|그러므로|받는 대상|이것|이 과정|빠뜨리면|빠지면|(?:그|이) (?:자리|인자|인수|매개변수|부분))");
 
     private static List<Passage> passages(String answer, UnaryOperator<String> normalize) {
         var result = new ArrayList<Passage>();
@@ -189,6 +195,30 @@ final class SpringWrittenGrader {
         return result;
     }
 
+    // Most criteria have at most one candidate. Rank only when there is a choice.
+    private static String bestEvidence(Criterion criterion, List<Passage> passages) {
+        String best = null;
+        double[] target = null;
+        double bestScore = 0;
+        for (Passage passage : passages) {
+            if (passage.termList || !criterion.supports(passage.normalized)) continue;
+            if (best == null) {
+                best = passage.text;
+                continue;
+            }
+            if (target == null) {
+                target = vector(criterion.example);
+                bestScore = similarity(target, vector(best));
+            }
+            double score = similarity(target, vector(passage.text));
+            if (score > bestScore) {
+                best = passage.text;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
     static Grade grade(Question q, String answer) {
         return grade(q, answer, KoreanAnswerNormalizer::normalize);
     }
@@ -199,12 +229,7 @@ final class SpringWrittenGrader {
         List<Item> items = q.criteria.stream().map(c -> {
             boolean conflict = passages.stream().anyMatch(c::conflicts);
             if (conflict) return new Item(c.label, null, c.hint);
-            double[] target = vector(c.example);
-            String evidence = passages.stream().filter(p -> {
-                String text = p.normalized;
-                return !isTermList(text) && c.supports(text);
-            }).max(Comparator.comparingDouble(p -> similarity(target, p.vector)))
-              .map(Passage::text).orElse(null);
+            String evidence = bestEvidence(c, passages);
             return new Item(c.label, evidence, evidence == null ? c.hint : null);
         }).toList();
         return new Grade((int) items.stream().filter(i -> i.evidence != null).count(), items);
