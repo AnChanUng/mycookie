@@ -20,7 +20,7 @@ final class SpringWrittenRubrics {
                               List<Rule> criteria) {}
     private record Rule(String label, String example, List<String> terms, String reject,
                         List<List<String>> alternatives, String contradiction, String followUpContradiction,
-                        boolean affirmative, String hint) {}
+                        boolean affirmative, String hint, List<String> reviewSignals) {}
 
     private final Map<String, List<String>> synonyms;
 
@@ -52,8 +52,10 @@ final class SpringWrittenRubrics {
         }
         List<List<Pattern>> alternatives = rule.alternatives == null ? List.of()
             : rule.alternatives.stream().map(this::group).toList();
+        var signals = rule.reviewSignals == null ? List.<Pattern>of() : group(rule.reviewSignals);
+        if (signals.size() == 1) throw new IllegalArgumentException("Review needs both subject and action");
         return new Criterion(rule.label, rule.example, group(rule.terms), optional(rule.reject),
-            alternatives, optional(rule.contradiction), optional(rule.followUpContradiction), rule.affirmative, rule.hint);
+            alternatives, optional(rule.contradiction), optional(rule.followUpContradiction), rule.affirmative, rule.hint, signals);
     }
 
     private List<Pattern> group(List<String> terms) {

@@ -8,6 +8,12 @@ const currentToken = () => account()?.token || '';
 const requestOptions = token => ({ headers: { Authorization: 'Bearer ' + token } });
 const labels = { saved: '저장됨', pending: '검수 대기', confirmed: '오판 확인', upheld: '기존 판정 유지' };
 
+export function SpringScore({ grade }) {
+  return grade.heldCount
+    ? <>확인된 {grade.score}점 · {grade.heldCount}개 판단 보류</>
+    : <>{grade.score}/5점</>;
+}
+
 export function ReviewQueue() {
   const [open, setOpen] = useState(false);
   const token = useSyncExternalStore(onAccountChange, currentToken, () => '');
@@ -72,10 +78,11 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
     {error && <p role="alert" className="sw-error">{error}</p>}
     {admin && data?.items.length === 0 && <p className="sw-muted">대기 중인 신고가 없어요.</p>}
     {data?.items.map(entry => <details key={entry.id} className="sw-attempt">
-      <summary>{new Date(entry.created).toLocaleString()}, {entry.grade.score}/5점, {labels[entry.status]}</summary>
+      <summary>{new Date(entry.created).toLocaleString()}, <SpringScore grade={entry.grade} />, {labels[entry.status]}</summary>
       <p>{entry.prompt}</p>
       <blockquote>{entry.answer}</blockquote>
-      <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.evidence ? '1점' : '0점'}, {i.criterion}
+      <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.holdReason ? '판단 보류' : i.evidence ? '1점' : '0점'}, {i.criterion}
+        {i.holdReason && <p>{i.holdReason}</p>}
         {i.evidence && <blockquote>{i.evidence}</blockquote>}</li>)}</ul>
       {entry.reason && <p>신고 사유: {entry.reason}</p>}
       {entry.review && <p>검수 의견: {entry.review}</p>}

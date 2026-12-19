@@ -3,7 +3,7 @@ import api from '../api';
 import { Link } from 'react-router-dom';
 import './SpringWritten.css';
 import { account, onAccountChange } from '../sync';
-import { Attempts } from './SpringAttempts';
+import { Attempts, SpringScore } from './SpringAttempts';
 
 const currentToken = () => account()?.token || '';
 
@@ -79,7 +79,7 @@ function Practice({ token }: { token? }) {
 
       {previous && <aside className="sw-card sw-previous">
         <div className="sw-row">
-          <strong>이전 답안, {previous.grade.score} / 5점</strong>
+          <strong>이전 답안, <SpringScore grade={previous.grade} /></strong>
           <button type="button" className="exam-btn sm ghost" disabled={busy} onClick={() => setPrevious(null)}>비교 끝내기</button>
         </div>
         <blockquote>{previous.answer}</blockquote>
@@ -101,15 +101,19 @@ function Practice({ token }: { token? }) {
 
       {result && <section className="sw-card sw-result" aria-live="polite">
         <div className="sw-score">
-          <p><strong>{result.score}</strong> / 5점{previous && <span className="sw-delta"> (이전 {previous.grade.score}점)</span>}</p>
-          <div className="sw-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < result.score ? 'on' : ''} />)}</div>
+          <p>{result.heldCount ? <SpringScore grade={result} /> : <><strong>{result.score}</strong> / 5점</>}
+            {previous && <span className="sw-delta"> (이전 <SpringScore grade={previous.grade} />)</span>}
+          </p>
+          <div className="sw-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < result.score ? 'on' : i < result.score + result.heldCount ? 'held' : ''} />)}</div>
         </div>
+        {result.heldCount > 0 && <p>보류한 항목은 아직 점수에 포함하지 않았어요. 설명을 보완해 다시 제출해 주세요. 관리자에게 자동으로 전송되지는 않아요.</p>}
         <p className="sw-muted">기준 하나에 1점이에요. 다른 표현으로 쓴 답은 자동 채점이 놓칠 수 있어요.</p>
-        <ul className="sw-criteria">{result.items.map(item => <li key={item.criterion} className={item.evidence ? 'ok' : 'miss'}>
+        <ul className="sw-criteria">{result.items.map(item => <li key={item.criterion} className={item.holdReason ? 'hold' : item.evidence ? 'ok' : 'miss'}>
           <div className="sw-row sw-criterion">
-            <span className="sw-mark" aria-label={item.evidence ? '충족' : '부족'}>{item.evidence ? '✓' : '✕'}</span>
+            <span className="sw-mark" aria-label={item.holdReason ? '판단 보류' : item.evidence ? '충족' : '부족'}>{item.holdReason ? '?' : item.evidence ? '✓' : '✕'}</span>
             <span>{item.criterion}{previous && <Change item={item} previous={previous} />}</span>
           </div>
+          {item.holdReason && <p><b>판단 보류</b> · {item.holdReason}</p>}
           {item.evidence ? <blockquote>{item.evidence}</blockquote> : <p className="sw-hint">{item.hint}</p>}
         </li>)}</ul>
         {result.score < 5 && question.note && <div className="sw-links">
@@ -135,6 +139,8 @@ function Practice({ token }: { token? }) {
 function Change({ item, previous }: { item?; previous? }) {
   const old = previous.grade.items.find(other => item.criterion === other.criterion);
   if (!old) return <em className="sw-change">기준 변경</em>;
+  if (item.holdReason) return old.holdReason ? null : <em className="sw-change">판단 보류로 변경</em>;
+  if (old.holdReason) return <em className="sw-change">보류 해제 · {item.evidence ? '충족' : '미충족'}</em>;
   if (Boolean(old.evidence) === Boolean(item.evidence)) return null;
   return <em className={'sw-change ' + (item.evidence ? 'up' : 'down')}>{item.evidence ? '새로 충족' : '다시 확인'}</em>;
 }
