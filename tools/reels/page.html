@@ -9,7 +9,6 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:P,sans-serif;font-we
 #bar{position:absolute;left:0;top:0;height:10px;background:var(--y)}
 #top{position:absolute;left:70px;right:70px;top:228px;display:flex;justify-content:space-between;align-items:center}
 .chip{background:var(--y);color:#0d1020;font-weight:800;font-size:34px;padding:12px 28px;border-radius:999px}
-.site{font-weight:700;font-size:32px;color:var(--dim)}
 .scene{position:absolute;left:70px;right:70px;top:326px;opacity:0}
 .tag{display:inline-block;border:3px solid var(--y);color:var(--y);font-weight:800;font-size:36px;padding:8px 24px;border-radius:14px}
 .tag.bad{border-color:var(--r);color:var(--r)}.tag.good{border-color:var(--g);color:var(--g)}
@@ -41,7 +40,7 @@ h1 .r{color:var(--r)}h1 .g{color:var(--g)}
 #cap{position:absolute;left:60px;right:60px;top:1410px;display:flex;justify-content:center}
 #cap span{background:#fff;color:#0d1020;font-weight:800;font-size:48px;line-height:1.34;padding:22px 34px;border-radius:26px;text-align:center;max-width:960px}
 </style></head><body>
-<div id="top"><span class="chip" id="chip"></span><span class="site">mycookie.dev</span></div>
+<div id="top"><span class="chip" id="chip"></span></div>
 <div id="stage"></div><div id="cap"><span></span></div><div id="bar"></div>
 <script>
 let TL;const cl=(x)=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-x,3);
