@@ -19,3 +19,18 @@
 3. 홈서버가 살아나면 경로를 지워도 되고, 그대로 둬도 평소에는 응답을 바꾸지 않습니다.
 
 무료 요금제는 Worker 요청이 하루 10만 건까지입니다. 이 Worker는 장애 대비용일 뿐이라, 빼도 사이트는 그대로 돕니다.
+
+## 디스크(C:) 관리
+
+홈서버의 리눅스 디스크는 Windows C: 위의 가상 디스크 파일(`ext4.vhdx`)입니다. C:가 가득 차면 리눅스 쪽 쓰기가 실패해(I/O error) 서버 전체가 멈춥니다. 2026-12-16~19 장애가 이 경우로, 5분마다 도는 배포가 남긴 Docker 빌드 캐시가 약 59GB 쌓였습니다.
+
+- `deploy.sh`는 배포가 끝날 때 사흘 지난 빌드 캐시를 지웁니다.
+- `healthcheck.py`는 C: 사용률이 90%를 넘으면 Mattermost로 알립니다. `devcookie-health.timer`가 설치되어 켜져 있어야 합니다.
+- 사용량 확인(Windows PowerShell): `wsl -d <배포판> -u root -e bash -c 'df -h /; docker system df'`
+
+리눅스 안에서 지운 만큼 vhdx 파일이 저절로 줄지는 않습니다. C:를 돌려받으려면 정리 뒤 압축합니다. 압축하는 동안 사이트가 몇 분 내려갑니다.
+
+1. 정리: `docker builder prune -af`, `docker image prune -af`, `fstrim -av`(배포판 안에서 root로)
+2. 관리자 PowerShell에서 `wsl --shutdown`
+3. `diskpart`에서 `select vdisk file="<ext4.vhdx 경로>"`, `attach vdisk readonly`, `compact vdisk`, `detach vdisk`
+4. 배포판을 다시 띄웁니다. 터미널을 닫아도 배포판이 꺼지지 않게 Windows 작업 스케줄러에 `wsl.exe -d <배포판> -u root -- sleep infinity`를 시작 시 · 로그온 시 실행으로 등록해 둡니다.
