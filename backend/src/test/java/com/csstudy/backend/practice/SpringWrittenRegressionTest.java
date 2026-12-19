@@ -35,6 +35,13 @@ class SpringWrittenRegressionTest {
                 samples.add(new Sample(row.get(0).asText(), name, bits.toString(), row.get(3).asText()));
             }
         }
+        for (String name : List.of("claims", "transfer", "reasoning")) {
+            for (String line : resource(name + ".tsv").lines().toList()) {
+                var row = line.split("\t");
+                assertEquals(3, row.length, line);
+                samples.add(new Sample(row[0], name, row[1], row[2]));
+            }
+        }
         return samples;
     }
 
@@ -42,8 +49,7 @@ class SpringWrittenRegressionTest {
         var mapper = new ObjectMapper();
         var grader = new SpringWrittenPractice(mapper);
         var cases = samples(mapper);
-        assertEquals(810, cases.size());
-        var known = new HashSet<>(resource("known-misses.tsv").lines().toList());
+        assertEquals(954, cases.size());
         var errors = new ArrayList<String>();
         var seen = new HashSet<String>();
         int exact = 0, extra = 0, missing = 0;
@@ -64,7 +70,6 @@ class SpringWrittenRegressionTest {
                 String key = sample.id + "\t" + (i + 1) + "\t" + sample.answer;
                 if (expected) {
                     missing++;
-                    if (known.remove(key)) continue;
                 } else {
                     extra++;
                 }
@@ -73,8 +78,6 @@ class SpringWrittenRegressionTest {
             assertEquals(awarded, grade.score());
             if (priorErrors == extra + missing) exact++;
         }
-        // Retire fixed exceptions immediately so a later regression cannot pass silently.
-        for (String key : known) errors.add("해결되거나 사라진 누락을 목록에서 확인하세요 " + key);
         var dir = Files.createDirectories(Path.of("build/reports/spring-written"));
         Files.writeString(dir.resolve("regression.md"),
             "### Spring 서술형 합성 답안 회귀 검사\n\n"
