@@ -88,6 +88,8 @@ x-backend: &backend
     KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     # 면접 AI와 긴급 오류 알림 요약(Gemini 무료 등급). 비어 있으면 두 기능의 AI 부분만 꺼진다
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    SPRING_REVIEW_USER_LIMIT: ${SPRING_REVIEW_USER_LIMIT:-3}
+    SPRING_REVIEW_TOTAL_LIMIT: ${SPRING_REVIEW_TOTAL_LIMIT:-30}
     CHATBOT_ENABLED: ${CHATBOT_ENABLED:-true}
     CHATBOT_MODEL: ${CHATBOT_MODEL:-gemini-flash-lite-latest}
     CHATBOT_EMBED_MODEL: ${CHATBOT_EMBED_MODEL:-gemini-embedding-001}
@@ -206,6 +208,7 @@ services:
     image: devcookie-backend:prod
     environment:
       <<: *backend-env
+      SPRING_REVIEW_ENABLED: ${SPRING_REVIEW_PROD_ENABLED:-false}
       APP_BASE_URL: https://mycookie.dev
       DATABASE_URL: postgresql://cookie_prod:${PROD_DB_PASSWORD}@postgres:5432/cookie_prod?sslmode=disable
       ADMIN_KEY: ${PROD_ADMIN_KEY:?PROD_ADMIN_KEY가 .env에 없습니다}
@@ -228,6 +231,7 @@ services:
     mem_limit: 768m
     environment:
       <<: *backend-env
+      SPRING_REVIEW_ENABLED: ${SPRING_REVIEW_STAGING_ENABLED:-false}
       APP_BASE_URL: https://staging.mycookie.dev
       OAUTH_ALLOWED_ORIGINS: https://staging.mycookie.dev
       DATABASE_URL: postgresql://cookie_staging:${STAGING_DB_PASSWORD}@postgres:5432/cookie_staging?sslmode=disable

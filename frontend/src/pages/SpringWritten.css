@@ -50,6 +50,10 @@
 .sw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sw-links a { text-decoration: none; }
 
+.sw-ai-review { margin: 12px 0; padding: 14px; background: var(--bg-secondary); border-radius: 10px; }
+.sw-ai-review p { margin: 0 0 10px; line-height: 1.65; font-size: 0.9rem; }
+.sw-ai-review button { white-space: normal; height: auto; }
+
 .sw-attempts { margin-top: 28px; }
 .sw-attempts h2 { margin: 0; font-size: 1.05rem; }
 .sw-attempts > .sw-row { margin-bottom: 10px; }

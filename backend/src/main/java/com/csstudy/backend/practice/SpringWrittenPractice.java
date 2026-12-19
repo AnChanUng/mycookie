@@ -34,8 +34,11 @@ class SpringWrittenPractice {
 
     @PostMapping("/{id}/grade")
     Grade grade(@PathVariable String id, @Valid @RequestBody Answer submission) {
-        Question q = bank.stream().filter(entry -> entry.id().equals(id)).findFirst()
+        return SpringWrittenGrader.grade(question(id), submission.answer);
+    }
+
+    Question question(String id) {
+        return bank.stream().filter(entry -> entry.id().equals(id)).findFirst()
             .orElseThrow(() -> new CookieException(CookieErrorCode.SPRING_WRITTEN_QUESTION_NOT_FOUND));
-        return SpringWrittenGrader.grade(q, submission.answer);
     }
 }

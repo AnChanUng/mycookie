@@ -99,7 +99,11 @@ final class SpringWrittenGrader {
         }
     }
     record Question(String id, String title, String prompt, String source, String url, String note, List<Criterion> criteria) {}
-    record Item(String criterion, String evidence, String hint, String holdReason) {}
+    record Item(String criterion, String evidence, String hint, String holdReason, boolean aiReviewed) {
+        Item(String criterion, String evidence, String hint, String holdReason) {
+            this(criterion, evidence, hint, holdReason, false);
+        }
+    }
     record Grade(int score, List<Item> items) {
         // Derived so older saved grades remain readable without a migration.
         @JsonProperty(access = JsonProperty.Access.READ_ONLY)

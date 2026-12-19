@@ -81,7 +81,7 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
       <summary>{new Date(entry.created).toLocaleString()}, <SpringScore grade={entry.grade} />, {labels[entry.status]}</summary>
       <p>{entry.prompt}</p>
       <blockquote>{entry.answer}</blockquote>
-      <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.holdReason ? '판단 보류' : i.evidence ? '1점' : '0점'}, {i.criterion}
+      <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.holdReason ? '판단 보류' : i.evidence ? '1점' : '0점'}, {i.criterion}{i.aiReviewed && <em className="sw-change">AI 재검토</em>}
         {i.holdReason && <p>{i.holdReason}</p>}
         {i.evidence && <blockquote>{i.evidence}</blockquote>}</li>)}</ul>
       {entry.reason && <p>신고 사유: {entry.reason}</p>}
