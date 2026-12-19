@@ -38,6 +38,8 @@
 .sw-criteria li.miss { border-color: rgba(214, 69, 69, 0.35); background: rgba(214, 69, 69, 0.05); }
 .sw-criterion { justify-content: flex-start; flex-wrap: nowrap; align-items: flex-start; font-weight: 600; line-height: 1.5; }
 .sw-mark { flex: 0 0 auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; color: #fff; }
+.hold .sw-mark { background: #94550c; }
+.sw-bar span.held { background: repeating-linear-gradient(120deg, #b7791f 0 3px, transparent 3px 6px); border-color: #b7791f; }
 .ok .sw-mark { background: #2e9e5b; }
 .miss .sw-mark { background: #d64545; }
 .sw-criteria blockquote { border-left-color: #2e9e5b; }
@@ -47,6 +49,10 @@
 .sw-change.down { background: rgba(214, 69, 69, 0.12); color: #d64545; }
 .sw-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sw-links a { text-decoration: none; }
+
+.sw-ai-review { margin: 12px 0; padding: 14px; background: var(--bg-secondary); border-radius: 10px; }
+.sw-ai-review p { margin: 0 0 10px; line-height: 1.65; font-size: 0.9rem; }
+.sw-ai-review button { white-space: normal; height: auto; }
 
 .sw-attempts { margin-top: 28px; }
 .sw-attempts h2 { margin: 0; font-size: 1.05rem; }
