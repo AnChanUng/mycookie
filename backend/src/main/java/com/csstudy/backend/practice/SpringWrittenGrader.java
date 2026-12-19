@@ -1,5 +1,6 @@
 package com.csstudy.backend.practice;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.function.UnaryOperator;
 final class SpringWrittenGrader {
     record Criterion(String label, String example, List<Pattern> terms, Pattern reject,
                      List<List<Pattern>> alternatives, Pattern contradiction, Pattern followUpContradiction,
-                     boolean affirmative, String hint) {
+                     boolean affirmative, String hint, List<Pattern> reviewSignals) {
         private boolean matchesClaim(String text) {
             return matches(terms, text) || alternatives.stream().anyMatch(group -> matches(group, text));
         }
@@ -98,8 +99,19 @@ final class SpringWrittenGrader {
         }
     }
     record Question(String id, String title, String prompt, String source, String url, String note, List<Criterion> criteria) {}
-    record Item(String criterion, String evidence, String hint) {}
-    record Grade(int score, List<Item> items) {}
+    record Item(String criterion, String evidence, String hint, String holdReason) {}
+    record Grade(int score, List<Item> items) {
+        // Derived so older saved grades remain readable without a migration.
+        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+        public int getHeldCount() {
+            return (int) items.stream().filter(i -> i.holdReason != null).count();
+        }
+
+        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+        public String getConfidence() {
+            return getHeldCount() == 0 ? "AUTO" : "REVIEW_REQUIRED";
+        }
+    }
     record Passage(String text, String normalized, boolean termList, List<String> previous) {
         Passage(String text, UnaryOperator<String> normalize, List<String> previous) {
             this(text, normalize.apply(text.toLowerCase(Locale.ROOT)), previous);
@@ -196,27 +208,55 @@ final class SpringWrittenGrader {
     }
 
     // Most criteria have at most one candidate. Rank only when there is a choice.
-    private static String bestEvidence(Criterion criterion, List<Passage> passages) {
-        String best = null;
+    private static Passage bestEvidence(Criterion criterion, List<Passage> passages) {
+        Passage best = null;
         double[] target = null;
         double bestScore = 0;
         for (Passage passage : passages) {
             if (passage.termList || !criterion.supports(passage.normalized)) continue;
             if (best == null) {
-                best = passage.text;
+                best = passage;
                 continue;
             }
             if (target == null) {
                 target = vector(criterion.example);
-                bestScore = similarity(target, vector(best));
+                bestScore = similarity(target, vector(best.text));
             }
             double score = similarity(target, vector(passage.text));
             if (score > bestScore) {
-                best = passage.text;
+                best = passage;
                 bestScore = score;
             }
         }
         return best;
+    }
+
+    // A hold only removes an unsupported decision. It never awards a point.
+    private static final Pattern REPLACEMENT = Pattern.compile("([는은란]) 대신");
+    private static final Pattern REVERSAL = Pattern.compile(
+        "(?:(?:호출할|요청할|분리할|조회할|받을) (?:필요|이유)(?:가|는)? 없|는 (?:것은|게|건) 잘못|[는은란] (?:것을? 포기|의견에 반대|말에 반대|이유가 없)|다가? (?:생각을 바|번복)"
+        + "|(?:하|쓰|르|되|주|받|넣|으)면 안 (?:된|됩|돼)|(?:설명|주장|견해).{0,12}(?:무관|반대|잘못)"
+        + "|(?:다고|라고|다는|라는).{0,20}(?:착각|생각을 바|잘못|동의하지|반대|무관))");
+    private static final Pattern WITHDRAWAL = Pattern.compile(
+        "^(?:이|그|방금|앞의|위의) ?(?:말|주장|설명|내용|결론|답).{0,10}(?:틀렸|착각|번복|취소|잘못)");
+
+    private static String holdReason(Criterion c, Passage evidence, List<Passage> passages) {
+        if (evidence != null) {
+            var instead = REPLACEMENT.matcher(evidence.normalized);
+            boolean replaced = instead.find() && c.supports(evidence.normalized.substring(0, instead.end(1)));
+            if (replaced || REVERSAL.matcher(evidence.normalized).find() || passages.stream().anyMatch(p ->
+                    p.previous.contains(evidence.normalized) && WITHDRAWAL.matcher(p.normalized).find())) {
+                return "설명을 다시 부정하거나 다른 방법을 선택한 것 같아요. 최종 입장을 분명히 써 주세요.";
+            }
+        } else if (!c.reviewSignals.isEmpty()) {
+            for (var p : passages) {
+                if (!p.termList && !DENIAL.matcher(p.normalized).find() && !c.reject.matcher(p.normalized).find()
+                        && Criterion.matches(c.reviewSignals, p.normalized)) {
+                    return "관련 표현이 있지만 기준에서 묻는 관계를 확정하기 어려워요. 대상과 결과를 함께 써 주세요.";
+                }
+            }
+        }
+        return null;
     }
 
     static Grade grade(Question q, String answer) {
@@ -228,9 +268,11 @@ final class SpringWrittenGrader {
         // Each rubric searches the answer for evidence. Keep the closest eligible passage.
         List<Item> items = q.criteria.stream().map(c -> {
             boolean conflict = passages.stream().anyMatch(c::conflicts);
-            if (conflict) return new Item(c.label, null, c.hint);
-            String evidence = bestEvidence(c, passages);
-            return new Item(c.label, evidence, evidence == null ? c.hint : null);
+            if (conflict) return new Item(c.label, null, c.hint, null);
+            Passage evidence = bestEvidence(c, passages);
+            String reason = holdReason(c, evidence, passages);
+            if (reason != null) return new Item(c.label, null, c.hint, reason);
+            return evidence == null ? new Item(c.label, null, c.hint, null) : new Item(c.label, evidence.text, null, null);
         }).toList();
         return new Grade((int) items.stream().filter(i -> i.evidence != null).count(), items);
     }

@@ -60,6 +60,7 @@ class SpringWrittenRegressionTest {
             assertEquals(5, grade.items().size());
             int awarded = 0, priorErrors = extra + missing;
             for (int i = 0; i < 5; i++) {
+                assertNull(grade.items().get(i).holdReason(), sample.answer);
                 String evidence = grade.items().get(i).evidence();
                 if (evidence != null) {
                     assertTrue(!evidence.isBlank() && sample.answer.contains(evidence));
