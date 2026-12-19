@@ -46,11 +46,8 @@
 .rl-dot:hover { background: var(--ds-text-3); }
 .rl-dot[aria-current='true'] { width: 22px; background: var(--ds-brand); }
 .rl-dot:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 3px; }
-/* 영상 아래 "이 문제 풀어 보기": 같은 내용의 사이트 문제 검색으로 간다 */
-.rl-practice { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); color: var(--ds-brand); font-size: 14px; font-weight: 700; text-decoration: none; }
 /* 영상 아래 작은 조회수(서버가 인스타그램에서 받아 둔 숫자) */
 .rl-views { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--ds-text-3); font-size: 12px; font-weight: 600; }
-.rl-practice:hover { background: color-mix(in srgb, var(--ds-brand) 8%, var(--ds-surface)); }
 /* 재생기 높이는 재생기가 알려 준 내용 높이를 따른다(HomeReels.tsx). 틀은 모서리만 둥글게 자른다 */
 .rl-embed { width: 100%; overflow: hidden; border: 1px solid var(--ds-line); border-radius: 16px; background: #fff; }
 .rl-embed iframe { display: block; border: 0; transform-origin: 0 0; }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../api';
 import { EMBED_ORIGIN, REELS_PROFILE, embedHeightFrom, estimateEmbedHeight, mergeReels, nextReelAt, onInstagram, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
 import LineIcon from './LineIcon';
@@ -107,7 +106,6 @@ export default function HomeReels() {
       {reels.map(r => <li key={r.id} className="rl-item">
         {reelEmbedUrl(r) ? <ReelEmbed reel={r} /> : <ReelCard reel={r} />}
         {viewLabel(r.views) && <span className="rl-views"><LineIcon name="play" size={12} />{viewLabel(r.views)}</span>}
-        {r.practice && <Link className="rl-practice" to={`/search?q=${encodeURIComponent(r.practice)}`}>이 문제 풀어 보기 <LineIcon name="chevron" size={14} /></Link>}
       </li>)}
     </ul>
     {edges.previous && <button type="button" className="rl-arrow rl-arrow--previous"

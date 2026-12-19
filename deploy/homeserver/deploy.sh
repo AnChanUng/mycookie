@@ -93,3 +93,6 @@ else
   echo "TUNNEL_TOKEN이 비어 있어 터널은 띄우지 않았습니다. 확인: http://localhost:8080"
 fi
 docker image prune -f >/dev/null
+# 빌드 캐시는 위 정리로 지워지지 않아 배포마다 쌓인다. 쌓인 캐시가 WSL 디스크(C:)를 다 채워 홈서버가 멈춘 적이 있어(2026-12-16~19 장애)
+# 사흘 지난 캐시는 지운다. 최근 캐시는 남겨 다음 빌드가 라이브러리를 다시 받지 않게 한다. 정리가 실패해도 배포는 성공으로 둔다
+docker builder prune -f --filter until=72h >/dev/null || echo "빌드 캐시 정리 실패. 다음 배포 때 다시 시도합니다" >&2
