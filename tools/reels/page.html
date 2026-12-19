@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
+@font-face{font-family:P;font-weight:500;src:url(node_modules/pretendard/dist/public/static/Pretendard-Medium.otf)}
+@font-face{font-family:P;font-weight:700;src:url(node_modules/pretendard/dist/public/static/Pretendard-Bold.otf)}
+@font-face{font-family:P;font-weight:800;src:url(node_modules/pretendard/dist/public/static/Pretendard-ExtraBold.otf)}
+@font-face{font-family:P;font-weight:900;src:url(node_modules/pretendard/dist/public/static/Pretendard-Black.otf)}
+*{box-sizing:border-box;margin:0;padding:0;word-break:keep-all;font-variant-ligatures:none}
+:root{--y:#ffd43b;--g:#40d98a;--r:#ff5d5d;--card:#1b2038;--line:#2c3357;--dim:#9aa3c7}
+body{width:1080px;height:1920px;overflow:hidden;font-family:P,sans-serif;font-weight:500;color:#fff;background:radial-gradient(900px 700px at 80% 12%,#232a55 0,transparent 70%),#0d1020}
+#bar{position:absolute;left:0;top:0;height:10px;background:var(--y)}
+#top{position:absolute;left:70px;right:70px;top:228px;display:flex;justify-content:space-between;align-items:center}
+.chip{background:var(--y);color:#0d1020;font-weight:800;font-size:34px;padding:12px 28px;border-radius:999px}
+.site{font-weight:700;font-size:32px;color:var(--dim)}
+.scene{position:absolute;left:70px;right:70px;top:326px;opacity:0}
+.tag{display:inline-block;border:3px solid var(--y);color:var(--y);font-weight:800;font-size:36px;padding:8px 24px;border-radius:14px}
+.tag.bad{border-color:var(--r);color:var(--r)}.tag.good{border-color:var(--g);color:var(--g)}
+h1{font-weight:900;font-size:92px;line-height:1.16;letter-spacing:-2px;margin:20px 0 36px}
+h1 em,.ans em,.opt em{font-style:normal;color:var(--y)}
+h1 .r{color:var(--r)}h1 .g{color:var(--g)}
+.body>*{margin-bottom:26px}
+.who{font-weight:800;font-size:32px;color:var(--dim);margin-bottom:10px}
+.q,.a{max-width:860px;padding:30px 36px;font-weight:800;font-size:50px;line-height:1.32;border-radius:36px}
+.q{background:#fff;color:#0d1020;border-bottom-left-radius:8px}
+.a{background:#3b6cff;margin-left:auto;border-bottom-right-radius:8px;width:fit-content}
+.right{text-align:right}
+.stamp{display:inline-block;font-weight:900;font-size:64px;padding:8px 34px;border:8px solid var(--r);color:var(--r);border-radius:20px;transform:rotate(-8deg);margin:10px 0 0 40px}
+.card,.opt,.ans{background:var(--card);border:3px solid var(--line);border-radius:32px}
+.card{padding:30px 34px}
+.label{font-weight:700;font-size:34px;color:var(--dim);margin-bottom:18px}
+.srv{display:flex;gap:24px}
+.box{flex:1;border-radius:26px;padding:26px;border:3px solid var(--line);background:#12162a}
+.box b{display:block;font-weight:800;font-size:42px}.box p{font-weight:700;font-size:36px;margin-top:10px}
+.box.ok{border-color:var(--g)}.box.ok p{color:var(--g)}.box.no{border-color:var(--r)}.box.no p{color:var(--r)}
+.lb{text-align:center;font-weight:800;font-size:38px;background:#12162a;border:3px solid var(--line);border-radius:22px;padding:18px;margin-bottom:22px}
+.note{display:table;padding:18px 30px;font-weight:800;font-size:42px;background:var(--y);color:#0d1020;border-radius:22px}
+.opt{padding:24px 32px;display:flex;gap:24px;align-items:center}
+.opt>b,.ans>b{flex:none;width:72px;height:72px;border-radius:50%;background:var(--y);color:#0d1020;font-weight:900;font-size:40px;display:flex;align-items:center;justify-content:center}
+.opt h3{font-weight:800;font-size:46px}.opt p{font-weight:700;font-size:34px;color:var(--r);margin-top:6px}
+.opt.pick{border-color:var(--g)}.opt.pick p{color:var(--g)}
+.ans{padding:28px 34px;display:flex;gap:26px;align-items:center}.ans p{font-weight:800;font-size:46px;line-height:1.3}
+.mono{font-family:'JetBrains Mono',monospace}
+#cap{position:absolute;left:60px;right:60px;top:1410px;display:flex;justify-content:center}
+#cap span{background:#fff;color:#0d1020;font-weight:800;font-size:48px;line-height:1.34;padding:22px 34px;border-radius:26px;text-align:center;max-width:960px}
+</style></head><body>
+<div id="top"><span class="chip" id="chip"></span><span class="site">mycookie.dev</span></div>
+<div id="stage"></div><div id="cap"><span></span></div><div id="bar"></div>
+<script>
+let TL;const cl=(x)=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-x,3);
+window.init=tl=>{TL=tl;chip.textContent=tl.chip;
+ stage.innerHTML=tl.scenes.map((s,i)=>`<section class="scene" data-i="${i}"><span class="tag ${s.tagClass||''}">${s.tag}</span><h1>${s.head}</h1><div class="body">${s.body}</div></section>`).join('');
+ return document.fonts.ready.then(()=>true)};
+window.setT=t=>{bar.style.width=(t/TL.total*1080)+'px';let cap='';
+ TL.scenes.forEach((s,i)=>{const el=stage.children[i];const on=t>=s.start&&t<s.end;
+  const a=cl((t-s.start)/.25)*(i+1<TL.scenes.length?cl((s.end-t)/.15):1);el.style.opacity=on?a:0;if(!on)return;
+  el.style.transform=`translateY(${(1-ease(cl((t-s.start)/.35)))*30}px)`;
+  el.querySelectorAll('[data-step]').forEach(e=>{const at=s.lines[+e.dataset.step].start-.1;const p=ease(cl((t-at)/.3));
+   e.style.opacity=p;e.style.transform=`translateY(${(1-p)*26}px) scale(${.94+.06*p})`});
+  for(const l of s.lines)if(t>=l.start-.08)cap=l.say;});
+ const c=document.querySelector('#cap span');c.textContent=cap;c.style.visibility=cap?'visible':'hidden'};
+</script></body></html>

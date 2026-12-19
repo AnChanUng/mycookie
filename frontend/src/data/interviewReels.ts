@@ -2,7 +2,8 @@
 // 항목마다
 //   id: 영어 소문자 이름(화면 키)
 //   no: 전체 연재 번호(번외는 null)
-//   category: 요일마다 정한 분야(월 DB, 화 Spring, 수 네트워크, 목 OS와 Java, 금 보안, 토 분산 시스템, 일 장애 대응). 12/7까지 편은 예전 이름 그대로
+//   category: 편의 분야(DB, Spring, 네트워크, OS와 Java, 보안, 분산 시스템, 장애 대응). 12/7까지 편은 예전 이름 그대로.
+//     15편(12/19)부터는 면접 단골 질문을 짧은 제목으로 다루고, 영상과 표지는 tools/reels로 만든다
 //   categoryNo: 카테고리 안의 번호(없으면 null)
 //   title: 카드에 보일 짧은 제목
 //   cover: public/reels/ 아래 세로 썸네일(216x384 webp, 동영상은 넣지 않는다)
@@ -43,32 +44,32 @@ export const INTERVIEW_REELS = [
     cover: '/reels/quiz-13-os-threads.webp', publishAt: '2026-12-17T18:00:00+09:00', url: '', practice: '컨텍스트 스위칭' },
   { id: 'quiz-14-security-token-storage', no: 14, category: '보안', categoryNo: 2, title: '로그인 토큰 어디에 저장해요?',
     cover: '/reels/quiz-14-security-token-storage.webp', publishAt: '2026-12-18T18:00:00+09:00', url: '', practice: 'httponly' },
-  { id: 'quiz-15-dist-kafka-order', no: 15, category: '분산 시스템', categoryNo: 2, title: '주문 취소가 주문보다 먼저 왔다?',
-    cover: '/reels/quiz-15-dist-kafka-order.webp', publishAt: '2026-12-19T18:00:00+09:00', url: '', practice: 'kafka' },
-  { id: 'quiz-16-ops-cache-stampede', no: 16, category: '장애 대응', categoryNo: 2, title: '캐시가 만료되자 DB가 멈췄다?',
-    cover: '/reels/quiz-16-ops-cache-stampede.webp', publishAt: '2026-12-20T18:00:00+09:00', url: '', practice: '캐시' },
-  { id: 'quiz-17-db-index-unused', no: 17, category: 'DB', categoryNo: 3, title: '인덱스 걸었는데 안 탄다?',
-    cover: '/reels/quiz-17-db-index-unused.webp', publishAt: '2026-12-21T18:00:00+09:00', url: '', practice: '인덱스를' },
-  { id: 'quiz-18-spring-self-invocation', no: 18, category: 'Spring', categoryNo: 4, title: '@Transactional 붙였는데 안 먹힌다?',
-    cover: '/reels/quiz-18-spring-self-invocation.webp', publishAt: '2026-12-22T18:00:00+09:00', url: '', practice: '트랜잭션 전파' },
-  { id: 'quiz-19-network-502', no: 19, category: '네트워크', categoryNo: 3, title: '서버는 멀쩡한데 가끔 502가?',
-    cover: '/reels/quiz-19-network-502.webp', publishAt: '2026-12-23T18:00:00+09:00', url: '', practice: '로드 밸런서' },
-  { id: 'quiz-20-java-equals', no: 20, category: 'OS와 Java', categoryNo: 3, title: 'Set에 넣었는데 중복이 생겼다?',
-    cover: '/reels/quiz-20-java-equals.webp', publishAt: '2026-12-24T18:00:00+09:00', url: '', practice: 'equals' },
-  { id: 'quiz-21-security-jwt-logout', no: 21, category: '보안', categoryNo: 3, title: '로그아웃했는데 토큰이 아직 된다?',
-    cover: '/reels/quiz-21-security-jwt-logout.webp', publishAt: '2026-12-25T18:00:00+09:00', url: '', practice: 'jwt' },
-  { id: 'quiz-22-dist-lock-ttl', no: 22, category: '분산 시스템', categoryNo: 3, title: '락을 잡았는데 두 번 실행?',
-    cover: '/reels/quiz-22-dist-lock-ttl.webp', publishAt: '2026-12-26T18:00:00+09:00', url: '', practice: '락 만료' },
-  { id: 'quiz-23-ops-deploy-errors', no: 23, category: '장애 대응', categoryNo: 3, title: '배포하자마자 에러가 쏟아진다?',
-    cover: '/reels/quiz-23-ops-deploy-errors.webp', publishAt: '2026-12-27T18:00:00+09:00', url: '', practice: '롤백' },
-  { id: 'quiz-24-db-offset-paging', no: 24, category: 'DB', categoryNo: 4, title: '뒤 페이지로 갈수록 느려진다?',
-    cover: '/reels/quiz-24-db-offset-paging.webp', publishAt: '2026-12-28T18:00:00+09:00', url: '', practice: 'offset' },
-  { id: 'quiz-25-spring-lazy-init', no: 25, category: 'Spring', categoryNo: 5, title: '응답 만들다 갑자기 예외가?',
-    cover: '/reels/quiz-25-spring-lazy-init.webp', publishAt: '2026-12-29T18:00:00+09:00', url: '', practice: '지연 로딩' },
-  { id: 'quiz-26-network-cors', no: 26, category: '네트워크', categoryNo: 4, title: '포스트맨은 되는데 브라우저만 막혔다?',
-    cover: '/reels/quiz-26-network-cors.webp', publishAt: '2026-12-30T18:00:00+09:00', url: '', practice: 'cors' },
-  { id: 'quiz-27-os-disk-full', no: 27, category: 'OS와 Java', categoryNo: 4, title: '잘 돌던 서버가 갑자기 멈췄다?',
-    cover: '/reels/quiz-27-os-disk-full.webp', publishAt: '2026-12-31T18:00:00+09:00', url: '', practice: '로그' },
+  { id: 'quiz-15-session-scale-out', no: 15, category: '분산 시스템', categoryNo: 2, title: '다중 서버 세션 관리',
+    cover: '/reels/quiz-15-session-scale-out.webp', publishAt: '2026-12-19T18:00:00+09:00', url: '', practice: '세션' },
+  { id: 'quiz-16-process-thread', no: 16, category: 'OS와 Java', categoryNo: 3, title: '프로세스 vs 스레드',
+    cover: '/reels/quiz-16-process-thread.webp', publishAt: '2026-12-20T18:00:00+09:00', url: '', practice: '프로세스' },
+  { id: 'quiz-17-index-why-fast', no: 17, category: 'DB', categoryNo: 3, title: '인덱스 동작 원리',
+    cover: '/reels/quiz-17-index-why-fast.webp', publishAt: '2026-12-21T18:00:00+09:00', url: '', practice: '인덱스' },
+  { id: 'quiz-18-transactional', no: 18, category: 'Spring', categoryNo: 4, title: '@Transactional 동작 원리',
+    cover: '/reels/quiz-18-transactional.webp', publishAt: '2026-12-22T18:00:00+09:00', url: '', practice: '트랜잭션 전파' },
+  { id: 'quiz-19-tcp-handshake', no: 19, category: '네트워크', categoryNo: 3, title: 'TCP 3-way handshake',
+    cover: '/reels/quiz-19-tcp-handshake.webp', publishAt: '2026-12-23T18:00:00+09:00', url: '', practice: 'handshake' },
+  { id: 'quiz-20-jvm-gc', no: 20, category: 'OS와 Java', categoryNo: 4, title: 'JVM GC 동작 원리',
+    cover: '/reels/quiz-20-jvm-gc.webp', publishAt: '2026-12-24T18:00:00+09:00', url: '', practice: '가비지' },
+  { id: 'quiz-21-session-vs-jwt', no: 21, category: '보안', categoryNo: 3, title: '세션 vs JWT',
+    cover: '/reels/quiz-21-session-vs-jwt.webp', publishAt: '2026-12-25T18:00:00+09:00', url: '', practice: 'jwt' },
+  { id: 'quiz-22-redis-fast', no: 22, category: '분산 시스템', categoryNo: 3, title: 'Redis가 빠른 이유',
+    cover: '/reels/quiz-22-redis-fast.webp', publishAt: '2026-12-26T18:00:00+09:00', url: '', practice: 'redis' },
+  { id: 'quiz-23-scale-up-out', no: 23, category: '장애 대응', categoryNo: 2, title: '스케일 업 vs 스케일 아웃',
+    cover: '/reels/quiz-23-scale-up-out.webp', publishAt: '2026-12-27T18:00:00+09:00', url: '', practice: '로드 밸런서' },
+  { id: 'quiz-24-isolation-level', no: 24, category: 'DB', categoryNo: 4, title: '트랜잭션 격리 수준',
+    cover: '/reels/quiz-24-isolation-level.webp', publishAt: '2026-12-28T18:00:00+09:00', url: '', practice: '격리 수준' },
+  { id: 'quiz-25-di-ioc', no: 25, category: 'Spring', categoryNo: 5, title: 'DI와 IoC',
+    cover: '/reels/quiz-25-di-ioc.webp', publishAt: '2026-12-29T18:00:00+09:00', url: '', practice: 'DI' },
+  { id: 'quiz-26-http-vs-https', no: 26, category: '네트워크', categoryNo: 4, title: 'HTTP vs HTTPS',
+    cover: '/reels/quiz-26-http-vs-https.webp', publishAt: '2026-12-30T18:00:00+09:00', url: '', practice: 'https' },
+  { id: 'quiz-27-deadlock', no: 27, category: 'OS와 Java', categoryNo: 5, title: '데드락',
+    cover: '/reels/quiz-27-deadlock.webp', publishAt: '2026-12-31T18:00:00+09:00', url: '', practice: '교착상태' },
 ];
 
 const codeOf = url => /instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/.exec(url || '')?.[1] || null;

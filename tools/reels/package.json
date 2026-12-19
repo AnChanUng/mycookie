@@ -1,0 +1,11 @@
+{
+  "name": "mycookie-reels",
+  "private": true,
+  "description": "인스타그램 릴스(면접 단골 질문) 영상 제작 스크립트",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "pretendard": "^1.3.9"
+  }
+}
