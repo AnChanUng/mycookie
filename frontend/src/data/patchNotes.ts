@@ -9,6 +9,14 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.9', date: '2026-12-19', status: 'dev',
+    title: 'Spring 서술형 보류 항목 재검토',
+    summary: 'AI 재검토가 켜진 환경에서 보류 항목을 다시 채점할 수 있어요.',
+    items: [
+      { type: 'feature', text: '로그인 후 답안 전송에 동의하면 보류된 항목만 AI로 검토하고 기존 판정은 유지해요.' },
+    ],
+  },
+  {
     version: '2.1.8', date: '2026-12-17', status: 'released',
     title: '3~4분이면 읽는 학습 메일',
     summary: '학습 메일이 면접 질문, 실무 사례, 기업 소식 세 칸으로 바뀌어 아침에 3~4분이면 읽습니다.',

@@ -76,4 +76,46 @@ class SpringAttemptTest {
         em.flush();
         assertTrue(api.history("di", 0, owner).items().isEmpty());
     }
+
+    @Test void reviewRequiresConsentOwnerAndUnchangedAttempt() throws Exception {
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var auth = mock(AuthService.class);
+        var practice = new SpringWrittenPractice(mapper);
+        var attempts = new SpringAttemptController(repository, practice, auth, mock(RoleService.class), mapper);
+        var client = mock(SpringReviewClient.class);
+        when(client.configured()).thenReturn(true);
+        when(client.evaluate(any(), any(), any())).thenReturn(mapper.readTree("[\"\"]"));
+        var api = new SpringReviewController(new SpringHeldReview(client, true, 3, 30), practice, repository, auth, mapper);
+        var owner = new MockHttpServletRequest();
+        var other = new MockHttpServletRequest();
+        var user = User.builder().nickname("author").password("test").build();
+        var reader = User.builder().nickname("another").password("test").build();
+        em.persist(user);
+        em.persist(reader);
+        when(auth.requireUser(owner)).thenReturn(user);
+        when(auth.requireUser(other)).thenReturn(reader);
+        String text = "필수 인자가 빌드에 영향을 준다.";
+        var id = UUID.randomUUID();
+        var input = new SpringReviewController.Submission(text, id, true);
+        var initial = attempts.save("di", new SpringAttemptController.Save(id, text), owner);
+        assertEquals(1, initial.grade().getHeldCount());
+        em.flush();
+        em.clear();
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(api).build();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .post("/api/v1/practice/spring-written/di/ai-review").contentType("application/json")
+                .content(mapper.writeValueAsBytes(new SpringReviewController.Submission(text, id, false))))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
+        assertThrows(CookieException.class, () -> api.review("di", input, other));
+        assertThrows(CookieException.class, () -> api.review("scope", input, owner));
+        verifyNoInteractions(client);
+        assertEquals("REVIEWED", api.review("di", input, owner).status());
+        em.clear();
+        var saved = attempts.history("di", 0, owner).items().get(0);
+        assertTrue(saved.grade().items().get(1).aiReviewed());
+        assertEquals(0, saved.grade().getHeldCount());
+        assertEquals(0, repository.replaceGrade(id, user.getId(), 0L, "{}"));
+        assertEquals("UNCHANGED", api.review("di", input, owner).status());
+        verify(client, times(1)).evaluate(any(), any(), any());
+    }
 }
