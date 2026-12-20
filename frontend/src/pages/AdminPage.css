@@ -70,8 +70,3 @@ body .admin-monitor .admin-hero .admin-refresh-status { margin: 2px 0 0; }
 .admin-links a:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
 .admin-monitor .admin-navigation, .admin-public-metrics { border-color: var(--ds-line); border-radius: var(--ds-r-tile); background: var(--ds-surface); }
 .admin-public-metrics .ad-kpis { margin: 16px 0; }
-/* 트러블슈팅 기록: 관리자 안에서는 제목을 카드 제목 크기로 낮추고 글 카드의 테두리를 맞춘다 */
-.admin-tab-content .notes-heading { margin: 0 0 16px; padding: var(--ds-s5); border: 1px solid var(--ds-line); border-radius: var(--ds-r-tile); background: var(--ds-surface); }
-.admin-tab-content .notes-heading h1 { margin: 0; font-size: var(--ds-fs-lead); font-weight: 800; }
-.admin-tab-content .notes-heading p { margin: 4px 0 0; font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
-.admin-tab-content .notes-detail-card { border: 1px solid var(--ds-line); border-radius: var(--ds-r-tile); background: var(--ds-surface); }
