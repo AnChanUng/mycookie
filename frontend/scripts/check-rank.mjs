@@ -29,12 +29,12 @@ try {
  assert.equal(toggle().props['aria-expanded'],true);
  await act(()=>toggle().props.onClick());assert.equal(view.root.findAllByType('li').length,6);
  await act(()=>view.unmount());
- const {default:Aptitude}=await server.ssrLoadModule('/src/pages/AptitudePage.tsx');
- await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Aptitude)));});
- const cards=view.root.findAllByType('a').filter(a=>(a.props.className||'').includes('eh-btn'));
- const skct=cards.find(c=>c.props.href==='https://cbt.linkareer.com/exam/detail/1231?tab=COMMUNITY');assert.ok(skct,'SKCT card');
- assert.equal(skct.props.target,'_blank');
- assert.ok(!view.root.findAllByType('a').some(a=>text(a).includes('다우')));
+ // NCS와 인적성 화면은 내렸다. 홈의 인적성 칸이 바깥 SKCT 모의고사를 새 탭으로 연다
+ const {readFile}=await import('node:fs/promises');
+ const main=await readFile(new URL('../src/pages/Main.tsx',import.meta.url),'utf8');
+ assert.ok(main.includes("href: 'https://cbt.linkareer.com/exam/detail/1231'"),'SKCT link');
+ assert.ok(main.includes('target="_blank" rel="noopener noreferrer"'));
+ assert.ok(!main.includes('다우'));
  assert.equal(errors.length,0,errors.join('\n'));
  console.log('PASS: Rank expand/collapse, full total, current-user row; SKCT external link, no Daou.');
 } finally {if(view)await act(()=>view.unmount());await server.close();console.error=oldError;}

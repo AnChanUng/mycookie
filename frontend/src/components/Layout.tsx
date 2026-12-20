@@ -38,13 +38,13 @@ const NAV = [
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
   { to: '/interview', label: '면접', menu: 'interview', match: p => startsWithAny(p, ['/interview', '/web-essentials', '/notes']) },
   { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs', '/news']) },
-  { to: '/aptitude', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/aptitude', '/ncs', '/certifications', '/algo', '/bug-hunt']) },
+  { to: '/certifications', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/certifications', '/algo', '/bug-hunt']) },
 ];
 
-// "취업 준비"를 누르면 펼쳐지는 마이쿠키 안 화면. 성격별로 세 묶음으로 나누고, 칸마다 분야 색과 선 아이콘을 둔다
+// "취업 준비"를 누르면 펼쳐지는 마이쿠키 안 화면. 칸마다 분야 색과 선 아이콘을 둔다.
+// 인적성은 사이트 안 화면 없이 오른쪽 "추천 연습 사이트"에서 바깥 모의고사로 바로 보낸다
 const CAREER_GROUPS = [
-  { title: '필기와 적성', items: [
-    { to: '/aptitude', name: 'NCS와 인적성', desc: '언어, 수리, 추리', icon: 'puzzle', tone: 'var(--tone-aptitude, #c9961a)' },
+  { title: '자격증', items: [
     { to: '/certifications', name: '추천 자격증', desc: '시험 달력과 준비 순서', icon: 'medal', tone: 'var(--tone-cert, #2f9a63)' },
   ] },
   { title: '실무 감각', items: [
@@ -61,12 +61,11 @@ const INTERVIEW_GROUPS = [
   ] },
 ];
 
-// "인적성"을 누르면 펼쳐지는 대기업 인적성 모의고사(링커리어 CBT, 새 탭) + 사이트 안 NCS
+// 대기업 인적성 모의고사(링커리어 CBT, 새 탭)
 const APTITUDE_SITES = [
   { name: 'SKCT', desc: 'SK 종합역량검사, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1231' },
   { name: '삼성 GSAT', desc: '삼성 직무적성검사, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1230' },
   { name: 'LG 인적성', desc: 'LG Way Fit Test, 링커리어 CBT', href: 'https://cbt.linkareer.com/exam/detail/1232' },
-  { name: 'NCS 직업기초', desc: '마이쿠키에서 바로 풀기', to: '/ncs' },
 ];
 
 // "코테"를 누르면 헤더 아래에 펼쳐지는 코딩테스트 사이트 바로가기(새 탭)
@@ -199,7 +198,7 @@ export default function Layout() {
               </nav>
               {openMenu === 'career' && <aside className="cm-out" aria-label="추천 연습 사이트">
                 <p className="cm-title">추천 연습 사이트 <small>새 탭에서 열려요</small></p>
-                {[{ title: '인적성 모의고사', sites: APTITUDE_SITES.filter(site => site.href) }, { title: '코딩테스트', sites: CODING_SITES }].map(part => (
+                {[{ title: '인적성 모의고사', sites: APTITUDE_SITES }, { title: '코딩테스트', sites: CODING_SITES }].map(part => (
                   <div key={part.title} className="cm-out-part">
                     <span className="cm-out-label">{part.title}</span>
                     <ul>

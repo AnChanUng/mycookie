@@ -9,16 +9,15 @@
   <url><loc>https://mycookie.dev/interview</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/exam</loc><priority>0.8</priority></url>
   <url><loc>https://mycookie.dev/topics</loc><priority>0.8</priority></url>
-  <url><loc>https://mycookie.dev/aptitude</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/calc</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/bug-hunt</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/duel</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/algo</loc><priority>0.5</priority></url>
-  <url><loc>https://mycookie.dev/ncs</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/major</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/web</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/certifications</loc><priority>0.7</priority></url>
   <url><loc>https://mycookie.dev/tech-blogs</loc><priority>0.5</priority></url>
+  <url><loc>https://mycookie.dev/shorts</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/changelog</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/all</loc><priority>0.5</priority></url>
   <url><loc>https://mycookie.dev/major-exam</loc><priority>0.5</priority></url>

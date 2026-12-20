@@ -57,7 +57,7 @@ function Onboarding() {
         </p>
         <div className="ob-cards">
           <Card title="공부하기" body="전공노트, 웹 필수지식, 오늘의 CS 5문제, 기술면접 질문과 모범답안" />
-          <Card title="실전 연습" body="기업별 전공필기 문제집, 주제별 통합 문제집, NCS와 인적성, 계산 문제" />
+          <Card title="실전 연습" body="기업별 전공필기 문제집, 주제별 통합 문제집, 계산 문제" />
           <Card title="함께하기" body="같은 문제로 겨루는 1:1 대결과 단체전, 실시간 채팅, 순위" />
           <Card title="기록과 성장" body="오답노트, 북마크, 계정 간 기록 동기화, 풀이 수에 따른 등급과 승급 시험" />
         </div>
