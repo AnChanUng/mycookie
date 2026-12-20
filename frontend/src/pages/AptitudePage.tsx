@@ -27,13 +27,13 @@ export default function AptitudePage() {
   ];
   return (
     <div className="fade-in">
-      <HubHead title="NCS와 인적성" lede="시험을 골라 누르면 바로 시작해요." stats={stats} />
-      <HubSection title="직업기초" note="PSAT형 직업기초능력 모의고사" rows={[{
+      <HubHead title="NCS와 인적성" stats={stats} />
+      <HubSection title="직업기초" rows={[{
         key: 'ncs', title: 'NCS 직업기초능력', meta: '의사소통, 수리, 문제해결',
         acts: [{ label: 'NCS 풀기', to: '/ncs', look: 'line' }],
       }]} />
-      <HubSection title="기업별 인적성검사" note="시간 제한 없이 풀고 영역별 정답률로 약한 곳을 찾아요" rows={BANKS.map(bankRow)} />
-      <HubSection title="바깥 CBT" note="링커리어 CBT에서 새 탭으로 열려요" rows={[
+      <HubSection title="기업별 인적성검사" rows={BANKS.map(bankRow)} />
+      <HubSection title="바깥 CBT" rows={[
         { key: 'skct', title: 'SKCT', meta: 'SK 종합역량검사', acts: [{ label: 'SKCT 풀기', href: 'https://cbt.linkareer.com/exam/detail/1231?tab=COMMUNITY' }] },
         { key: 'gsat', title: '삼성 GSAT', meta: '수리 20문항, 추리 30문항, 60분', acts: [{ label: 'GSAT 풀기', href: 'https://cbt.linkareer.com/exam/detail/1230' }] },
       ]} />
