@@ -157,12 +157,13 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
         if (data.message) take([data.message], false);
       } catch { /* 다음 조회가 메운다 */ }
     });
-    // 입장과 퇴장은 참여자 목록만 온다
+    // 입장과 퇴장은 참여자 목록만 온다. 끊겼다 다시 붙으면 놓친 글(message) 뒤에 이 이벤트가 와서 실시간으로 돌아온 것을 알 수 있다
     source.addEventListener('presence', event => {
       try {
         const data = JSON.parse(event.data);
         onOnline(data.online);
         if (Array.isArray(data.participants)) setParticipants(data.participants);
+        setStreaming(true);
       } catch { /* 무시 */ }
     });
     // 실시간 연결이 가득 찼다: 다시 붙으려 하지 않고 몇 초마다 조회로 바꾼다
