@@ -43,12 +43,23 @@ function Spark({ values }: { values: number[] }) {
   );
 }
 
-function Kpi({ label, value, unit = '명', note, badge, tone, children }: { label: string; value?: number | null; unit?: string; note?: string; badge?: { text: string; up: boolean } | null; tone: string; children?: React.ReactNode }) {
+// 숫자 카드. 다른 탭(pages/AdminPage.tsx, UsageInsights.tsx)도 같이 쓴다. tone을 안 주면 놓인 순서대로 색이 정해진다. 글자 값("정상" 등)은 그대로 보인다
+export function Kpi({ label, value, unit = '명', note, badge, tone, children }: { label: string; value?: number | string | null; unit?: string; note?: string; badge?: { text: string; up: boolean } | null; tone?: string; children?: React.ReactNode }) {
   return (
-    <article className="ad-kpi" style={{ '--ad-tone': tone } as React.CSSProperties}>
+    <article className="ad-kpi" style={tone ? { '--ad-tone': tone } as React.CSSProperties : undefined}>
       <header><span>{label}</span>{badge && <em className={badge.up ? 'up' : 'down'}>{badge.text}</em>}</header>
-      <strong>{num(value)}<small>{unit}</small></strong>
+      <strong>{typeof value === 'string' ? value : num(value)}<small>{unit}</small></strong>
       {note && <p>{note}</p>}
+      {children}
+    </article>
+  );
+}
+
+/** 제목이 있는 카드 한 장. 표, 목록, 설명을 안에 넣는다 */
+export function Panel({ title, note, children }: { title: string; note?: string; children?: React.ReactNode }) {
+  return (
+    <article className="ad-card ad-panel">
+      <header className="ad-card-head"><div><h2>{title}</h2>{note && <p>{note}</p>}</div></header>
       {children}
     </article>
   );
