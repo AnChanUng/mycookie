@@ -23,6 +23,7 @@ export default function CompanyInterviewsPage() {
       .catch(() => { if (alive) setState({ status: 'error', data: null }); });
     return () => { alive = false; };
   }, []);
+  const prepGroup = <PrepGroup archived={prep.archived('woorifis')} />;
   const companies = useMemo(() => normalizeCompanies(state.data, state.others), [state.data, state.others]);
 
   return <div className="ih-page fade-in">
@@ -30,18 +31,24 @@ export default function CompanyInterviewsPage() {
       <Link to={privatePath()} className="back-link">← 면접 준비</Link>
       <h1>기업별 면접</h1>
     </header>
-    {prep.archived('woorifis') && <section className="ih-card" aria-label="완료한 면접 준비">
-      <h2>완료한 면접 준비</h2><Link to={privatePath('woorifis')}>우리FIS 준비 질문과 답변 →</Link>
-    </section>}
+    {!companies.length && <nav className="ci-groups" aria-label="기업 고르기">{prepGroup}</nav>}
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
     {state.status === 'error' && <p role="alert">질문을 불러오지 못했어요. 소유자 계정으로 로그인했는지 확인해 주세요.</p>}
     {state.status === 'ready' && (companies.length
-      ? <Companies companies={companies} />
+      ? <Companies companies={companies} prepGroup={prepGroup} />
       : <p className="ih-empty">아직 올린 기업별 질문이 없어요. <Link to={privatePath('data')}>자료 관리</Link>에서 파일을 올려 주세요.</p>)}
   </div>;
 }
 
-function Companies({ companies }: { companies? }) {
+// 따로 준비 화면이 있는 기업. 질문을 여기로 복사하지 않고 그 화면으로 보낸다
+function PrepGroup({ archived }: { archived?: boolean }) {
+  return <section className="ci-group" aria-label="면접 준비">
+    <h2>{archived ? '준비를 마친 곳' : '준비 중인 곳'}</h2>
+    <div className="ci-chips"><Link className="ci-chip" to={privatePath('woorifis')}>우리FIS<span aria-hidden="true">→</span></Link></div>
+  </section>;
+}
+
+function Companies({ companies, prepGroup }: { companies?; prepGroup? }) {
   const [params, setParams] = useSearchParams();
   const picked = companies.find(c => c.id === params.get('c')) || companies[0];
   const [focus, setFocus] = useState(null);
@@ -50,6 +57,7 @@ function Companies({ companies }: { companies? }) {
 
   return <div className="ci-layout">
     <nav className="ci-groups" aria-label="기업 고르기">
+      {prepGroup}
       {GROUPS.map(g => {
         const list = companies.filter(c => c.group === g.id);
         return list.length ? <section key={g.id} className="ci-group" aria-label={g.name}>
