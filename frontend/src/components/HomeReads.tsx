@@ -66,7 +66,7 @@ function usePicks() {
 export function HomeTicker() {
   const posts = usePosts();
   if (!posts) return <div className="rd-ticker rd-ticker--empty" aria-hidden="true" />;
-  const latest = CHANGELOG[0]?.months?.[0];
+  const latest = CHANGELOG[0];
   const entries = [
     ...(latest ? [{ key: 'patch', label: '소식', text: `${latest.version} ${latest.title}`, to: '/changelog' }] : []),
     ...posts.slice(0, 7).map(p => ({ key: p.url, label: dotDate(p.publishedAt), text: `${p.company}, ${p.title}`, href: p.url, post: p })),
