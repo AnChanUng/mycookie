@@ -1,0 +1,13 @@
+/* 목표 아이템 카드. 상점과 오늘의 퀘스트에서 같이 쓴다 */
+.shop-goal { display: flex; align-items: center; gap: var(--ds-s4); margin: 0 0 var(--ds-s3); padding: var(--ds-s4) var(--ds-s6); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl); background: var(--ds-surface); }
+.shop-goal-art { display: grid; flex: none; place-items: center; width: 60px; height: 60px; }
+.shop-goal-art > i { width: 48px; height: 48px; border-radius: 50%; }
+.shop-goal-main { display: grid; flex: 1; gap: 6px; min-width: 0; }
+.shop-goal-main p { display: flex; align-items: baseline; gap: var(--ds-s2); margin: 0; font-size: var(--ds-fs-body); }
+.shop-goal-main p > span { margin-left: auto; font-size: var(--ds-fs-small); font-weight: 800; color: var(--ds-brand); font-variant-numeric: tabular-nums; }
+.shop-goal-main small { font-size: var(--ds-fs-small); color: var(--ds-text-3); word-break: keep-all; }
+.shop-goal-main > small b { color: var(--ds-text); font-variant-numeric: tabular-nums; }
+.shop-goal-bar { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--ds-surface-2); }
+.shop-goal-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-brand); transition: width var(--ds-fast) var(--ds-ease); }
+.shop-goal-actions { display: flex; flex: none; gap: var(--ds-s2); }
+@media (max-width: 640px) { .shop-goal { flex-wrap: wrap; gap: var(--ds-s3); padding: var(--ds-s4); } .shop-goal-main { flex-basis: calc(100% - 60px - var(--ds-s3)); } .shop-goal-actions { width: 100%; } .shop-goal-actions > * { flex: 1; } }

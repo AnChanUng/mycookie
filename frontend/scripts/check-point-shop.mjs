@@ -55,6 +55,25 @@ try {
   await press('개기일식 테마 벗기');
   assert.ok(!card().props.className.includes('theme-mythic'), '벗기');
   await press('닫기');
+  // 목표: 하트로 정하고, 남은 포인트와 걸릴 날을 보여 주고, 다시 누르면 비운다
+  const base = api.defaults.adapter;
+  const puts = [];
+  api.defaults.adapter = async config => {
+    const res = await base(config);
+    if (config.url !== '/points/goal') return res;
+    const item = JSON.parse(config.data).item;
+    puts.push(item);
+    return { ...res, data: { ...res.data, goal: item && { key: item, price: 30000, daysLeft: 33 } } };
+  };
+  const goalCard = () => view.root.findAll(n => n.type === 'section' && n.props['aria-label'] === '목표 아이템')[0];
+  assert.equal(goalCard(), undefined, '목표가 없으면 카드 없음');
+  await press('불사조 목표로 정하기');
+  assert.ok(text(goalCard()).includes('불사조') && text(goalCard()).includes('29,900P') && text(goalCard()).includes('약 33일'), '목표 카드');
+  assert.ok(!goalCard().findAll(n => n.type === 'button' && text(n) === '사기').length, '모자라면 사기 없음');
+  await press('불사조 목표로 정하기');
+  assert.equal(goalCard(), undefined, '다시 누르면 비움');
+  assert.deepEqual(puts, ['frame:phoenix', null]);
+  api.defaults.adapter = base;
   // 상점에는 아이템만 둔다. 퀘스트와 포인트 받는 법은 /quests 화면에 있다
   assert.ok(!all.includes('20, 50, 100, 150, 300P') && !all.includes('문제 풀러 가기'), '상점에는 퀘스트 · 받는 법 없음');
   const { default: Quests } = await server.ssrLoadModule('/src/pages/QuestPage.tsx');

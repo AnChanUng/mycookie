@@ -4,6 +4,7 @@ import api from '../api';
 import { account, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
 import { PROFILE_FRAMES, PROFILE_THEMES, SHOP_AVATARS, SHOP_AVATAR_NAMES, SHOP_AVATAR_RARITY, describeItem, rarityClass } from '../data/profileOptions';
+import ShopGoal from '../components/ShopGoal';
 import ShopTryOn from '../components/ShopTryOn';
 import '../styles/profile-frames.css';
 import './PointShopPage.css';
@@ -101,7 +102,23 @@ export default function PointShopPage() {
     } finally { setBusy(''); }
   };
 
+  // 목표는 하나만 둔다. 이미 목표인 아이템을 다시 누르면 비운다
+  const setGoal = async key => {
+    setBusy(`goal:${key}`); setMessage(null);
+    try {
+      const { data: summary } = await api.put('/points/goal', { item: key }, { headers: membershipHeaders(), timeout: 15000 });
+      setData({ loading: false, error: '', summary });
+    } catch (error) {
+      setMessage({ ok: false, text: error?.response?.data?.error || '목표를 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.' });
+    } finally { setBusy(''); }
+  };
+
   const s = data.summary;
+  const goalItem = s?.goal && s.shop.find(i => i.key === s.goal.key);
+  const goalButton = (key, label) => {
+    const on = s.goal?.key === key;
+    return <button type="button" className={`ps-goal-btn${on ? ' on' : ''}`} aria-pressed={on} aria-label={`${label} 목표로 정하기`} title={on ? '목표 그만두기' : '목표로 정하기'} disabled={!!busy} onClick={() => setGoal(on ? null : key)}>{on ? '♥' : '♡'}</button>;
+  };
   const owned = s?.owned || [];
   // 신화는 줄 진열대 대신 맨 위에 크게 보여 준다
   const mythic = (s?.shop || []).filter(i => describeItem(i.key).rarity === '신화');
@@ -128,6 +145,7 @@ export default function PointShopPage() {
         </div>
       </section>
       {s?.pendingSolved > 0 && <p className="ps-message" role="status">하루에 {s.dailySolvedCap.toLocaleString()}문제까지 포인트로 쌓여요. 남은 {s.pendingSolved.toLocaleString()}문제 몫은 내일부터 이어서 들어와요.</p>}
+      {goalItem && <ShopGoal goal={s.goal} balance={s.balance} busy={!!busy} onBuy={() => buy(goalItem)} onClear={() => setGoal(null)} />}
       {data.error && <p className="ps-message bad" role="alert">{data.error}</p>}
       {message && <p className={`ps-message${message.ok ? '' : ' bad'}`} role={message.ok ? 'status' : 'alert'}>{message.text}</p>}
     </>}
@@ -156,6 +174,7 @@ export default function PointShopPage() {
           const has = owned.includes(item.key);
           const left = item.price - s.balance;
           return <li key={item.key} className={`ps-myth${has ? ' owned' : ''}`}>
+            {!has && goalButton(item.key, d.label)}
             <div className="ps-myth-stage" style={d.kind === 'theme' ? { background: d.gradient } : undefined} aria-hidden="true">
               {d.kind === 'avatar' && <span className="pf-avatar avatar-mythic" style={{ '--pf-size': '72px' }}>{d.value}</span>}
               {d.kind === 'frame' && <span className={`pf-avatar frame-${d.value}`} style={{ '--pf-size': '68px' }}>🍪</span>}
@@ -188,6 +207,7 @@ export default function PointShopPage() {
             const has = owned.includes(item.key);
             const short = s.balance < item.price;
             return <li key={item.key} className={`ps-item${has ? ' owned' : ''}${d.rarity ? ` ${rarityClass(d.rarity)}` : ''}`}>
+              {!has && goalButton(item.key, d.label)}
               {d.rarity && <span className="ps-rarity">{d.rarity}</span>}
               <div className="ps-preview" style={d.color ? { '--swatch': d.color, ...(d.swatch && { '--swatch-bg': d.swatch }) } : undefined} aria-hidden="true">
                 {kind === 'avatar' && <span className={`ps-emoji${d.rarity ? ` avatar-${rarityClass(d.rarity)}` : ''}`}>{d.value}</span>}
