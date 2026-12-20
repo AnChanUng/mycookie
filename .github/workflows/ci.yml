@@ -88,6 +88,9 @@ jobs:
         run: |
           python .github/scripts/test_semgrep_review.py
           python .github/scripts/test_semgrep_engine.py
+      - name: 홈서버 백업과 알림 스크립트 확인
+        working-directory: deploy/homeserver
+        run: python -m unittest test_backup_alert test_log_disk_alert
       - name: Semgrep 자동 코드 검사
         working-directory: .
         env:
