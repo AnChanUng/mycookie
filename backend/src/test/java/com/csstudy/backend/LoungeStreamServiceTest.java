@@ -16,9 +16,9 @@ class LoungeStreamServiceTest {
     void overTheLimitReturnsNullInsteadOfThrowing() {
         var service = new LoungeStreamService(new ObjectMapper(), 2, 1);
         Map<String, Object> snapshot = Map.of("messages", List.of(), "epoch", 1L);
-        assertNotNull(service.subscribe(snapshot));
-        assertNotNull(service.subscribe(snapshot));
-        assertNull(service.subscribe(snapshot));   // 예전에는 ResponseStatusException(503) → ERROR 로그
+        assertNotNull(service.subscribe(snapshot, "1-0-0"));
+        assertNotNull(service.subscribe(snapshot, "1-0-0"));
+        assertNull(service.subscribe(snapshot, "1-0-0"));   // 예전에는 ResponseStatusException(503) → ERROR 로그
         assertEquals(2, service.connected());
         assertNotNull(service.full());
         service.close();
@@ -27,8 +27,8 @@ class LoungeStreamServiceTest {
     @Test
     void publishingToManyClientsDoesNotThrow() {
         var service = new LoungeStreamService(new ObjectMapper(), 100, 2);
-        for (int i = 0; i < 50; i++) service.subscribe(Map.of("messages", List.of(), "epoch", 1L));
-        for (int i = 0; i < 20; i++) service.publishMessage(Map.of("id", i, "text", "t" + i), 1L);
+        for (int i = 0; i < 50; i++) service.subscribe(Map.of("messages", List.of(), "epoch", 1L), "1-0-0");
+        for (int i = 0; i < 20; i++) service.publishMessage(Map.of("id", i, "text", "t" + i), 1L, "1-0-" + i);
         service.publishPresence(3, List.of());
         assertEquals(50, service.connected());
         service.close();

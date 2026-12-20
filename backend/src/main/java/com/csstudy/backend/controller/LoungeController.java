@@ -11,6 +11,7 @@ import com.csstudy.backend.service.RoleService;
 import com.csstudy.backend.service.PresenceService;
 import com.csstudy.backend.service.VisitorProfileService;
 import com.csstudy.backend.service.LoungeStreamService;
+import com.csstudy.backend.service.LoungeStreamService.Missed;
 import com.csstudy.backend.service.AuthService;
 import com.csstudy.backend.service.ChatReactionService;
 import org.springframework.http.MediaType;
@@ -29,6 +30,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // 접속해 있는 사람들이 함께 쓰는 채팅방. 로그인이 없어 닉네임만으로 쓰고, 화면은 새 글을 몇 초마다 물어 간다.
 // 그 조회가 DB를 깨우지 않도록 최근 글은 메모리에 들고 있다
@@ -68,21 +71,49 @@ public class LoungeController {
     private boolean loaded;
     // 글이 지워지면 바뀐다. 화면은 이 값이 달라지면 목록을 처음부터 다시 받는다
     private long epoch = System.currentTimeMillis();
+    // 이모지 반응이 바뀌면 올린다. 반응은 예전 글에 달리므로 새 글만 이어 보내서는 알 수 없어, 달라졌으면 목록 전체를 보낸다
+    private long revision;
+    // 스트림 이벤트 번호: epoch-revision-마지막 글 ID. 브라우저가 다시 붙을 때 Last-Event-ID로 돌려준다
+    private static final Pattern CURSOR = Pattern.compile("(\\d{1,18})-(\\d{1,18})-(\\d{1,18})");
 
     private final Map<String, Instant> lastSentAt = new ConcurrentHashMap<>();
     private final Map<String, long[]> sentPerIp = new ConcurrentHashMap<>();
 
-    // after를 주면 그 뒤에 올라온 글만, 안 주면 최근 글을 모두 돌려준다
+    // 처음이면 최근 글을 모두, 끊겼다 다시 붙은 것이면(Last-Event-ID) 놓친 글만 보낸다
     @GetMapping(value = "/lounge/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    // synchronized를 걸지 않는다: 몰릴 때 연결이 한 줄로 서지 않게, 목록 읽기(messages)만 잠근다
-    public SseEmitter stream(jakarta.servlet.http.HttpServletResponse response) {
+    public SseEmitter stream(@RequestHeader(value = "Last-Event-ID", required = false) String lastEventId,
+                             jakarta.servlet.http.HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-cache");
         response.setHeader("X-Accel-Buffering", "no");
-        SseEmitter emitter = streamService.subscribe(messages(null));
+        // 접속자 조회는 잠금 밖에서 한다. 글 읽기와 연결 등록은 함께 잠가, 그 사이에 올라온 글이 빠지지 않게 한다
+        Object online = presenceService.count();
+        Object participants = presenceService.chatMembers();
+        SseEmitter emitter;
+        synchronized (this) {
+            load();
+            List<Missed> missed = missedSince(lastEventId);
+            emitter = missed != null
+                    ? streamService.resume(missed, epoch, online, participants)
+                    : streamService.subscribe(snapshot(recent.stream().map(this::row).toList(), epoch, online, participants), cursor(newestId()));
+        }
         // 상한을 넘으면 오류 대신 "가득 참"을 알려 화면이 몇 초마다 조회로 바꾸게 한다(ERROR 로그와 긴급 알림을 만들지 않음)
         return emitter != null ? emitter : streamService.full();
     }
 
+    // 다시 붙은 화면이 놓친 글. 이어 보낼 수 없으면(처음 연결, 글 삭제, 반응 변경, 서버 재시작, 목록에서 밀려남) null. 잠금 안에서 부른다
+    private List<Missed> missedSince(String lastEventId) {
+        Matcher seen = CURSOR.matcher(lastEventId == null ? "" : lastEventId);
+        if (!seen.matches() || Long.parseLong(seen.group(1)) != epoch || Long.parseLong(seen.group(2)) != revision) return null;
+        long last = Long.parseLong(seen.group(3));
+        if (!recent.isEmpty() && last < recent.peekFirst().getId()) return null;
+        return recent.stream().filter(m -> m.getId() > last).map(m -> new Missed(cursor(m.getId()), row(m))).toList();
+    }
+
+    private String cursor(long messageId) { return epoch + "-" + revision + "-" + messageId; }
+
+    private long newestId() { return recent.isEmpty() ? 0 : recent.peekLast().getId(); }
+
+    // after를 주면 그 뒤에 올라온 글만, 안 주면 최근 글을 모두 돌려준다
     @GetMapping("/lounge/messages")
     public Map<String, Object> messages(@RequestParam(required = false) Long after) {
         List<Map<String, Object>> rows;
@@ -93,11 +124,15 @@ public class LoungeController {
                     .map(this::row).toList();
             currentEpoch = epoch;
         }
+        return snapshot(rows, currentEpoch, presenceService.count(), presenceService.chatMembers());
+    }
+
+    private static Map<String, Object> snapshot(List<Map<String, Object>> rows, long epoch, Object online, Object participants) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("messages", rows);
-        out.put("epoch", currentEpoch);
-        out.put("online", presenceService.count());
-        out.put("participants", presenceService.chatMembers());
+        out.put("epoch", epoch);
+        out.put("online", online);
+        out.put("participants", participants);
         return out;
     }
 
@@ -162,7 +197,7 @@ public class LoungeController {
             recent.addLast(saved);
             while (recent.size() > RECENT) reactions.remove(recent.removeFirst().getId());
             // 새 글은 그 글 하나만 보낸다(예전에는 최근 100개 전체를 접속자마다 다시 보냈다)
-            streamService.publishMessage(row(saved), epoch);
+            streamService.publishMessage(row(saved), epoch, cursor(saved.getId()));
         }
         return ResponseEntity.ok(liveRow(saved));
     }
@@ -187,7 +222,8 @@ public class LoungeController {
             byEmoji.get(emoji).remove(visitorId);
             if (byEmoji.get(emoji).isEmpty()) byEmoji.remove(emoji);
         }
-        streamService.publish(messages(null));
+        revision++;
+        streamService.publish(messages(null), cursor(newestId()));
         return ResponseEntity.ok(row(target));
     }
 
@@ -220,7 +256,7 @@ public class LoungeController {
             recent.removeIf(m -> m.getId().equals(id));
             reactions.remove(id);
             epoch++;
-            streamService.publish(messages(null));
+            streamService.publish(messages(null), cursor(newestId()));
         }
         return Map.of("ok", true);
     }
@@ -250,7 +286,7 @@ public class LoungeController {
             }
             if (changed || stale) {
                 epoch++;
-                streamService.publish(messages(null));
+                streamService.publish(messages(null), cursor(newestId()));
             }
             hidden = row(message);
         }

@@ -126,10 +126,25 @@ try {
  assert.equal(placeholders().length,2,'a deleted message turns into a placeholder');assert.equal(deleteButtons().length,0);
  assert.ok(!text(view.toJSON()).includes('지울 글'));assert.equal(view.root.findAllByProps({role:'alert'}).length,0);
  for(const label of [...confirms,'관리자가 지운 메시지예요'])assert.ok(!label.includes('·'));
+ // 끊기면 조회로 바꿨다가, 다시 붙어 놓친 글만 받아도(목록 전체 없이) 실시간으로 돌아온다. 조회로 이미 받은 글은 두 번 그리지 않는다
+ const send1=(name,data)=>act(()=>stream.listeners[name]({data:JSON.stringify(data)}));
+ const polls=[],realInterval=globalThis.setInterval;
+ globalThis.setInterval=(fn,delay,...args)=>{polls.push(delay);return realInterval(fn,delay,...args);};
+ const bubbles=()=>view.root.findAllByProps({className:'lounge-bubble'}).length;
  await act(()=>stream.onerror());
+ assert.ok(polls.includes(3000),'a lost stream falls back to polling');polls.length=0;
+ const before=bubbles();   // 조회가 epoch 1의 목록을 받아 온 뒤의 글 수
+ const missed={...other,id:20,clientId:'missed-20',text:'놓친 글'};
+ await send1('message',{message:missed,epoch:1});await send1('message',{message:missed,epoch:1});
+ await send1('presence',{online:2,participants:[]});
+ assert.equal(bubbles(),before+1,'a missed message is drawn once');
+ assert.ok(polls.length&&!polls.includes(3000),'a resumed stream stops the fast polling');polls.length=0;
+ await send1('full',{pollMs:3000});
+ assert.ok(polls.includes(3000)&&stream.closed,'a full stream keeps polling');
+ globalThis.setInterval=realInterval;
  await act(()=>view.unmount());view=null;assert.ok(stream.closed);
  assert.deepEqual(errors,[]);
- console.log('Lounge passed: immediate pending display, failure/retry, idempotency key reuse, SSE/HTTP deduplication, draft preservation, live deletion, admin-only delete button with confirmation and failure notice, deleted placeholder, history kept across days, history start, disconnect cleanup. No live network.');
+ console.log('Lounge passed: immediate pending display, failure/retry, idempotency key reuse, SSE/HTTP deduplication, draft preservation, live deletion, admin-only delete button with confirmation and failure notice, deleted placeholder, history kept across days, history start, reconnect resume without duplicates, disconnect cleanup. No live network.');
 } finally {
  if(view)await act(()=>view.unmount());
  await server.close();console.error=originalError;globalThis.Date=RealDate;globalThis.setTimeout=originalTimeout;
