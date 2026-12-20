@@ -43,6 +43,8 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17")
     // HikariCP 커넥션 풀 지표(active · idle · pending · 획득 시간)를 Micrometer로 본다
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    // 같은 지표를 Prometheus 형식으로 내보낸다. 홈서버에서만 별도 관리 포트로 연다(docs/monitoring.md "커넥션 풀")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     implementation("org.springframework.security:spring-security-crypto")
     // 비밀번호 재설정 · 이메일 인증 메일. 온프레미스 SMTP 서버를 그대로 쓴다
     implementation("org.springframework.boot:spring-boot-starter-mail")

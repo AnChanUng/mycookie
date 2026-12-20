@@ -156,4 +156,50 @@ class WeeklyReadsTest {
         assertThat(weekly.refreshIfMissing(thursday.plus(Duration.ofDays(1)))).isFalse();
         verify(curator, times(1)).choose(anyList());
     }
+
+    // 운영처럼 매일 아침 7시 30분에 2주 동안 돌린다. 월요일에 새로 고르고 목요일에 이번 주 글로 한 번 바꾸며, 다른 날은 부르지 않는다
+    @Test
+    void runningEveryMorningForTwoWeeksRenewsThePicksEachWeek() throws Exception {
+        picks.deleteAll();
+        articles.deleteAll();
+        java.time.LocalDate first = java.time.LocalDate.of(2026, 12, 7);
+        String[][] sources = {{"kakao", "카카오"}, {"kakaopay", "카카오페이"}, {"kakaobank", "카카오뱅크"}, {"line", "LINE"}};
+        // 날마다 오전 10시에 글이 두 개씩 올라온다. 아침 7시 30분에는 전날 글까지만 있다
+        java.util.function.IntConsumer post = day -> {
+            for (int n = 0; n < 2; n++) {
+                String[] source = sources[Math.floorMod(day * 2 + n, 4)];
+                Instant at = first.plusDays(day).atTime(10, 0).atZone(WeeklyReads.SEOUL).toInstant();
+                articles.save(NewsArticle.builder().sourceKey(source[0]).company(source[1]).sourceName("기술 블로그")
+                        .url("https://example.com/day/" + day + "/" + n).urlHash("day-" + day + "-" + n).title("글 " + day + "-" + n).summary("요약")
+                        .publishedAt(at).fetchedAt(at).build());
+            }
+        };
+        for (int day = -7; day < 0; day++) post.accept(day);
+        boolean[] down = {false};
+        when(curator.choose(anyList())).thenAnswer(call -> {
+            if (down[0]) throw new IllegalStateException("Gemini HTTP 503");
+            List<ReadsCurator.Candidate> candidates = call.getArgument(0);
+            return candidates.stream().limit(5).map(c -> new ReadsCurator.Pick(c.id(), "읽어 볼 만해요", List.of())).toList();
+        });
+
+        List<Integer> renewed = new ArrayList<>();
+        List<Long> firstWeek = List.of();
+        for (int day = 0; day < 14; day++) {
+            // 둘째 주 월요일에는 호출이 실패한다. 화면은 지난주 추천을 보여 주고 다음 날 다시 고른다
+            down[0] = day == 7;
+            Instant now = first.plusDays(day).atTime(7, 30).atZone(WeeklyReads.SEOUL).toInstant();
+            if (weekly.refreshIfMissing(now)) renewed.add(day);
+            assertThat(((List<?>) weekly.current(now).get("items"))).as("%d일째", day).hasSizeGreaterThanOrEqualTo(3);
+            if (day == 6) firstWeek = picks.findByWeekStartOrderByRankAsc(first).stream().map(WeeklyPick::getArticleId).toList();
+            if (day == 7) assertThat(weekly.current(now).get("weekStart")).isEqualTo(first.toString());
+            if (day == 8) {
+                assertThat(weekly.current(now).get("weekStart")).isEqualTo(first.plusWeeks(1).toString());
+                assertThat(picks.findByWeekStartOrderByRankAsc(first.plusWeeks(1))).extracting(WeeklyPick::getArticleId).doesNotContainAnyElementsOf(firstWeek);
+            }
+            post.accept(day);
+        }
+        // 화요일에 다시 고르면 월요일 글이 이미 들어 있어 목요일에는 바꾸지 않는다
+        assertThat(renewed).containsExactly(0, 3, 8);
+        verify(curator, times(4)).choose(anyList());
+    }
 }
