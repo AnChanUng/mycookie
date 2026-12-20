@@ -5,6 +5,7 @@ import api from '../api';
 import { COMPANIES, EXAM_CATEGORIES, companyPath } from '../data/examQuestions';
 import { account } from '../sync';
 import UsageInsights from '../components/UsageInsights';
+import AdminDashboard from '../components/AdminDashboard';
 import './AdminPage.css';
 
 // 개발하면서 겪은 기술 문제 기록. 탭을 열 때만 불러온다
@@ -13,7 +14,7 @@ const TroubleLog = lazy(() => import('../components/TroubleLog'));
 const KEY = 'admin-key';
 const RANGES = [7, 30, 90];
 const AUTO_SECONDS = 60;
-const TABS = [['insights', '이용 분석'], ['overview', '개요'], ['solves', '풀이'], ['visitors', '방문자'], ['security', '보안 · 크롤링'], ['reports', '제보'], ['chat', '채팅'], ['accounts', '계정 · 채점'], ['audit', '작업 기록'], ['mail', '메일'], ['system', '시스템'], ['trouble', '트러블슈팅']];
+const TABS = [['dashboard', '대시보드'], ['insights', '이용 분석'], ['overview', '개요'], ['solves', '풀이'], ['visitors', '방문자'], ['security', '보안 · 크롤링'], ['reports', '제보'], ['chat', '채팅'], ['accounts', '계정 · 채점'], ['audit', '작업 기록'], ['mail', '메일'], ['system', '시스템'], ['trouble', '트러블슈팅']];
 const REPORT_KINDS = { answer: '정답 오류', typo: '오타', explain: '해설 문제', etc: '기타' };
 const MODES = { exam: '모의고사', set: '회차별 모의고사', unit: '단원별 문제집', practice: '영역별 연습', wrong: '오답 다시 풀기', marked: '북마크 다시 풀기', cpp: 'C++ 문제집', recall: '응시 후기 복원 문제' };
 
@@ -72,7 +73,7 @@ export default function AdminPage({ back = HOME, viaLogin = false }: { back?; vi
     return () => { active = false; };
   }, []);
   return <div className="admin-monitor">
-    <AdminControls back={back} viaLogin={viaLogin} />
+    <AdminControls back={back} viaLogin={viaLogin} metrics={metrics} />
     {viaLogin && <ReviewQueue />}
     <details className="admin-public-metrics"><summary>서비스 전체 지표 <span>공개 집계 보기</span></summary>
     <section className="page-header" aria-label="공개 이용 통계">
@@ -96,13 +97,13 @@ export default function AdminPage({ back = HOME, viaLogin = false }: { back?; vi
   </div>;
 }
 
-function AdminControls({ back, viaLogin }: { back?; viaLogin? }) {
+function AdminControls({ back, viaLogin, metrics }: { back?; viaLogin?; metrics? }) {
   const [key, setKey] = useState(() => (viaLogin ? LOGIN : savedKey()));
   const [input, setInput] = useState('');
   const [days, setDays] = useState(30);
   // ?tab=trouble 처럼 주소로 바로 열 탭을 고를 수 있다
   const [params] = useSearchParams();
-  const [tab, setTab] = useState(() => (TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'insights'));
+  const [tab, setTab] = useState(() => (TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'dashboard'));
   const [auto, setAuto] = useState(false);
   const [tick, setTick] = useState(0);
   const [data, setData] = useState(null);
@@ -249,6 +250,7 @@ function AdminControls({ back, viaLogin }: { back?; viaLogin? }) {
           </nav><div className="admin-workspace-main">
           <div className="admin-status-strip"><Health sys={sys} />
           <QuickLinks links={sys?.links} /></div><div className="admin-tab-content" aria-busy={loading}>
+          {tab === 'dashboard' && <AdminDashboard data={data} metrics={metrics} sys={sys} reports={reports} pageName={pageName} onOpen={setTab} />}
           {tab === 'insights' && <UsageInsights data={data} reports={reports} onReports={() => setTab('reports')} />}
           {tab === 'overview' && <Overview data={data} sys={sys} />}
           {tab === 'solves' && <Solves data={data} />}

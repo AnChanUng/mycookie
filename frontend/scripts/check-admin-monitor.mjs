@@ -25,6 +25,15 @@ try {
  const mount=async()=>act(async()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(Admin,{viaLogin:true})));});
  await mount();
  assert.equal(view.root.findAllByProps({'aria-label':'모니터링 메뉴'}).length,1);
+ // 첫 탭은 대시보드: 방문자 수 카드 네 장(오늘, 7일, 30일, 누적)과 그래프가 한 화면에 있다
+ const dash=view.root.findByProps({'aria-label':'대시보드'});
+ for(const label of ['오늘 방문자','최근 7일 방문자','최근 30일 방문자','누적 방문자','지금 공부 중','일별 방문자','많이 본 페이지','유입 경로']) assert.ok(text(dash).includes(label),label);
+ assert.equal(dash.findAll(n=>n.type==='article'&&n.props.className==='ad-kpi').length,4);
+ assert.ok(text(dash).includes('처리 안 된 제보')&&text(dash).includes('2건'));
+ const button0=label=>view.root.findAll(n=>n.type==='button'&&text(n)===label)[0];
+ await act(()=>button0('조회').props.onClick());
+ assert.ok(text(dash).includes('일별 조회'));
+ await act(()=>button0('이용 분석').props.onClick());
  assert.ok(text(view.toJSON()).includes('많이 클릭한 기능'));
  const totalViews=()=>text(view.root.findByProps({className:'admin-total-views'}));
  assert.ok(totalViews().includes('전체 조회수 12,345회'));
