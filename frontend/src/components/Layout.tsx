@@ -89,6 +89,7 @@ const PRIVATE_NAV = [
   { to: PRIVATE_BASE, label: '면접 준비', match: (p, search) => isPrivateArea(p) && !privateIdOf(p) && new URLSearchParams(search).get('c') !== 'resume' },
   { to: `${PRIVATE_BASE}?c=resume`, label: '이력서 꼬리질문', match: (p, search) => (isPrivateArea(p) && !privateIdOf(p) && new URLSearchParams(search).get('c') === 'resume') || ['resume-deck', 'tech-interview'].includes(privateIdOf(p)) },
   { to: privatePath('study-glossary'), label: '기술 용어집', match: p => privateIdOf(p) === 'study-glossary' },
+  { to: privatePath('tech-study'), label: '기술 공부', match: p => privateIdOf(p) === 'tech-study' },
   { to: privatePath('company-interviews'), label: '기업별 면접', match: p => ['company-interviews', 'woorifis'].includes(privateIdOf(p)) },
 ];
 

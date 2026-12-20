@@ -1,20 +1,70 @@
-/* 오답노트: 틀린 문제 수와 다시 풀기 버튼을 맨 위에, 분석은 접어 둔다 */
-.weak-hero { margin: 0 0 28px; padding: 28px; border: 1px solid var(--ds-line, var(--border-color)); border-radius: 20px; background: var(--ds-surface, var(--bg-primary)); }
-.weak-hero-k { margin: 0; font-size: 13px; font-weight: 600; color: var(--ds-text-3, var(--text-tertiary)); }
-.weak-hero-n { margin: 4px 0 20px; font-size: 1rem; color: var(--ds-text-2, var(--text-secondary)); }
-.weak-hero-n b { margin-right: 4px; font-size: 3rem; font-weight: 800; letter-spacing: -0.04em; color: var(--ds-text, var(--text-primary)); font-variant-numeric: tabular-nums; }
-.weak-hero-cta { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 14px; background: var(--ds-brand, var(--accent-blue)); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; transition: filter .15s ease; }
-.weak-hero-cta:hover { filter: brightness(1.06); }
-.weak-hero-empty { margin: 0; color: var(--ds-text-3, var(--text-tertiary)); font-size: 14px; }
+/* 오답노트: 10문제 시작 버튼과 다시 맞힌 비율을 맨 위에, 과목 카드, 짧은 문제 목록, 접어 둔 분석 순서 */
+body .weak-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 40px; margin: 16px 0 44px; padding: 40px 48px; }
+.weak-hero .back-link { display: inline-block; margin-bottom: 22px; }
+.weak-hero-k { margin: 0 0 8px; color: var(--ds-brand); font-size: 14px; font-weight: 700; }
+.weak-hero h1 { margin: 0; font-size: clamp(26px, 3.2vw, 40px); font-weight: 800; line-height: 1.25; letter-spacing: -0.035em; word-break: keep-all; }
+.weak-hero-sub { margin: 12px 0 0; color: var(--ds-text-2); font-size: 16px; line-height: 1.6; word-break: keep-all; }
+.weak-hero-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 28px; }
+.weak-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 30px; border-radius: 999px; background: var(--ds-brand); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; transition: filter .15s ease, transform .15s ease; }
+.weak-cta:hover { filter: brightness(1.06); }
+.weak-cta:active { transform: scale(.98); }
+.weak-all { color: var(--ds-text-2); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 
+.weak-ring { display: grid; justify-items: center; gap: 16px; width: 220px; }
+.weak-ring svg { width: 156px; height: 156px; }
+.weak-ring circle { fill: none; stroke-width: 11; }
+.weak-ring-bg { stroke: color-mix(in srgb, var(--ds-brand) 14%, var(--ds-surface)); }
+.weak-ring-fg { stroke: var(--ds-green); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; }
+.weak-ring text { text-anchor: middle; fill: var(--ds-text); }
+.weak-ring-n { font-size: 25px; font-weight: 800; letter-spacing: -0.03em; }
+.weak-ring .weak-ring-k { fill: var(--ds-text-2); font-size: 11px; font-weight: 600; }
+.weak-ring dl { display: grid; gap: 6px; width: 100%; margin: 0; font-size: 14px; }
+.weak-ring dl div { display: flex; justify-content: space-between; gap: 12px; }
+.weak-ring dt { color: var(--ds-text-2); }
+.weak-ring dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+.weak-section { margin: 0 0 44px; }
+.weak-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; }
+.weak-section-head h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+.weak-section-head h2 small { margin-left: 4px; color: var(--ds-text-3); font-size: 16px; font-weight: 600; }
+.weak-section-head > button { padding: 8px 4px; border: 0; background: none; color: var(--ds-brand); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 
+.weak-areas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.weak-areas a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 12px; height: 100%; padding: 20px 22px; border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); color: var(--ds-text); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+.weak-areas a:hover { border-color: var(--ds-brand); transform: translateY(-2px); }
+.weak-areas b { font-size: 16px; word-break: keep-all; overflow-wrap: anywhere; }
+.weak-areas a > span:not(.weak-bar) { color: var(--ds-text-2); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.weak-areas .weak-bar { grid-column: 1 / -1; height: 6px; align-self: end; }
+.weak-areas .weak-bar i { background: var(--ds-green); }
 
-.weak-analysis { margin-top: 8px; }
-.weak-analysis > summary { cursor: pointer; padding: 14px 4px; font-weight: 800; color: var(--ds-text, var(--text-primary)); }
-.weak-analysis > summary small { margin-left: 8px; font-weight: 500; color: var(--ds-text-3, var(--text-tertiary)); }
-.weak-hero-empty { margin-top: 12px; text-align: center; }
-.weak-worst { margin: 12px 0 0; font-size: 14px; color: var(--ds-text-2, var(--text-secondary)); }
+.weak-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; color: var(--ds-text-2); font-size: 14px; }
+.weak-opts label { display: flex; align-items: center; gap: 6px; margin-right: 6px; cursor: pointer; }
+.weak-opts select { max-width: 190px; min-height: 38px; padding: 0 10px; border: 1px solid var(--ds-line); border-radius: 12px; background: var(--ds-surface); color: inherit; font: inherit; }
+.weak-list { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); list-style: none; }
+.weak-list li + li { border-top: 1px solid var(--ds-line); }
+.weak-list summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px 22px; cursor: pointer; list-style: none; }
+.weak-list summary::-webkit-details-marker { display: none; }
+.weak-list summary:hover, .weak-list details[open] summary { background: var(--ds-surface-2); }
+.weak-list details > .exam-rv { margin: 0; border: 0; border-radius: 0; }
+.weak-qt { display: grid; gap: 5px; min-width: 0; color: var(--ds-text); font-size: 15px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; word-break: keep-all; }
+.weak-qt small { color: var(--ds-text-3); font-size: 13px; font-weight: 500; }
+.weak-list details:not([open]) .weak-qt > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.weak-qs { padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.weak-qs.open { background: var(--ds-red-soft); color: var(--ds-red); }
+.weak-qs.done { background: var(--ds-green-soft); color: var(--ds-green); }
+.weak-more { display: block; width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 16px; background: var(--ds-surface-2); color: var(--ds-text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.weak-more:hover { background: var(--ds-surface-3); }
+.weak-more small { margin-left: 6px; color: var(--ds-text-3); font-weight: 500; }
+.weak-none { margin: 0; padding: 34px 20px; border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); color: var(--ds-text-2); text-align: center; }
+.weak-hero a:focus-visible, .weak-section :is(a, button, select, summary):focus-visible, .weak-analysis > summary:focus-visible { outline: 3px solid var(--ds-brand); outline-offset: 2px; }
+
+.weak-analysis { border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); }
+.weak-analysis > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 20px 22px; cursor: pointer; }
+.weak-analysis > summary b { font-size: 17px; }
+.weak-analysis > summary small { color: var(--ds-text-3); font-size: 13px; }
+.weak-analysis[open] { padding: 0 22px 22px; }
+.weak-analysis[open] > summary { margin: 0 -22px; }
+.weak-worst { margin: 12px 0 0; color: var(--ds-text-2); font-size: 14px; }
 .weak-worst b { color: var(--accent-red); }
 
 /* 영역, 주제 정답률과 문제은행 진도는 표 대신 막대 목록으로 */
@@ -37,43 +87,23 @@
   .weak-bar { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* 통합 오답노트: 과목 칩, 옵션, CBT처럼 문제 줄을 눌러 정답과 해설을 펼친다 */
-.weak-hero-acts { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.weak-hero-sub { display: flex; align-items: center; padding: 0 18px; border: 1px solid var(--ds-line-strong, var(--border-color)); border-radius: 14px; color: var(--ds-text, var(--text-primary)); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.weak-hero-sub:hover { border-color: var(--ds-brand, var(--accent-blue)); color: var(--ds-brand, var(--accent-blue)); }
-.weak-tools { display: grid; gap: 10px; margin: 0 0 12px; }
-.weak-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.weak-chips button { padding: 7px 12px; border: 1px solid var(--ds-line-strong, var(--border-color)); border-radius: 999px; background: var(--ds-surface, var(--bg-primary)); color: var(--ds-text-2, var(--text-secondary)); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.weak-chips button b { margin-left: 2px; color: var(--ds-text-3, var(--text-tertiary)); }
-.weak-chips button[aria-pressed='true'] { border-color: var(--ds-brand, var(--accent-blue)); background: var(--ds-brand, var(--accent-blue)); color: #fff; }
-.weak-chips button[aria-pressed='true'] b { color: rgba(255, 255, 255, .8); }
-.weak-opts { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ds-text-2, var(--text-secondary)); }
-.weak-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.weak-opts select { padding: 6px 10px; border: 1px solid var(--ds-line-strong, var(--border-color)); border-radius: 10px; background: var(--ds-surface, var(--bg-primary)); color: inherit; font: inherit; }
-.weak-list { margin: 0 0 28px; padding: 0; list-style: none; border: 1px solid var(--ds-line, var(--border-color)); border-radius: 16px; background: var(--ds-surface, var(--bg-primary)); overflow: hidden; }
-.weak-list li + li { border-top: 1px solid var(--ds-line, var(--border-color)); }
-.weak-list summary { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 18px; cursor: pointer; list-style: none; }
-.weak-list summary::-webkit-details-marker { display: none; }
-.weak-list summary:hover { background: var(--ds-surface-2, var(--bg-secondary)); }
-.weak-list details[open] summary { background: var(--ds-surface-2, var(--bg-secondary)); }
-.weak-list details > .exam-rv { margin: 0; border: 0; border-radius: 0; }
-.weak-qn { font-size: 13px; font-weight: 700; color: var(--ds-text-3, var(--text-tertiary)); font-variant-numeric: tabular-nums; }
-.weak-qt { display: grid; gap: 3px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ds-text, var(--text-primary)); line-height: 1.5; }
-.weak-qt { overflow-wrap: anywhere; word-break: keep-all; }
-.weak-qt small { font-size: 12px; font-weight: 500; color: var(--ds-text-3, var(--text-tertiary)); }
-.weak-qs { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.weak-qs.open { background: var(--accent-red-light); color: var(--accent-red); }
-.weak-qs.done { background: rgba(46, 158, 91, .12); color: #2e9e5b; }
-@media (max-width: 600px) {
-  .weak-hero-acts { grid-template-columns: 1fr; }
-  .weak-hero-sub { justify-content: center; height: 44px; }
-  .weak-list summary { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
-  .weak-qn { display: none; }
+@media (max-width: 900px) {
+  .weak-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* 풀이 기록이 없을 때: 숫자 0과 큰 버튼 대신 가운데 안내 */
-.weak-hero--blank { display: grid; justify-items: center; padding: 44px 24px; text-align: center; }
-.weak-hero-icon { font-size: 52px; line-height: 1; }
-.weak-hero-title { margin-top: 12px; font-size: 20px; color: var(--ds-text, var(--text-primary)); }
-.weak-hero--blank .weak-hero-empty { margin-top: 6px; }
-.weak-hero--blank .weak-hero-cta { display: inline-flex; height: 46px; margin-top: 18px; padding: 0 26px; font-size: 15px; }
+@media (max-width: 760px) {
+  body .weak-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; margin: 8px 0 34px; padding: 26px 22px; border-radius: 24px; }
+  .weak-hero .back-link { margin-bottom: 14px; }
+  .weak-hero-acts { display: grid; justify-items: center; }
+  .weak-cta { width: 100%; }
+  .weak-ring { grid-template-columns: 96px minmax(0, 1fr); align-items: center; width: 100%; gap: 20px; }
+  .weak-ring svg { width: 96px; height: 96px; }
+  .weak-opts { width: 100%; }
+  .weak-opts label { width: 100%; }
+  .weak-opts select { flex: 1; min-width: 0; max-width: none; }
+}
+@media (max-width: 600px) {
+  .weak-areas { gap: 10px; }
+  .weak-areas a { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px; }
+  .weak-areas .weak-bar { margin-top: 6px; }
+  .weak-list summary { gap: 10px; padding: 15px 16px; }
+}

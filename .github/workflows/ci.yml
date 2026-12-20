@@ -88,6 +88,9 @@ jobs:
         run: |
           python .github/scripts/test_semgrep_review.py
           python .github/scripts/test_semgrep_engine.py
+      - name: 홈서버 백업과 알림 스크립트 확인
+        working-directory: deploy/homeserver
+        run: python -m unittest test_backup_alert test_log_disk_alert
       - name: Semgrep 자동 코드 검사
         working-directory: .
         env:
@@ -95,6 +98,13 @@ jobs:
           SEMGREP_SEND_METRICS: 'off'
           SEMGREP_ENABLE_VERSION_CHECK: '0'
         run: python .github/scripts/semgrep_review.py
+      - name: 홈서버 메모리 상한 합계 확인
+        working-directory: deploy
+        run: |
+          set -o pipefail
+          python -m pip install -q PyYAML==6.0.3
+          python -m unittest test_check_memory_limits
+          python check_memory_limits.py | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

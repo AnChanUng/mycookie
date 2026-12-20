@@ -26,6 +26,7 @@ const CompanyInterviews = lazy(() => import('./CompanyInterviewsPage'));
 // 자료 관리: 면접 준비 자료와 비공개 문제집을 서버에 올리고 내려받는다
 const PrivateData = lazy(() => import('./PrivateDataPage'));
 const StudyGlossary = lazy(() => import('./StudyGlossaryPage'));
+const TechStudy = lazy(() => import('./TechStudyPage'));
 
 // 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
 // 문제 데이터는 화면 코드에 두지 않고, 서버가 권한을 확인한 뒤에만 내려 준다(/private/bank-data)
@@ -69,6 +70,7 @@ function PrivateChanung({ id }: { id? }) {
   if (cosPro) return <Navigate to={privatePath('woorifis')} replace />;
   if (companies) return <Suspense fallback={<p role="status">기업별 면접 질문을 불러오는 중…</p>}><CompanyInterviews /></Suspense>;
   if (id === 'study-glossary') return <Suspense fallback={<p role="status">기술 용어집을 불러오는 중…</p>}><StudyGlossary /></Suspense>;
+  if (id === 'tech-study') return <Suspense fallback={<p role="status">기술 공부를 불러오는 중…</p>}><TechStudy /></Suspense>;
   if (dataAdmin) return <Suspense fallback={<p role="status">자료 관리를 불러오는 중…</p>}><PrivateData back={{ to: BASE, label: '← 면접 준비' }} /></Suspense>;
   if (!id) return <Suspense fallback={<p role="status">면접 준비를 불러오는 중…</p>}><InterviewHub back={{ to: '/', label: '← 홈으로' }}
     extras={<p><Link to={privatePath('data')}>자료 관리</Link></p>} /></Suspense>;

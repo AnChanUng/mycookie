@@ -108,16 +108,14 @@ export default function WeakPage() {
   if (!s.seen && !daily.length) {
     return (
       <div className="fade-in">
-        <div className="page-header">
-          <Link to="/" className="back-link">← 홈으로</Link>
-          <h1>오답노트</h1>
-
-        </div>
-        <section className="weak-hero weak-hero--blank">
-          <span className="weak-hero-icon" aria-hidden="true">📒</span>
-          <b className="weak-hero-title">아직 틀린 문제가 없어요</b>
-          <p className="weak-hero-empty">문제를 풀다 틀리면 여기에 자동으로 모여요.</p>
-          <Link className="weak-hero-cta" to="/exam">문제 풀러 가기<span aria-hidden="true">→</span></Link>
+        <section className="weak-hero">
+          <div className="weak-hero-main">
+            <Link to="/" className="back-link">← 홈으로</Link>
+            <p className="weak-hero-k">오답노트</p>
+            <h1>아직 틀린 문제가 없어요</h1>
+            <p className="weak-hero-sub">문제를 풀다 틀리면 여기에 자동으로 모여요. 나중에 10문제씩 다시 풀 수 있어요.</p>
+            <div className="weak-hero-acts"><Link className="weak-cta" to="/exam">문제 풀러 가기<span aria-hidden="true">→</span></Link></div>
+          </div>
         </section>
         <PracticalLink />
       </div>
@@ -129,18 +127,12 @@ export default function WeakPage() {
 
   return (
     <div className="fade-in">
-      <div className="page-header">
-        <Link to="/" className="back-link">← 홈으로</Link>
-        <h1>오답노트</h1>
-
-      </div>
-
-      <WrongNote rows={s.wrongs} />
+      <WrongNote rows={s.wrongs} daily={daily.length} />
 
       {daily.length > 0 && <DailyWrongSection rows={daily} />}
 
       {hasExam && <details className="weak-analysis">
-      <summary>학습 분석 보기 <small>정답률, 약한 영역, 문제은행별 진도{s.lastAt ? `, 마지막 풀이 ${fmtDay(s.lastAt)}` : ''}</small></summary>
+      <summary><b>학습 분석</b><small>정답률, 약한 영역, 문제은행별 진도{s.lastAt ? `, 마지막 풀이 ${fmtDay(s.lastAt)}` : ''}</small></summary>
       <div className="exam-stats">
         <Tile k="푼 문제" v={s.seen} unit=" 문제" sub={`전체 ${s.total}문제 중 ${Math.round(s.seen / s.total * 100)}%`} />
         <Tile k="전체 정답률" v={s.percent} unit=" %" sub={`맞힘 ${s.correct}, 틀림 ${s.wrong}`} />
@@ -182,68 +174,130 @@ export default function WeakPage() {
   );
 }
 
-// 문제집 구분 없이 틀린 문제를 한곳에 모은 오답노트. 자격증 CBT처럼 과목으로 거르고, 고른 범위를 바로 다시 푼다.
+const ROUND = 10; // 한 번에 다시 푸는 문제 수. 많이 쌓여도 부담 없이 시작하게 작게 둔다
+const PAGE = 8;   // 목록에 한 번에 보이는 문제 수
+
 // 다시 풀기는 '전체 오답 다시 풀기'(/account/retry) 엔진에 거르기 조건(area, open, n)을 넘긴다
-function WrongNote({ rows }: { rows? }) {
-  const [area, setArea] = useState('all');
-  const [onlyOpen, setOnlyOpen] = useState(true);
-  const [sort, setSort] = useState('many');
-  const areaOf = r => areaName(r.bank, r.q);
-  const scoped = rows.filter(r => !onlyOpen || r.s.last === 'w');
-  const counts = new Map();
-  for (const r of scoped) counts.set(areaOf(r), (counts.get(areaOf(r)) || 0) + 1);
-  const areas = [...counts.entries()].sort((x, y) => y[1] - x[1]);
-  const pick = area !== 'all' && !counts.has(area) ? 'all' : area;
-  const list = scoped.filter(r => pick === 'all' || areaOf(r) === pick)
-    .sort(sort === 'many' ? (x, y) => y.s.w - x.s.w || (y.s.at || 0) - (x.s.at || 0) : (x, y) => (y.s.at || 0) - (x.s.at || 0));
+const retryPath = ({ area = '', open = true, n = 0 } = {}) => {
   const params = new URLSearchParams();
-  if (pick !== 'all') params.set('area', pick);
-  if (onlyOpen) params.set('open', '1');
-  const retry = n => `/account/retry${params.size || n ? '?' : ''}${[params.toString(), n ? `n=${n}` : ''].filter(Boolean).join('&')}`;
+  if (area) params.set('area', area);
+  if (open) params.set('open', '1');
+  if (n) params.set('n', String(n));
+  return `/account/retry${params.size ? `?${params}` : ''}`;
+};
+
+// 문제집 구분 없이 틀린 문제를 한곳에 모은 오답노트. 남은 수보다 다시 맞힌 문제를 먼저 보여 주고, 한 번에 10문제만 권한다
+function WrongNote({ rows, daily }: { rows?; daily? }) {
+  const left = rows.filter(r => r.s.last === 'w');
+  const won = rows.length - left.length;
+  const areas = new Map();
+  for (const r of rows) {
+    const name = areaName(r.bank, r.q);
+    const area = areas.get(name) || { name, total: 0, left: 0 };
+    area.total++;
+    if (r.s.last === 'w') area.left++;
+    areas.set(name, area);
+  }
+  const open = [...areas.values()].filter(a => a.left).sort((a, b) => b.left - a.left);
 
   return <>
-    <section className="weak-hero">
-      <p className="weak-hero-k">{onlyOpen ? '아직 틀린 상태인 문제' : '한 번이라도 틀린 문제'}{pick !== 'all' && `, ${pick}`}</p>
-      <p className="weak-hero-n"><b>{list.length.toLocaleString()}</b>문제</p>
-      {list.length > 0
-        ? <div className="weak-hero-acts">
-          <Link className="weak-hero-cta" to={retry(0)}>{list.length}문제 다시 풀기<span aria-hidden="true">→</span></Link>
-          {list.length > 20 && <Link className="weak-hero-sub" to={retry(20)}>20문제만 랜덤</Link>}
-        </div>
-        : <p className="weak-hero-empty">{rows.length ? '다시 풀 문제를 모두 맞혔어요.' : '아직 틀린 문제가 없어요. 문제를 풀다 틀리면 여기에 모입니다.'}</p>}
-    </section>
-
-    {rows.length > 0 && <>
-      <div className="weak-tools">
-        <div className="weak-chips" role="group" aria-label="과목">
-          <button type="button" aria-pressed={pick === 'all'} onClick={() => setArea('all')}>전체 <b>{scoped.length}</b></button>
-          {areas.map(([name, n]) => <button key={name} type="button" aria-pressed={pick === name} onClick={() => setArea(name)}>{name} <b>{n}</b></button>)}
-        </div>
-        <div className="weak-opts">
-          <label><input type="checkbox" checked={onlyOpen} onChange={e => setOnlyOpen(e.target.checked)} /> 맞힌 문제 숨기기</label>
-          <select value={sort} onChange={e => setSort(e.target.value)} aria-label="정렬">
-            <option value="many">많이 틀린 순</option>
-            <option value="recent">최근 틀린 순</option>
-          </select>
-        </div>
-      </div>
-      <ol className="weak-list">
-        {list.map((r, i) => <li key={r.key}>
-          <WrongRow r={r} n={i + 1} area={areaOf(r)} />
-        </li>)}
-      </ol>
-    </>}
+    <Hero left={left.length} won={won} total={rows.length} daily={daily} />
+    {open.length > 1 && <AreaCards areas={open} />}
+    {rows.length > 0 && <WrongList rows={rows} areas={[...areas.keys()]} />}
   </>;
 }
 
+function Hero({ left, won, total, daily }: { left?; won?; total?; daily? }) {
+  const round = Math.min(ROUND, left);
+  const percent = total ? Math.round(won / total * 100) : 0;
+  return <section className="weak-hero">
+    <div className="weak-hero-main">
+      <Link to="/" className="back-link">← 홈으로</Link>
+      <p className="weak-hero-k">오답노트</p>
+      <h1>{left ? (left > ROUND ? `오늘은 ${round}문제만 다시 풀어요` : `${left}문제만 맞히면 다 끝나요`) : total ? '틀린 문제를 모두 다시 맞혔어요' : '학습 메일 오답만 남았어요'}</h1>
+      <p className="weak-hero-sub">{left
+        ? '틀렸던 문제를 섞어서 내 드려요. 맞히면 목록에서 빠져요.'
+        : total ? '잊을 때쯤 한 번 더 풀어 보면 오래 기억에 남아요.' : `아래에서 ${daily}문제를 다시 풀 수 있어요.`}</p>
+      {total > 0 && <div className="weak-hero-acts">
+        <Link className="weak-cta" to={left ? retryPath({ n: left > ROUND ? ROUND : 0 }) : retryPath({ open: false, n: ROUND })}>{left ? `${round}문제 시작` : '한 번 더 확인하기'}<span aria-hidden="true">→</span></Link>
+        {left > ROUND && <Link className="weak-all" to={retryPath()}>남은 {left.toLocaleString()}문제 모두 풀기</Link>}
+      </div>}
+    </div>
+    {total > 0 && <div className="weak-ring">
+      <svg viewBox="0 0 120 120" role="img" aria-label={`틀렸던 ${total}문제 중 ${won}문제를 다시 맞혔어요`}>
+        <circle className="weak-ring-bg" cx="60" cy="60" r="50" />
+        {won > 0 && <circle className="weak-ring-fg" cx="60" cy="60" r="50" pathLength="100" strokeDasharray={`${percent} 100`} />}
+        <text x="60" y="58" className="weak-ring-n">{percent}%</text>
+        <text x="60" y="77" className="weak-ring-k">다시 맞힘</text>
+      </svg>
+      <dl>
+        <div><dt>다시 맞힌 문제</dt><dd>{won.toLocaleString()}문제</dd></div>
+        <div><dt>남은 문제</dt><dd className="weak-left">{left.toLocaleString()}문제</dd></div>
+      </dl>
+    </div>}
+  </section>;
+}
+
+// 과목 카드를 누르면 고르는 단계 없이 그 과목 오답을 바로 푼다
+function AreaCards({ areas }: { areas? }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? areas : areas.slice(0, 6);
+  return <section className="weak-section" aria-labelledby="weak-areas">
+    <div className="weak-section-head">
+      <h2 id="weak-areas">과목별로 풀기</h2>
+      {areas.length > 6 && <button type="button" onClick={() => setAll(v => !v)} aria-expanded={all}>{all ? '접기' : `${areas.length}과목 모두 보기`}</button>}
+    </div>
+    <ul className="weak-areas">
+      {shown.map(a => <li key={a.name}>
+        <Link to={retryPath({ area: a.name, n: a.left > ROUND ? ROUND : 0 })}>
+          <b>{a.name}</b>
+          <span>{a.left}문제 남음</span>
+          <span className="weak-bar" aria-hidden="true"><i style={{ width: `${Math.round((a.total - a.left) / a.total * 100)}%` }} /></span>
+        </Link>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+function WrongList({ rows, areas }: { rows?; areas? }) {
+  const [area, setArea] = useState('all');
+  const [onlyOpen, setOnlyOpen] = useState(true);
+  const [sort, setSort] = useState('many');
+  const [count, setCount] = useState(PAGE);
+  // 합쳐진 기록이 바뀌어 고른 과목이 사라지면 전체로 본다
+  const pick = areas.includes(area) ? area : 'all';
+  const list = rows.filter(r => (!onlyOpen || r.s.last === 'w') && (pick === 'all' || areaName(r.bank, r.q) === pick))
+    .sort(sort === 'many' ? (x, y) => y.s.w - x.s.w || (y.s.at || 0) - (x.s.at || 0) : (x, y) => (y.s.at || 0) - (x.s.at || 0));
+  const change = set => e => { set(e.target.type === 'checkbox' ? !e.target.checked : e.target.value); setCount(PAGE); };
+  return <section className="weak-section" aria-labelledby="weak-rows">
+    <div className="weak-section-head">
+      <h2 id="weak-rows">틀린 문제 <small>{list.length.toLocaleString()}</small></h2>
+      <div className="weak-opts">
+        <label><input type="checkbox" checked={!onlyOpen} onChange={change(setOnlyOpen)} /> 맞힌 문제도 보기</label>
+        {areas.length > 1 && <select value={pick} onChange={change(setArea)} aria-label="과목">
+          <option value="all">모든 과목</option>
+          {[...areas].sort((a, b) => a.localeCompare(b, 'ko')).map(name => <option key={name} value={name}>{name}</option>)}
+        </select>}
+        <select value={sort} onChange={change(setSort)} aria-label="정렬">
+          <option value="many">많이 틀린 순</option>
+          <option value="recent">최근에 푼 순</option>
+        </select>
+      </div>
+    </div>
+    {list.length
+      ? <ol className="weak-list">{list.slice(0, count).map(r => <li key={r.key}><WrongRow r={r} area={areaName(r.bank, r.q)} /></li>)}</ol>
+      : <p className="weak-none">남은 문제가 없어요. 맞힌 문제도 보려면 위에서 켜 주세요.</p>}
+    {list.length > count && <button type="button" className="weak-more" onClick={() => setCount(n => n + 20)}>더 보기 <small>{(list.length - count).toLocaleString()}문제 남음</small></button>}
+  </section>;
+}
+
 // 펼친 문제만 정답과 해설을 그린다(해설 그림, 쿠키에게 묻기는 펼칠 때 불러온다)
-function WrongRow({ r, n, area }: { r?; n?; area? }) {
+function WrongRow({ r, area }: { r?; area? }) {
   const [open, setOpen] = useState(false);
   return <details onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>
-      <span className="weak-qn">{n}</span>
-      <span className="weak-qt">{r.q.q}<small>{area}, {r.bank.name}</small></span>
-      <span className={`weak-qs ${r.s.last === 'w' ? 'open' : 'done'}`}>{r.s.last === 'w' ? `${r.s.w}회 틀림` : '맞힘'}</span>
+      <span className="weak-qt"><span>{r.q.q}</span><small>{area}, {r.bank.name}</small></span>
+      {r.s.last !== 'w' ? <span className="weak-qs done">다시 맞힘</span> : r.s.w > 1 && <span className="weak-qs open">{r.s.w}번 틀림</span>}
     </summary>
     {open && <ReviewCard studyBank={r.bank.key} q={r.q} sections={r.bank.sections || { [r.q.sec]: { name: area } }}
       extra={<span className="exam-chip wrong">오답 {r.s.w}회</span>} />}
@@ -255,9 +309,8 @@ const MARKS = ['①', '②', '③', '④'];
 // 학습 메일 "오늘 주제 5문제"에서 마지막에 틀린 문제. 같은 문제를 다시 맞히면 목록에서 빠진다
 function DailyWrongSection({ rows }: { rows? }) {
   return (
-    <>
-      <div className="section-title">학습 메일 연습 오답 ({rows.length}문제)</div>
-      <p className="exam-lede">학습 메일의 오늘의 문제와 "5문제 더 풀기"에서 틀린 문제입니다. 다시 풀어 맞히면 이 목록에서 빠집니다.</p>
+    <section className="weak-section" aria-labelledby="weak-daily">
+      <div className="weak-section-head"><h2 id="weak-daily">학습 메일 오답 <small>{rows.length}</small></h2></div>
       <div className="weak-daily">
         {rows.map(r => (!r.question
           // 다른 기기에서 틀린 문제: 이 브라우저에는 본문이 없어 제목과 다시 풀기만 보여 준다
@@ -276,7 +329,7 @@ function DailyWrongSection({ rows }: { rows? }) {
           </details>
         ))}
       </div>
-    </>
+    </section>
   );
 }
 
