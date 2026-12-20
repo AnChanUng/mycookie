@@ -46,7 +46,9 @@ export default function CertCalendar() {
       <h2 id="cert-cal-title" aria-live="polite">{year}년 {mon}월 시험 일정</h2>
       <button type="button" onClick={() => setMonth(addMonth(month, 1))} disabled={month >= LAST_MONTH} aria-label="다음 달">›</button>
     </div>
-    {/* 달력은 눈으로 훑는 용도라 읽기 도구에는 아래 목록을 읽어 준다 */}
+    {/* 넓은 화면에서는 달력 옆에 이 달 일정 목록을 나란히 둬 한 화면에 다 보이게 한다.
+        달력은 눈으로 훑는 용도라 읽기 도구에는 목록을 읽어 준다 */}
+    <div className="cert-cal-body">
     <div className="cert-cal-grid" aria-hidden="true">
       {WEEKDAYS.map(w => <span key={w} className="cert-cal-week">{w}</span>)}
       {Array.from({ length: blank }, (_, i) => <span key={`blank-${i}`} />)}
@@ -67,11 +69,10 @@ export default function CertCalendar() {
         <a href={e.href} target="_blank" rel="noopener noreferrer"><b>{e.cert}</b> {e.title}<span className="sr-only"> (공식 일정, 새 탭에서 열림)</span></a>
       </li>)}
     </ul> : <p className="cert-cal-empty">이 달에 확인된 일정이 없어요.</p>}
+    </div>
     <p className="cert-cal-note">
       {CHECKED_AT.replaceAll('-', '.')}에 시험 기관 발표를 확인했어요. 일정은 바뀔 수 있으니 접수 전에 공식 사이트를 확인하세요. AWS 자격증은 원하는 날짜를 골라 예약해요.
-    </p>
-    <p className="cert-cal-note">
-      2027년 일정을 아직 확인하지 못한 곳: {PENDING.map((p, i) => <span key={p.name}>{i > 0 && ', '}<a href={p.href} target="_blank" rel="noopener noreferrer">{p.name}</a></span>)}
+      {' '}2027년 일정을 아직 확인하지 못한 곳: {PENDING.map((p, i) => <span key={p.name}>{i > 0 && ', '}<a href={p.href} target="_blank" rel="noopener noreferrer">{p.name}</a></span>)}
     </p>
   </section>;
 }

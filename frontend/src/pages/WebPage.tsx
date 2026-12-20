@@ -31,7 +31,7 @@ export default function WebPage() {
     { value: all.filter(b => touched(b.bank)).length, label: '풀어 본 문제집' },
   ];
   return <div className="fade-in">
-    <HubHead title="웹 개발" lede="문제집을 골라 모의고사를 누르면 바로 시작해요." stats={stats} />
+    <HubHead title="웹 개발" stats={stats} />
     <HubSection title="개념 읽기" note="먼저 읽고 이해해요" rows={[{
       key: 'essentials', title: '웹노트', meta: `${WEB_ESSENTIALS.items.length}문답, HTTP, 쿠키와 세션, CORS, 인증`,
       acts: [{ label: '읽기', to: '/web-essentials', look: 'line' }],

@@ -1,11 +1,11 @@
-import { HubHeader } from '../components/Hub';
+import { HubHead } from '../components/HubList';
 import CertCalendar from '../components/CertCalendar';
 import './CertificationsPage.css';
 
 const AWS_BOOKING = 'https://aws.amazon.com/ko/certification/certification-prep/testing/';
 const DATAQ = 'https://www.dataq.or.kr/';
 
-// 분야별로 묶어 한 화면에 모두 보이게 한다. extra는 처음 도전하기 좋은 입문 자격증
+// 시험 일정 달력을 먼저, 그 아래에 분야별 자격증을 한 줄에 4묶음으로 둬 한 화면에 모두 보이게 한다. extra는 처음 도전하기 좋은 입문 자격증
 const GROUPS = [
   {
     key: 'dev', title: '개발과 보안', icon: '💻', tone: 'var(--tone-exam)',
@@ -43,25 +43,21 @@ const GROUPS = [
 function CertTile({ item }: { item? }) {
   return (
     <a className="cert-tile" href={item.href} target="_blank" rel="noopener noreferrer"
-      aria-label={`${item.name} 공식 접수 사이트 (새 탭에서 열림)`}>
-      <span className="cert-tile-head">
-        <span className="cert-tile-name">{item.name}</span>
-        <span className="cert-tile-go" aria-hidden="true">↗</span>
-      </span>
-      <span className="cert-tile-desc">{item.description}</span>
-      <span className="cert-tile-meta">
-        <span className="cert-tile-provider">{item.provider}</span>
-        {item.extra && <span className="cert-tile-extra">입문</span>}
-      </span>
+      title={item.description}
+      aria-label={`${item.name}, ${item.description}. 공식 접수 사이트 (새 탭에서 열림)`}>
+      <span className="cert-tile-name">{item.name}</span>
+      {item.extra && <span className="cert-tile-extra">입문</span>}
+      <span className="cert-tile-provider">{item.provider}</span>
+      <span className="cert-tile-go" aria-hidden="true">↗</span>
     </a>
   );
 }
 
 export default function CertificationsPage() {
   const total = GROUPS.reduce((sum, g) => sum + g.items.length, 0);
-  return <div className="fade-in">
-    <HubHeader art="cert" tone="var(--tone-cert)" eyebrow="자격증" title="추천 자격증"
-      desc="개발, 데이터, AI, 클라우드 분야의 자격증을 모았어요. 누르면 공식 접수 사이트가 새 탭에서 열려요." />
+  return <div className="cert-page fade-in">
+    <HubHead title="추천 자격증" />
+    <CertCalendar />
     <section className="cert-board" aria-label={`추천 자격증 ${total}개`}>
       {GROUPS.map(group => (
         <div key={group.key} className={`cert-group cert-group--${group.key}`} style={{ '--tone': group.tone }}>
@@ -76,6 +72,5 @@ export default function CertificationsPage() {
         </div>
       ))}
     </section>
-    <CertCalendar />
   </div>;
 }

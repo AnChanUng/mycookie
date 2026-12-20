@@ -1,12 +1,12 @@
 /* 추천 자격증 위쪽 시험 일정 달력. 색은 styles/ds.css를 따른다 */
-.cert-cal { margin: var(--ds-s8) 0 var(--ds-s10); padding: var(--ds-s5); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-lg); background: var(--ds-surface); color: var(--ds-text); }
-.cert-cal-head { display: flex; align-items: center; justify-content: center; gap: var(--ds-s4); margin-bottom: var(--ds-s4); }
+.cert-cal { margin: 0 0 var(--ds-s4); padding: var(--ds-s4) var(--ds-s5); border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-lg); background: var(--ds-surface); color: var(--ds-text); }
+.cert-cal-head { display: flex; align-items: center; justify-content: center; gap: var(--ds-s4); margin-bottom: var(--ds-s2); }
 .cert-cal-head h2 { margin: 0; min-width: 12em; text-align: center; font-size: var(--ds-fs-title); font-weight: 800; letter-spacing: -0.02em; }
 .cert-cal-head button { width: 36px; height: 36px; border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-md); background: var(--ds-surface); color: var(--ds-text); font-size: 20px; line-height: 1; cursor: pointer; }
 .cert-cal-head button:disabled { opacity: .35; cursor: default; }
 .cert-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
 .cert-cal-week { padding: 6px 0; text-align: center; font-size: var(--ds-fs-caption); font-weight: 700; color: var(--ds-text-3); }
-.cert-cal-day { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 84px; padding: 6px; border-top: 1px solid var(--ds-line); }
+.cert-cal-day { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 58px; padding: 4px 6px; border-top: 1px solid var(--ds-line); }
 .cert-cal-day b { font-size: var(--ds-fs-small); font-weight: 600; color: var(--ds-text-2); }
 .cert-cal-day.today { background: var(--ds-brand-soft); }
 .cert-cal-chip { overflow: hidden; padding: 2px 6px; border-radius: var(--ds-r-sm); font-size: 11px; font-weight: 600; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; background: var(--ds-surface-2); color: var(--ds-text-2); }
@@ -19,8 +19,17 @@
 .cert-cal-list a { color: var(--ds-text); text-decoration: none; }
 .cert-cal-list a:hover { color: var(--ds-brand); }
 .cert-cal-empty { margin: var(--ds-s4) 0 0; text-align: center; font-size: var(--ds-fs-small); color: var(--ds-text-3); }
-.cert-cal-note { margin: var(--ds-s3) 0 0; font-size: var(--ds-fs-caption); line-height: 1.7; color: var(--ds-text-3); word-break: keep-all; }
+.cert-cal-note { margin: var(--ds-s2) 0 0; font-size: var(--ds-fs-caption); line-height: 1.7; color: var(--ds-text-3); word-break: keep-all; }
 .cert-cal-note a { color: var(--ds-text-2); }
+
+/* 넓은 화면: 달력 옆에 이 달 일정 목록을 한 줄씩 나란히 둔다 */
+@media (min-width: 1024px) {
+  .cert-cal-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); gap: var(--ds-s5); align-items: start; }
+  .cert-cal-list, .cert-cal-empty { margin: 0; padding: var(--ds-s2) 0 0 var(--ds-s5); border-top: 0; border-left: 1px solid var(--ds-line-strong); }
+  .cert-cal-list { gap: 7px; }
+  .cert-cal-list li { grid-template-columns: auto 10.5em minmax(0, 1fr); gap: var(--ds-s2); font-size: 13px; }
+  .cert-cal-list a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 
 /* 휴대폰: 칸이 좁아 이름은 빼고 접수 · 시험 · 발표만 적는다(이름은 아래 목록) */
 @media (max-width: 640px) {
