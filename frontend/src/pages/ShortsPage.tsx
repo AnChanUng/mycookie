@@ -1,16 +1,44 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ReelEmbed } from '../components/HomeReels';
 import { fetchLive } from '../reelsApi';
 import LineIcon from '../components/LineIcon';
-import { REELS_PROFILE, REEL_SORTS, mergeReels, onInstagram, publishedReels, sortReels, totalViews, viewLabel } from '../data/interviewReels';
+import { REELS_PROFILE, REEL_SORTS, mergeReels, onInstagram, publishedReels, reelEmbedUrl, sortReels, totalViews, viewLabel } from '../data/interviewReels';
 import './Shorts.css';
 
 // Shorts 모아 보기(/shorts). 인스타그램에 올린 신입 백엔드 면접 릴스를 사이트 안에서 한 번에 본다.
 // 서버가 인스타그램에서 읽어 둔 목록(GET /reels)에 있는 편만 인스타그램 공식 재생기로 늘어놓아, 누르면 그 자리에서 재생된다.
-// 맨 위에는 조회수 1~3등을 시상대로 세우고, 나머지 편은 아래에 늘어놓는다. 아래 목록의 정렬(?sort=views, old)은 주소에 남아 그대로 공유할 수 있다.
+// 휴대폰 화면을 그대로 옮긴 듯한 재생기 대신, 영상 부분만 잘라 낸 세로 포스터를 격자로 늘어놓는다.
+// 맨 위에는 조회수 1~3등을 가로 카드로 두고, 나머지 편은 아래 격자에 둔다. 격자의 정렬(?sort=views, old)은 주소에 남아 그대로 공유할 수 있다.
 // 제목과 썸네일은 재생기 안의 것을 그대로 보여 준다(저장소에 미리 적어 둔 제목은 실제로 올린 편과 다를 수 있어 쓰지 않는다).
 // 조회수는 서버가 한 시간마다 받아 둔 숫자다
+
+// 인스타그램 재생기에서 영상만 보이게 자른다. 재생기는 머리 줄(프로필) 아래에 4:5 칸을 두고 세로(9:16) 영상을 가운데에 놓는다.
+// 그래서 재생기를 포스터보다 넓게 그리고(영상 폭 = 칸 높이 x 9/16), 머리 줄과 양옆 검은 띠만큼 밀어서 포스터 밖으로 보낸다
+const EMBED_HEAD = 54;
+const MEDIA_RATIO = 1.25;
+const VIDEO_SHARE = (MEDIA_RATIO * 9) / 16;
+function ReelPoster({ reel, eager = false }: { reel; eager?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(200);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth || 200));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const inner = Math.round(width / VIDEO_SHARE);
+  return <div ref={box} className="sh-poster">
+    <iframe src={reelEmbedUrl(reel)} title="면접 Shorts 인스타그램 릴스" width={inner} height={Math.round(inner * MEDIA_RATIO) + 260}
+      style={{ left: -Math.round((inner - width) / 2), top: -EMBED_HEAD }} scrolling="no" loading={eager ? 'eager' : 'lazy'}
+      allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
+  </div>;
+}
+const dayOf = (iso: string) => {
+  const d = new Date(Date.parse(iso) + 9 * 3600 * 1000);
+  return Number.isFinite(d.getTime()) ? `${d.getUTCMonth() + 1}.${d.getUTCDate()}` : '';
+};
+
 const PLACES = ['1등', '2등', '3등'];
 export default function ShortsPage() {
   const [params, setParams] = useSearchParams();
@@ -39,25 +67,32 @@ export default function ShortsPage() {
   const total = viewLabel(totalViews(all));
   return <div className="sh">
     <header className="sh-head">
-      <h1>면접 Shorts</h1>
-      <p>신입 백엔드 면접 질문을 1분 영상으로 정리했어요. 누르면 바로 재생돼요.</p>
-      {all.length > 0 && <p className="sh-summary"><b>{all.length}편</b>{total && <> · 누적 {total}</>}
-        <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer">인스타그램에서 보기 <LineIcon name="chevron" size={12} /></a></p>}
+      <div>
+        <h1>면접 Shorts</h1>
+        <p>신입 백엔드 면접 질문을 1분 영상으로 정리했어요. 누르면 바로 재생돼요.</p>
+      </div>
+      {all.length > 0 && <ul className="sh-stats" aria-label="요약">
+        <li><b>{all.length}</b><small>올라온 편</small></li>
+        {total && <li><b>{total.replace('조회수 ', '')}</b><small>누적 조회수</small></li>}
+        <li><a className="ds-btn ds-btn--secondary ds-btn--sm" href={REELS_PROFILE} target="_blank" rel="noopener noreferrer">인스타그램 <LineIcon name="chevron" size={12} /></a></li>
+      </ul>}
     </header>
 
     {live.items === null && !live.failed && <p className="sh-empty" role="status">Shorts를 불러오는 중이에요.</p>}
     {live.failed && <p className="sh-empty">지금은 Shorts를 불러오지 못했어요. <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer">인스타그램에서 보기</a></p>}
     {live.items !== null && !all.length && <p className="sh-empty">아직 올라온 Shorts가 없어요.</p>}
 
-    {/* 시상대는 2등, 1등, 3등 순서로 세워 1등이 가운데에 온다(좁은 화면에서는 1등부터 아래로 늘어놓는다) */}
-    {podium.length > 0 && <section className="sh-podium" aria-labelledby="sh-podium-title">
-      <h2 id="sh-podium-title">조회수 TOP 3</h2>
-      <p className="sh-podium-note">지금 가장 많이 본 면접 질문이에요.</p>
+    {podium.length > 0 && <section className="sh-top" aria-labelledby="sh-top-title">
+      <h2 id="sh-top-title">조회수 TOP 3</h2>
       <ol>
-        {podium.map((r, i) => <li key={r.id} className={`sh-place sh-place--${i + 1}`}>
-          <span className="sh-medal" aria-label={PLACES[i]}>{i + 1}</span>
-          <b className="sh-place-views">{viewLabel(r.views)}</b>
-          <ReelEmbed reel={r} eager />
+        {podium.map((r, i) => <li key={r.id} className={`sh-top-card sh-top-card--${i + 1}`}>
+          <ReelPoster reel={r} eager />
+          <div className="sh-top-info">
+            <span className="sh-medal" aria-label={PLACES[i]}>{i + 1}</span>
+            <b>{viewLabel(r.views)}</b>
+            <small>{dayOf(r.publishAt)} 게시</small>
+            <a href={r.url} target="_blank" rel="noopener noreferrer">인스타그램에서 보기 <LineIcon name="chevron" size={12} /></a>
+          </div>
         </li>)}
       </ol>
     </section>}
@@ -71,11 +106,12 @@ export default function ShortsPage() {
       </div>
       <ul className="sh-grid">
         {rest.map((r, i) => <li key={r.id}>
-          <ReelEmbed reel={r} />
-          {viewLabel(r.views) && <span className="sh-views">
-            {sort === 'views' && <b className="sh-rank">{podium.length + i + 1}등</b>}
-            <LineIcon name="play" size={12} />{viewLabel(r.views)}
-          </span>}
+          <ReelPoster reel={r} />
+          <span className="sh-views">
+            {sort === 'views' && viewLabel(r.views) && <b className="sh-rank">{podium.length + i + 1}등</b>}
+            {viewLabel(r.views) && <><LineIcon name="play" size={12} />{viewLabel(r.views)}</>}
+            <time dateTime={r.publishAt}>{dayOf(r.publishAt)}</time>
+          </span>
         </li>)}
       </ul>
     </section>}
