@@ -36,9 +36,9 @@ export default function WooriFisPrepPage() {
   };
   return <div className="ih-page fade-in">
     <header className="ih-head">
-      <Link to={privatePath()} className="back-link">← 면접 준비</Link>
+      <Link to={privatePath('company-interviews')} className="back-link">← 기업별 면접</Link>
       <div className="wf-prep-heading"><h1>우리FIS 면접 준비</h1>
-        {prep.status === 'ready' && <button type="button" className="ih-link-btn" disabled={changing} onClick={changeArchive}>{archived ? '다시 준비하기' : '면접 완료 · 기업별 면접으로 이동'}</button>}</div>
+        {prep.status === 'ready' && <button type="button" className="ih-link-btn" disabled={changing} onClick={changeArchive}>{archived ? '다시 준비하기' : '면접 준비 마치기'}</button>}</div>
       {archiveError && <p role="alert">{archiveError}</p>}
     </header>
     <TodayGlossary />
