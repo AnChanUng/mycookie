@@ -4,6 +4,7 @@ import { confirmUnsubscribe, loadNewsletterEnabled, requestUnsubscribe, subscrib
 import './HeaderSubscribe.css';
 
 // 상단 오른쪽 [구독하기] 버튼. 누르면 화면 가운데 창이 뜨고, 위쪽 탭으로 구독과 구독 해지를 고른다.
+// 구독 탭에는 메일에 실제로 담기는 세 칸(NewsletterService의 차례와 같다)을 번호 목록으로만 보여 준다.
 // 두 흐름 모두 이메일 → 메일로 받은 6자리 번호 → 확인. 번호는 6자리를 넣어야만 확인되고, 60초가 지나야 다시 받을 수 있다.
 // 해지도 번호를 받아야 해서 남의 구독을 끊을 수 없다. 저장하는 것은 이메일 주소와 신청, 확인 시각뿐이고 해지하면 바로 지운다
 export const RESEND_SECONDS = 60;
@@ -12,18 +13,17 @@ export const OPEN_SUBSCRIBE_EVENT = 'mycookie:open-subscribe';
 
 const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
-// 받는 메일 미리보기(첫 화면 휴대폰 알림 카드와 같은 모양)
+// 받는 메일의 세 칸. 발송되는 메일의 차례, 제목과 같게 둔다
 const PREVIEW = [
-  { tag: '실무형 문제', text: '코드와 상황이 있는 4지선다 1개', tone: 'var(--tone-web)' },
-  { tag: '읽을거리', text: '문제와 이어지는 기업 기술블로그와 공식 문서', tone: 'var(--tone-news)' },
-  { tag: '정답과 해설', text: '보기를 누르면 바로 채점하고 내 학습에 기록', tone: 'var(--tone-exam)' },
+  { title: '오늘의 면접 질문', text: '30초 답변, 자주 하는 실수, 꼬리질문' },
+  { title: '실무에서는 이렇게', text: '같은 주제를 다룬 기업 기술블로그 글' },
+  { title: '기업이 주목하는 기술과 사업', text: '기업 뉴스룸의 새 소식' },
 ];
 
 const FLOWS = {
   subscribe: {
-    eyebrow: '학습 메일',
-    title: '평일 아침, 문제 한 통',
-    sub: '월요일부터 금요일까지 아침 8시 30분에 보내 드려요.',
+    title: '평일 아침 8시 30분, 학습 메일',
+    sub: '면접 질문, 실무 사례, 기업 소식을 하나씩 담아요. 3~4분이면 읽어요.',
     send: subscribeNewsletter,
     verify: verifyNewsletter,
     sendLabel: '인증 번호 받기',
@@ -31,7 +31,6 @@ const FLOWS = {
     emailLabel: '구독할 이메일',
   },
   cancel: {
-    eyebrow: '구독 해지',
     title: '언제든 해지할 수 있어요',
     sub: '구독한 이메일로 6자리 번호를 보내 드려요. 번호를 넣으면 바로 해지되고, 이메일 주소도 지워져요.',
     send: requestUnsubscribe,
@@ -42,11 +41,6 @@ const FLOWS = {
   },
 };
 
-function MailIcon() {
-  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" />
-  </svg>;
-}
 function CloseIcon() {
   return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>;
 }
@@ -116,19 +110,12 @@ function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
   }
 
   return <>
-    <p className="hs-eyebrow">{flow.eyebrow}</p>
     <h2 id="hs-title" className="hs-title">{flow.title}</h2>
     <p className="hs-sub">{flow.sub}</p>
 
-    {kind === 'subscribe' && step === 'email' && <div className="hs-preview" aria-label="받는 내용">
-      <div className="hs-preview-head">
-        <img src="/brand-cookie.svg" alt="" width="22" height="22" />
-        <b>마이쿠키</b><em>오늘의 학습</em><small>08:30</small>
-      </div>
-      <ul>
-        {PREVIEW.map(p => <li key={p.tag} style={{ '--tone': p.tone }}><i>{p.tag}</i><span>{p.text}</span></li>)}
-      </ul>
-    </div>}
+    {kind === 'subscribe' && step === 'email' && <ol className="hs-preview" aria-label="메일에 담기는 내용">
+      {PREVIEW.map((p, i) => <li key={p.title}><i>{i + 1}</i><span><b>{p.title}</b>{p.text}</span></li>)}
+    </ol>}
 
     {step === 'email' && <form className="hs-form" onSubmit={sendCode}>
       <div className="hs-row">
@@ -155,7 +142,7 @@ function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
       {error && <p className="hs-error" role="alert">{error}</p>}
     </form>}
 
-    {kind === 'subscribe' && <p className="hs-trust">광고 없이 학습 메일만 보내요. 메일마다 수신 거부 링크가 있어요.</p>}
+    {kind === 'subscribe' && step === 'email' && <p className="hs-trust">광고 없이 학습 메일만 보내요. 메일마다 수신 거부 링크가 있어요.</p>}
   </>;
 }
 
@@ -222,7 +209,6 @@ export default function HeaderSubscribe() {
     {open && inBody(<div className="hs-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
       <div id="hs-panel" className="hs-panel" role="dialog" aria-modal="true" aria-labelledby="hs-title">
         <div className="hs-top">
-          <span className="hs-badge" aria-hidden="true"><MailIcon /></span>
           <div className="hs-tabs" role="tablist" aria-label="구독 메뉴">
             <button type="button" role="tab" aria-selected={mode === 'subscribe'} className={mode === 'subscribe' ? 'on' : ''} onClick={() => pick('subscribe')}>구독</button>
             <button type="button" role="tab" aria-selected={mode === 'cancel'} className={mode === 'cancel' ? 'on' : ''} onClick={() => pick('cancel')}>구독 해지</button>
