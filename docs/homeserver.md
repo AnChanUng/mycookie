@@ -24,7 +24,7 @@
 
 홈서버의 리눅스 디스크는 Windows C: 위의 가상 디스크 파일(`ext4.vhdx`)입니다. C:가 가득 차면 리눅스 쪽 쓰기가 실패해(I/O error) 서버 전체가 멈춥니다. 2026-12-16~19 장애가 이 경우로, 5분마다 도는 배포가 남긴 Docker 빌드 캐시가 약 59GB 쌓였습니다.
 
-- `deploy.sh`는 배포가 끝날 때 사흘 지난 빌드 캐시를 지웁니다.
+- `deploy.sh`는 배포가 끝날 때(실패해도) 쓰지 않는 이미지와 사흘 지난 빌드 캐시를 지우고, 남은 캐시는 오래 안 쓴 것부터 지워 10GB까지만 둡니다.
 - `healthcheck.py`는 C: 사용률이 90%를 넘으면 Mattermost로 알립니다. `devcookie-health.timer`가 설치되어 켜져 있어야 합니다.
 - 사용량 확인(Windows PowerShell): `wsl -d <배포판> -u root -e bash -c 'df -h /; docker system df'`
 
