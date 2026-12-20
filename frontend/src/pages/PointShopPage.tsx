@@ -4,6 +4,7 @@ import api from '../api';
 import { account, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
 import { PROFILE_FRAMES, PROFILE_THEMES, SHOP_AVATARS, SHOP_AVATAR_NAMES, SHOP_AVATAR_RARITY, describeItem, rarityClass } from '../data/profileOptions';
+import ShopTryOn from '../components/ShopTryOn';
 import '../styles/profile-frames.css';
 import './PointShopPage.css';
 
@@ -69,6 +70,11 @@ export default function PointShopPage() {
   const [data, setData] = useState({ loading: true, error: '', summary: null });
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState(null);
+  // 입어 본 품목(종류마다 하나). 팝업을 닫아도 남아 있어 다른 종류를 골라 함께 입어 볼 수 있다
+  const [tried, setTried] = useState<Record<string, string>>({});
+  const [trying, setTrying] = useState(false);
+  const tryOn = key => { setMessage(null); setTried(t => ({ ...t, [describeItem(key).kind]: key })); setTrying(true); };
+  const takeOff = kind => setTried(t => Object.fromEntries(Object.entries(t).filter(([k]) => k !== kind)));
 
   useEffect(() => {
     if (!token) { setData({ loading: false, error: '', summary: null }); return undefined; }
@@ -89,7 +95,7 @@ export default function PointShopPage() {
     try {
       const { data: summary } = await api.post('/points/shop', { item: item.key }, { headers: membershipHeaders(), timeout: 15000 });
       setData({ loading: false, error: '', summary });
-      setMessage({ ok: true, text: `${label}을(를) 샀어요. 내 계정의 "프로필 꾸미기"에서 바로 쓸 수 있어요.` });
+      setMessage({ ok: true, text: `${label}을(를) 샀어요. 입어보기에서 바로 적용할 수 있어요.` });
     } catch (error) {
       setMessage({ ok: false, text: error?.response?.data?.error || '사지 못했어요. 잠시 후 다시 시도해 주세요.' });
     } finally { setBusy(''); }
@@ -159,9 +165,12 @@ export default function PointShopPage() {
               <b>{d.label}</b>
               <span className="ps-myth-price">{item.price.toLocaleString()}P</span>
               {!has && left > 0 && <span className="ps-myth-bar" role="progressbar" aria-label={`${d.label}까지 모은 포인트`} aria-valuemin={0} aria-valuemax={item.price} aria-valuenow={s.balance}><i style={{ width: `${Math.max(2, s.balance / item.price * 100)}%` }} /></span>}
+              <div className="ps-myth-actions">
+              <button type="button" className="ps-myth-try" aria-label={`${d.label} 입어보기`} onClick={() => tryOn(item.key)}>입어보기</button>
               <button type="button" disabled={has || left > 0 || !!busy} onClick={() => buy(item)}>
                 {has ? '보유 중' : busy === item.key ? '사는 중…' : left > 0 ? `${left.toLocaleString()}P 부족` : '사기'}
               </button>
+              </div>
             </div>
           </li>;
         })}
@@ -187,6 +196,7 @@ export default function PointShopPage() {
               </div>
               <b>{d.label}</b>
               <span className="ps-price">{item.price.toLocaleString()}P</span>
+              <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" aria-label={`${d.label} 입어보기`} onClick={() => tryOn(item.key)}>입어보기</button>
               <button type="button" className={`ds-btn ds-btn--sm ${has ? 'ds-btn--ghost' : 'ds-btn--secondary'}`} disabled={has || short || !!busy} onClick={() => buy(item)}>
                 {has ? '보유 중' : busy === item.key ? '사는 중…' : short ? `${(item.price - s.balance).toLocaleString()}P 부족` : '사기'}
               </button>
@@ -195,5 +205,6 @@ export default function PointShopPage() {
         </Shelf>
       </section>;
     })}
+    {trying && s && <ShopTryOn tried={tried} shop={s.shop} owned={owned} balance={s.balance} busy={busy} message={message} buy={buy} takeOff={takeOff} onClose={() => setTrying(false)} />}
   </div>;
 }
