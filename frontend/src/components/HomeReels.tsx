@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import api from '../api';
+import { Link } from 'react-router-dom';
 import { EMBED_ORIGIN, REELS_PROFILE, embedHeightFrom, estimateEmbedHeight, mergeReels, nextReelAt, onInstagram, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
+import { fetchLive } from '../reelsApi';
 import LineIcon from './LineIcon';
 import './HomeReels.css';
 
 // 홈 맨 아래 "Shorts" 줄. 인스타그램에 올린 신입 백엔드 면접 퀴즈 릴스를 사이트 안에서 바로 보여 준다.
 // 게시된 편은 카드 자리에 인스타그램 공식 재생기(iframe)를 그대로 띄워, 누르면 그 자리에서 재생된다(영상은 인스타그램 재생기 안에서 재생).
 // 재생기는 화면 가까이 왔을 때만 불러와(loading="lazy") 첫 화면 무게를 그대로 둔다. 주소가 아직 없는 편은 썸네일 카드로 프로필 릴스 목록을 연다.
-// 서버가 인스타그램에서 10분마다 읽어 둔 새 릴스(GET /reels)를 저장소 목록과 합쳐, 올리기만 하면 주소를 적지 않아도 맨 왼쪽에 뜬다.
-// 실패는 null이다. 동시에 그려진 곳끼리는 진행 중인 요청 하나만 나눠 쓰고,
-// 끝나면 비워 홈에 다시 들어올 때마다 새로 묻는다(실패나 시간 초과가 굳어 버리지 않게)
-let inFlight = null;
-const fetchLive = () => (inFlight ||= api.get('/reels', { timeout: 8000 })
-  .then(({ data }) => data?.items || [])
-  .catch(() => null)
-  .finally(() => { inFlight = null; }));
+// 서버가 인스타그램에서 10분마다 읽어 둔 새 릴스(GET /reels)를 저장소 목록과 합쳐, 올리기만 하면 주소를 적지 않아도 맨 왼쪽에 뜬다(받는 곳은 reelsApi.ts).
 // 한 번에 보이는 너비를 한 쪽으로 쳐서 전체 쪽 수와 지금 쪽을 센다. 끝까지 넘겼으면 마지막 쪽이다
 function pageOf(list) {
   const view = list.clientWidth || 1;
@@ -99,7 +93,8 @@ export default function HomeReels() {
         {Array.from({ length: edges.pages }, (_, i) => <button key={i} type="button" className="rl-dot" aria-label={`${i + 1}번째 쪽, 전체 ${edges.pages}쪽`}
           aria-current={i === edges.page ? 'true' : undefined} onClick={() => goPage(i)} />)}
       </div>}
-      <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer" className="mn-section-more">인스타그램에서 보기 <LineIcon name="chevron" size={14} /></a>
+      {/* 모아 보기(/shorts)에서 조회수순 정렬과 분야 고르기를 한다 */}
+      <Link to="/shorts" className="mn-section-more">전체 보기 <LineIcon name="chevron" size={14} /></Link>
     </div>
     <div className={`rl-carousel${edges.previous ? ' has-previous' : ''}${edges.next ? ' has-next' : ''}`}>
     <ul ref={shelf} className="rl-shelf">
@@ -121,7 +116,8 @@ export default function HomeReels() {
 // 알림이 오기 전이나 오지 않을 때는 카드 너비로 어림한 높이를 쓴다(estimateEmbedHeight)
 // 재생기를 카드보다 넓게 그린 뒤 이 비율로 줄여 보여 준다(재생기가 326px보다 좁으면 잘리기 때문에 카드만 작게 한다)
 const SCALE = 0.72;
-function ReelEmbed({ reel }: { reel? }) {
+// scale: 모아 보기의 큰 재생기는 줄이지 않고(1) 그린다. eager: 눌러서 연 재생기는 바로 불러온다
+export function ReelEmbed({ reel, scale = SCALE, eager = false }: { reel?; scale?: number; eager?: boolean }) {
   const box = useRef(null);
   const frame = useRef(null);
   const [width, setWidth] = useState(326);
@@ -142,11 +138,11 @@ function ReelEmbed({ reel }: { reel? }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-  const inner = Math.round(width / SCALE);
+  const inner = Math.round(width / scale);
   const height = measured ?? estimateEmbedHeight(inner);
-  return <div ref={box} className="rl-embed" style={{ height: Math.ceil(height * SCALE) }}>
+  return <div ref={box} className="rl-embed" style={{ height: Math.ceil(height * scale) }}>
     <iframe ref={frame} src={reelEmbedUrl(reel)} title={`${reel.title || '면접 퀴즈'} 인스타그램 릴스`} width={inner} height={height}
-      style={{ width: inner, height, transform: `scale(${SCALE})` }} scrolling="no" loading="lazy"
+      style={{ width: inner, height, transform: `scale(${scale})` }} scrolling="no" loading={eager ? 'eager' : 'lazy'}
       allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" allowFullScreen />
   </div>;
 }

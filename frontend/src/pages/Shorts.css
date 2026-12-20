@@ -1,0 +1,51 @@
+/* Shorts 모아 보기(/shorts). ds 토큰만 써서 모든 화면 테마에서 맞는다. 재생기(.rl-embed)는 홈 Shorts 줄의 것을 그대로 쓴다 */
+.sh { max-width: var(--ds-w-wide); margin: 0 auto; padding-bottom: 72px; }
+.sh-head h1 { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 800; letter-spacing: -0.035em; }
+.sh-head p { margin: 8px 0 0; color: var(--ds-text-2); }
+.sh-head .sh-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--ds-fs-small); }
+.sh-summary b { color: var(--ds-text); }
+.sh-summary a { display: inline-flex; align-items: center; gap: 2px; margin-left: 10px; color: var(--ds-text-2); font-weight: 600; text-decoration: none; }
+.sh-summary a:hover { color: var(--ds-brand); }
+.sh button:focus-visible, .sh a:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+.sh-empty { margin: var(--ds-s8) 0; color: var(--ds-text-2); }
+
+/* 시상대: 가운데 1등이 가장 높다. 금, 은, 동 색은 메달, 테두리, 받침에만 쓴다 */
+.sh-podium { margin: var(--ds-s6) 0 var(--ds-s8); padding: 28px 20px 0; border: 1px solid var(--ds-line); border-radius: 24px; background: linear-gradient(180deg, color-mix(in srgb, var(--ds-brand) 10%, var(--ds-surface)), var(--ds-surface) 60%); overflow: hidden; }
+.sh-podium h2, .sh-toolbar h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+.sh-podium h2, .sh-podium-note { text-align: center; }
+.sh-podium-note { margin: 6px 0 0; color: var(--ds-text-2); font-size: var(--ds-fs-small); }
+.sh-podium ol { display: flex; align-items: flex-end; justify-content: center; gap: clamp(12px, 2.4vw, 28px); margin: 24px 0 0; padding: 0; list-style: none; }
+.sh-place { --sh-medal: #f5b82e; display: flex; flex-direction: column; align-items: center; flex: 0 1 270px; min-width: 240px; }
+.sh-place--1 { order: 2; }
+.sh-place--2 { order: 1; --sh-medal: #a9b4c4; }
+.sh-place--3 { order: 3; --sh-medal: #c98a52; }
+.sh-medal { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid var(--ds-surface); border-radius: 50%; background: var(--sh-medal); box-shadow: 0 4px 12px color-mix(in srgb, var(--sh-medal) 50%, transparent); color: #fff; font-size: 20px; font-weight: 900; text-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.sh-place--1 .sh-medal { width: 56px; height: 56px; font-size: 26px; }
+.sh-place-views { margin: 8px 0 10px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sh-place--1 .sh-place-views { font-size: 17px; }
+.sh-place .rl-embed { border: 3px solid var(--sh-medal); box-shadow: 0 10px 28px color-mix(in srgb, var(--sh-medal) 30%, transparent); }
+/* 받침: 등수마다 높이가 다르다 */
+.sh-place::after { content: ''; align-self: stretch; height: 24px; margin-top: 14px; border-radius: 12px 12px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--sh-medal) 55%, var(--ds-surface)), color-mix(in srgb, var(--sh-medal) 16%, var(--ds-surface))); }
+.sh-place--1::after { height: 84px; }
+.sh-place--2::after { height: 52px; }
+
+.sh-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-s3); margin-bottom: var(--ds-s5); }
+.sh-sorts { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--ds-r-lg); background: var(--ds-surface-2); }
+.sh-sorts button { min-height: 36px; padding: 0 var(--ds-s4); border: 0; border-radius: var(--ds-r-md); background: transparent; color: var(--ds-text-2); font: inherit; font-size: var(--ds-fs-small); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.sh-sorts button:hover { color: var(--ds-text); }
+.sh-sorts button.on { background: var(--ds-surface); color: var(--ds-text); box-shadow: var(--ds-shadow-md); }
+
+.sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px 16px; margin: 0; padding: 0; list-style: none; }
+.sh-grid li { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 320px; }
+.sh-views { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--ds-text-3); font-size: 12px; font-weight: 600; }
+.sh-rank { margin-right: 4px; padding: 2px 8px; border-radius: var(--ds-r-full); background: var(--ds-brand-soft); color: var(--ds-brand); }
+
+/* 좁은 화면: 시상대를 세로로, 1등부터 */
+@media (max-width: 840px) {
+  .sh-podium { padding: 22px 14px 20px; }
+  .sh-podium ol { flex-direction: column; align-items: center; gap: 28px; }
+  .sh-place, .sh-place--1, .sh-place--2, .sh-place--3 { order: 0; flex: none; width: min(300px, 100%); }
+  .sh-place::after { display: none; }
+  .sh-grid { justify-items: center; }
+  .sh-grid li { width: min(300px, 100%); }
+}
