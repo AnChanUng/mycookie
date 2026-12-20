@@ -17,6 +17,13 @@ const KINDS = [
   { key: 'note', label: '전공노트' },
   { key: 'web', label: '웹노트' },
 ];
+// 검색어를 넣기 전에 보여 줄 과목별 추천 검색어
+const SUGGEST = [
+  { name: '운영체제', words: ['교착상태', '페이지 교체', '스레드', '세마포어'] },
+  { name: '네트워크', words: ['흐름 제어', '서브넷', 'HTTPS', 'DNS'] },
+  { name: '데이터베이스', words: ['정규화', '격리 수준', '인덱스', '트랜잭션'] },
+  { name: '백엔드', words: ['멱등성', 'JWT', '영속성 컨텍스트', '캐시'] },
+];
 const KIND_LABEL = { note: '전공노트', web: '웹노트' };
 // 기업 기술블로그 글은 검색에 넣지 않는다(기술블로그 화면에서만 원문 링크로 소개한다). 예전 서버가 보내도 버린다
 const SHOWN = item => !item.kind || item.kind in KIND_LABEL || item.kind === 'question';
@@ -89,18 +96,18 @@ export default function SearchPage() {
       <div className="page-header">
         <Link to="/" className="back-link">← 홈으로</Link>
         <h1>검색</h1>
-        <p>문제은행 {INDEX.length}문항과 전공노트, 웹노트에서 찾습니다. 단어를 띄어 쓰면 모두 들어 있는 글만 나오고, 관련 깊은 글이 먼저 나옵니다.</p>
+        <p>문제 {INDEX.length.toLocaleString()}개와 전공노트, 웹노트를 한 번에 찾아요.</p>
+        <input
+          className="exam-search"
+          type="search"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          placeholder="궁금한 개념을 입력하세요"
+          aria-label="검색어"
+          maxLength={100}
+          autoFocus
+        />
       </div>
-
-      <input
-        className="exam-search"
-        type="search"
-        value={input}
-        onChange={e => setInput(e.target.value)}
-        placeholder="예: 교착상태, 정규화, TCP 흐름제어, 멱등성"
-        maxLength={100}
-        autoFocus
-      />
 
       {words.length > 0 && (
         <div className="sr-tabs" role="tablist" aria-label="검색 종류">
@@ -114,7 +121,17 @@ export default function SearchPage() {
       )}
 
       {words.length === 0 ? (
-        <p className="exam-note">시험 직전에 헷갈리는 개념을 검색해서 관련 문제와 노트를 빠르게 훑어볼 수 있습니다.</p>
+        <section aria-label="추천 검색어">
+          <h2 className="sr-suggest-title">이런 걸 찾아보세요</h2>
+          <div className="sr-suggest">
+            {SUGGEST.map(g => (
+              <div key={g.name}>
+                <b>{g.name}</b>
+                <p>{g.words.map(w => <button key={w} type="button" onClick={() => setInput(w)}>{w}</button>)}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : items.length === 0 ? (
         fellBack && kind !== 'all' && kind !== 'question'
           ? <div className="empty"><div className="empty-icon">🔎</div>지금은 이 종류를 찾을 수 없어요. 잠시 뒤에 다시 해 주세요.</div>

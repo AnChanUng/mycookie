@@ -7,3 +7,16 @@
 .promotion-options .correct { border-color: #16a34a; background: #16a34a18; }
 .promotion-review { margin-top: 1rem; }
 .promotion-result { padding: 1rem; border: 1px solid var(--border); border-radius: 12px; }
+.promotion-exam .exam-start-cta { margin-top: 24px; }
+body .promotion-exam .promotion-error { margin-top: 14px; color: var(--ds-red); }
+.promotion-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.promotion-guide section { padding: 24px; border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); }
+.promotion-guide h2 { margin: 0 0 14px; font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+.promotion-guide ul { margin: 0; padding: 0; list-style: none; }
+.promotion-guide ul li { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--ds-line); font-size: 15px; }
+.promotion-guide ul li:first-child { border-top: 0; }
+.promotion-guide p { margin: 16px 0 0; color: var(--ds-text-2); font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.promotion-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.promotion-steps li { display: grid; place-items: center; min-width: 42px; height: 42px; padding: 0 12px; border-radius: 12px; background: var(--ds-surface-2); font-weight: 700; }
+.promotion-steps li:last-child { background: var(--ds-brand); color: #fff; }
+@media (max-width: 640px) { .promotion-guide { grid-template-columns: 1fr; } }

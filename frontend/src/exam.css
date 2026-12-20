@@ -396,40 +396,6 @@
   transition: var(--transition);
 }
 
-/* 작은 문제집 첫 화면(Spring 핵심 실전) */
-.sp-home { max-width: var(--ds-w-page); margin: 0 auto; padding-bottom: 56px; }
-.sp-head { margin: 20px 0 24px; }
-.sp-eyebrow { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ds-brand); letter-spacing: .02em; }
-.sp-head h1 { margin: 0; font-size: var(--ds-fs-h2); font-weight: 800; letter-spacing: -0.02em; color: var(--ds-text); }
-.sp-areas { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
-.sp-areas li { padding: 5px 11px; border: 1px solid var(--ds-line); border-radius: var(--ds-r-full); background: var(--ds-surface); color: var(--ds-text-2); font-size: 12.5px; font-weight: 600; }
-.sp-hero { position: relative; overflow: hidden; padding: 28px; border: 1px solid var(--ds-line); border-radius: 20px; background: radial-gradient(120% 140% at 100% 0%, var(--ds-brand-soft) 0%, transparent 55%), var(--ds-surface); box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 32px -18px rgba(15, 23, 42, .18); }
-.sp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; }
-.sp-facts > div { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--ds-surface) 70%, transparent); border: 1px solid var(--ds-line); backdrop-filter: blur(6px); }
-.sp-facts dt { margin: 0 0 4px; font-size: 12px; color: var(--ds-text-3); font-weight: 600; }
-.sp-facts dd { margin: 0; font-size: 18px; font-weight: 800; color: var(--ds-text); letter-spacing: -0.01em; }
-.sp-cta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border: 0; border-radius: 14px; background: var(--ds-brand); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--ds-brand) 70%, transparent); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease; }
-.sp-cta span { transition: transform .15s ease; }
-.sp-cta:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--ds-brand) 75%, transparent); }
-.sp-cta:hover span { transform: translateX(3px); }
-.sp-cta:focus-visible { outline: 3px solid var(--ds-brand-soft); outline-offset: 2px; }
-.sp-hint { margin: 12px 0 0; text-align: center; font-size: 13px; color: var(--ds-text-3); }
-.sp-again { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.sp-chip { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border: 1px solid var(--ds-line); border-radius: 14px; background: var(--ds-surface); color: var(--ds-text); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-.sp-chip b { margin-left: auto; min-width: 26px; padding: 2px 8px; border-radius: var(--ds-r-full); background: var(--ds-surface-2); color: var(--ds-text-2); font-size: 12px; text-align: center; }
-.sp-chip:hover:not(:disabled) { border-color: var(--ds-brand); background: color-mix(in srgb, var(--ds-brand) 4%, var(--ds-surface)); }
-.sp-chip:disabled { cursor: default; color: var(--ds-text-disabled); }
-.sp-chip-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
-.sp-chip-icon.wrong { background: var(--accent-red-light, #fdecec); color: var(--accent-red, #e5484d); }
-.sp-chip-icon.mark { background: #fff4d6; color: #b98400; }
-.sp-chip:disabled .sp-chip-icon { background: var(--ds-surface-2); color: var(--ds-text-disabled); }
-@media (max-width: 560px) {
-  .sp-hero { padding: 20px; border-radius: 16px; }
-  .sp-facts > div { padding: 12px; }
-  .sp-facts dd { font-size: 16px; }
-  .sp-again { grid-template-columns: 1fr; }
-}
-
 .exam-sections.wide { grid-template-columns: 1fr; margin-top: 4px; }
 
 /* 작은 문제집: 오답·북마크 버튼을 한 줄짜리로 줄인다 */
@@ -1958,14 +1924,7 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
   .exam-stat:nth-child(n+3) { border-top: 1px solid var(--ds-line, var(--border-color)); }
 }
 
-/* 모든 문제집 첫 화면: 모의고사 큰 카드 + 다시 풀기 두 칸. 웹 화면 폭을 꽉 채운다 */
 .exam-home { max-width: var(--ds-w-page); margin: 0 auto; }
-.exam-hero { margin: 4px 0 0; }
-.sp-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.exam-hero .section-title { margin-top: 4px; }
-.exam-hero .exam-sections { margin-bottom: 0; }
-.exam-again { margin-bottom: 36px; }
-.exam-areas { margin: -6px 0 22px; }
 .exam-home .exam-sections { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .exam-explanation h4 + .exam-explanation-list, .exam-explanation h4 + pre { margin-top: 0; }
 .exam-explanation-list { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; }
@@ -1989,3 +1948,25 @@ a.exam-search-bank:hover { color: var(--accent-blue); }
 .exam-legend i.w { background: var(--accent-red-light); border-color: var(--accent-red); }
 .exam-legend i.mk { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #e0a800; }
 .exam-jump { width: 100%; margin-top: 10px; }
+
+/* 문제집 첫 화면: 제목, 시작 버튼, 내 점수를 한 카드에 */
+body .exam-start { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 40px 48px; }
+.exam-start-main { min-width: 0; }
+.exam-start-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 26px; }
+.exam-start-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--ds-brand); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; transition: filter .15s ease, transform .15s ease; }
+.exam-start-cta:hover { filter: brightness(1.06); }
+.exam-start-cta:active { transform: scale(.98); }
+.exam-start-cta:disabled { opacity: .6; cursor: default; }
+.exam-start-cta:focus-visible, .exam-start-sub:focus-visible { outline: 3px solid var(--ds-brand-soft); outline-offset: 3px; }
+.exam-start-sub { padding: 8px 0; border: 0; background: none; color: var(--ds-text-2); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+body .exam-start .exam-start-hint { margin: 16px 0 0; color: var(--ds-text-3); font-size: 14px; }
+.exam-books-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 0 0 36px; }
+.exam-books-card { display: flex; align-items: center; gap: 8px; padding: 16px 20px; border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); }
+.exam-books-card > div { display: grid; gap: 2px; margin-right: auto; }
+.exam-books-card small { color: var(--ds-text-2); font-size: 14px; }
+.exam-books-card button { font-family: inherit; cursor: pointer; }
+@media (max-width: 760px) {
+  body .exam-start { display: grid; gap: 26px; padding: 28px 24px; }
+  .exam-start-cta { width: 100%; }
+  .exam-books-row { grid-template-columns: 1fr; }
+}
