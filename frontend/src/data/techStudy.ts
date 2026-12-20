@@ -1,10 +1,11 @@
 import { TECH_STUDY_BASICS } from './techStudyBasics';
 import { TECH_STUDY_OPS } from './techStudyOps';
+import { TECH_STUDY_SERVER } from './techStudyServer';
 
 // 기술 공부: 마이쿠키를 개발하고 배포하면서 쓴 기술을 분야별로 정리한 질문과 모범답안.
 // note는 이 서비스에서 실제로 한 일, answer는 면접에서 말하는 모범답안(줄마다 한 문단, 첫 줄이 결론)이다.
 // 수치는 docs의 측정 기록과 트러블슈팅 기록에 있는 값만 쓴다. 새 항목을 더하면 check:tech-study가 모양을 확인한다.
-// 나머지 분야는 techStudyOps.ts와 techStudyBasics.ts에 있다. 화면에서는 techStudyDeck.ts가 백엔드 기본 질문과 합쳐 다시 나눈다.
+// 나머지 분야는 techStudyServer.ts, techStudyOps.ts, techStudyBasics.ts에 있다. 화면에서는 techStudyDeck.ts가 백엔드 기본 질문과 합쳐 다시 나눈다.
 export type TechFollowup = [question: string, answer: string];
 export type TechItem = { id: string; topic: string; question: string; note: string; answer: string; followups: TechFollowup[] };
 export type TechCategory = { id: string; name: string; items: TechItem[] };
@@ -325,6 +326,7 @@ export const TECH_STUDY: TechCategory[] = [
       },
     ],
   },
+  ...TECH_STUDY_SERVER,
   ...TECH_STUDY_OPS,
   ...TECH_STUDY_BASICS,
 ];
