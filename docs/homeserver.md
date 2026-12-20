@@ -10,6 +10,14 @@
 - [모니터링 구성과 로그](monitoring.md)
 - [인프라 이전 기록](blog/2026-11-gram-onprem/post.md)
 
+## 메모리 상한
+
+8GB 노트북에서 WSL에 6GB를 줍니다(`.wslconfig`의 `memory=6GB`). 컨테이너 상한(`mem_limit`)의 합계는 리눅스와 Docker 몫 512MB를 뺀 **5,632MB**를 넘기지 않습니다. 지금 합계는 4,896MB입니다.
+
+- 컨테이너를 추가하거나 상한을 바꾸면 `python deploy/check_memory_limits.py`로 표와 합계를 봅니다(PyYAML 필요). 상한이 빠졌거나 예산을 넘으면 PR 검사가 실패합니다.
+- 배포 빌드는 이 상한 밖에서 메모리를 쓰므로, `deploy.sh`가 빌드 직전에 남은 메모리를 따로 확인합니다.
+- WSL 메모리를 바꾸면 `check_memory_limits.py`의 `BUDGET_MB`와 이 절도 같이 고칩니다.
+
 ## 홈서버가 꺼졌을 때 점검 안내 띄우기
 
 홈서버가 꺼지면 Cloudflare가 `502`나 `530` 오류 화면을 보여 줍니다. 이때는 홈서버가 아니라 Cloudflare에서 안내 화면을 내보내야 해서, `deploy/cloudflare/maintenance-worker.js`를 Cloudflare Worker로 겁니다. 평소 요청은 그대로 홈서버로 넘기고, 홈서버가 응답하지 못할 때(502, 504, 520~530, 연결 실패)만 화면에는 점검 안내를, API에는 `{code, error}` 모양의 503을 돌려줍니다.

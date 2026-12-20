@@ -20,7 +20,7 @@
 | prometheus | 지표 저장, **7일**(최대 2GB) 보관 | 256MB |
 | grafana | 조회 화면. 홈서버 안 `127.0.0.1:3000`에만 열림 | 256MB |
 
-합계 한도는 약 1.2GB입니다(시험에서 실제 사용은 약 250MB). 서비스(약 3.4GB)와 합쳐도 8GB 안에 들어옵니다.
+합계 한도는 약 1.2GB입니다(시험에서 실제 사용은 약 250MB). 서비스(약 3.6GB)와 합친 값이 예산 안에 드는지는 PR 검사가 확인합니다([메모리 상한](homeserver.md#메모리-상한)).
 
 컨테이너 지표를 cAdvisor로 모으지 않는 이유: 최신 Docker의 이미지 저장 방식(containerd snapshotter)에서 cAdvisor가 컨테이너를 읽지 못합니다(`failed to identify the read-write layer ID`). 그래서 Docker API의 통계를 직접 읽습니다.
 
