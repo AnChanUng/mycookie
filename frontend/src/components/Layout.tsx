@@ -38,7 +38,7 @@ const NAV = [
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
   { to: '/interview', label: '면접', menu: 'interview', match: p => startsWithAny(p, ['/interview', '/web-essentials', '/notes']) },
   { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs', '/news']) },
-  { to: '/certifications', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/certifications', '/algo', '/bug-hunt']) },
+  { to: '/certifications', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/certifications', '/algo', '/bug-hunt', '/shorts']) },
 ];
 
 // "취업 준비"를 누르면 펼쳐지는 마이쿠키 안 화면. 칸마다 분야 색과 선 아이콘을 둔다.
@@ -49,6 +49,9 @@ const CAREER_GROUPS = [
   ] },
   { title: '실무 감각', items: [
     { to: '/bug-hunt', name: '버그 찾기', desc: '코드 읽고 원인 찾기', icon: 'bug', tone: 'var(--tone-web, #4f7cf0)' },
+  ] },
+  { title: '영상으로 보기', items: [
+    { to: '/shorts', name: '면접 Shorts', desc: '1분 영상으로 보는 면접 질문', icon: 'play', tone: 'var(--tone-interview, #e0662f)' },
   ] },
 ];
 
