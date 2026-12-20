@@ -12,6 +12,8 @@
 // 선택 항목
 //   SLOW_MODE=read(기본, 받은 조각마다 300ms 쉬고 읽음) | stall(연결만 하고 전혀 읽지 않음)
 //   RECONNECT=1   끊긴 접속자가 1초 뒤 다시 연결하고, 끊긴 동안의 메시지를 처음 목록으로 되찾는지 센다
+//   DROP_AFTER_S=초  RECONNECT=1과 함께: 접속자가 이 시간마다 스스로 끊고 다시 붙는다(흔들리는 네트워크 흉내)
+//                 다시 붙을 때 브라우저처럼 마지막 이벤트 번호(Last-Event-ID)를 보내고, 되찾는 데 받은 바이트를 잰다
 //   SERVER_PID=번호  서버 CPU, 힙, RSS, 전송 스레드 상태를 1~3초마다 모은다(관리 포트 18081, jcmd, tasklist)
 //   OUT=경로      결과 JSON을 파일로도 남긴다
 import { execFile } from 'node:child_process';
@@ -30,6 +32,7 @@ const SEND_EVERY_MS = Number(process.env.SEND_EVERY_MS || 2500); // 25명 × 2.5
 const DURATION_S = Number(process.env.DURATION_S || 60);
 const RAMP_S = Number(process.env.RAMP_S || 10);
 const RECONNECT = process.env.RECONNECT === '1';
+const DROP_AFTER_S = Number(process.env.DROP_AFTER_S || 0);
 const SERVER_PID = process.env.SERVER_PID ? Number(process.env.SERVER_PID) : null;
 const JCMD = process.env.JCMD || 'jcmd';
 const LABEL = process.env.LABEL || 'run';
@@ -45,27 +48,29 @@ let sendAttempts = 0;
 const clients = [];       // 연결 하나마다 하나(다시 연결하면 새로 생긴다)
 let refused = 0, refusedReasons = {};
 let stopping = false, sendStart = 0, sendEnd = 0;
-const reconnects = { attempted: 0, connected: 0 };
+const reconnects = { attempted: 0, connected: 0, resumed: 0, fullList: 0 };
+const catchUpBytes = [];  // 다시 붙은 연결이 따라잡을 때까지(목록 전체, 또는 놓친 글과 참여자 목록) 받은 바이트
 
 function parseEvents(buffer, onEvent) {
   let idx;
   while ((idx = buffer.indexOf('\n\n')) >= 0) {
     const raw = buffer.slice(0, idx); buffer = buffer.slice(idx + 2);
-    let event = 'message', data = [];
+    let event = 'message', id, data = [];
     for (const line of raw.split('\n')) {
       if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('id:')) id = line.slice(3).trim();
       else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
     }
-    onEvent(event, data.join('\n'));
+    onEvent(event, data.join('\n'), id, Buffer.byteLength(raw) + 2);
   }
   return buffer;
 }
 
 async function openClient(n, slow, previous = null) {
-  const c = { n, slow, seen: new Map(), live: 0, bytes: 0, connectedAt: 0, closedAt: 0, events: 0, previous, next: null };
+  const c = { n, slow, seen: new Map(), live: 0, bytes: 0, connectedAt: 0, closedAt: 0, events: 0, previous, next: null, lastEventId: previous?.lastEventId, catchUp: previous ? 0 : null };
   const ac = new AbortController(); c.abort = () => ac.abort();
   try {
-    const res = await fetch(`${API}/lounge/stream`, { headers: { 'X-Forwarded-For': ip(n), Accept: 'text/event-stream' }, signal: ac.signal });
+    const res = await fetch(`${API}/lounge/stream`, { headers: { 'X-Forwarded-For': ip(n), Accept: 'text/event-stream', ...(c.lastEventId && { 'Last-Event-ID': c.lastEventId }) }, signal: ac.signal });
     if (res.status !== 200) { refused++; refusedReasons[res.status] = (refusedReasons[res.status] || 0) + 1; await res.body?.cancel(); return null; }
     c.connectedAt = Date.now();
     clients.push(c);
@@ -73,14 +78,23 @@ async function openClient(n, slow, previous = null) {
     // 입장(참여자 목록에 이름 올리기)도 함께 몰린다
     fetch(`${API}/lounge/presence`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip(n) },
       body: JSON.stringify({ visitorId: `lt-${run}-v${n}`, nickname: `p${n}${run.slice(-4)}` }) }).catch(() => {});
+    if (RECONNECT && DROP_AFTER_S) setTimeout(() => { if (!stopping) ac.abort(); }, DROP_AFTER_S * 1000);
     if (slow && SLOW_MODE === 'stall') return c;   // 멈춘 접속자: 연결만 하고 전혀 읽지 않는다
     (async () => {
       const decoder = new TextDecoder(); let buf = '';
       try {
         for await (const chunk of res.body) {
           c.bytes += chunk.length;
-          buf = parseEvents(buf + decoder.decode(chunk, { stream: true }), (event, data) => {
+          buf = parseEvents(buf + decoder.decode(chunk, { stream: true }), (event, data, id, size) => {
             c.events++;
+            if (id) c.lastEventId = id;
+            if (c.catchUp !== null) {
+              c.catchUp += size;
+              if (event === 'messages' || event === 'presence') {
+                catchUpBytes.push(c.catchUp); c.catchUp = null;
+                reconnects[event === 'messages' ? 'fullList' : 'resumed']++;
+              }
+            }
             if (!data || event === 'heartbeat') return;
             let body; try { body = JSON.parse(data); } catch { return; }
             const rows = Array.isArray(body.messages) ? body.messages : body.message ? [body.message] : [];
@@ -253,6 +267,7 @@ const max = arr => arr.length ? +Math.max(...arr).toFixed(1) : null;
     lossRate: expected ? +(1 - got / expected).toFixed(4) : null, expected, received: got, excludedByClose,
     lossRateStrict: strictExpected ? +(1 - strictGot / strictExpected).toFixed(4) : null, strictExpected, strictReceived: strictGot,
     reconnectRecovery: { gapMessages, recovered: gapRecovered,
+      bytesToCatchUp: { count: catchUpBytes.length, avg: avg(catchUpBytes), p50: pct(catchUpBytes, 50), p95: pct(catchUpBytes, 95) },
       latencyMs: { p50: pct(latRecovered, 50), p95: pct(latRecovered, 95), p99: pct(latRecovered, 99), max: pct(latRecovered, 100) } },
     latencyMs: { p50: pct(lat, 50), p95: pct(lat, 95), p99: pct(lat, 99), max: pct(lat, 100) },
     // 사람마다 처음 받은 시각 기준(다시 연결해 되찾은 메시지 포함). lossRateStrict와 같은 대상이다
