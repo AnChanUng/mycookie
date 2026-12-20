@@ -2,13 +2,20 @@
 # 사이트 제보로 백엔드가 만든 이슈도 포함된다(제보용 토큰으로 만든 이슈도 이 이벤트를 일으킨다).
 # 리뷰어는 REVIEWERS에 적은 사람 모두다. GitHub은 작성자 본인을 리뷰어로 둘 수 없어서 작성자만 빼고 요청한다
 # (찬웅님 PR → 보민님, 보민님 PR → 찬웅님, 그 밖의 사람 PR → 두 사람 모두).
+# 충돌이 난 채로 열린 PR에서는 GitHub이 pull_request 워크플로를 실행하지 않는다. 그래서 새 커밋이 올라올 때(synchronize)도 돌려
+# 담당자와 리뷰어가 비어 있으면 채운다. 이미 요청했거나 리뷰를 받은 PR은 건드리지 않아 알림이 다시 가지 않는다.
 name: 담당자, 리뷰어 자동 지정
 
 on:
   issues:
     types: [opened, reopened]
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+# 열자마자 커밋을 올리면 두 실행이 겹쳐 같은 사람을 두 번 요청할 수 있어 번호마다 차례로 돌린다
+concurrency:
+  group: auto-assign-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
 
 permissions:
   issues: write
@@ -28,7 +35,12 @@ jobs:
           NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+          ACTION: ${{ github.event.action }}
         run: |
+          if [ "$ACTION" = synchronize ]; then
+            count=$(gh api "repos/$REPO/issues/$NUMBER" --jq '.assignees | length')
+            [ "$count" = 0 ] || { echo "담당자가 이미 있어요"; exit 0; }
+          fi
           assignee="$OWNER"
           if [ -n "$PR_AUTHOR" ] && [ "$PR_AUTHOR_TYPE" = "User" ]; then assignee="$PR_AUTHOR"; fi
           # 이슈와 PR은 같은 번호 체계라 issues API 하나로 둘 다 지정된다
@@ -44,7 +56,14 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
           # 찬웅(AnChanUng), 보민(hiu001045). 팀원이 바뀌면 여기만 고친다
           REVIEWERS: AnChanUng hiu001045
+          ACTION: ${{ github.event.action }}
         run: |
+          if [ "$ACTION" = synchronize ]; then
+            requested=$(gh api "repos/$REPO/pulls/$NUMBER/requested_reviewers" --jq '(.users + .teams) | length')
+            # 작성자가 남긴 답글도 리뷰로 잡히므로 뺀다. 봇(CodeRabbit)의 리뷰도 사람 리뷰가 아니라 뺀다
+            reviewed=$(gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" | jq --arg author "$AUTHOR" '[.[] | select(.user.type == "User" and .user.login != $author)] | length')
+            [ "$requested" = 0 ] && [ "$reviewed" = 0 ] || { echo "리뷰어가 이미 있어요"; exit 0; }
+          fi
           args=()
           for r in $REVIEWERS; do
             [ "${r,,}" = "${AUTHOR,,}" ] || args+=(-f "reviewers[]=$r")
