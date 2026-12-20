@@ -3,13 +3,13 @@
 export const PROFILE_AVATARS = ['🍪', '🐱', '🐶', '🦊', '🐼', '🐧', '🦉', '🐻', '🐰', '🚀'];
 // 포인트 상점에서 사야 쓸 수 있는 아이콘(가격은 서버 PointService.SHOP이 정한다)
 // 상점 아이콘 이름(상점 카드에 "아이콘 🦄" 대신 보여 준다)
-export const SHOP_AVATAR_NAMES = { '🦄': '유니콘', '🐲': '용', '👑': '왕관', '🍩': '도넛', '🧠': '두뇌', '💎': '다이아몬드', '🎀': '리본', '🌸': '벚꽃', '🦋': '나비', '🍓': '딸기', '🧸': '곰인형', '🐹': '햄스터', '🌷': '튤립', '🔮': '수정구슬', '🐉': '황룡', '🌌': '은하' };
+export const SHOP_AVATAR_NAMES = { '🦄': '유니콘', '🐲': '용', '👑': '왕관', '🍩': '도넛', '🧠': '두뇌', '💎': '다이아몬드', '🎀': '리본', '🌸': '벚꽃', '🦋': '나비', '🍓': '딸기', '🧸': '곰인형', '🐹': '햄스터', '🌷': '튤립', '🔮': '수정구슬', '🐉': '황룡', '🌌': '은하', '👽': '외계인', '🪐': '토성' };
 // 🧠 🐲 💎 🐉은 상점에서 내렸다(서버 PointService.RETIRED). 이미 산 사람은 꾸미기 화면에서 계속 고를 수 있다
-export const SHOP_AVATARS = ['🦄', '👑', '🍩', '🎀', '🌸', '🦋', '🍓', '🧸', '🐹', '🌷', '🔮', '🌌', '🧠', '🐲', '💎', '🐉'];
-// 레어, 전설 아이콘. 프로필 카드에서 아이콘 뒤에 빛이 돈다
-export const SHOP_AVATAR_RARITY = { '🔮': '레어', '🌌': '전설', '🐉': '전설' };
-// 등급 이름을 화면 클래스(rare, legend)로 바꾼다
-export const rarityClass = rarity => (rarity === '전설' ? 'legend' : rarity ? 'rare' : '');
+export const SHOP_AVATARS = ['🦄', '👑', '🍩', '🎀', '🌸', '🦋', '🍓', '🧸', '🐹', '🌷', '🔮', '🌌', '👽', '🪐', '🧠', '🐲', '💎', '🐉'];
+// 레어, 전설, 신화 아이콘. 프로필 카드에서 아이콘 뒤에 빛이 돈다
+export const SHOP_AVATAR_RARITY = { '🔮': '레어', '👽': '레어', '🌌': '전설', '🐉': '전설', '🪐': '신화' };
+// 등급 이름을 화면 클래스(rare, legend, mythic)로 바꾼다
+export const rarityClass = rarity => (rarity === '신화' ? 'mythic' : rarity === '전설' ? 'legend' : rarity ? 'rare' : '');
 
 export const PROFILE_INTERESTS = [
   { key: 'backend', label: '백엔드' },
@@ -54,6 +54,11 @@ export const PROFILE_THEMES = [
   // 레어, 전설 테마는 배너가 여러 색으로 흐른다(gradient). color는 글자, 버튼 강조 색
   { key: 'opal', label: '오팔', color: '#7c6cf0', shop: true, rarity: '레어', gradient: 'linear-gradient(120deg, #7bf1d6, #8fb8ff 35%, #c3a1ff 65%, #ffb3de)' },
   { key: 'nebula', label: '성운', color: '#6d4aff', shop: true, rarity: '전설', gradient: 'linear-gradient(120deg, #0b1033, #3b1f7a 30%, #b0308f 60%, #f6a33b 90%)' },
+  { key: 'hologram', label: '홀로그램', color: '#c026d3', shop: true, rarity: '전설', gradient: 'linear-gradient(115deg, #ff9de2, #a5b4fc 18%, #67e8f9 34%, #bbf7d0 50%, #fde68a 64%, #fda4af 80%, #c4b5fd)' },
+  // 신화 테마: 검은 해 둘레로 빛이 번진다. 작은 견본은 가운데에 해가 오는 swatch를 쓴다
+  { key: 'eclipse', label: '개기일식', color: '#d97706', shop: true, rarity: '신화',
+    gradient: 'radial-gradient(circle at 64% 46%, #05030a 0 25px, #fff6d8 26px 28px, rgba(255, 190, 80, .85) 31px, rgba(255, 110, 40, .35) 52px, transparent 110px), linear-gradient(120deg, #05030a, #1a0b2e 55%, #3a1420)',
+    swatch: 'radial-gradient(circle closest-side, #05030a 0 48%, #fff6d8 53% 59%, rgba(255, 180, 70, .9) 66%, rgba(255, 100, 40, .4) 84%, transparent), #14081f' },
 ];
 
 // 아이콘 테두리
@@ -70,8 +75,20 @@ export const PROFILE_FRAMES = [
   { key: 'heart', label: '하트 반짝', shop: true },
   { key: 'aurora', label: '오로라', shop: true, rarity: '레어' },
   { key: 'galaxy', label: '은하수', shop: true, rarity: '전설' },
+  { key: 'thunder', label: '번개', shop: true, rarity: '전설' },
+  { key: 'blackhole', label: '블랙홀', shop: true, rarity: '신화' },
+  { key: 'phoenix', label: '불사조', shop: true, rarity: '신화' },
 ];
 
 // 상점 아이템 키("theme:sakura")와 보유 여부. 등급 보상은 등급으로, 상점 아이템은 산 것만 열린다
 export const itemKey = (kind, key) => `${kind}:${key}`;
 export const canUse = (kind, option, tier, owned) => option.shop ? (owned || []).includes(itemKey(kind, option.key)) : isUnlocked(option.minTier, tier);
+
+// 상점 아이템 키를 이름과 생김새로 바꾼다(상점, 포인트 내역)
+export function describeItem(key: string): { kind: string; value: string; label: string; rarity?: string; color?: string; gradient?: string; swatch?: string } {
+  const [kind, value] = key.split(':');
+  if (kind === 'avatar') return { kind, value, label: SHOP_AVATAR_NAMES[value] ? `${SHOP_AVATAR_NAMES[value]} 아이콘` : `아이콘 ${value}`, rarity: SHOP_AVATAR_RARITY[value] };
+  if (kind === 'theme') { const t = PROFILE_THEMES.find(o => o.key === value); return { kind, value, label: `${t?.label || value} 테마`, color: t?.color, gradient: t?.gradient, swatch: t?.swatch || t?.gradient, rarity: t?.rarity }; }
+  const f = PROFILE_FRAMES.find(o => o.key === value);
+  return { kind, value, label: f?.label || value, rarity: f?.rarity };
+}

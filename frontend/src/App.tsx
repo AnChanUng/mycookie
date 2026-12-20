@@ -45,6 +45,7 @@ const TierShopPage = lazy(() => import('./pages/TierShopPage'));
 const PaymentResultPage = lazy(() => import('./pages/PaymentResultPage'));
 const RankPage = lazy(() => import('./pages/RankPage'));
 const PointShopPage = lazy(() => import('./pages/PointShopPage'));
+const PointHistoryPage = lazy(() => import('./pages/PointHistoryPage'));
 const QuestPage = lazy(() => import('./pages/QuestPage'));
 const TechBlogsPage = lazy(() => import('./pages/TechBlogsPage'));
 const ShortsPage = lazy(() => import('./pages/ShortsPage'));
@@ -182,6 +183,7 @@ function App() {
           <Route path="tiers" element={<TierShopPage />} />
           <Route path="rank" element={<RankPage />} />
           <Route path="shop" element={<PointShopPage />} />
+          <Route path="points" element={<PointHistoryPage />} />
           <Route path="quests" element={<QuestPage />} />
           <Route path="payments/success" element={<PaymentResultPage ok />} />
           <Route path="payments/fail" element={<PaymentResultPage ok={false} />} />

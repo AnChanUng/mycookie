@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
+import ShopGoal from '../components/ShopGoal';
 import './PointShopPage.css';
 
 // 오늘의 퀘스트와 포인트 받는 법. 상점에는 아이템만 두고, 포인트를 모으는 쪽은 이 화면에서 본다.
@@ -39,6 +40,8 @@ export default function QuestPage() {
       <Link to="/account#settings" className="ds-btn ds-btn--primary ds-btn--sm">로그인하기</Link>
     </div>}
     {error && <p className="ps-message bad" role="alert">{error}</p>}
+
+    {s?.goal && <ShopGoal goal={s.goal} balance={s.balance} />}
 
     {s?.quests?.length > 0 && <section className="ps-quests" aria-label="오늘의 퀘스트">
       <div className="ps-section-head"><h2>오늘 진행</h2><span>오늘 새로 푼 문제 {s.todaySolved.toLocaleString()}개, 다 채우면 자동으로 받아요</span></div>

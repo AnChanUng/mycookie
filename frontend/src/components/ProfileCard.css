@@ -45,7 +45,7 @@
   box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .35);
 }
 .profile-avatar.emoji { font-size: 44px; background: var(--ds-surface-2); }
-.profile-avatar.frame-silver, .profile-avatar.frame-gold, .profile-avatar.frame-diamond, .profile-avatar.frame-ruby, .profile-avatar.frame-flame, .profile-avatar.frame-rainbow, .profile-avatar.frame-pastel, .profile-avatar.frame-ribbon, .profile-avatar.frame-heart, .profile-avatar.frame-aurora, .profile-avatar.frame-galaxy { --pf-ring: 4px; --pf-w: 5px; }
+.profile-avatar.frame-silver, .profile-avatar.frame-gold, .profile-avatar.frame-diamond, .profile-avatar.frame-ruby, .profile-avatar.frame-flame, .profile-avatar.frame-rainbow, .profile-avatar.frame-pastel, .profile-avatar.frame-ribbon, .profile-avatar.frame-heart, .profile-avatar.frame-aurora, .profile-avatar.frame-galaxy, .profile-avatar.frame-thunder, .profile-avatar.frame-blackhole, .profile-avatar.frame-phoenix { --pf-ring: 4px; --pf-w: 5px; }
 /* 이름은 배너 아래(흰 면)에서 시작한다 */
 .profile-who { min-width: 0; display: grid; gap: 5px; padding-top: 46px; }
 .profile-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-s2); }
@@ -200,3 +200,18 @@
 @media (prefers-reduced-motion: reduce) {
   .profile-card.theme-rare .profile-banner, .profile-card.theme-legend .profile-banner, .profile-card.theme-legend .profile-banner::before { animation: none; }
 }
+
+/* 신화 카드 테마: 검은 해 둘레의 빛이 숨 쉬고 별이 반짝인다 */
+.profile-card.theme-mythic { border-color: color-mix(in srgb, var(--profile-accent) 55%, var(--ds-line-strong)); box-shadow: 0 18px 44px -16px rgba(255, 110, 40, .6); }
+.profile-card.theme-mythic .profile-banner { background: var(--profile-gradient); }
+.profile-card.theme-mythic .profile-banner::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 64% 46%, transparent 27px, rgba(255, 210, 120, .55) 30px, transparent 74px),
+    radial-gradient(1.5px 1.5px at 10% 26%, #fff, transparent), radial-gradient(1px 1px at 26% 62%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 42% 20%, #ffe9a8, transparent), radial-gradient(1px 1px at 84% 74%, #fff, transparent), radial-gradient(1.5px 1.5px at 94% 22%, #ffe9a8, transparent);
+  animation: profile-twinkle 3.4s ease-in-out infinite;
+}
+.profile-rarity.mythic { background: #1a0b2e; color: #ffc46b; }
+.profile-avatar-grid button[data-rarity="mythic"]::after { background: linear-gradient(135deg, #ffe2ae, #ff8a00, #c81e1e) border-box; }
+@media (prefers-reduced-motion: reduce) { .profile-card.theme-mythic .profile-banner::before { animation: none; } }

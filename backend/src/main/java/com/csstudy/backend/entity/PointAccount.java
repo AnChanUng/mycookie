@@ -49,6 +49,10 @@ public class PointAccount {
     @Column(name = "credited_base")
     private Long creditedBase;
 
+    // 목표로 정한 상점 품목 키("frame:phoenix"). 사면 비운다
+    @Column(name = "goal_item", length = 40)
+    private String goalItem;
+
     @Column(name = "updated_at")
     private Instant updatedAt;
 }

@@ -1,0 +1,29 @@
+/* 상점 입어보기 팝업 */
+.try-on { width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: var(--ds-r-xl); background: var(--ds-surface); color: var(--ds-text); overflow: auto; }
+.try-on::backdrop { background: rgb(10 16 29 / 55%); }
+.try-on-body { padding: var(--ds-s5); }
+.try-on header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--ds-s3); }
+.try-on h2 { margin: 0; font-size: var(--ds-fs-title); }
+.try-on-close { display: grid; place-items: center; width: 40px; height: 40px; margin: -6px -8px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--ds-text-2); font-size: 24px; line-height: 1; cursor: pointer; }
+.try-on-close:hover { background: var(--ds-surface-2); }
+/* 내 계정 화면의 작은 카드보다 배너를 크게 보여 준다 */
+.try-on .profile-card.is-compact { margin-bottom: var(--ds-s3); }
+.try-on .profile-card.is-compact .profile-banner { height: 104px; }
+.try-on .profile-card.is-compact .profile-emblem { top: 14px; width: 48px; height: 48px; }
+.try-on .profile-card.is-compact .profile-emblem .tier-badge { width: 34px; height: 34px; }
+.try-on .profile-card.is-compact .profile-head { margin-top: -34px; gap: var(--ds-s4); }
+.try-on .profile-card.is-compact .profile-who { padding-top: 42px; gap: 4px; }
+.try-on .profile-card.is-compact .profile-avatar { width: 80px; height: 80px; font-size: 40px; border-width: 4px; }
+.try-on .profile-card.is-compact .profile-name strong { font-size: 21px; }
+.try-on-small { display: flex; align-items: center; gap: var(--ds-s3); margin: 0 0 var(--ds-s3); padding: var(--ds-s3) var(--ds-s4); border-radius: var(--ds-r-md); background: var(--ds-surface-2); font-size: var(--ds-fs-small); }
+.try-on-small span:first-child { margin-right: auto; color: var(--ds-text-3); }
+.try-on-items { margin: 0; padding: 0; list-style: none; }
+.try-on-items li { display: flex; align-items: center; gap: var(--ds-s2); padding: var(--ds-s3) 0; }
+.try-on-items li + li { border-top: 1px solid var(--ds-line); }
+.try-on-items li > div { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+.try-on-items li span { font-size: var(--ds-fs-small); color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
+.try-on-total { margin: 0 0 var(--ds-s3); font-size: var(--ds-fs-small); color: var(--ds-text-2); }
+.try-on-note { margin: 0 0 var(--ds-s3); padding: var(--ds-s3) var(--ds-s4); border-radius: var(--ds-r-md); background: var(--ds-brand-soft); color: var(--ds-brand); font-size: var(--ds-fs-small); font-weight: 600; }
+.try-on-note.bad { background: var(--ds-surface-2); color: var(--ds-text-2); }
+.try-on footer { display: flex; gap: var(--ds-s2); margin-top: var(--ds-s2); }
+.try-on footer .ds-btn { flex: 1; }
