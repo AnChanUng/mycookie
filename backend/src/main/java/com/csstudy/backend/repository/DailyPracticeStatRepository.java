@@ -20,6 +20,11 @@ public interface DailyPracticeStatRepository extends JpaRepository<DailyPractice
 
     @Transactional
     @Modifying
+    @Query("update DailyPracticeStat s set s.starts = coalesce(s.starts, 0) + 1 where s.dayNo = :day")
+    int addStart(@Param("day") int day);
+
+    @Transactional
+    @Modifying
     @Query("update DailyPracticeStat s set s.finishes = s.finishes + 1 where s.dayNo = :day")
     int addFinish(@Param("day") int day);
 

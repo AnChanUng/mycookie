@@ -21,6 +21,9 @@ public class DailyPracticeStat {
     @Column(nullable = false)
     private long opens;
 
+    // 한 문제라도 답을 고른 횟수. 나중에 생긴 칸이라 예전 세트는 비어 있다
+    private Long starts;
+
     // 5문제를 끝까지 풀고 결과를 본 횟수
     @Column(nullable = false)
     private long finishes;
