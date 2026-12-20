@@ -1,0 +1,81 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Card, CompletionStatus, FocusMode, SideTabs } from '../components/InterviewCards';
+import { STUDY_CARDS, STUDY_CATEGORIES, STUDY_GROUPS } from '../data/techStudyDeck';
+import { applyQuestionEdits, focusDeck } from '../data/interviewHub';
+import useChanungCompletion from '../hooks/useChanungCompletion';
+import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
+import { privatePath } from '../privatePath';
+import { account } from '../sync';
+
+const IDS = STUDY_CARDS.flatMap(c => [c.id, ...c.followups.map(f => f.id)]);
+const KINDS = [['all', '전체'], ['basic', '기본 질문'], ['did', '마이쿠키 경험']];
+const textOf = card => [card.topic, card.question, card.did, card.answer, ...card.followups.flatMap(f => [f.question, f.answer])].join(' ').toLowerCase();
+
+/** 기술 공부: 백엔드 신입 기본 질문과 마이쿠키에서 실제로 한 일을 같은 분야로 묶어 묻고 답한다. 카드는 data/techStudyDeck.ts */
+export default function TechStudyPage() {
+  const user = account();
+  const [tab, setTab] = useState('all');
+  const [kind, setKind] = useState('all');
+  const [query, setQuery] = useState('');
+  const [hideDone, setHideDone] = useState(false);
+  const [focus, setFocus] = useState(null);
+  const edits = useOfficialInterviewEdits(user?.token || '');
+  // 면접 준비 화면에서 완료한 기본 질문은 읽어 와서 함께 표시한다(그 화면의 기록은 바꾸지 않는다)
+  const { completed, status, toggle, retry } = useChanungCompletion(user, IDS, '', { bank: 'tech-study-completion-v1', importBank: 'interview-hub-completion-v1' });
+  const isDone = card => completed.includes(card.id);
+
+  // 면접 준비 화면에서 고치거나 지운 기본 질문은 여기서도 똑같이 보인다
+  const cards = useMemo(() => applyQuestionEdits(STUDY_CARDS, edits.rows), [edits.rows]);
+  const ofKind = cards.filter(c => kind === 'all' || (kind === 'did') === Boolean(c.did));
+  const picked = STUDY_CATEGORIES.filter(c => tab === 'all' || c.id === tab);
+  const inTab = ofKind.filter(c => picked.some(p => p.id === c.category));
+  const q = query.trim().toLowerCase();
+  const sections = picked
+    .map(c => ({ ...c, shown: inTab.filter(card => card.category === c.id && (!hideDone || !isDone(card)) && (!q || `${c.name} ${textOf(card)}`.toLowerCase().includes(q))) }))
+    .filter(s => s.shown.length);
+  const openFocus = (id = null) => {
+    const deck = focusDeck(sections.flatMap(s => s.shown));
+    if (deck.length) setFocus({ deck, start: Math.max(0, deck.findIndex(item => item.id === id)) });
+  };
+  const item = c => ({ id: c.id, name: c.name, count: ofKind.filter(card => card.category === c.id).length });
+
+  return <div className="ih-page fade-in">
+    <header className="ih-head">
+      <Link to={privatePath()} className="back-link">← 면접 준비</Link>
+      <h1>기술 공부</h1>
+      <p>백엔드 신입 기본 질문과 마이쿠키를 만들며 쓴 기술을 분야별로 모았어요. 먼저 말로 답해 본 뒤 모범답안을 열어 보세요.</p>
+    </header>
+    <div className="ih-layout ih-layout--line">
+      <SideTabs label="기술 분야" groups={[
+        { label: '모두', current: tab, choose: setTab, items: [{ id: 'all', name: '전체', count: ofKind.length }] },
+        ...STUDY_GROUPS.map(g => ({ label: g.name, current: tab, choose: setTab, items: STUDY_CATEGORIES.filter(c => g.categories.includes(c.id)).map(item) })),
+      ]} />
+      <div className="ih-main">
+        <div className="ih-toolbar">
+          <div className="ih-toolbar-row">
+            <input type="search" aria-label="질문 검색" placeholder="기술, 질문, 답변 검색" value={query} onChange={e => setQuery(e.target.value)} />
+            <button type="button" className="ih-focus-btn" disabled={!sections.length} onClick={() => openFocus()}>하나씩 보기</button>
+          </div>
+          <div className="ih-toolbar-row">
+            <fieldset className="ih-seg">
+              <legend className="sr-only">질문 종류</legend>
+              {KINDS.map(([id, name]) => <label key={id}><input type="radio" name="study-kind" checked={kind === id} onChange={() => setKind(id)} /><span>{name}</span></label>)}
+            </fieldset>
+            <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
+            <span className="ih-progress">완료 {inTab.filter(isDone).length}/{inTab.length}</span>
+          </div>
+        </div>
+        <CompletionStatus status={status} retry={retry} />
+        {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
+        {sections.map(s => <section className="ih-section" key={s.id} aria-label={s.name}>
+          <h2>{s.name} <small>{s.shown.length}개</small></h2>
+          {s.shown.map(card => <Card key={card.id} card={card} done={isDone(card)} toggleDone={() => toggle(card.id)}
+            follow={{ completed, toggle, hideDone }} startFocus={() => openFocus(card.id)} />)}
+        </section>)}
+        {!sections.length && <p className="ih-empty">조건에 맞는 질문이 없어요. 분야나 검색어를 바꿔 보세요.</p>}
+      </div>
+    </div>
+    {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} stepDone onClose={() => setFocus(null)} />}
+  </div>;
+}

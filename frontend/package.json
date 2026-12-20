@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "check:tech-study": "node --import ./scripts/extensionless-loader.mjs scripts/check-tech-study.mjs",
     "check:admin-monitor": "node scripts/check-admin-monitor.mjs",
     "check:trouble-levels": "node scripts/check-trouble-levels.mjs",
     "check:usage-insights": "node scripts/check-usage-insights.mjs",
