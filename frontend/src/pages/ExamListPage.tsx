@@ -95,9 +95,9 @@ function ExamHub({ initial }: { initial? }) {
 
 
       {!list.length && <p className="eh-empty">찾는 기업이 없어요</p>}
-      <HubSection title="회차별 모의고사" note="회차를 누르면 바로 시작해요" rows={list.filter(hasSets).map(roundsRow)} />
-      <HubSection title="기업 모의고사" note={`${single.length}곳, 한 번에 실전처럼 풀어요`} rows={single.map(examRow)} grid />
-      <HubLinks title="과목으로 연습하기" note="기업 구분 없이 풀어요" links={PRACTICE} />
+      <HubSection title="회차별 모의고사" rows={list.filter(hasSets).map(roundsRow)} />
+      <HubSection title="기업 모의고사" rows={single.map(examRow)} grid />
+      <HubLinks title="과목으로 연습하기" links={PRACTICE} />
 
     </div>
   );

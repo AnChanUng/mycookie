@@ -23,8 +23,8 @@ export default function AiPage() {
     acts: [{ label: '바로 풀기', to: `/ai/ai?sec=${key}`, title: `${plain(s.name)} 바로 풀기`, look: 'line' }],
   }));
   return <div className="fade-in">
-    <HubHead title="AI" lede="전체 모의고사나 과목 하나를 누르면 바로 시작해요." stats={stats} />
-    <HubSection title="전체 문제집" note="모든 과목을 섞어 실전처럼 풀어요" rows={[whole]} />
-    <HubSection title="과목별로 풀기" note="한 과목에 집중해요" rows={subjects} />
+    <HubHead title="AI" stats={stats} />
+    <HubSection title="전체 문제집" rows={[whole]} />
+    <HubSection title="과목별로 풀기" rows={subjects} />
   </div>;
 }
