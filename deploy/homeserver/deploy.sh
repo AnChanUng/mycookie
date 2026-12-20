@@ -21,13 +21,14 @@ FORCE=${1:-}
 exec 9>"$ROOT/.deploy.lock"
 flock -n 9 || { echo "다른 배포가 진행 중입니다"; exit 0; }
 
-# 끝날 때 쓰지 않는 이미지와 사흘 지난 빌드 캐시를 지운다. 빌드 캐시는 이미지 정리로 지워지지 않아 배포마다 쌓이고,
+# 끝날 때 쓰지 않는 이미지와 사흘 지난 빌드 캐시를 지우고, 남은 캐시도 10GB까지만 둔다(하루에 여러 번 배포하면 사흘 치도 커진다). 빌드 캐시는 이미지 정리로 지워지지 않아 배포마다 쌓이고,
 # 쌓인 캐시가 WSL 디스크(C:)를 다 채워 홈서버가 멈춘 적이 있다(2026-12-16~19 장애). 디스크가 차서 빌드가 실패해도 정리가 돌도록
 # 맨 끝이 아니라 종료 시(trap)에 실행한다. 최근 캐시는 남겨 다음 빌드가 라이브러리를 다시 받지 않게 하고, 정리 결과는 배포 성공 여부를 바꾸지 않는다
 cleanup() {
   local status=$?
   docker image prune -f >/dev/null || echo "이미지 정리 실패. 다음 배포 때 다시 시도합니다" >&2
   docker builder prune -f --filter until=72h >/dev/null || echo "빌드 캐시 정리 실패. 다음 배포 때 다시 시도합니다" >&2
+  docker builder prune -f --keep-storage "${BUILD_CACHE_MAX:-10GB}" >/dev/null || echo "빌드 캐시 용량 정리 실패. 다음 배포 때 다시 시도합니다" >&2
   exit "$status"
 }
 trap cleanup EXIT
