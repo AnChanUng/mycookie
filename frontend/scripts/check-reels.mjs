@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 // Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
 try {
-  const { embedHeightFrom, estimateEmbedHeight, mergeReels, onInstagram, publishedReels, reelEmbedUrl, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.ts');
+  const { embedHeightFrom, estimateEmbedHeight, mergeReels, onInstagram, publishedReels, reelEmbedUrl, sortReels, totalViews, viewLabel } = await server.ssrLoadModule('/src/data/interviewReels.ts');
   const list = [
     { id: 'a', no: 1, category: 'Spring', categoryNo: null, title: '첫 편', cover: '/a.webp', publishAt: '2026-12-03T18:00:00+09:00', url: 'https://www.instagram.com/reel/AAAAA1/' },
     { id: 'b', no: 2, category: 'DB', categoryNo: 1, title: '예약 편', cover: '/b.webp', publishAt: '2026-12-07T18:00:00+09:00', url: '' },
@@ -71,6 +71,18 @@ try {
   assert.equal(counted.find(r => r.id === 'a').views, 12345);
   assert.equal(counted.find(r => r.id === 'b').views, undefined);
   assert.equal(list[0].views, undefined, '저장소 목록은 바꾸지 않는다');
+
+  // 모아 보기(/shorts) 정렬: 조회수순은 많은 편부터, 조회수를 모르는 편은 뒤로(같으면 최신순). 원래 목록은 바꾸지 않는다
+  const shelf = [
+    { ...list[0], views: 120 }, { ...list[1], url: 'https://www.instagram.com/reel/BBBBB2/', views: 4100 }, { ...list[2], url: 'https://www.instagram.com/reel/CCCCC3/' },
+    { ...list[2], id: 'd', category: null, publishAt: '2026-12-21T18:00:00+09:00', url: 'https://www.instagram.com/reel/DDDDD4/' },
+  ];
+  assert.deepEqual(sortReels(shelf, 'views').map(r => r.id), ['b', 'a', 'd', 'c']);
+  assert.deepEqual(sortReels(shelf, 'new').map(r => r.id), ['d', 'c', 'b', 'a']);
+  assert.deepEqual(sortReels(shelf, 'old').map(r => r.id), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(sortReels(shelf).map(r => r.id), ['d', 'c', 'b', 'a']);
+  assert.deepEqual(shelf.map(r => r.id), ['a', 'b', 'c', 'd']);
+  assert.equal(totalViews(shelf), 4220);
 
   // 조회수 표시: 천, 만, 억 단위는 소수 한 자리까지 내림
   assert.equal(viewLabel(812), '조회수 812회');

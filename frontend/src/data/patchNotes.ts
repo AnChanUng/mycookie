@@ -14,6 +14,7 @@ export const PATCH_NOTES = [
     summary: 'AI 재검토가 켜진 환경에서 보류 항목을 다시 채점할 수 있어요.',
     items: [
       { type: 'feature', text: '로그인 후 답안 전송에 동의하면 보류된 항목만 AI로 검토하고 기존 판정은 유지해요.' },
+      { type: 'feature', text: '면접 Shorts를 한곳에 모아 보는 화면이 생겼어요. 조회수 1~3등을 먼저 보여 주고, 나머지는 최신순이나 조회수순으로 볼 수 있어요.' },
     ],
   },
   {

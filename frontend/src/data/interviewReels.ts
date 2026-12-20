@@ -171,3 +171,17 @@ export function publishedReels(now = Date.now(), list: Reel[] = INTERVIEW_REELS,
     .filter(r => r.url || (!needUrl && Date.parse(r.publishAt) <= now))
     .sort((a, b) => Date.parse(b.publishAt) - Date.parse(a.publishAt));
 }
+
+/** Shorts 모아 보기(/shorts)의 정렬: new 최신순, views 조회수순(조회수를 모르는 편은 뒤로, 같으면 최신순), old 1편부터 */
+export const REEL_SORTS = [{ key: 'new', label: '최신순' }, { key: 'views', label: '조회수순' }, { key: 'old', label: '1편부터' }];
+export function sortReels(list: Reel[], sort = 'new'): Reel[] {
+  const time = (r: Reel) => Date.parse(r.publishAt);
+  const views = (r: Reel) => (Number.isFinite(r.views) ? r.views : -1);
+  const sorted = [...list];
+  if (sort === 'views') return sorted.sort((a, b) => views(b) - views(a) || time(b) - time(a));
+  if (sort === 'old') return sorted.sort((a, b) => time(a) - time(b));
+  return sorted.sort((a, b) => time(b) - time(a));
+}
+
+/** 조회수 합계(모르는 편은 0으로 친다) */
+export const totalViews = (list: Reel[]) => list.reduce((sum, r) => sum + (Number.isFinite(r.views) ? r.views : 0), 0);
