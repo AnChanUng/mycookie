@@ -70,7 +70,7 @@ try {
   // 오답노트를 먼저 열어 두고(빈 화면), 공통 틀의 훅을 함께 띄운다
   function Frame() { useProgressPull(); return React.createElement(MemoryRouter, { initialEntries: ['/weak'] }, React.createElement(WeakPage)); }
   await act(async () => { view = TestRenderer.create(React.createElement(Frame)); });
-  assert.ok(text(view.toJSON()).includes('아직 풀이 기록이 없습니다'));
+  assert.ok(text(view.toJSON()).includes('아직 틀린 문제가 없어요'));
   assert.equal(collectLearning(null).solved, 0);
   let fired = 0;
   window.addEventListener('records:change', () => { fired++; });
@@ -90,7 +90,7 @@ try {
   assert.equal(learning.recent.length, 3);
   // 열려 있던 오답노트가 새 기록으로 다시 그려지고, 주제별 통합 문제집의 오답도 들어간다
   const page = text(view.toJSON());
-  assert.ok(!page.includes('아직 풀이 기록이 없습니다'), 'open page re-renders after the pull');
+  assert.ok(!page.includes('아직 틀린 문제가 없어요'), 'open page re-renders after the pull');
   const rows = view.root.findAll(n => n.type === 'li' && n.parent?.props.className === 'weak-list').map(text);
   assert.ok(rows.some(r => r.includes(topics.name)), 'topic bank wrong answers are listed');
   assert.ok(rows.some(r => r.includes(bank.name)));
@@ -149,7 +149,7 @@ try {
   assert.equal(stored('late'), null);
   assert.deepEqual(Object.keys(stored('kdb').stats), ['b1'], 'the new account gets only its own records');
   assert.equal(collectLearning(users.B).wrongOpen, 0);
-  assert.ok(text(view.toJSON()).includes('아직 풀이 기록이 없습니다'), 'open page shows the new account, not the previous one');
+  assert.ok(text(view.toJSON()).includes('아직 틀린 문제가 없어요'), 'open page shows the new account, not the previous one');
   assert.ok(!remote.B.topics && !remote.B.late && !remote.B['bug-hunt'], 'previous account records never reach the new account');
 
   // 공통 틀이 이 일을 맡고, 순위 화면은 따로 문제집 수만큼 부르지 않는다
