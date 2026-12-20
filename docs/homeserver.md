@@ -20,6 +20,16 @@
 
 무료 요금제는 Worker 요청이 하루 10만 건까지입니다. 이 Worker는 장애 대비용일 뿐이라, 빼도 사이트는 그대로 돕니다.
 
+## DB 백업
+
+매일 새벽 4시에 `backup.sh`가 운영과 스테이징 DB를 덤프하고, 설정에 따라 클라우드와 외장 디스크에도 둡니다.
+
+- DB 하나가 실패해도 나머지는 계속합니다. 실패한 단계는 `/srv/devcookie/.backup-status`에 남고 스크립트는 1로 끝납니다.
+- 오래된 백업은 새 백업을 같은 곳에 만든 뒤에만 지웁니다. 실패가 이어져도 남은 정상 백업은 지우지 않습니다.
+- `healthcheck.py`가 1분마다 실패 기록과 최근 덤프를 봅니다. 실패했거나, 26시간 안에 만든 덤프가 없거나, 파일이 10KB보다 작으면 Mattermost로 한 번 알리고 회복하면 다시 알립니다.
+- 원인 보기: `journalctl -u devcookie-backup.service -n 50`
+- 되살아나는지 시험(한 달에 한 번 권장): `sudo -u devcookie /srv/devcookie/app/deploy/homeserver/restore-test.sh`. 스테이징 DB를 운영 백업으로 덮어씁니다.
+
 ## 디스크(C:) 관리
 
 홈서버의 리눅스 디스크는 Windows C: 위의 가상 디스크 파일(`ext4.vhdx`)입니다. C:가 가득 차면 리눅스 쪽 쓰기가 실패해(I/O error) 서버 전체가 멈춥니다. 2026-12-16~19 장애가 이 경우로, 5분마다 도는 배포가 남긴 Docker 빌드 캐시가 약 59GB 쌓였습니다.

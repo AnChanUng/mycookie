@@ -6,6 +6,7 @@
   - 외부: https://mycookie.dev/ (Cloudflare 터널까지)
 3번 연속(약 3분) 실패하면 컨테이너 상태와 백엔드 로그 끝부분을 모아 Gemini(무료)로 요약해 보낸다.
 배포 중(devcookie-deploy 실행 중)에는 확인하지 않고, 되살아나면 복구 알림을 한 번 보낸다.
+DB 백업이 실패했거나 26시간 넘게 새로 만들어지지 않아도 한 번 알린다.
 로그는 보내기 전에 이메일, IP, 토큰 같은 값을 가린다. 키와 웹훅은 /srv/devcookie/.env에서 읽는다.
 """
 import json
@@ -20,6 +21,20 @@ ROOT = Path("/srv/devcookie")
 ENV = ROOT / ".env"
 STATE = ROOT / ".health-state.json"
 DISK_STATE = ROOT / ".windows-c-disk-alerted"
+BACKUP_DIR = ROOT / "backups"
+BACKUP_STATUS = ROOT / ".backup-status"  # backup.sh가 남긴 실패 목록(대상:단계)
+BACKUP_STATE = ROOT / ".backup-alerted"
+BACKUP_DBS = ["cookie_prod", "cookie_staging"]
+BACKUP_MAX_HOURS = 26  # 하루 한 번 백업에 두 시간 여유
+BACKUP_MIN_BYTES = 10 * 1024  # 표 구조만 있어도 이보다 크다
+BACKUP_STEPS = {
+    "dump": "덤프를 만들지 못함",
+    "upload": "클라우드에 올리지 못함",
+    "copy": "외장 디스크에 복사하지 못함",
+    "cleanup": "오래된 백업을 지우지 못함",
+    "stale": f"{BACKUP_MAX_HOURS}시간 안에 만든 백업이 없음",
+    "small": "최근 백업 파일이 너무 작음",
+}
 FAILS_BEFORE_ALERT = 3
 CHECKS = [
     ("운영 백엔드(내부)", "http://127.0.0.1:8080/api/v1/categories"),
@@ -131,6 +146,47 @@ def check_log_disk(webhook):
     DISK_STATE.touch()
 
 
+def backup_problems(now):
+    """백업의 문제를 '대상:단계' 목록으로 모은다."""
+    try:
+        problems = set(BACKUP_STATUS.read_text().split())
+    except FileNotFoundError:
+        problems = set()
+    for db in BACKUP_DBS:
+        files = [f.stat() for f in BACKUP_DIR.glob(f"{db}-*.dump")]
+        newest = max(files, key=lambda f: f.st_mtime, default=None)
+        if newest is None or now - newest.st_mtime > BACKUP_MAX_HOURS * 3600:
+            problems.add(f"{db}:stale")
+        elif newest.st_size < BACKUP_MIN_BYTES:
+            problems.add(f"{db}:small")
+    return sorted(problems)
+
+
+def check_backup(webhook):
+    # 백업하는 동안에는 결과를 기다린다(backup.sh가 단계마다 시간 제한을 둔다)
+    if run(["systemctl", "is-active", "devcookie-backup.service"]).strip() in ("activating", "active"):
+        return
+    problems = backup_problems(time.time())
+    alerted = BACKUP_STATE.read_text().split() if BACKUP_STATE.exists() else []
+    if problems == alerted:
+        return
+    if problems:
+        lines = []
+        for problem in problems:
+            target, _, step = problem.partition(":")
+            lines.append(f"- {target}: {BACKUP_STEPS.get(step, step)}")
+        text = ("#### :warning: 홈서버 DB 백업에 문제가 있어요\n" + "\n".join(lines) +
+                "\n\n원인 보기: `journalctl -u devcookie-backup.service -n 50`\n"
+                "고친 뒤 다시 백업: `sudo systemctl start devcookie-backup.service`")
+    else:
+        text = ":white_check_mark: 홈서버 DB 백업이 다시 정상이에요"
+    post(webhook, {"username": "마이쿠키", "text": text})
+    if problems:
+        BACKUP_STATE.write_text("\n".join(problems))
+    else:
+        BACKUP_STATE.unlink(missing_ok=True)
+
+
 def main():
     webhook = env("MATTERMOST_WEBHOOK_URL")
     if not webhook:
@@ -139,6 +195,10 @@ def main():
         check_log_disk(webhook)
     except Exception as e:
         print(f"로그 디스크 확인 또는 알림 실패({type(e).__name__})")
+    try:
+        check_backup(webhook)
+    except Exception as e:
+        print(f"백업 확인 또는 알림 실패({type(e).__name__})")
     # 배포 중에는 백엔드가 잠깐 내려가므로 확인하지 않는다
     if run(["systemctl", "is-active", "devcookie-deploy.service"]).strip() in ("activating", "active"):
         return
