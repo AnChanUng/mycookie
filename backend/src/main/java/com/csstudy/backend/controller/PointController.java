@@ -40,4 +40,10 @@ public class PointController {
     public PointService.Summary buy(@RequestBody Map<String, String> body, HttpServletRequest request) {
         return points.buy(auth.requireUser(request), body == null ? null : body.get("item"));
     }
+
+    // 목표 아이템 정하기. item이 없으면 목표를 비운다
+    @PutMapping("/goal")
+    public PointService.Summary goal(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        return points.goal(auth.requireUser(request), body == null ? null : body.get("item"));
+    }
 }

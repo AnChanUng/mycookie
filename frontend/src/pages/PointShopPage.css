@@ -183,6 +183,15 @@
 @media (max-width: 480px) { .ps-myth-stage { height: 124px; } .ps-myth-info { padding: var(--ds-s3); } .ps-myth-actions { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ps-myth, .ps-myth:hover { transform: none; transition: none; } }
 
+/* 목표로 정하기(하트) */
+.ps-myth { position: relative; }
+.ps-item .ps-goal-btn, .ps-myth .ps-goal-btn { position: absolute; top: 6px; right: 6px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ds-text-3); font-size: 20px; line-height: 1; cursor: pointer; }
+.ps-item .ps-goal-btn:hover:not(:disabled) { background: var(--ds-surface-2); color: #e11d62; }
+.ps-myth .ps-goal-btn, .ps-myth .ps-goal-btn:disabled { background: transparent; color: #cfc6dd; }
+.ps-myth .ps-goal-btn:hover:not(:disabled) { background: #2c2340; color: #ff7aa8; }
+.ps-item .ps-goal-btn.on { color: #e11d62; }
+.ps-myth .ps-goal-btn.on { color: #ff7aa8; }
+
 /* 포인트 내역 화면 */
 .ph { max-width: 760px; margin-inline: auto; }
 .ph-top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ds-s4); margin-bottom: var(--ds-s6); }

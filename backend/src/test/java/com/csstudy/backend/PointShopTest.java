@@ -194,6 +194,48 @@ class PointShopTest {
                 .andExpect(jsonPath("$.entries[0].memo").value("frame:blackhole")).andExpect(jsonPath("$.entries[0].amount").value(-20000));
     }
 
+    // 목표 아이템: 파는 것만, 아직 없는 것만 정할 수 있고, 최근에 모은 속도로 남은 날을 알려 주며, 사면 비워진다
+    @Test
+    void goalItemShowsPaceAndClearsWhenBought() throws Exception {
+        String t = register("목표테스터");
+        mvc.perform(get("/api/v1/points").header("Authorization", t)).andExpect(jsonPath("$.goal").isEmpty());
+        goal(t, "theme:hacked").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("POINT_ITEM_UNKNOWN"));
+        // 아직 모은 포인트가 없으면 걸릴 날을 짐작하지 않는다
+        goal(t, "avatar:👑").andExpect(status().isOk()).andExpect(jsonPath("$.goal.key").value("avatar:👑"))
+                .andExpect(jsonPath("$.goal.price").value(1000)).andExpect(jsonPath("$.goal.daysLeft").isEmpty());
+
+        // 최근 7일 동안 70P(하루 10P꼴). 오래된 내역과 승급 보상은 속도에 넣지 않는다. 남은 930P는 93일
+        Long id = users.findByNickname("목표테스터").orElseThrow().getId();
+        var account = accounts.findById(id).orElseThrow();
+        account.setBalance(70);
+        accounts.save(account);
+        var now = java.time.Instant.now();
+        earned(id, 70, com.csstudy.backend.entity.PointHistory.Reason.SOLVED, now);
+        earned(id, 500, com.csstudy.backend.entity.PointHistory.Reason.TIER_UP, now);
+        earned(id, 500, com.csstudy.backend.entity.PointHistory.Reason.SOLVED, now.minus(java.time.Duration.ofDays(8)));
+        mvc.perform(get("/api/v1/points").header("Authorization", t)).andExpect(jsonPath("$.goal.daysLeft").value(93));
+
+        account = accounts.findById(id).orElseThrow();
+        account.setBalance(2000);
+        accounts.save(account);
+        // 다른 아이템을 사면 목표가 남고, 목표를 사면 비워진다
+        buy(t, "avatar:🍩").andExpect(jsonPath("$.goal.key").value("avatar:👑")).andExpect(jsonPath("$.goal.daysLeft").isEmpty());
+        buy(t, "avatar:👑").andExpect(status().isOk()).andExpect(jsonPath("$.goal").isEmpty());
+        goal(t, "avatar:👑").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("POINT_ITEM_OWNED"));
+        goal(t, "frame:phoenix").andExpect(status().isOk());
+        goal(t, null).andExpect(status().isOk()).andExpect(jsonPath("$.goal").isEmpty());
+        mvc.perform(put("/api/v1/points/goal").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions goal(String token, String item) throws Exception {
+        return mvc.perform(put("/api/v1/points/goal").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                .content(item == null ? "{}" : json.writeValueAsString(Map.of("item", item))));
+    }
+
+    private void earned(Long id, long amount, com.csstudy.backend.entity.PointHistory.Reason reason, java.time.Instant at) {
+        histories.save(com.csstudy.backend.entity.PointHistory.builder().userId(id).amount(amount).reason(reason).memo("m").createdAt(at).build());
+    }
+
     // 내역은 본인 것만, 30개씩 겹치지 않게 이어지고, 받은 것과 쓴 것을 나눠 본다
     @Test
     void historyPagesWithoutOverlapAndFilters() throws Exception {

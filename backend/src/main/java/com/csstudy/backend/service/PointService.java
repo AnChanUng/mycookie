@@ -15,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -43,6 +44,7 @@ public class PointService {
     // 넘는 몫은 버리지 않고 다음 날로 넘긴다(예전 기록이 많은 계정도 며칠에 걸쳐 모두 받는다). 승급 보상과 퀘스트도 인정한 풀이 수를 넘지 않는다
     public static final long DAILY_SOLVED_CAP = 100;
 
+    static final int PACE_DAYS = 7; // 목표까지 걸릴 날을 셀 때 보는 최근 기간
     static final int HISTORY_PAGE = 30; // 내역 화면에서 한 번에 보여 주는 수
 
     // 상점 품목과 가격. 화면(data/profileOptions.js)과 같은 목록이다
@@ -92,10 +94,12 @@ public class PointService {
     // next: 이어서 볼 때 before로 보낼 번호. 더 없으면 null
     public record History(long balance, List<HistoryEntry> entries, Long next) {}
     public record Quest(long count, long point, boolean done) {}
+    // daysLeft: 최근 PACE_DAYS일처럼 모을 때 걸리는 날. 이미 다 모았거나 최근에 모은 포인트가 없으면 null
+    public record Goal(String key, long price, Long daysLeft) {}
     // pendingSolved: 하루 인정 수를 넘어 다음 날로 넘어간 풀이 수. dailySolvedCap: 하루에 포인트로 인정하는 새 풀이 수
     public record Summary(long balance, int streak, boolean attendedToday, List<String> owned,
                           List<Entry> history, List<Item> shop, long todaySolved, List<Quest> quests,
-                          long pendingSolved, long dailySolvedCap) {}
+                          long pendingSolved, long dailySolvedCap, Goal goal) {}
     // 정산 결과. 오늘 퀘스트에 센 풀이 수와 다음 날로 넘어간 풀이 수를 화면에 함께 보여 준다
     record Settled(PointAccount account, long todaySolved, long pendingSolved) {}
     // earned가 0이면 오늘 이미 출석한 것이다(화면이 접속할 때마다 불러도 하루 한 번만 준다)
@@ -148,7 +152,19 @@ public class PointService {
         if (items.existsByUserIdAndItemKey(user.getId(), itemKey)) throw new CookieException(CookieErrorCode.POINT_ITEM_OWNED);
         if (account.getBalance() < price) throw new CookieException(CookieErrorCode.POINT_NOT_ENOUGH);
         items.save(UserItem.builder().userId(user.getId()).itemKey(itemKey).price(price).createdAt(Instant.now()).build());
+        if (itemKey.equals(account.getGoalItem())) account.setGoalItem(null);
         credit(account, -price, PointHistory.Reason.PURCHASE, itemKey);
+        return view(user.getId(), settled);
+    }
+
+    // 목표 아이템을 정하거나(다른 것이 있으면 바꾼다) 비운다(itemKey가 null)
+    @Transactional
+    public Summary goal(User user, String itemKey) {
+        if (itemKey != null && !SHOP.containsKey(itemKey)) throw new CookieException(CookieErrorCode.POINT_ITEM_UNKNOWN);
+        Settled settled = settle(user);
+        if (itemKey != null && items.existsByUserIdAndItemKey(user.getId(), itemKey)) throw new CookieException(CookieErrorCode.POINT_ITEM_OWNED);
+        settled.account().setGoalItem(itemKey);
+        accounts.save(settled.account());
         return view(user.getId(), settled);
     }
 
@@ -260,6 +276,15 @@ public class PointService {
         List<Quest> quests = new ArrayList<>();
         for (int i = 0; i < QUESTS.length; i++) quests.add(new Quest(QUESTS[i][0], QUESTS[i][1], (claimed & (1 << i)) != 0));
         return new Summary(account.getBalance(), account.getAttendStreak(), today().equals(account.getLastAttendDate()),
-                List.copyOf(owned(userId)), recent, shop, settled.todaySolved(), quests, settled.pendingSolved(), DAILY_SOLVED_CAP);
+                List.copyOf(owned(userId)), recent, shop, settled.todaySolved(), quests, settled.pendingSolved(), DAILY_SOLVED_CAP, goalView(account));
+    }
+
+    private Goal goalView(PointAccount account) {
+        // 목표로 정한 뒤 상점에서 내린 품목이면 보여 주지 않는다
+        Long price = account.getGoalItem() == null ? null : SHOP.get(account.getGoalItem());
+        if (price == null) return null;
+        long left = price - account.getBalance();
+        long earned = left <= 0 ? 0 : history.earnedSince(account.getUserId(), Instant.now().minus(Duration.ofDays(PACE_DAYS)));
+        return new Goal(account.getGoalItem(), price, earned <= 0 ? null : (left * PACE_DAYS + earned - 1) / earned);
     }
 }
