@@ -49,8 +49,6 @@ const QuestPage = lazy(() => import('./pages/QuestPage'));
 const TechBlogsPage = lazy(() => import('./pages/TechBlogsPage'));
 const ShortsPage = lazy(() => import('./pages/ShortsPage'));
 const CertificationsPage = lazy(() => import('./pages/CertificationsPage'));
-const MajorPage = lazy(() => import('./pages/MajorPage'));
-const MajorExamPage = lazy(() => import('./pages/MajorExamPage'));
 const ExamListPage = lazy(() => import('./pages/ExamListPage'));
 const SpringWrittenPractice = lazy(() => import('./pages/SpringWrittenPractice'));
 const ExamCompanyPage = lazy(() => import('./pages/ExamCompanyPage'));
@@ -189,9 +187,9 @@ function App() {
           <Route path="payments/fail" element={<PaymentResultPage ok={false} />} />
           <Route path="ai" element={<AiPage />} />
           <Route path="ai/:company" element={<ExamCompanyPage />} />
-          <Route path="major" element={<MajorPage />} />
+          <Route path="major" element={<Navigate to="/exam" replace />} />
           <Route path="major/:company" element={<ExamCompanyPage />} />
-          <Route path="major-exam" element={<MajorExamPage />} />
+          <Route path="major-exam" element={<Navigate to="/notes" replace />} />
           <Route path="exam" element={<ExamListPage />} />
           <Route path="exam/category/:category" element={<ExamListPage />} />
           <Route path="exam/:company" element={<ExamCompanyPage />} />

@@ -1,0 +1,16 @@
+.score-ring { display: grid; justify-items: center; gap: 16px; width: 220px; }
+.score-ring svg { width: 156px; height: 156px; }
+.score-ring circle { fill: none; stroke-width: 11; }
+.score-ring-bg { stroke: color-mix(in srgb, var(--ds-brand) 14%, var(--ds-surface)); }
+.score-ring-fg { stroke: var(--ds-green); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; }
+.score-ring text { text-anchor: middle; fill: var(--ds-text); }
+.score-ring-n { font-size: 25px; font-weight: 800; letter-spacing: -0.03em; }
+.score-ring .score-ring-k { fill: var(--ds-text-2); font-size: 11px; font-weight: 600; }
+.score-ring dl { display: grid; gap: 6px; width: 100%; margin: 0; font-size: 14px; }
+.score-ring dl div { display: flex; justify-content: space-between; gap: 12px; }
+.score-ring dt { color: var(--ds-text-2); }
+.score-ring dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .score-ring { grid-template-columns: 96px minmax(0, 1fr); align-items: center; width: 100%; gap: 20px; }
+  .score-ring svg { width: 96px; height: 96px; }
+}

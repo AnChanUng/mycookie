@@ -7,6 +7,7 @@ import { dailyWrongRows } from '../dailyPracticeRecords';
 import { ReviewCard } from './ExamCompanyPage';
 import { areaName } from '../accountRetry';
 import './DailyPracticePage.css';
+import ScoreRing from '../components/ScoreRing';
 import './WeakPage.css';
 
 // 문제은행마다 따로 쌓이는 풀이 기록을 한자리에 모아, 어느 영역이 약한지 보여 준다.
@@ -223,18 +224,10 @@ function Hero({ left, won, total, daily }: { left?; won?; total?; daily? }) {
         {left > ROUND && <Link className="weak-all" to={retryPath()}>남은 {left.toLocaleString()}문제 모두 풀기</Link>}
       </div>}
     </div>
-    {total > 0 && <div className="weak-ring">
-      <svg viewBox="0 0 120 120" role="img" aria-label={`틀렸던 ${total}문제 중 ${won}문제를 다시 맞혔어요`}>
-        <circle className="weak-ring-bg" cx="60" cy="60" r="50" />
-        {won > 0 && <circle className="weak-ring-fg" cx="60" cy="60" r="50" pathLength="100" strokeDasharray={`${percent} 100`} />}
-        <text x="60" y="58" className="weak-ring-n">{percent}%</text>
-        <text x="60" y="77" className="weak-ring-k">다시 맞힘</text>
-      </svg>
-      <dl>
-        <div><dt>다시 맞힌 문제</dt><dd>{won.toLocaleString()}문제</dd></div>
-        <div><dt>남은 문제</dt><dd className="weak-left">{left.toLocaleString()}문제</dd></div>
-      </dl>
-    </div>}
+    {total > 0 && <ScoreRing percent={percent} label="다시 맞힘" title={`틀렸던 ${total}문제 중 ${won}문제를 다시 맞혔어요`} rows={[
+      { name: '다시 맞힌 문제', value: `${won.toLocaleString()}문제` },
+      { name: '남은 문제', value: `${left.toLocaleString()}문제`, className: 'weak-left' },
+    ]} />}
   </section>;
 }
 

@@ -10,18 +10,6 @@ body .weak-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; ali
 .weak-cta:active { transform: scale(.98); }
 .weak-all { color: var(--ds-text-2); font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 
-.weak-ring { display: grid; justify-items: center; gap: 16px; width: 220px; }
-.weak-ring svg { width: 156px; height: 156px; }
-.weak-ring circle { fill: none; stroke-width: 11; }
-.weak-ring-bg { stroke: color-mix(in srgb, var(--ds-brand) 14%, var(--ds-surface)); }
-.weak-ring-fg { stroke: var(--ds-green); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; }
-.weak-ring text { text-anchor: middle; fill: var(--ds-text); }
-.weak-ring-n { font-size: 25px; font-weight: 800; letter-spacing: -0.03em; }
-.weak-ring .weak-ring-k { fill: var(--ds-text-2); font-size: 11px; font-weight: 600; }
-.weak-ring dl { display: grid; gap: 6px; width: 100%; margin: 0; font-size: 14px; }
-.weak-ring dl div { display: flex; justify-content: space-between; gap: 12px; }
-.weak-ring dt { color: var(--ds-text-2); }
-.weak-ring dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .weak-section { margin: 0 0 44px; }
 .weak-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; }
@@ -95,8 +83,6 @@ body .weak-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; ali
   .weak-hero .back-link { margin-bottom: 14px; }
   .weak-hero-acts { display: grid; justify-items: center; }
   .weak-cta { width: 100%; }
-  .weak-ring { grid-template-columns: 96px minmax(0, 1fr); align-items: center; width: 100%; gap: 20px; }
-  .weak-ring svg { width: 96px; height: 96px; }
   .weak-opts { width: 100%; }
   .weak-opts label { width: 100%; }
   .weak-opts select { flex: 1; min-width: 0; max-width: none; }
