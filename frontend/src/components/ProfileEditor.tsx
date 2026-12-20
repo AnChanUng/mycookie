@@ -39,7 +39,7 @@ export default function ProfileEditor({ user, tier, owned, draft, setDraft, busy
     const usable = canUse('theme', t, tier, owned);
     const on = (draft.theme || 'basic') === t.key;
     return <button type="button" key={t.key} className={on ? 'on' : ''} aria-pressed={on} disabled={!usable}
-      style={{ '--swatch': t.color, ...(t.gradient && { '--swatch-bg': t.gradient }) }} onClick={() => setDraft(d => ({ ...d, theme: t.key === 'basic' ? null : t.key }))}
+      style={{ '--swatch': t.color, ...(t.gradient && { '--swatch-bg': t.swatch || t.gradient }) }} onClick={() => setDraft(d => ({ ...d, theme: t.key === 'basic' ? null : t.key }))}
       aria-label={usable ? `${t.label} 테마` : `${t.label} 테마, ${lockLabel(t)}`}>
       <i aria-hidden="true" /><span>{t.label}{t.rarity && <em className={`profile-rarity ${rarityClass(t.rarity)}`}>{t.rarity}</em>}</span>{!usable && <small>{t.shop ? '🛒' : '🔒'} {lockLabel(t)}</small>}
     </button>;

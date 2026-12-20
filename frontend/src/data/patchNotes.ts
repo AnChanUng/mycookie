@@ -16,6 +16,8 @@ export const PATCH_NOTES = [
     items: [
       { type: 'improve', text: 'AI 재검토가 켜진 환경에서 내 제출 이력의 보류 항목을 직접 재검토합니다.' },
       { type: 'improve', text: '저장소를 주지 않으면 서비스를 만들 수 없다는 설명을 일상적인 표현으로 써도 인정합니다.' },
+      { type: 'feature', text: '포인트 상점에 신화 등급을 비롯한 최상위 아이템 7개를 추가했습니다.' },
+      { type: 'improve', text: '포인트 내역을 별도 화면에서 날짜별로 보고, 받은 것과 쓴 것을 나눠 봅니다.' },
     ],
   },
   {

@@ -37,6 +37,8 @@ class PointShopTest {
     @Autowired com.csstudy.backend.repository.PointAccountRepository accounts;
     @Autowired com.csstudy.backend.repository.UserRepository users;
 
+    @Autowired com.csstudy.backend.repository.PointHistoryRepository histories;
+
     private String register(String name) throws Exception {
         return "Bearer " + json.readTree(mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of("nickname", name, "password", "test-password"))))
@@ -168,6 +170,54 @@ class PointShopTest {
         solved(t, "forge-device-1", 3000);
         mvc.perform(get("/api/v1/points").header("Authorization", t)).andExpect(jsonPath("$.balance").value(580))
                 .andExpect(jsonPath("$.pendingSolved").value(2900)).andExpect(jsonPath("$.quests[0].done").value(false));
+    }
+
+    // 최상위 아이템은 값이 높고, 사면 프로필에 쓸 수 있고, 내역에 어떤 아이템인지 남는다
+    @Test
+    void mythicItemsAreBoughtUsedAndRecorded() throws Exception {
+        String t = register("신화테스터");
+        mvc.perform(get("/api/v1/points").header("Authorization", t)).andExpect(status().isOk());
+        buy(t, "theme:eclipse").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("POINT_NOT_ENOUGH"));
+        var account = accounts.findById(users.findByNickname("신화테스터").orElseThrow().getId()).orElseThrow();
+        account.setBalance(110_000);
+        accounts.save(account);
+        for (String item : java.util.List.of("avatar:👽", "avatar:🪐", "theme:hologram", "theme:eclipse", "frame:thunder", "frame:blackhole")) {
+            buy(t, item).andExpect(status().isOk()).andExpect(jsonPath("$.owned", hasItem(item)));
+        }
+        var profile = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/profile").header("Authorization", t)
+                .contentType(MediaType.APPLICATION_JSON);
+        mvc.perform(profile.content(json.writeValueAsString(Map.of("avatar", "🪐", "theme", "eclipse", "frame", "blackhole")))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").value("🪐")).andExpect(jsonPath("$.theme").value("eclipse")).andExpect(jsonPath("$.frame").value("blackhole"));
+        mvc.perform(profile.content(json.writeValueAsString(Map.of("frame", "phoenix")))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PROFILE_ITEM_LOCKED"));
+        mvc.perform(get("/api/v1/points/history").header("Authorization", t)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[0].memo").value("frame:blackhole")).andExpect(jsonPath("$.entries[0].amount").value(-20000));
+    }
+
+    // 내역은 본인 것만, 30개씩 겹치지 않게 이어지고, 받은 것과 쓴 것을 나눠 본다
+    @Test
+    void historyPagesWithoutOverlapAndFilters() throws Exception {
+        String t = register("내역테스터"), other = register("내역남");
+        Long id = users.findByNickname("내역테스터").orElseThrow().getId();
+        for (int i = 1; i <= 35; i++) {
+            boolean spent = i % 7 == 0;
+            histories.save(com.csstudy.backend.entity.PointHistory.builder().userId(id).amount(spent ? -i : i)
+                    .reason(spent ? com.csstudy.backend.entity.PointHistory.Reason.PURCHASE : com.csstudy.backend.entity.PointHistory.Reason.SOLVED)
+                    .memo("m" + i).createdAt(java.time.Instant.now()).build());
+        }
+        var first = json.readTree(mvc.perform(get("/api/v1/points/history").header("Authorization", t)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries.length()").value(30)).andExpect(jsonPath("$.entries[0].memo").value("m35"))
+                .andReturn().getResponse().getContentAsString());
+        mvc.perform(get("/api/v1/points/history").param("before", first.get("next").asText()).header("Authorization", t))
+                .andExpect(jsonPath("$.entries.length()").value(5)).andExpect(jsonPath("$.entries[0].memo").value("m5"))
+                .andExpect(jsonPath("$.next").isEmpty());
+        mvc.perform(get("/api/v1/points/history").param("type", "spent").header("Authorization", t))
+                .andExpect(jsonPath("$.entries.length()").value(5)).andExpect(jsonPath("$.next").isEmpty());
+        mvc.perform(get("/api/v1/points/history").param("type", "earned").header("Authorization", t))
+                .andExpect(jsonPath("$.entries.length()").value(30)).andExpect(jsonPath("$.next").isEmpty());
+        mvc.perform(get("/api/v1/points/history").param("type", "bad").header("Authorization", t)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/points/history").header("Authorization", other)).andExpect(jsonPath("$.entries.length()").value(0));
+        mvc.perform(get("/api/v1/points/history")).andExpect(status().isUnauthorized());
     }
 
     // 날짜가 바뀐 것처럼 오늘의 출발점을 어제로 돌린다
