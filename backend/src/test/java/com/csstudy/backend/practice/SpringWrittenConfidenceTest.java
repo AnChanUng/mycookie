@@ -15,6 +15,23 @@ class SpringWrittenConfidenceTest {
         return practice.grade("di", new SpringWrittenPractice.Answer(text));
     }
 
+    @Test void checkMissingDependencyAndCreationInOrder() throws Exception {
+        var resource = new org.springframework.core.io.ClassPathResource("spring-written-omission.tsv");
+        var cases = resource.getContentAsString(java.nio.charset.StandardCharsets.UTF_8).lines().toList();
+        assertEquals(44, cases.size());
+        assertNotNull(grade("필수 인자를 안 넘기면 컴파일에 실패한다.").items().get(1).evidence());
+        for (var line : cases) {
+            var row = line.split("\t");
+            var grade = practice.grade(row[0], new SpringWrittenPractice.Answer(row[2]));
+            var bits = new StringBuilder();
+            for (var item : grade.items()) {
+                bits.append(item.holdReason() != null ? '?' : item.evidence() == null ? '0' : '1');
+                if (item.evidence() != null) assertTrue(row[2].contains(item.evidence()));
+            }
+            assertEquals(row[1], bits.toString(), row[2]);
+        }
+    }
+
     @Test void holdOnlyTheWithdrawnClaim() throws Exception {
         var result = grade("생성자 인자로 저장소를 받는다. final로 참조 재할당을 막는다. 이 말은 틀렸다.");
         assertEquals(1, result.score());

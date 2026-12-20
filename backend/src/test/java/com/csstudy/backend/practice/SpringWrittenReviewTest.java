@@ -122,7 +122,7 @@ class SpringWrittenReviewTest {
     }
 
     @Test void replayEightSyntheticHeldResponsesOffline() throws Exception {
-        replay("di", "저장소를 안 주고는 이 서비스를 만들 수 없고 한번 꽂은 참조는 final이라 다른 걸로 갈아 끼우지 못해요.", "00?00", "[\"final이라 다른 걸로 갈아 끼우지 못해요\"]", "1");
+        replay("di", "저장소를 안 주고는 이 서비스를 만들 수 없고 한번 꽂은 참조는 final이라 다른 걸로 갈아 끼우지 못해요.", "01?00", "[\"final이라 다른 걸로 갈아 끼우지 못해요\"]", "1");
         replay("prototype", "같은 이름으로 두 번 달랬는데 각자 따로 만들어 준 물건이라 주소가 달라요.", "?0000", "[\"각자 따로 만들어 준 물건\"]", "1");
         replay("prototype", "스프링이 쓸 준비까지 해 주고 건네지만 파괴 메서드를 알아서 불러 주는 서비스까지 하진 않아요.", "0?100", "[\"스프링이 쓸 준비까지 해 주고\"]", "1");
         replay("scan", "결제 서비스를 스캔 대상에 추가할 필요가 없다. com.pay도 com.shop 아래라고 본다.", "?0000", "[\"\"]", "0");
@@ -135,6 +135,10 @@ class SpringWrittenReviewTest {
     private void replay(String id, String text, String initial, String json, String expected) throws Exception {
         var question = new SpringWrittenPractice(mapper).question(id);
         var before = SpringWrittenGrader.grade(question, text);
+        for (int i = 0; i < initial.length(); i++) {
+            var item = before.items().get(i);
+            assertEquals(initial.charAt(i), item.holdReason() != null ? '?' : item.evidence() == null ? '0' : '1');
+        }
         var criteria = before.items().stream().filter(i -> i.holdReason() != null)
             .map(SpringWrittenGrader.Item::criterion).toList();
         when(client.configured()).thenReturn(true);

@@ -13,6 +13,7 @@
     "check:study-coach": "node --import ./scripts/extensionless-loader.mjs scripts/check-study-coach.mjs",
     "check:daily-practice": "node scripts/check-daily-practice.mjs",
     "check:question-details": "node scripts/check-question-details.mjs",
+    "check:spring-review": "node --import ./scripts/extensionless-loader.mjs scripts/check-spring-review.mjs",
     "check:practical": "node scripts/check-practical.mjs",
     "check:feedback": "node --import ./scripts/extensionless-loader.mjs scripts/check-feedback.mjs",
     "check:interview-audio": "node scripts/check-interview-audio.mjs",
