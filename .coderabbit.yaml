@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
-# AI 코드 리뷰(CodeRabbit). 공개 저장소라 무료로 쓴다. 저장소에 CodeRabbit GitHub 앱을 설치해야 동작한다.
+# AI 코드 리뷰(CodeRabbit). 지금은 꺼 두었다(auto_review, review_status). 다시 쓰려면 두 값을 true로 바꾼다.
+# 앱 자체를 없애려면 저장소 설정의 GitHub Apps에서 CodeRabbit을 제거한다.
 # 리뷰는 댓글로만 남기고 머지를 막거나 승인하지 않는다. 머지 판단은 PR 위험도(.github/workflows/pr-risk.yml)와 사람이 한다.
 language: ko-KR
 tone_instructions: "한국어 존댓말로 짧게 쓴다. 실제 문제(버그, 보안, 데이터 손실, 운영 장애)를 먼저 쓰고 취향 문제는 줄인다."
@@ -10,7 +11,7 @@ reviews:
   high_level_summary: true
   high_level_summary_in_walkthrough: true
   poem: false
-  review_status: true
+  review_status: false
   # 리뷰가 늦거나 PR이 먼저 머지되면 CodeRabbit 체크가 실패나 취소로 남아 PR이 빨갛게 보인다.
   # 머지 조건이 아니므로 체크는 만들지 않고 댓글로만 남긴다.
   # GitHub에서는 review_progress(체크 실행)가 기본으로 켜져 있어 commit_status와 함께 꺼야 체크가 생기지 않는다.
@@ -21,7 +22,7 @@ reviews:
   auto_approvals:
     enabled: false
   auto_review:
-    enabled: true
+    enabled: false
     drafts: false
     # 작업 브랜치 → dev PR을 리뷰한다(기본 브랜치 master로 가는 release PR은 기본으로 리뷰된다)
     base_branches:
@@ -56,4 +57,4 @@ reviews:
         유료 API(Claude API 등)를 쓰는 자동화는 넣지 않는다. 비밀값이 로그나 PR 글에 나가지 않는지 본다.
 
 chat:
-  auto_reply: true
+  auto_reply: false
