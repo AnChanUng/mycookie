@@ -83,7 +83,7 @@ function CountUp({ to }: { to? }) {
 
 // 첫 화면 뒤로 흐르는 기능 화면 조각들(영상의 장면처럼 세 줄이 서로 다른 속도로 흐른다)
 const REEL = [
-  [['전공필기', '교착상태가 일어나는 네 가지 조건이 아닌 것은?'], ['웹 개발', '@Transactional 안에서 메일을 보내면?'], ['인적성', '수열의 다음 수를 고르세요'], ['기술면접', 'TCP와 UDP는 무엇이 다른가요?']],
+  [['전공필기', '교착상태가 일어나는 네 가지 조건이 아닌 것은?'], ['웹 개발', '@Transactional 안에서 메일을 보내면?'], ['기술면접', 'TCP와 UDP는 무엇이 다른가요?']],
   [['AI', '과적합을 줄이는 방법이 아닌 것은?'], ['기술블로그', '결제 API에서 중복 요청 막기'], ['쿠키 도우미', '③번은 왜 틀렸어요?'], ['실시간 대결', '같은 10문제로 1:1 대결']],
   [['오답노트', '틀린 문제만 모아 다시 풀기'], ['웹노트', 'JPA 변경 감지는 언제 일어날까요?'], ['전공노트', '프로세스와 스레드의 메모리 차이'], ['내 학습', '연속 학습 12일째']],
 ];
@@ -143,16 +143,6 @@ function Screen({ kind }: { kind? }) {
       <span className="ls-chip ok">과적합</span>
     </div>
   );
-  if (kind === 'aptitude') return (
-    <div className="ls ls-apt">
-      <div className="ls-timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" /><circle className="run" cx="22" cy="22" r="19" /></svg><b>0:42</b></div>
-      <div>
-        <small>수리, 수열</small>
-        <strong>2, 6, 12, 20, 30, ( ? )</strong>
-        <div className="ls-apt-picks">{[36, 40, 42, 48].map(n => <span key={n} className={n === 42 ? 'right' : ''}>{n}</span>)}</div>
-      </div>
-    </div>
-  );
   if (kind === 'interview') return (
     <div className="ls ls-iv">
       <span className="ls-chip">운영체제</span>
@@ -190,7 +180,6 @@ const SCENES = [
   { key: 'exam', eyebrow: '전공필기', title: ['기업별 기출 흐름 그대로', '실전처럼 풀어요'], body: '금융공기업, 공기업, 컴퓨터일반 필기를 기업별 문제집으로 풀고 바로 채점해요.', to: '/exam', cta: '전공필기 풀기', url: 'mycookie / 전공필기' },
   { key: 'web', eyebrow: '웹 개발', title: ['코드를 읽고', '무엇이 문제인지 찾아요'], body: 'HTTP, Spring, JPA 개념을 읽고, 실무형 문제로 실제 코드의 빈틈을 찾아 고쳐요.', to: '/web', cta: '웹 개발 공부하기', url: 'mycookie / 웹 개발', dark: true },
   { key: 'ai', eyebrow: 'AI', title: ['AI도 기초부터', '문제로 다져요'], body: '머신러닝, 딥러닝 기초를 문제로 풀면서 그래프와 개념이 무엇을 말하는지 익혀요.', to: '/ai', cta: 'AI 문제 풀기', url: 'mycookie / AI' },
-  { key: 'aptitude', eyebrow: '인적성', title: ['시간 안에 푸는 감각,', '인적성도 미리'], body: '수리, 추리 유형을 제한 시간 안에 풀어 보며 실전 속도를 몸에 익혀요.', to: '/aptitude', cta: '인적성 연습하기', url: 'mycookie / 인적성', dark: true },
   { key: 'interview', eyebrow: '기술면접', title: ['먼저 말해 보고', '답을 펼쳐 보세요'], body: '주제별 면접 질문에 내 목소리로 답해 보고, 정리된 답으로 빈틈을 채워요.', to: '/interview', cta: '면접 연습하기', url: 'mycookie / 기술면접' },
   { key: 'blog', eyebrow: '기술블로그', title: ['매일 아침,', '기업 기술블로그 새 글'], body: '국내 IT 기업 기술블로그의 새 글을 한곳에 모아 두어요. 읽은 글은 표시돼요.', to: '/tech-blogs', cta: '새 글 보기', url: 'mycookie / 기술블로그', dark: true },
   { key: 'chat', eyebrow: '쿠키 도우미', title: ['막히는 문제는', '바로 물어보세요'], body: '풀던 문제에서 쿠키 도우미를 열면, 왜 틀렸는지 그 자리에서 설명해 드려요.', to: '/exam', cta: '문제 풀면서 물어보기', url: 'mycookie / 쿠키 도우미' },
@@ -231,7 +220,7 @@ export default function Landing() {
 
       <section className="lp-statement">
         <h2 data-reveal>무엇부터 할지 고민하는 시간보다<br /><em>한 문제 더 푸는 시간</em>이 많아지도록</h2>
-        <p data-reveal>전공, 웹 개발, AI, 인적성, 면접까지 개발자 공부에 필요한 것을 한곳에 모았어요.</p>
+        <p data-reveal>전공, 웹 개발, AI, 면접까지 개발자 공부에 필요한 것을 한곳에 모았어요.</p>
       </section>
 
       <div id="lp-scenes">

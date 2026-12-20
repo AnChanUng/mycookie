@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
-import { COMPANIES, NCS, allQuestions, companyPath } from '../data/examQuestions';
+import { COMPANIES, allQuestions, companyPath } from '../data/examQuestions';
 import { ReviewCard } from './ExamCompanyPage';
 import './SearchPage.css';
 
@@ -22,10 +22,7 @@ const KIND_LABEL = { note: '전공노트', web: '웹노트' };
 const SHOWN = item => !item.kind || item.kind in KIND_LABEL || item.kind === 'question';
 
 // 모든 문제은행을 한 목록으로 펴고, 검색용으로 문제, 보기, 해설, 토픽을 한 줄로 합쳐 둔다
-const BANKS = [
-  ...COMPANIES.filter(c => c.ready).map(c => ({ bank: c, to: companyPath(c) })),
-  { bank: NCS, to: '/ncs' },
-];
+const BANKS = COMPANIES.filter(c => c.ready).map(c => ({ bank: c, to: companyPath(c) }));
 const INDEX = BANKS.flatMap(({ bank, to }) =>
   allQuestions(bank).map(q => ({
     q, bank, to,
