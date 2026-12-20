@@ -10,6 +10,7 @@ import { account } from '../sync';
 
 const IDS = STUDY_CARDS.flatMap(c => [c.id, ...c.followups.map(f => f.id)]);
 const KINDS = [['all', '전체'], ['basic', '기본 질문'], ['did', '마이쿠키 경험']];
+const VIEWS = [['all', '전체'], ['todo', '완료 숨기기'], ['done', '완료만']];
 const textOf = card => [card.topic, card.question, card.did, card.answer, ...card.followups.flatMap(f => [f.question, f.answer])].join(' ').toLowerCase();
 
 /** 기술 공부: 백엔드 신입 기본 질문과 마이쿠키에서 실제로 한 일을 같은 분야로 묶어 묻고 답한다. 카드는 data/techStudyDeck.ts */
@@ -18,7 +19,7 @@ export default function TechStudyPage() {
   const [tab, setTab] = useState('all');
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
-  const [hideDone, setHideDone] = useState(false);
+  const [view, setView] = useState('all');
   const [focus, setFocus] = useState(null);
   const edits = useOfficialInterviewEdits(user?.token || '');
   // 면접 준비 화면에서 완료한 기본 질문은 읽어 와서 함께 표시한다(그 화면의 기록은 바꾸지 않는다)
@@ -32,7 +33,7 @@ export default function TechStudyPage() {
   const inTab = ofKind.filter(c => picked.some(p => p.id === c.category));
   const q = query.trim().toLowerCase();
   const sections = picked
-    .map(c => ({ ...c, shown: inTab.filter(card => card.category === c.id && (!hideDone || !isDone(card)) && (!q || `${c.name} ${textOf(card)}`.toLowerCase().includes(q))) }))
+    .map(c => ({ ...c, shown: inTab.filter(card => card.category === c.id && (view === 'all' || (view === 'done') === isDone(card)) && (!q || `${c.name} ${textOf(card)}`.toLowerCase().includes(q))) }))
     .filter(s => s.shown.length);
   const openFocus = (id = null) => {
     const deck = focusDeck(sections.flatMap(s => s.shown));
@@ -62,7 +63,10 @@ export default function TechStudyPage() {
               <legend className="sr-only">질문 종류</legend>
               {KINDS.map(([id, name]) => <label key={id}><input type="radio" name="study-kind" checked={kind === id} onChange={() => setKind(id)} /><span>{name}</span></label>)}
             </fieldset>
-            <label className="ih-check"><input type="checkbox" checked={hideDone} onChange={e => setHideDone(e.target.checked)} /> 완료 숨기기</label>
+            <fieldset className="ih-seg">
+              <legend className="sr-only">학습 완료</legend>
+              {VIEWS.map(([id, name]) => <label key={id}><input type="radio" name="study-view" checked={view === id} onChange={() => setView(id)} /><span>{name}</span></label>)}
+            </fieldset>
             <span className="ih-progress">완료 {inTab.filter(isDone).length}/{inTab.length}</span>
           </div>
         </div>
@@ -71,9 +75,10 @@ export default function TechStudyPage() {
         {sections.map(s => <section className="ih-section" key={s.id} aria-label={s.name}>
           <h2>{s.name} <small>{s.shown.length}개</small></h2>
           {s.shown.map(card => <Card key={card.id} card={card} done={isDone(card)} toggleDone={() => toggle(card.id)}
-            follow={{ completed, toggle, hideDone }} startFocus={() => openFocus(card.id)} />)}
+            follow={{ completed, toggle, hideDone: view === 'todo' }} startFocus={() => openFocus(card.id)} />)}
         </section>)}
-        {!sections.length && <p className="ih-empty">조건에 맞는 질문이 없어요. 분야나 검색어를 바꿔 보세요.</p>}
+        {!sections.length && <p className="ih-empty">{view === 'done' && !inTab.some(isDone) ? '아직 완료한 질문이 없어요. 답해 본 질문에 학습 완료를 눌러 보세요.'
+          : view === 'todo' && inTab.length > 0 && inTab.every(isDone) ? '이 분야의 질문을 모두 완료했어요.' : '조건에 맞는 질문이 없어요. 분야나 검색어를 바꿔 보세요.'}</p>}
       </div>
     </div>
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} stepDone onClose={() => setFocus(null)} />}
