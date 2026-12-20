@@ -4,7 +4,7 @@
 
 | 문제집 | 주소 | 근거 노트 | 문항 |
 | --- | --- | --- | --- |
-| 웹노트 문제풀이 | `/web/webnote` | `frontend/src/data/webEssentials.ts` 57문답 | 객관식 57 · 단답형 48 |
+| 웹노트 문제풀이 | `/web/webnote` | `frontend/src/data/webEssentials.ts` 56문답 | 객관식 56, 단답형 47 |
 | 전공노트 문제풀이 | `/cs/csnote` | `frontend/src/data/csNotes.ts` 169개념 | 객관식 169 · 단답형 131 |
 
 허브 카드는 `/web`(웹 기본기)와 `/cs`(학습 메뉴)에 있습니다. 풀이 화면은 기존 문제집 화면(`ExamCompanyPage`)을 그대로 쓰므로 모의고사 · 영역별 연습 · 오답노트 · 북마크 · 풀이 기록이 다른 문제집과 똑같이 동작합니다.
