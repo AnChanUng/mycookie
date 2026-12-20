@@ -98,6 +98,13 @@ jobs:
           SEMGREP_SEND_METRICS: 'off'
           SEMGREP_ENABLE_VERSION_CHECK: '0'
         run: python .github/scripts/semgrep_review.py
+      - name: 홈서버 메모리 상한 합계 확인
+        working-directory: deploy
+        run: |
+          set -o pipefail
+          python -m pip install -q PyYAML==6.0.3
+          python -m unittest test_check_memory_limits
+          python check_memory_limits.py | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
