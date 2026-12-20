@@ -31,6 +31,7 @@ try {
   assert.equal(spring.questions.length, 60);
   const home = await readFile(new URL('../src/pages/Home.tsx', import.meta.url), 'utf8');
   const destinations = [...home.matchAll(/\{ to: '([^']+)'/g)].map(m => m[1]);
-  assert.deepEqual(destinations, ['/exam', '/web', '/tech-blogs']);
+  for (const path of ['/exam', '/web', '/tech-blogs', '/weak', '/interview']) assert.ok(destinations.includes(path), path);
+  assert.ok(!destinations.includes('/aptitude') && !destinations.includes('/ncs'));
   console.log('PASS: aptitude goes outside, third web menu, Spring 60 questions, 56 web answers available');
 } finally { await server.close(); }

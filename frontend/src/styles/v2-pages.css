@@ -4,7 +4,7 @@
    ============================================================ */
 
 /* 머리 카드 위 작은 이름표: 첫 화면처럼 연보라 강조색 */
-body .ds-eyebrow, body .ml-eyebrow, body .dl-eyebrow, body .sp-eyebrow { color: var(--ds-accent); }
+body .ds-eyebrow, body .ml-eyebrow, body .dl-eyebrow { color: var(--ds-accent); }
 
 /* 탭처럼 고르는 버튼은 첫 화면 칩처럼 알약 모양 */
 body .major-tab, body .ip-modes > button { border-radius: var(--ds-r-full); }

@@ -7,6 +7,7 @@ import { visitorId } from '../track';
 import Code from '../components/Code';
 import './PromotionExamPage.css';
 const GROUPS = { os: '운영체제', net: '네트워크', db: '데이터베이스', arch: '컴퓨터구조', c: 'C', java: 'Java', python: 'Python' };
+const PLAN: [string, number][] = [['운영체제', 6], ['네트워크', 6], ['데이터베이스', 6], ['컴퓨터구조', 6], ['C, Java, Python', 6]];
 export default function PromotionExamPage() {
   const identity = account()?.token || visitorId();
   return <Exam key={identity} identity={identity} />;
@@ -55,13 +56,22 @@ function Exam({ identity }: { identity? }) {
     finally { lock.current = false; setBusy(false); }
   }
   const answered = paper?.questions.filter(q => Number.isInteger(answers[q.id])).length || 0;
+  const intro = !loading && !paper;
   return <div className="promotion-exam fade-in">
-    <header className="page-header"><Link className="back-link" to="/">← 홈으로</Link><h1>시험</h1>
-      <p>운영체제, 네트워크, 데이터베이스, 컴퓨터구조 각 6문제, C, Java, Python 각 2문제, 총 30문제</p>
-      <p>95점 이상(29문제 이상 정답)이면 티어 한 단계 승급! Ⅴ→Ⅳ→Ⅲ→Ⅱ→Ⅰ 순서이며, Ⅰ에서는 다음 등급으로 올라갑니다.</p>
+    <header className="page-header"><Link className="back-link" to="/">← 홈으로</Link><h1>{intro ? <>30문제로 등급을<br />한 단계 올려요</> : '승급 시험'}</h1>
+      <p>29문제 이상 맞히면 바로 승급해요. 떨어져도 등급은 내려가지 않고, 몇 번이든 다시 볼 수 있어요.</p>
+      {intro && <button className="exam-start-cta" disabled={busy} onClick={start}>{busy ? '출제 중…' : '30문제 시험 시작'}</button>}
+      {error && <p role="alert" className="promotion-error">{error}</p>}
     </header>
-    {error && <p role="alert">{error}</p>}
-    {loading ? <p role="status">진행 중인 시험을 확인하는 중…</p> : !paper ? <button className="exam-btn primary" disabled={busy} onClick={start}>{busy ? '출제 중…' : '30문제 시험 시작'}</button> : <>
+    {loading ? <p role="status">진행 중인 시험을 확인하는 중…</p> : !paper ? <div className="promotion-guide">
+      <section><h2>이렇게 나와요</h2><ul>
+        {PLAN.map(([name, count]) => <li key={name}><span>{name}</span><b>{count}문제</b></li>)}
+      </ul></section>
+      <section><h2>이렇게 올라가요</h2>
+        <ol className="promotion-steps">{['Ⅴ', 'Ⅳ', 'Ⅲ', 'Ⅱ', 'Ⅰ', '다음 등급'].map(step => <li key={step}>{step}</li>)}</ol>
+        <p>한 번 합격할 때마다 한 칸씩 올라가요. 답안은 자동으로 저장돼서 나갔다 와도 이어서 풀 수 있어요.</p>
+      </section>
+    </div> : <>
       {result && <section className="promotion-result" aria-label="시험 결과">
         <h2>{result.score}점, {result.correct}/{result.total}문제 정답</h2>
         <p>{result.promoted ? `${result.tierName} 승급 완료!` : result.passed ? '합격! 현재 최고 등급입니다.' : '95점 미만입니다. 오답을 확인하고 다시 도전해 보세요.'}</p>

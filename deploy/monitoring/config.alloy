@@ -133,6 +133,27 @@ prometheus.scrape "containers" {
   forward_to      = [prometheus.remote_write.local.receiver]
 }
 
+// 백엔드의 DB 커넥션 풀(HikariCP) 지표. 관리 포트는 컨테이너 네트워크 안에서만 열린다.
+// 다른 지표까지 모두 담으면 Prometheus 메모리가 늘어나므로 풀 지표만 남긴다
+prometheus.scrape "backend" {
+  targets = [
+    {"__address__" = "backend-prod:9091", "environment" = "prod", "service" = "backend"},
+    {"__address__" = "backend-staging:9091", "environment" = "staging", "service" = "backend"},
+  ]
+  metrics_path    = "/actuator/prometheus"
+  scrape_interval = "15s"
+  forward_to      = [prometheus.relabel.backend.receiver]
+}
+
+prometheus.relabel "backend" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "hikaricp_connections.*|up"
+    action        = "keep"
+  }
+  forward_to = [prometheus.remote_write.local.receiver]
+}
+
 prometheus.remote_write "local" {
   endpoint {
     url = "http://prometheus:9090/api/v1/write"

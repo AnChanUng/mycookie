@@ -21,3 +21,14 @@
 
 /* 글자로는 안 맞고 뜻이 비슷해 찾은 결과(의미 검색) */
 .sr-meaning { justify-self: start; display: inline-flex; align-items: center; height: 22px; margin-right: 6px; padding: 0 9px; border-radius: var(--ds-r-full); background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-surface)); color: var(--ds-accent); font-size: 12px; font-weight: 700; vertical-align: middle; }
+
+/* 검색어를 넣기 전: 과목별 추천 검색어 */
+body .page-header .exam-search { margin: 22px 0 0; min-height: 56px; font-size: 17px; }
+.sr-suggest-title { margin: 0 0 14px; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+.sr-suggest { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.sr-suggest > div { padding: 20px; border: 1px solid var(--ds-line); border-radius: 20px; background: var(--ds-surface); }
+.sr-suggest b { font-size: 15px; }
+.sr-suggest p { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.sr-suggest button { min-height: 38px; padding: 0 14px; border: 0; border-radius: var(--ds-r-full); background: var(--ds-surface-2); color: var(--ds-text-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sr-suggest button:hover { background: var(--ds-brand-soft); color: var(--ds-brand); }
+.sr-suggest button:focus-visible { outline: 2px solid var(--ds-brand); outline-offset: 2px; }

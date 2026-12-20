@@ -457,6 +457,115 @@
           "mode": "multi"
         }
       }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "운영 DB 커넥션 풀",
+      "description": "기다리는 요청이 1분 넘게 0보다 크면 Mattermost로 알림이 갑니다",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(hikaricp_connections_active{environment=\"prod\"})",
+          "legendFormat": "사용 중"
+        },
+        {
+          "refId": "B",
+          "expr": "max(hikaricp_connections_pending{environment=\"prod\"})",
+          "legendFormat": "기다리는 요청"
+        },
+        {
+          "refId": "C",
+          "expr": "max(hikaricp_connections_max{environment=\"prod\"})",
+          "legendFormat": "풀 크기"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "운영 DB 커넥션 얻는 시간",
+      "description": "요청이 커넥션을 얻을 때까지 걸린 시간. 평소에는 1ms 아래입니다",
+      "gridPos": {
+        "x": 12,
+        "y": 22,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(hikaricp_connections_acquire_seconds_sum{environment=\"prod\"}[5m])) / sum(rate(hikaricp_connections_acquire_seconds_count{environment=\"prod\"}[5m]))",
+          "legendFormat": "평균"
+        },
+        {
+          "refId": "B",
+          "expr": "max(hikaricp_connections_acquire_seconds_max{environment=\"prod\"})",
+          "legendFormat": "최대"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 10,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
     }
   ]
 }

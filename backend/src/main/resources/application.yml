@@ -190,6 +190,8 @@ app:
     # 최근 24시간 메일 발송 실패가 이만큼 쌓이면 Mattermost로 알린다(6시간에 한 번)
     mail-failure-threshold: ${ALERT_MAIL_FAILURE_THRESHOLD:5}
     cooldown-minutes: ${ALERT_COOLDOWN_MINUTES:30}
+    # DB 커넥션을 기다리는 요청이 이 시간(초) 동안 끊기지 않으면 Mattermost로 알린다
+    pool-wait-seconds: ${ALERT_POOL_WAIT_SECONDS:60}
     gemini-model: ${ALERT_GEMINI_MODEL:gemini-flash-lite-latest}
     # 알림에 붙일 Grafana 주소(팀원이 Tailscale로 여는 주소). 비우면 링크를 붙이지 않는다
     grafana-url: ${GRAFANA_URL:}

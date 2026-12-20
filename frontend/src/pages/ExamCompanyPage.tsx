@@ -13,6 +13,8 @@ import { useExamProgress, recordAnswer, isMarked, toggleMark } from '../hooks/us
 import { account } from '../sync';
 import { examFor } from '../schedule';
 import { usePageMeta } from '../seo';
+import ScoreRing from '../components/ScoreRing';
+import '../styles/hub-list.css';
 
 const CIRC = ['①', '②', '③', '④', '⑤'];
 
@@ -181,7 +183,6 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
   // 회차가 없는 은행은 문제은행 전체가 모의고사 한 회분이다
   const hasSets = SETS.length > 0;
   const examCount = company.draw ? Object.values<number>(company.draw).reduce((n, c) => n + c, 0) : Q.length;
-  const examSets = hasSets ? SETS : [{ name: '모의고사', sub: company.examSub || (company.draw ? `문제은행 ${Q.length}문항에서 실제 출제 비율대로 출제` : '실제 시험의 영역 순서 그대로 출제'), kind: mainKind }];
 
   const wrongIds = ALL.filter(q => data.stats[q.id]?.last === 'w').map(q => q.id);
   const everWrongIds = ALL.filter(q => (data.stats[q.id]?.w || 0) > 0).map(q => q.id);
@@ -335,24 +336,29 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
   const plan = goal && { ...goal, unseen, perDay: Math.ceil(unseen / Math.max(goal.left, 1)) };
 
   const exams = data.history.filter(h => h.mode === 'exam' || h.mode === 'set');
-  const best = exams.reduce((b, h) => (!b || h.score > b.score ? h : b), null);
-  const last = exams.at(-1);
+  const pct = h => Math.round(h.score / h.total * 100);
+  const scored = exams.filter(h => h.total > 0);
+  const best = scored.reduce((b, h) => Math.max(b, pct(h)), 0);
+  const last = scored.at(-1);
+  // 회차가 있으면 아직 안 본 회차를 먼저 권한다
+  const nextSet = SETS.find(s => !exams.some(h => h.mode === 'set' && h.sec === s.key)) || SETS[0];
+  const startMain = () => (nextSet ? start('set', Q.filter(q => q.set === nextSet.key).map(q => q.id), nextSet.key) : start('exam', examIds()));
+  const areas = Object.values(SECTIONS).filter(sec => !sec.extra && !sec.unit).map(sec => sec.name);
 
-  const lean = company.key === 'spring-practice'; // 소규모 문제집은 첫 화면을 단출하게 보여 준다
   const setsBlock = (
     <>
-      {!lean && <div className="section-title">{hasSets ? '회차별 모의고사' : '모의고사'}</div>}
-      {hasSets && <p className="exam-lede">{company.setsDescription || <>실제 시험과 같은 문항 수와 영역 구성으로 묶은 고정 세트입니다. {splitSets && '복기 기반 회차는 응시 후기에 복원된 문항을 따라 만들었고, 예상문제 회차는 같은 경향으로 새로 만든 문제입니다. '}각 회차는 같은 문제를 같은 순서로 출제하므로 다시 풀었을 때 점수를 비교할 수 있습니다.</>}</p>}
-      <div className={`exam-sections${lean || examSets.length === 1 ? ' wide' : ''}`}>
-        {examSets.map(s => {
-          const qs = hasSets ? Q.filter(q => q.set === s.key) : Q;
+      <div className="section-title">회차별 모의고사</div>
+      <p className="exam-lede">{company.setsDescription || <>실제 시험과 같은 문항 수와 영역 구성으로 묶은 고정 세트입니다. {splitSets && '복기 기반 회차는 응시 후기에 복원된 문항을 따라 만들었고, 예상문제 회차는 같은 경향으로 새로 만든 문제입니다. '}각 회차는 같은 문제를 같은 순서로 출제하므로 다시 풀었을 때 점수를 비교할 수 있습니다.</>}</p>
+      <div className={`exam-sections${SETS.length === 1 ? ' wide' : ''}`}>
+        {SETS.map(s => {
+          const qs = Q.filter(q => q.set === s.key);
           const done = qs.filter(q => data.stats[q.id]).length;
           const right = qs.filter(q => data.stats[q.id]?.last === 'r').length;
           return (
-            <button key={s.name} className="exam-section" onClick={() => (hasSets ? start('set', qs.map(q => q.id), s.key) : start('exam', examIds()))}>
+            <button key={s.name} className="exam-section" onClick={() => start('set', qs.map(q => q.id), s.key)}>
               <span className="t">{s.name}<Kind kind={s.kind} /></span>
               <span className="d">{s.sub}</span>
-              <span className="d">{hasSets ? qs.length : examCount}문제, 시간 제한 없음. 최근 {done}문제 중 {right}문제 정답</span>
+              <span className="d">{qs.length}문제, 시간 제한 없음{done > 0 && `. 최근 ${done}문제 중 ${right}문제 정답`}</span>
               <span className="bar"><i style={{ width: `${qs.length ? Math.round(right / qs.length * 100) : 0}%` }} /></span>
             </button>
           );
@@ -361,59 +367,33 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     </>
   );
 
-  // 풀던 문제 이어 풀기: 단출한 첫 화면에서도 보여 준다
-  const resumeBlock = saved && (
-    <div className="exam-resume">
-      <div className="exam-resume-text">
-        <strong>풀던 문제가 있습니다</strong>
-        <span>
-          {label(saved.mode, saved.sec)}, {saved.ids.length}문제 중 {Object.keys(saved.answers || {}).length}문제 답함
-        </span>
-      </div>
-      <button className="exam-btn primary" onClick={() => { setView({ name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }); window.scrollTo({ top: 0 }); }}>이어서 풀기</button>
-      <button className="exam-btn ghost" onClick={() => { if (confirm('풀던 기록을 지울까요? 모의고사는 답한 내용이 채점되지 않고 사라집니다.')) clearResume(); }}>지우기</button>
-    </div>
-  );
-
-  if (lean) {
-    const areas = Object.values(SECTIONS).filter(sec => !sec.extra).map(sec => sec.name);
-    return (
-      <div className="fade-in sp-home">
-        <Link to={back.to} className="back-link">{back.label}</Link>
-        <header className="sp-head">
-          <p className="sp-eyebrow">웹 개발, 백엔드</p>
-          <h1>{company.name}</h1>
-          <ul className="sp-areas" aria-label="출제 영역">{areas.map(name => <li key={name}>{name}</li>)}</ul>
-        </header>
-
-        {resumeBlock}
-        <section className="sp-hero" aria-label="모의고사">
-          <dl className="sp-facts">
-            <div><dt>문항</dt><dd>{examCount}</dd></div>
-            <div><dt>형식</dt><dd>4지선다</dd></div>
-            <div><dt>시간</dt><dd>제한 없음</dd></div>
-          </dl>
-          <button type="button" className="sp-cta" onClick={() => start('exam', examIds())}>모의고사 시작하기<span aria-hidden="true">→</span></button>
-          <p className="sp-hint">다 풀고 나면 한 번에 채점하고, 문제마다 해설을 보여 줘요.</p>
-        </section>
-
-        <div className="sp-again">
-          <button type="button" className="sp-chip" disabled={!wrongIds.length} onClick={() => start('wrong', shuffle(wrongIds))}>
-            <span className="sp-chip-icon wrong" aria-hidden="true">↺</span>오답 다시 풀기<b>{wrongIds.length}</b>
-          </button>
-          <button type="button" className="sp-chip" disabled={!markedIds.length} onClick={() => start('marked', shuffle(markedIds))}>
-            <span className="sp-chip-icon mark" aria-hidden="true">★</span>북마크 다시 풀기<b>{markedIds.length}</b>
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const resume = () => { setView({ name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }); window.scrollTo({ top: 0 }); };
+  const answeredCount = Object.keys(saved?.answers || {}).length;
+  const startLabel = nextSet ? `${nextSet.name} 시작하기` : '모의고사 시작하기';
 
   return (
     <div className="fade-in exam-home">
-      {header(company.name)}
-      {company.key === 'practical' && <Link className="exam-btn" to="/web/practical/spring-written">Spring 서술형 풀기</Link>}
-      <ul className="sp-areas exam-areas" aria-label="출제 영역">{Object.values(SECTIONS).filter(sec => !sec.extra && !sec.unit).map(sec => <li key={sec.name}>{sec.name}</li>)}</ul>
+      {/* 제목, 시작 버튼, 내 점수를 한 카드에 둔다. 점수는 한 번이라도 풀었을 때만 보여 준다 */}
+      <header className="page-header exam-start">
+        <div className="exam-start-main">
+          <Link to={back.to} className="back-link">{back.label}</Link>
+          <h1>{company.name}</h1>
+          <p className="exam-start-areas">{areas.join(', ')}</p>
+          <div className="exam-start-acts">
+            {saved
+              ? <button type="button" className="exam-start-cta" onClick={resume}>이어서 풀기 {answeredCount} / {saved.ids.length}<span aria-hidden="true">→</span></button>
+              : <button type="button" className="exam-start-cta" onClick={startMain}>{startLabel}<span aria-hidden="true">→</span></button>}
+            {saved && <button type="button" className="exam-start-sub" onClick={startMain}>{startLabel}</button>}
+            {saved && <button type="button" className="exam-start-sub" onClick={() => { if (confirm('풀던 기록을 지울까요? 모의고사는 답한 내용이 채점되지 않고 사라집니다.')) clearResume(); }}>풀던 기록 지우기</button>}
+            {company.key === 'practical' && <Link className="exam-start-sub" to="/web/practical/spring-written">Spring 서술형 풀기</Link>}
+          </div>
+          <p className="exam-start-hint">{nextSet ? `모두 ${SETS.length}회` : `${examCount}문제${company.draw ? `(전체 ${Q.length}문제에서 출제)` : ''}`}, 시간 제한 없이 풀고 한 번에 채점해요.{!account() && ' 로그인하면 다른 기기에서도 이어서 풀 수 있어요.'}</p>
+        </div>
+        {last && <ScoreRing percent={best} label="최고 점수" title={`최고 점수 ${best}%`} rows={[
+          { name: '최근 점수', value: `${last.score} / ${last.total}` },
+          { name: '응시', value: `${exams.length}회` },
+        ]} />}
+      </header>
       {plan && (
         <div className="exam-plan">
           <b>{plan.name} {plan.left === 0 ? 'D-DAY' : `D-${plan.left}`}</b>
@@ -425,28 +405,21 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
           </span>
         </div>
       )}
-      {resumeBlock}
-      {/* 모의고사 시작을 맨 위 큰 카드 하나로: 숫자 몇 개 + 시작 버튼(회차가 있으면 회차 목록) */}
-      <section className="sp-hero exam-hero" aria-label="모의고사">
-        <dl className="sp-facts">
-          <div><dt>{hasSets ? '회차' : '문항'}</dt><dd>{hasSets ? `${examSets.length}회` : examCount}</dd></div>
-          <div><dt>응시</dt><dd>{exams.length}회</dd></div>
-          <div><dt>최고 점수</dt><dd>{best ? `${best.score} / ${best.total}` : '–'}</dd></div>
-          <div><dt>최근 점수</dt><dd>{last ? `${last.score} / ${last.total}` : '–'}</dd></div>
-        </dl>
-        {hasSets ? setsBlock : <>
-          <button type="button" className="sp-cta" onClick={() => start('exam', examIds())}>모의고사 시작하기<span aria-hidden="true">→</span></button>
-          <p className="sp-hint">{examSets[0].sub}. 시간 제한은 없고, 다 풀면 한 번에 채점해서 해설을 보여 줘요.</p>
-        </>}
-      </section>
-      <div className="sp-again exam-again">
-        <button type="button" className="sp-chip" disabled={!wrongIds.length} onClick={() => start('wrong', shuffle(wrongIds))}>
-          <span className="sp-chip-icon wrong" aria-hidden="true">↺</span>오답 다시 풀기<b>{wrongIds.length}</b>
-        </button>
-        <button type="button" className="sp-chip" disabled={!markedIds.length} onClick={() => start('marked', shuffle(markedIds))}>
-          <span className="sp-chip-icon mark" aria-hidden="true">★</span>북마크 다시 풀기<b>{markedIds.length}</b>
-        </button>
-      </div>
+      {everWrongIds.length + markedIds.length > 0 && (
+        <div className="exam-books-row">
+          {everWrongIds.length > 0 && <div className="exam-books-card">
+            <div><b>틀린 문제</b><small>{wrongIds.length ? `${wrongIds.length}문제 남음` : '모두 다시 맞혔어요'}</small></div>
+            <button type="button" className="eh-btn" onClick={() => setView({ name: 'wrongbook' })}>모아 보기</button>
+            {wrongIds.length > 0 && <button type="button" className="eh-btn line" onClick={() => start('wrong', shuffle(wrongIds))}>다시 풀기</button>}
+          </div>}
+          {markedIds.length > 0 && <div className="exam-books-card">
+            <div><b>북마크</b><small>{markedIds.length}문제</small></div>
+            <button type="button" className="eh-btn" onClick={() => setView({ name: 'markbook' })}>모아 보기</button>
+            <button type="button" className="eh-btn line" onClick={() => start('marked', shuffle(markedIds))}>다시 풀기</button>
+          </div>}
+        </div>
+      )}
+      {hasSets && setsBlock}
 
       {/* 문제집 설명은 띄우지 않는다. 복기 문제처럼 꼭 알아야 할 것만 한 줄로 */}
       {SOURCE_KINDS[company.source?.kind]?.short && <p className="exam-source-note">{SOURCE_KINDS[company.source.kind].short}</p>}
@@ -484,7 +457,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
                 <button key={k} className="exam-section" onClick={() => start('unit', qs.map(q => q.id), k)}>
                   <span className="t">{s.name}</span>
                   <span className="d">{s.sub}</span>
-                  <span className="d">{qs.length}문제, 최근 {done}문제 중 {right}문제 정답</span>
+                  <span className="d">{qs.length}문제{done > 0 && `, 최근 ${done}문제 중 ${right}문제 정답`}</span>
                   <span className="bar"><i style={{ width: `${qs.length ? Math.round(right / qs.length * 100) : 0}%` }} /></span>
                 </button>
               );
@@ -514,7 +487,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
                 <button key={k} className="exam-section cpp" onClick={() => start('cpp', shuffle(qs.map(q => q.id)), k)}>
                   <span className="t">{g.name}</span>
                   <span className="d">{g.sub}</span>
-                  <span className="d">{qs.length}문제, 최근 {done}문제 중 {right}문제 정답</span>
+                  <span className="d">{qs.length}문제{done > 0 && `, 최근 ${done}문제 중 ${right}문제 정답`}</span>
                   <span className="bar"><i style={{ width: `${qs.length ? Math.round(right / qs.length * 100) : 0}%` }} /></span>
                 </button>
               );

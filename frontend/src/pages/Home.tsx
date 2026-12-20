@@ -1,56 +1,47 @@
 import { Link } from 'react-router-dom';
 import StudyGoal from '../components/StudyGoal';
-import SolveRank from '../components/SolveRank';
 import ContinueCard from '../components/ContinueCard';
-import TodayCs from '../components/TodayCs';
+import { HubLinks } from '../components/HubList';
 
-const MENUS = [
-  { to: '/exam', tone: 'exam', tag: '전공필기', title: '기업별 기출문제', desc: '금융공기업, 공기업, 컴퓨터일반 기출 모의고사' },
-  { to: '/web', tone: 'web', tag: '웹 개발', title: '웹', desc: 'Spring, JPA 문제풀이와 웹 필수지식', isNew: true },
-  { to: '/tech-blogs', tone: 'news', tag: '개발 사례', title: '기업 기술블로그', desc: '19개 기업 기술블로그의 새 글을 매일 모아 읽기' },
+// 모든 학습 메뉴. 하려는 일(읽기, 풀기, 복습, 면접과 취업)로 묶는다
+const GROUPS = [
+  { title: '개념 읽기', links: [
+    { to: '/notes', title: '전공노트', sub: '운영체제, 네트워크, DB 질문과 답' },
+    { to: '/web-essentials', title: '웹노트', sub: 'HTTP, 세션, Spring 단골 질문' },
+    { to: '/tech-blogs', title: '기업 기술블로그', sub: '새 글을 매일 모아 읽기' },
+  ] },
+  { title: '문제 풀기', links: [
+    { to: '/exam', title: '전공필기', sub: '금융공기업, 공기업 모의고사' },
+    { to: '/web', title: '웹 개발', sub: 'Java, Spring, JPA와 실무형 문제' },
+    { to: '/ai', title: 'AI', sub: '머신러닝, 딥러닝, 생성형 AI' },
+    { to: '/topics', title: '주제별 통합', sub: '과목별로 모아 풀기' },
+    { to: '/calc', title: '계산 무한 연습', sub: '스케줄링, 서브넷 등 숫자 문제' },
+    { to: '/bug-hunt', title: '버그 찾기', sub: '코드를 읽고 원인 찾기' },
+  ] },
+  { title: '복습과 도전', links: [
+    { to: '/weak', title: '오답노트', sub: '틀린 문제를 10개씩 다시 풀기' },
+    { to: '/promotion-exam', title: '승급 시험', sub: '30문제로 등급 한 단계 올리기' },
+    { to: '/duel', title: '친구와 CS 대결', sub: '같은 10문제로 1:1' },
+    { to: '/quests', title: '오늘의 퀘스트', sub: '문제 풀고 포인트 받기' },
+  ] },
+  { title: '면접과 취업', links: [
+    { to: '/interview', title: '면접 연습', sub: '공통질문에 말로 답해 보기' },
+    { to: '/shorts', title: '면접 Shorts', sub: '1분 영상으로 보는 면접 질문' },
+    { to: '/certifications', title: '추천 자격증', sub: '시험 달력과 준비 순서' },
+  ] },
 ];
 
 export default function Home() {
   return (
-    <div className="fade-in home">
-      {/* 왼쪽은 소개와 시험 일정, 오른쪽은 문제 많이 푼 사람 순위 */}
-      <div className="home-top">
-        <div className="hero">
-          <p className="home-eyebrow">마이쿠키</p>
-          <h1>모든 학습 메뉴</h1>
-          <p>기출 기반 모의고사로 풀고, 틀린 문제는 다시 풉니다.</p>
-          <div className="home-cta">
-            <Link to="/notes" className="home-cta-btn primary">전공노트 →</Link>
-            <Link to="/duel" className="home-cta-btn">대결</Link>
-            <Link to="/promotion-exam" className="home-cta-btn">시험</Link>
-            <Link to="/account/retry" className="home-cta-btn">오답노트</Link>
-          </div>
-          <StudyGoal />
-        </div>
-        {/* 가운데 칸: 오늘의 CS 말풍선이 위에, 그 아래에 이어서 하기 카드 */}
-        <div className="home-mid">
-          <TodayCs />
-          <ContinueCard />
-        </div>
-        <SolveRank />
-      </div>
-
-      <div className="home-menu">
-        {MENUS.map((m, i) => (
-          <Link key={m.to} to={m.to} className={`home-menu-item ${m.tone}`}>
-            <span className="home-menu-head">
-              <span className="home-menu-no">{i + 1}</span>
-              <span className="home-menu-tag">{m.tag}</span>
-            </span>
-            <span className="home-menu-title">
-              {m.title}
-              {m.isNew && <span className="home-menu-new">NEW</span>}
-            </span>
-            <span className="home-menu-desc">{m.desc}</span>
-            <span className="home-menu-go">바로가기 →</span>
-          </Link>
-        ))}
-      </div>
+    <div className="fade-in all-menu">
+      <header className="page-header">
+        <Link to="/" className="back-link">← 홈으로</Link>
+        <h1>모든 학습 메뉴</h1>
+        <p>읽고, 풀고, 틀린 문제는 다시 봐요. 지금 필요한 것부터 고르세요.</p>
+        <StudyGoal />
+      </header>
+      <ContinueCard />
+      {GROUPS.map(g => <HubLinks key={g.title} title={g.title} links={g.links} />)}
     </div>
   );
 }

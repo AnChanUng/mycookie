@@ -3,7 +3,7 @@ import api from '../api';
 import { Link } from 'react-router-dom';
 import './SpringWritten.css';
 import { account, onAccountChange } from '../sync';
-import { Attempts, SpringScore } from './SpringAttempts';
+import { Attempts, SpringScore, ReviewAction } from './SpringAttempts';
 
 const currentToken = () => account()?.token || '';
 
@@ -43,7 +43,8 @@ function Practice({ token }: { token? }) {
 
   const question = questions[index];
   const [reviewEnabled, setReviewEnabled] = useState(false);
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  const [historyNotice, setHistoryNotice] = useState(null);
   const [notice, setNotice] = useState('');
   const [attemptId, setAttemptId] = useState(null);
   useEffect(() => {
@@ -55,29 +56,36 @@ function Practice({ token }: { token? }) {
     return () => controller.abort();
   }, [token]);
 
-  async function review() {
-    if (busy || !result?.heldCount || !reviewEnabled) return;
+  async function review(entry = null) {
+    const target = entry?.id ?? attemptId;
+    const grade = entry?.grade ?? result;
+    if (busy || !grade?.heldCount || !reviewEnabled) return;
+    const notify = (message: string) => {
+      if (entry) setHistoryNotice({ id: target, message });
+      else setNotice(message);
+    };
     setBusy(true);
-    setReviewing(true);
-    setNotice('');
+    setReviewing(entry ? target : 'current');
+    setHistoryNotice(null);
+    if (!entry || target === attemptId) setNotice('');
     try {
       const { data } = await api.post('/practice/spring-written/' + question.id + '/ai-review',
-        { answer, attemptId, consent: true },
+        { answer: entry?.answer ?? answer, attemptId: target, consent: true },
         { headers: { Authorization: 'Bearer ' + token }, timeout: 12000 });
       if (data.status === 'REVIEWED' || data.status === 'UNCHANGED') {
-        setResult(data.grade);
-        setNotice(data.status === 'REVIEWED' ? 'AI로 보류 항목을 다시 채점했어요. 근거와 점수를 확인해 주세요.'
+        if (!entry || target === attemptId) setResult(data.grade);
+        if (target) setPrevious(p => p?.id === target ? { ...p, grade: data.grade } : p);
+        notify(data.status === 'REVIEWED' ? 'AI로 보류 항목을 다시 채점했어요. 근거와 점수를 확인해 주세요.'
           : '이미 검토했거나 다시 채점할 수 없는 기록이에요.');
       } else {
-        setNotice(reviewMessages[data.status] || reviewMessages.UNAVAILABLE);
+        notify(reviewMessages[data.status] || reviewMessages.UNAVAILABLE);
       }
-      if (attemptId) setRevision(r => r + 1);
     } catch {
-      setNotice('결과를 받지 못해 기존 점수를 표시해요.' + (attemptId ? ' 제출 이력도 확인해 주세요.' : ''));
-      if (attemptId) setRevision(r => r + 1);
+      notify('결과를 받지 못해 기존 점수를 표시해요.' + (target ? ' 제출 이력도 확인해 주세요.' : ''));
     } finally {
+      if (target) setRevision(r => r + 1);
       setBusy(false);
-      setReviewing(false);
+      setReviewing(null);
     }
   }
 
@@ -119,7 +127,7 @@ function Practice({ token }: { token? }) {
         {questions.map((q, i) => <button key={q.id} type="button" className="sw-pick" aria-label={`${i + 1}번 문제`} aria-pressed={i === index} disabled={busy}
           onClick={() => {
             if (i === index) return;
-            setPrevious(null); setRequestId(null); setIndex(i); setAnswer(''); setResult(null); setError('');
+            setPrevious(null); setRequestId(null); setAttemptId(null); setHistoryNotice(null); setIndex(i); setAnswer(''); setResult(null); setError('');
           }}>{i + 1}</button>)}
       </nav>
 
@@ -140,10 +148,10 @@ function Practice({ token }: { token? }) {
         <label htmlFor="sw-answer" className="sw-label">내 답안</label>
         <textarea id="sw-answer" maxLength={2000} rows={7} required disabled={busy} value={answer}
           placeholder="핵심 개념, 이유, 예시 순서로 적어 보세요."
-          onChange={e => { setRequestId(null); setAnswer(e.target.value); setResult(null); }} />
+          onChange={e => { setRequestId(null); setAttemptId(null); setAnswer(e.target.value); setResult(null); }} />
         <div className="sw-row">
           <span className="sw-count">{answer.length} / 2000</span>
-          <button className="exam-btn primary" disabled={busy || !answer.trim()}>{reviewing ? 'AI 재검토 중…' : busy ? '채점 중…' : '채점하기'}</button>
+          <button className="exam-btn primary" disabled={busy || !answer.trim()}>{reviewing === 'current' ? 'AI 재검토 중…' : busy ? '채점 중…' : '채점하기'}</button>
         </div>
         {token ? <label className="sw-save"><input type="checkbox" checked={save} disabled={busy}
           onChange={e => setSave(e.target.checked)} /> 답안과 채점 결과를 내 계정에 저장해요(삭제하기 전까지)</label>
@@ -158,13 +166,8 @@ function Practice({ token }: { token? }) {
           <div className="sw-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < result.score ? 'on' : i < result.score + result.heldCount ? 'held' : ''} />)}</div>
         </div>
         {result.heldCount > 0 && <p>보류한 항목은 아직 점수에 포함하지 않았어요. 설명을 보완해 다시 제출해 주세요. 관리자에게 자동으로 전송되지는 않아요.</p>}
-        {reviewEnabled && result.heldCount > 0 && <div className="sw-ai-review">
-          <p>아래 버튼을 누르면 문제와 보류 기준, 답안 전체를 Google Gemini에 보내는 데 동의하게 돼요. 개인정보는 입력하지 마세요.
-            {attemptId && ' 재검토 결과는 이 제출 이력에도 반영돼요.'}</p>
-          <button type="button" className="exam-btn sm primary" disabled={busy} onClick={review}>
-            {reviewing ? '검토 중…' : '동의하고 보류 항목 AI 재검토'}
-          </button>
-        </div>}
+        {reviewEnabled && result.heldCount > 0 && <ReviewAction saved={!!attemptId}
+          disabled={busy} reviewing={reviewing === 'current'} onReview={() => review()} />}
         {notice && <p role="status">{notice}</p>}
         <p className="sw-muted">기준 하나에 1점이에요. 다른 표현으로 쓴 답은 자동 채점이 놓칠 수 있어요.</p>
         <ul className="sw-criteria">{result.items.map(item => <li key={item.criterion} className={item.holdReason ? 'hold' : item.evidence ? 'ok' : 'miss'}>
@@ -181,12 +184,14 @@ function Practice({ token }: { token? }) {
       </section>}
 
       {token && <Attempts key={question.id} revision={revision} token={token} question={question.id}
-        busy={busy} onDelete={id => {
+        busy={busy} onReview={reviewEnabled ? review : undefined} reviewing={reviewing}
+        reviewNotice={historyNotice} onDelete={id => {
           if (previous?.id === id) setPrevious(null);
           if (attemptId === id) setAttemptId(null);
           setRequestId(null);
         }} onRewrite={entry => {
           setPrevious(entry);
+          setAttemptId(null);
           setAnswer(entry.answer);
           setResult(null);
           setRequestId(null);

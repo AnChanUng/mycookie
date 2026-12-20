@@ -10,7 +10,7 @@ export const STUDY_CATEGORIES = STUDY_GROUPS.flatMap(g => g.categories).map(id =
 
 // 마이쿠키 질문 묶음이 들어갈 분야. 묶음과 다른 분야에 둘 질문만 ITEM_PLACE에 따로 적는다
 const PLACE = {
-  spring: 'spring', db: 'db', 'redis-kafka': 'cache', realtime: 'web', security: 'security', 'search-ai': 'ai',
+  spring: 'spring', api: 'web', db: 'db', sql: 'db', 'redis-kafka': 'cache', realtime: 'web', security: 'security', 'search-ai': 'ai',
   infra: 'infra', frontend: 'frontend', quality: 'testing', web: 'spring', java: 'java', network: 'network', integration: 'web', linux: 'ops',
 };
 export const ITEM_PLACE = {

@@ -118,4 +118,46 @@ class SpringAttemptTest {
         assertEquals("UNCHANGED", api.review("di", input, owner).status());
         verify(client, times(1)).evaluate(any(), any(), any());
     }
+
+    @Test void reviewOldHoldWithoutRegradingFinalItemsOrCreatingAnotherRow() throws Exception {
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var auth = mock(AuthService.class);
+        var practice = new SpringWrittenPractice(mapper);
+        var attempts = new SpringAttemptController(repository, practice, auth, mock(RoleService.class), mapper);
+        var client = mock(SpringReviewClient.class);
+        var api = new SpringReviewController(new SpringHeldReview(client, true, 3, 30), practice, repository, auth, mapper);
+        var request = new MockHttpServletRequest();
+        var user = User.builder().nickname("writer").password("test").build();
+        em.persist(user);
+        when(auth.requireUser(request)).thenReturn(user);
+        var id = UUID.randomUUID();
+        String text = "저장소를 안 주고는 이 서비스를 만들 수 없고 한번 꽂은 참조는 final이라 다른 걸로 갈아 끼우지 못해요.";
+        var initial = attempts.save("di", new SpringAttemptController.Save(id, text), request);
+        assertEquals(1, initial.grade().score());
+        var old = new java.util.ArrayList<>(initial.grade().items());
+        var row = repository.findById(id).orElseThrow();
+        var input = new SpringReviewController.Submission(text, id, true);
+        old.set(1, new SpringWrittenGrader.Item(old.get(1).criterion(), null, "힌트", "보류"));
+        row.gradeJson = mapper.writeValueAsString(new SpringWrittenGrader.Grade(0, old));
+        assertEquals("UNCHANGED", api.review("di", input, request).status());
+        old.set(1, new SpringWrittenGrader.Item(old.get(1).criterion(), null, "힌트", null));
+        row.gradeJson = mapper.writeValueAsString(new SpringWrittenGrader.Grade(0, old));
+        em.flush();
+        em.clear();
+        verifyNoInteractions(client);
+        when(client.configured()).thenReturn(true);
+        when(client.evaluate(initial.prompt(), java.util.List.of(old.get(2).criterion()), text))
+            .thenReturn(mapper.createArrayNode().add("final이라 다른 걸로 갈아 끼우지 못해요"));
+        assertEquals("REVIEWED", api.review("di", input, request).status());
+        em.clear();
+        var history = attempts.history("di", 0, request).items();
+        assertEquals(1, history.size());
+        var saved = history.get(0);
+        assertEquals(id, saved.id());
+        assertEquals(1, saved.grade().score());
+        assertEquals(old.get(1), saved.grade().items().get(1));
+        assertTrue(saved.grade().items().get(2).aiReviewed());
+        assertEquals("UNCHANGED", api.review("di", input, request).status());
+        verify(client, times(1)).evaluate(any(), any(), any());
+    }
 }

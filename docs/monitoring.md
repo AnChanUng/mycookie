@@ -4,7 +4,7 @@
 
 | 대시보드 | 보는 것 |
 | --- | --- |
-| **MyCookie Server** (첫 화면) | 서버 CPU, 메모리, 디스크 사용률, 컨테이너별 메모리(한도 대비), CPU |
+| **MyCookie Server** (첫 화면) | 서버 CPU, 메모리, 디스크 사용률, 컨테이너별 메모리(한도 대비), CPU, 운영 DB 커넥션 풀 |
 | **MyCookie Logs** | 환경, 서비스, 레벨, 검색어로 로그 찾기, ERROR 수, 레벨별 로그 양 |
 
 - 장애를 **알려 주는** 것은 Mattermost 긴급 알림(`CriticalErrorAlerts`, `healthcheck.py`)이 맡고, Grafana는 알림을 받은 뒤 **자세히 보는** 곳입니다. Grafana 알림 기능은 켜지 않습니다(알림이 두 군데서 오지 않게).
@@ -35,6 +35,27 @@
 공유 인프라는 이렇게 나뉘어 있어 `shared`로 둡니다. PostgreSQL은 DB와 계정(`cookie_prod`, `cookie_staging`), Redis는 키 앞머리(`prod:`, `staging:`), Kafka는 토픽과 소비자 그룹(`prod.*`/`cookie-prod`, `staging.*`/`cookie-staging`)으로 나뉩니다.
 
 **가리는 값:** 이메일, IP, Bearer 토큰, JWT, `password=`/`token=` 같은 값, DB 주소의 비밀번호. Loki에 저장되기 전에 가립니다(`config.alloy`의 `stage.replace`).
+
+## 커넥션 풀
+
+백엔드의 DB 커넥션 풀(HikariCP, 10개) 상태를 **MyCookie Server** 맨 아래 두 패널에서 봅니다.
+
+| 패널 | 보는 법 |
+| --- | --- |
+| 운영 DB 커넥션 풀 | 사용 중이 풀 크기에 붙어 있고 기다리는 요청이 0보다 크면 풀이 모자란 상태입니다 |
+| 운영 DB 커넥션 얻는 시간 | 평소에는 1ms 아래입니다. 최대가 수백 ms로 오르면 화면이 느려지기 시작합니다 |
+
+- **경로:** 백엔드 관리 포트(`9091/actuator/prometheus`) → Alloy가 15초마다 읽음 → Prometheus. 메모리를 아끼려고 `hikaricp_connections*`만 남깁니다.
+- **왜 관리 포트를 따로 두나:** nginx에서 경로를 막는 방법은 규칙 하나가 빠지면 바로 열립니다. 포트를 나누면 nginx와 터널이 아는 8080에는 지표가 아예 없고, 9091은 컨테이너 네트워크 안에서만 닿습니다. 8080의 `/actuator`도 보안 필터가 계속 막습니다.
+- **알림:** 기다리는 요청이 1분(`ALERT_POOL_WAIT_SECONDS`) 동안 끊기지 않으면 백엔드(`PoolWaitAlert`)가 Mattermost로 알리고 30분 동안 다시 보내지 않습니다. 커넥션을 못 얻어 오류가 나는 경우는 기존 긴급 알림이 맡습니다.
+
+설정이 바뀌면 백엔드를 배포한 뒤 홈서버에서 모니터링을 다시 띄웁니다.
+
+```sh
+sudo /srv/devcookie/app/deploy/monitoring/up.sh
+```
+
+`config.alloy`만 바뀐 경우에는 컨테이너가 다시 만들어지지 않으므로 `sudo docker restart mycookie-monitoring-alloy-1`도 실행합니다.
 
 ## 접근 제어
 
