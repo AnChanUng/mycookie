@@ -30,6 +30,11 @@ public interface NewsletterSubscriberRepository extends JpaRepository<Newsletter
 
     long countByStatus(com.csstudy.backend.entity.NewsletterSubscriber.Status status);
 
+    // 지금 구독자가 지금까지 받은 세트 수와 그 인원([세트 수, 인원])
+    @Query("select s.setsSent, count(s) from NewsletterSubscriber s where s.status = com.csstudy.backend.entity.NewsletterSubscriber.Status.ACTIVE "
+            + "and s.setsSent > 0 group by s.setsSent")
+    List<Object[]> countBySetsSent();
+
     // 자리를 차지한 수: 구독 중인 사람 + 확인 링크가 아직 유효한 신청
     @Query("select count(s) from NewsletterSubscriber s where s.status = com.csstudy.backend.entity.NewsletterSubscriber.Status.ACTIVE "
             + "or (s.status = com.csstudy.backend.entity.NewsletterSubscriber.Status.PENDING and s.confirmSentAt >= :since)")

@@ -120,8 +120,10 @@ export default function PointShopPage() {
     return <button type="button" className={`ps-goal-btn${on ? ' on' : ''}`} aria-pressed={on} aria-label={`${label} 목표로 정하기`} title={on ? '목표 그만두기' : '목표로 정하기'} disabled={!!busy} onClick={() => setGoal(on ? null : key)}>{on ? '♥' : '♡'}</button>;
   };
   const owned = s?.owned || [];
+  // 서버가 준 순서와 상관없이 늘 싼 것부터 늘어놓는다(값이 같으면 서버 순서)
+  const shop = [...(s?.shop || [])].sort((a, b) => a.price - b.price);
   // 신화는 줄 진열대 대신 맨 위에 크게 보여 준다
-  const mythic = (s?.shop || []).filter(i => describeItem(i.key).rarity === '신화');
+  const mythic = shop.filter(i => describeItem(i.key).rarity === '신화');
 
   return <div className="ps fade-in">
     <header className="page-header">
@@ -197,7 +199,7 @@ export default function PointShopPage() {
     </section>}
 
     {KINDS.map(({ kind, title, note }) => {
-      const list = (s?.shop || []).filter(i => i.key.startsWith(`${kind}:`) && !mythic.includes(i));
+      const list = shop.filter(i => i.key.startsWith(`${kind}:`) && !mythic.includes(i));
       if (!list.length) return null;
       return <section key={kind} className="ps-section">
         <div className="ps-section-head"><h2>{title}</h2><span>{note}</span></div>

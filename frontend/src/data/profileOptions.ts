@@ -5,7 +5,8 @@ export const PROFILE_AVATARS = ['🍪', '🐱', '🐶', '🦊', '🐼', '🐧', 
 // 상점 아이콘 이름(상점 카드에 "아이콘 🦄" 대신 보여 준다)
 export const SHOP_AVATAR_NAMES = { '🦄': '유니콘', '🐲': '용', '👑': '왕관', '🍩': '도넛', '🧠': '두뇌', '💎': '다이아몬드', '🎀': '리본', '🌸': '벚꽃', '🦋': '나비', '🍓': '딸기', '🧸': '곰인형', '🐹': '햄스터', '🌷': '튤립', '🔮': '수정구슬', '🐉': '황룡', '🌌': '은하', '👽': '외계인', '🪐': '토성' };
 // 🧠 🐲 💎 🐉은 상점에서 내렸다(서버 PointService.RETIRED). 이미 산 사람은 꾸미기 화면에서 계속 고를 수 있다
-export const SHOP_AVATARS = ['🦄', '👑', '🍩', '🎀', '🌸', '🦋', '🍓', '🧸', '🐹', '🌷', '🔮', '🌌', '👽', '🪐', '🧠', '🐲', '💎', '🐉'];
+// 로그인 전 미리 보기와 꾸미기 화면이 이 순서를 쓴다. 테마와 테두리의 상점 품목도 싼 것부터 적는다
+export const SHOP_AVATARS = ['🌷', '🍩', '🍓', '🧸', '🐹', '🌸', '🎀', '🦋', '🦄', '👑', '🔮', '👽', '🌌', '🪐', '🧠', '🐲', '💎', '🐉'];
 // 레어, 전설, 신화 아이콘. 프로필 카드에서 아이콘 뒤에 빛이 돈다
 export const SHOP_AVATAR_RARITY = { '🔮': '레어', '👽': '레어', '🌌': '전설', '🐉': '전설', '🪐': '신화' };
 // 등급 이름을 화면 클래스(rare, legend, mythic)로 바꾼다
@@ -46,10 +47,10 @@ export const PROFILE_THEMES = [
   { key: 'sakura', label: '벚꽃', color: '#e0679a', shop: true },
   { key: 'ocean', label: '바다', color: '#0f9fb5', shop: true },
   { key: 'forest', label: '숲', color: '#2f9e44', shop: true },
-  { key: 'grape', label: '포도', color: '#8b5cf6', shop: true },
-  { key: 'ink', label: '먹물', color: '#3b4252', shop: true },
   { key: 'peach', label: '복숭아', color: '#f0806a', shop: true },
   { key: 'lavender', label: '라벤더', color: '#9b7be8', shop: true },
+  { key: 'grape', label: '포도', color: '#8b5cf6', shop: true },
+  { key: 'ink', label: '먹물', color: '#3b4252', shop: true },
   { key: 'rose', label: '로즈골드', color: '#c47a7f', shop: true },
   // 레어, 전설 테마는 배너가 여러 색으로 흐른다(gradient). color는 글자, 버튼 강조 색
   { key: 'opal', label: '오팔', color: '#7c6cf0', shop: true, rarity: '레어', gradient: 'linear-gradient(120deg, #7bf1d6, #8fb8ff 35%, #c3a1ff 65%, #ffb3de)' },
@@ -69,9 +70,9 @@ export const PROFILE_FRAMES = [
   { key: 'diamond', label: '다이아 반짝', minTier: 'DIAMOND' },
   { key: 'ruby', label: '루비 빛', minTier: 'RUBY' },
   { key: 'flame', label: '불꽃 고리', shop: true },
-  { key: 'rainbow', label: '무지개 고리', shop: true },
   { key: 'pastel', label: '파스텔 고리', shop: true },
   { key: 'ribbon', label: '리본 고리', shop: true },
+  { key: 'rainbow', label: '무지개 고리', shop: true },
   { key: 'heart', label: '하트 반짝', shop: true },
   { key: 'aurora', label: '오로라', shop: true, rarity: '레어' },
   { key: 'galaxy', label: '은하수', shop: true, rarity: '전설' },
