@@ -49,15 +49,6 @@ export const WEB_NOTE_DETAILS = {
     },
     tips: ['AI 도구를 쓸수록 "결과가 맞는지 검증하는 능력"의 가치가 커집니다. 코드 리뷰와 테스트 작성이 그 능력입니다.'],
   },
-  'wn-http-versions-o': {
-    wrong: {
-      0: 'HTTP/2는 TCP 위에서 동작합니다. UDP를 쓰는 건 HTTP/3입니다.',
-      1: '메서드와 상태 코드의 의미는 RFC 9110으로 모든 버전이 같습니다.',
-      2: 'HTTP/1.1은 지속 연결(keep-alive)이 기본입니다.',
-    },
-    tips: ['HTTP/2에서는 도메인 나누기나 파일 합치기 같은 HTTP/1.1 시절 최적화가 오히려 손해일 수 있습니다.'],
-  },
-  'wn-http-versions-s': { tips: ['QUIC은 TLS 1.3을 프로토콜 안에 포함해, 연결 수립 왕복이 TCP + TLS보다 적습니다.'] },
   'wn-http-methods-o': {
     wrong: {
       1: '맞는 설명입니다. PUT과 DELETE는 여러 번 보내도 결과는 같지만 상태를 바꿉니다.',

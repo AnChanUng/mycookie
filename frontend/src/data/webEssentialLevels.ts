@@ -17,7 +17,7 @@ export const WEB_LEVEL = {
   'web-spring-di': 1, 'web-spring-ioc': 1,
   // Lv.2 실무
   'web-operations': 2, 'web-growth': 2,
-  'web-http-versions': 2, 'web-rendering': 2, 'web-api-contract': 2, 'web-pagination': 2, 'web-graphql': 2,
+  'web-rendering': 2, 'web-api-contract': 2, 'web-pagination': 2, 'web-graphql': 2,
   'web-query-tuning': 2, 'web-cache-local-global': 2,
   'web-thread-safety': 2, 'web-parallelism': 2,
   'web-xss': 2, 'web-csrf': 2, 'web-dependencies': 2,

@@ -20,7 +20,7 @@ try {
   assert.ok(web.includes('href="/web/practical?start=exam"'));
   assert.ok(web.includes('href="/web-essentials"'));
   const { WEB_ESSENTIALS } = await server.ssrLoadModule('/src/data/webEssentials.ts');
-  assert.equal(WEB_ESSENTIALS.items.length, 57);
+  assert.equal(WEB_ESSENTIALS.items.length, 56);
   // NCS와 인적성 화면은 내렸다. 홈의 인적성 칸은 바깥 모의고사로 바로 보낸다
   const main = await readFile(new URL('../src/pages/Main.tsx', import.meta.url), 'utf8');
   assert.ok(!main.includes("to: '/aptitude'") && !main.includes("to: '/ncs'"));
@@ -32,5 +32,5 @@ try {
   const home = await readFile(new URL('../src/pages/Home.tsx', import.meta.url), 'utf8');
   const destinations = [...home.matchAll(/\{ to: '([^']+)'/g)].map(m => m[1]);
   assert.deepEqual(destinations, ['/exam', '/web', '/tech-blogs']);
-  console.log('PASS: aptitude goes outside, third web menu, Spring 60 questions, 57 web answers available');
+  console.log('PASS: aptitude goes outside, third web menu, Spring 60 questions, 56 web answers available');
 } finally { await server.close(); }

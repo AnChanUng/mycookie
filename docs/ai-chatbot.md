@@ -87,7 +87,7 @@
 | 자료 | 위치 | 분량 |
 | --- | --- | --- |
 | CS 학습 문서 | `backend/src/main/resources/content/**` | 109개 |
-| 웹 필수지식 | `frontend/src/data/webEssentials.ts` | 57개 |
+| 웹 필수지식 | `frontend/src/data/webEssentials.ts` | 56개 |
 | CS 노트 | `frontend/src/data/csNotes.ts` | 18개 |
 | **서비스 안내 문서 (새로 작성)** | `backend/src/main/resources/chatbot/guide/*.md` | 10~15개: 메뉴 안내, 등급과 승급, 순위, 대결, 문제집과 풀이 기록 동기화, 계정과 소셜 로그인, 결제, 이메일 구독, 제보, 자주 묻는 질문 |
 | 최근 패치노트 | `frontend/src/data/patchNotes.ts` | 최근 5개 버전 |
