@@ -1,5 +1,6 @@
 // 포인트 상점: 대표 아이콘도 카드 테마 · 아이콘 테두리처럼 한 줄 진열대로 넘기고, 레어 · 전설 품목은 표시가 붙는다
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,7 +20,7 @@ try {
   const avatars = ['🍩', '🍓', '🧸', '🐹', '🌸', '🎀', '🦋', '🦄', '👑', '🌷', '🔮', '🌌'];
   // 아이콘이 많아져도 쪽을 나누지 않고 한 줄에 모두 놓는다
   const extra = Array.from({ length: 11 }, (_, i) => `avatar:x${i}`);
-  const shop = [...avatars.map(a => ({ key: `avatar:${a}`, price: 300 })), ...extra.map(key => ({ key, price: 300 })),
+  const shop = [...avatars.map(a => ({ key: `avatar:${a}`, price: { '🌷': 10, '🔮': 5000, '🌌': 10000 }[a] || 300 })), ...extra.map(key => ({ key, price: 300 })),
     { key: 'theme:opal', price: 5000 }, { key: 'theme:nebula', price: 10000 }, { key: 'frame:galaxy', price: 10000 }, { key: 'frame:phoenix', price: 30000 }, { key: 'theme:eclipse', price: 30000 }];
   api.defaults.adapter = async config => {
     const data = config.url === '/points/attend' ? { earned: 0 } : { balance: 100, streak: 1, attendedToday: true, owned: [], history: [], shop, todaySolved: 0, quests: [], pendingSolved: 0, dailySolvedCap: 100 };
@@ -31,6 +32,20 @@ try {
   const rows = view.root.findAll(n => n.type === 'ul' && n.props.className === 'ps-grid');
   assert.deepEqual(rows.map(r => r.props['aria-label']), ['대표 아이콘', '카드 테마', '아이콘 테두리'], '세 줄 모두 같은 진열대');
   assert.equal(rows[0].findAll(n => n.type === 'li' && /ps-item/.test(n.props.className || '')).length, 23, '대표 아이콘 23개가 한 줄에');
+  const prices = row => row.findAll(n => n.props.className === 'ps-price').map(n => Number(text(n).replace(/[^0-9]/g, '')));
+  rows.forEach(r => assert.deepEqual(prices(r), prices(r).sort((a, b) => a - b), '싼 것부터'));
+  assert.ok(text(rows[0].findAll(n => n.type === 'li')[0]).includes('튤립'), '가장 싼 튤립이 맨 앞');
+  // 로그인 전 미리 보기와 꾸미기 화면이 쓰는 목록도 서버 가격 순서와 같다
+  const java = readFileSync(new URL('../../backend/src/main/java/com/csstudy/backend/service/PointService.java', import.meta.url), 'utf8');
+  const price = {};
+  for (const [, list, p] of java.matchAll(/for \(String a : List\.of\(([^)]*)\)\) m\.put\("avatar:" \+ a, (\d+)L\)/g)) for (const [, a] of list.matchAll(/"([^"]+)"/g)) price[`avatar:${a}`] = Number(p);
+  for (const [, key, p] of java.matchAll(/m\.put\("([^"]+:[^"]+)", (\d+)L\)/g)) price[key] = Number(p);
+  const { SHOP_AVATARS, PROFILE_THEMES, PROFILE_FRAMES } = await server.ssrLoadModule('/src/data/profileOptions.ts');
+  for (const keys of [SHOP_AVATARS.map(a => `avatar:${a}`), PROFILE_THEMES.filter(t => t.shop).map(t => `theme:${t.key}`), PROFILE_FRAMES.filter(t => t.shop).map(t => `frame:${t.key}`)]) {
+    const order = keys.map(k => price[k]).filter(Boolean);
+    assert.ok(order.length >= 10, '서버 가격을 읽음');
+    assert.deepEqual(order, [...order].sort((a, b) => a - b), '목록도 가격순');
+  }
   const all = text(view.toJSON());
   assert.ok(all.includes('레어') && all.includes('전설'), '레어 · 전설 표시');
   assert.ok(all.includes('수정구슬 아이콘') && all.includes('은하 아이콘') && all.includes('오팔 테마') && all.includes('성운 테마'));
