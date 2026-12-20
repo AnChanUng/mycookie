@@ -66,4 +66,4 @@ docker exec -i cs-k6-pg psql -U postgres -d cs_study_k6 < load-tests/seed.sql
 k6 run -e USERS=30 load-tests/progress-sync.js
 ```
 
-커넥션 풀 지표는 부하테스트 프로필에서만 루프백 관리 포트(`127.0.0.1:18081/actuator/metrics`)로 열립니다. 서비스 포트의 `/actuator`는 보안 필터가 계속 막고, 운영 설정은 `health`만 노출합니다.
+부하 테스트에서는 커넥션 풀 지표를 루프백 관리 포트(`127.0.0.1:18081/actuator/metrics`)로 읽습니다. 운영에서는 Grafana로 보고, 기다리는 요청이 1분 넘게 이어지면 Mattermost로 알립니다([모니터링](monitoring.md#커넥션-풀)). 서비스 포트의 `/actuator`는 두 경우 모두 보안 필터가 막습니다.
