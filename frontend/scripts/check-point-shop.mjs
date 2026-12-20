@@ -20,7 +20,7 @@ try {
   // 아이콘이 많아져도 쪽을 나누지 않고 한 줄에 모두 놓는다
   const extra = Array.from({ length: 11 }, (_, i) => `avatar:x${i}`);
   const shop = [...avatars.map(a => ({ key: `avatar:${a}`, price: 300 })), ...extra.map(key => ({ key, price: 300 })),
-    { key: 'theme:opal', price: 5000 }, { key: 'theme:nebula', price: 10000 }, { key: 'frame:galaxy', price: 10000 }];
+    { key: 'theme:opal', price: 5000 }, { key: 'theme:nebula', price: 10000 }, { key: 'frame:galaxy', price: 10000 }, { key: 'frame:phoenix', price: 30000 }, { key: 'theme:eclipse', price: 30000 }];
   api.defaults.adapter = async config => {
     const data = config.url === '/points/attend' ? { earned: 0 } : { balance: 100, streak: 1, attendedToday: true, owned: [], history: [], shop, todaySolved: 0, quests: [], pendingSolved: 0, dailySolvedCap: 100 };
     return { data, status: 200, statusText: 'OK', headers: {}, config };
@@ -35,6 +35,11 @@ try {
   assert.ok(all.includes('레어') && all.includes('전설'), '레어 · 전설 표시');
   assert.ok(all.includes('수정구슬 아이콘') && all.includes('은하 아이콘') && all.includes('오팔 테마') && all.includes('성운 테마'));
   assert.ok(view.root.findAll(n => /ps-item legend/.test(n.props.className || '')).length >= 3, '전설 품목은 전설 카드');
+  // 신화 품목은 맨 위에 크게 한 번만 나오고, 줄 진열대에는 겹쳐 나오지 않는다
+  assert.equal(view.root.findAll(n => /^ps-myth( |$)/.test(n.props.className || '')).length, 2, '신화 품목 2개');
+  assert.ok(!text(rows[1]).includes('개기일식') && !text(rows[2]).includes('불사조'), '진열대에는 신화 없음');
+  // 내역은 별도 화면으로 옮겼다
+  assert.ok(!all.includes('최근 30건') && view.root.findAll(n => n.type === 'a' && n.props.href === '/points').length === 1, '포인트 내역 링크');
   // 상점에는 아이템만 둔다. 퀘스트와 포인트 받는 법은 /quests 화면에 있다
   assert.ok(!all.includes('20, 50, 100, 150, 300P') && !all.includes('문제 풀러 가기'), '상점에는 퀘스트 · 받는 법 없음');
   const { default: Quests } = await server.ssrLoadModule('/src/pages/QuestPage.tsx');
@@ -42,6 +47,29 @@ try {
   await act(async () => { quests = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Quests))); });
   assert.ok(text(quests.toJSON()).includes('20, 50, 100, 150, 300P'), '퀘스트 화면에 승급 포인트 안내');
   quests.unmount();
+  // 포인트 내역: 산 아이템 이름, 예전 기록의 기호 정리, 이어 보기
+  const asked = [];
+  api.defaults.adapter = async config => {
+    asked.push(config.params);
+    const data = config.params.before ? { balance: 70, next: null, entries: [{ id: 1, amount: 10, reason: 'ATTEND', memo: '출석 7일째 \u00b7 연속 출석 보너스', at: '2026-12-19T01:00:00Z' }] }
+      : { balance: 70, next: 2, entries: [{ id: 3, amount: -5000, reason: 'PURCHASE', memo: 'theme:opal', at: '2026-12-21T01:00:00Z' }, { id: 2, amount: -20, reason: 'PURCHASE', memo: '상점 구매', at: '2026-12-21T00:00:00Z' }] };
+    return { data, status: 200, statusText: 'OK', headers: {}, config };
+  };
+  const wait = () => new Promise(r => setTimeout(r, 30));
+  const { default: History } = await server.ssrLoadModule('/src/pages/PointHistoryPage.tsx');
+  let history;
+  await act(async () => { history = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(History))); });
+  await act(wait);
+  assert.ok(text(history.toJSON()).includes('오팔 테마') && text(history.toJSON()).includes('-5,000P'), '산 아이템 이름과 금액');
+  await act(async () => { history.root.findAll(n => n.type === 'button' && text(n) === '더 보기')[0].props.onClick(); });
+  await act(wait);
+  assert.deepEqual(asked.at(-1), { type: 'all', before: 2 });
+  assert.equal(history.root.findAll(n => n.type === 'section').length, 2, '날짜별 묶음');
+  assert.ok(text(history.toJSON()).includes('출석 7일째, 연속 출석 보너스'), '구분 기호는 쉼표로');
+  await act(async () => { history.root.findAll(n => n.type === 'input')[2].props.onChange(); });
+  await act(wait);
+  assert.deepEqual(asked.at(-1), { type: 'spent' });
+  await act(async () => history.unmount());
   console.log('PASS: 대표 아이콘 한 줄 진열대, 레어 · 전설 테마 · 아이콘 표시');
 } finally {
   if (view) await act(async () => view.unmount());

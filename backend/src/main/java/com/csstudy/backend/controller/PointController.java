@@ -29,6 +29,13 @@ public class PointController {
         return points.attend(auth.requireUser(request));
     }
 
+    // 포인트 내역. type은 all, earned(받은 것), spent(쓴 것). before는 앞 응답의 next
+    @GetMapping("/history")
+    public PointService.History history(@RequestParam(required = false) Long before,
+                                        @RequestParam(defaultValue = "all") String type, HttpServletRequest request) {
+        return points.history(auth.requireUser(request), before, type);
+    }
+
     @PostMapping("/shop")
     public PointService.Summary buy(@RequestBody Map<String, String> body, HttpServletRequest request) {
         return points.buy(auth.requireUser(request), body == null ? null : body.get("item"));

@@ -1,6 +1,6 @@
 /* 포인트 상점: 첫 화면과 같은 흰 면 + 얇은 테두리, 강조 색 하나 */
 .ps { padding-bottom: var(--ds-s10); }
-.ps-card, .ps-hero, .ps-rules > div, .ps-item, .ps-history { border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl); background: var(--ds-surface); }
+.ps-card, .ps-hero, .ps-rules > div, .ps-item { border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl); background: var(--ds-surface); }
 .ps-empty { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-s4); padding: var(--ds-s5) var(--ds-s6); margin-bottom: var(--ds-s5); }
 .ps-empty p { margin: 0; font-size: var(--ds-fs-small); color: var(--ds-text-2); }
 
@@ -53,14 +53,6 @@
 .ps-swatch { width: 56px; height: 56px; border-radius: 50%; background: var(--swatch-bg, linear-gradient(135deg, var(--swatch), color-mix(in srgb, var(--swatch) 55%, #fff))); }
 .ps-price { font-size: var(--ds-fs-small); font-weight: 800; color: var(--ds-brand); font-variant-numeric: tabular-nums; }
 
-.ps-history { margin: 0; padding: var(--ds-s2) 0; list-style: none; }
-.ps-history li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; align-items: center; gap: var(--ds-s3); padding: 10px var(--ds-s5); font-size: var(--ds-fs-small); }
-.ps-history li + li { border-top: 1px solid var(--ds-line); }
-.ps-history-reason { font-weight: 700; color: var(--ds-text-2); }
-.ps-history-memo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-text-3); }
-.ps-history time { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
-.ps-history b { min-width: 72px; text-align: right; color: var(--ds-brand); font-variant-numeric: tabular-nums; }
-.ps-history b.minus { color: var(--ds-text-2); }
 .ps-none { font-size: var(--ds-fs-small); color: var(--ds-text-3); }
 
 /* 오늘의 퀘스트: 진행 막대 세 칸 */
@@ -81,8 +73,6 @@
   .ps-hero, .ps-empty { flex-direction: column; align-items: stretch; }
   .ps-attend { justify-items: stretch; }
   .ps-rules { grid-template-columns: 1fr; }
-  .ps-history li { grid-template-columns: 60px minmax(0, 1fr) auto; }
-  .ps-history time { display: none; }
 }
 
 /* 레어 · 전설 아이템: 카드부터 다르게 */
@@ -164,3 +154,56 @@
 .ps-peek-lock { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
 @media (max-width: 720px) { .ps-peek-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .ps-peek-grid li:nth-child(n + 5) { display: none; } }
+
+/* 내 포인트 옆에서 내역 화면으로 */
+.ps-history-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px; border: 1px solid var(--ds-line-strong); border-radius: 999px; background: var(--ds-surface); color: var(--ds-text-2); font-size: var(--ds-fs-small); font-weight: 700; text-decoration: none; transition: border-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease); }
+.ps-history-link:hover { border-color: var(--ds-brand); color: var(--ds-brand); }
+
+/* 신화: 낮 화면에서도 어두운 무대 위에 크게 올린다 */
+.ps-mythic { margin-top: var(--ds-s8); }
+.ps-mythic > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ds-s3); margin: 0; padding: 0; list-style: none; }
+.ps-myth { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--ds-r-xl); background: #0d0a14; color: #fff; box-shadow: 0 18px 36px -24px rgba(20, 8, 31, .9); transition: transform .2s var(--ds-ease); }
+.ps-myth:hover { transform: translateY(-4px); }
+.ps-myth-stage { display: grid; place-items: center; height: 150px; background: radial-gradient(90px 90px at 50% 50%, rgba(255, 170, 80, .16), transparent), #120d1c; }
+.ps-myth-stage .pf-avatar { background: #231a33; }
+.ps-myth-info { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: var(--ds-s4); }
+.ps-myth-info small { font-size: var(--ds-fs-caption); color: #b3a9c4; }
+.ps-myth-info b { font-size: var(--ds-fs-title); }
+.ps-myth-price { font-weight: 800; color: #ffc46b; font-variant-numeric: tabular-nums; }
+.ps-myth-bar { display: block; height: 4px; margin: var(--ds-s2) 0 var(--ds-s3); overflow: hidden; border-radius: 999px; background: #2c2340; }
+.ps-myth-bar i { display: block; height: 100%; border-radius: inherit; background: #ffb04d; }
+.ps-myth button { min-height: 40px; margin-top: auto; border: 0; border-radius: var(--ds-r-md); background: #ffb04d; color: #1d1206; font: inherit; font-size: var(--ds-fs-small); font-weight: 800; cursor: pointer; }
+.ps-myth button:hover:not(:disabled) { background: #ffc46b; }
+.ps-myth button:disabled { background: #2c2340; color: #cfc6dd; cursor: default; }
+@media (max-width: 1000px) { .ps-mythic > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .ps-myth-stage { height: 124px; } .ps-myth-info { padding: var(--ds-s3); } }
+@media (prefers-reduced-motion: reduce) { .ps-myth, .ps-myth:hover { transform: none; transition: none; } }
+
+/* 포인트 내역 화면 */
+.ph { max-width: 760px; margin-inline: auto; }
+.ph-top { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ds-s4); margin-bottom: var(--ds-s6); }
+.ph-types { display: inline-flex; margin: 0; padding: 4px; border: 0; border-radius: var(--ds-r-md); background: var(--ds-surface-2); }
+.ph-types label { position: relative; cursor: pointer; }
+.ph-types input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ph-types span { display: grid; place-items: center; min-height: 36px; padding: 0 14px; border-radius: calc(var(--ds-r-md) - 3px); font-size: var(--ds-fs-small); font-weight: 700; color: var(--ds-text-2); white-space: nowrap; }
+.ph-types input:checked + span { background: var(--ds-surface); color: var(--ds-brand); box-shadow: 0 1px 4px rgba(15, 23, 42, .14); }
+.ph-types input:focus-visible + span { outline: 2px solid var(--ds-brand); outline-offset: 2px; }
+.ph-day { margin-bottom: var(--ds-s6); }
+.ph-day h2 { margin: 0 0 var(--ds-s2); font-size: var(--ds-fs-small); font-weight: 700; color: var(--ds-text-3); }
+.ph-day ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-line-strong); border-radius: var(--ds-r-xl); background: var(--ds-surface); }
+.ph-day li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--ds-s3); padding: var(--ds-s3) var(--ds-s5); }
+.ph-day li + li { border-top: 1px solid var(--ds-line); }
+.ph-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ds-surface-2); font-size: 18px; }
+.ph-day li div { display: grid; gap: 2px; min-width: 0; }
+.ph-day li b { overflow-wrap: anywhere; font-size: var(--ds-fs-body); }
+.ph-day li small { font-size: var(--ds-fs-caption); color: var(--ds-text-3); }
+.ph-day li strong { color: var(--ds-brand); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ph-day li strong.minus { color: var(--ds-text); }
+.ph-none { padding: var(--ds-s10) 0; text-align: center; font-size: var(--ds-fs-small); color: var(--ds-text-3); }
+.ph-more { width: 100%; }
+.ph-retry { border: 0; background: none; color: var(--ds-brand); font: inherit; font-weight: 800; cursor: pointer; }
+@media (max-width: 640px) {
+  .ph-top { flex-direction: column; align-items: stretch; }
+  .ph-types label { flex: 1; }
+  .ph-day li { padding: var(--ds-s3) var(--ds-s4); }
+}

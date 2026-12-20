@@ -39,7 +39,7 @@ export const NO_SITEMAP = new Set(['/concepts']);
 // 비밀번호로 보호하는 개인 페이지와 1회용 메일 링크만 막는다(주소가 노출되면 안 되는 곳)
 const PRIVATE = /^\/(auth|newsletter|daily|private|p|admin|chanung|x)(\/|$)/;
 // 공개 주소지만 사람마다 내용이 달라 검색 결과로 쓸모없는 화면(내 계정, 오답노트, 결제 결과, 검색 결과 등)
-const PERSONAL = /^\/(account|weak|search|payments|shop|quests|stats)(\/|$)/;
+const PERSONAL = /^\/(account|weak|search|payments|shop|points|quests|stats)(\/|$)/;
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
 export function seoFor(pathname) {

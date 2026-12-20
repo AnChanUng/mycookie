@@ -1,5 +1,5 @@
 // 고정된 공개 화면 이름만 수집한다. 쿼리·해시·사용자별 경로·클릭한 문구는 보내지 않는다.
-export const USAGE_PAGES = {'/':'홈','/notes':'전공노트','/web-essentials':'웹노트','/interview':'면접 연습','/exam':'전공필기','/topics':'주제별 문제','/duel':'대결','/web':'웹 개발','/links':'인스타 바로가기','/algo':'코딩테스트','/certifications':'자격증','/ncs':'NCS','/stats':'내 학습','/rank':'순위','/shop':'상점','/feedback':'건의·제보'};
+export const USAGE_PAGES = {'/':'홈','/notes':'전공노트','/web-essentials':'웹노트','/interview':'면접 연습','/exam':'전공필기','/topics':'주제별 문제','/duel':'대결','/web':'웹 개발','/links':'인스타 바로가기','/algo':'코딩테스트','/certifications':'자격증','/ncs':'NCS','/stats':'내 학습','/rank':'순위','/shop':'상점','/points':'포인트 내역','/feedback':'건의·제보'};
 export const USAGE_ACTIONS = {record_start:'녹음 시작',record_stop:'녹음 종료',random_question:'랜덤 질문',reveal_answer:'답안 확인'};
 const canonical = path => {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return null;
