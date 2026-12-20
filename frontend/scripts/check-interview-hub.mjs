@@ -248,8 +248,8 @@ try {
   const tabNames = tabs.map(t => text(t));
   assert.equal(tabNames[0], '면접준비 방법', '면접준비 방법이 맨 위');
   assert.ok(tabNames[1].startsWith('기술 전체'));
-  assert.deepEqual(tabNames.slice(2, 7).map(t => t.replace(/\d+$/, '')), ['CS', 'Java / Spring', 'DB', '백엔드 / 운영', 'AI / LLM']);
-  assert.equal(tabNames.length, 9);
+  assert.deepEqual(tabNames.slice(2, 8).map(t => t.replace(/\d+$/, '')), ['CS', 'Java', 'Spring / JPA', 'DB', '백엔드 / 운영', 'AI / LLM']);
+  assert.equal(tabNames.length, 10);
   assert.deepEqual(hub.TECH_GROUPS.flatMap(g => g.categories).sort(), hub.TECH_CATEGORIES.map(c => c.id).sort());
   const grouped = hub.groupPortfolioCards(hub.topicCards('resume-deck', [
     { ...deck[0], portfolioGroup: { id: 'b', title: '두 번째 예시', order: 2 } },
