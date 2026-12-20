@@ -50,7 +50,7 @@ try {
   await act(() => button('구독').props.onClick());
 
   // 1) 이메일 + 동의 → 인증 번호 받기
-  assert.ok(text(view.toJSON()).includes('인증 번호 받기') && text(view.toJSON()).includes('정답과 해설'), '받는 내용을 먼저 보여 준다');
+  assert.ok(text(view.toJSON()).includes('인증 번호 받기') && text(view.toJSON()).includes('오늘의 면접 질문') && text(view.toJSON()).includes('기업이 주목하는 기술과 사업'), '받는 내용을 먼저 보여 준다');
   assert.equal(view.root.findAll(n => n.props?.['aria-label'] === '인증 번호 6자리').length, 0, '번호 입력 칸은 번호를 받은 뒤에 나온다');
   await act(() => view.root.findByProps({ 'aria-label': '구독할 이메일' }).props.onChange({ target: { value: ' me@example.com ' } }));
   assert.equal(button('인증 번호 받기').props.disabled, true, '동의하기 전에는 받을 수 없다');
@@ -113,7 +113,7 @@ try {
   assert.deepEqual(cancelled, [{ email: 'me@example.com', code: '654321' }]);
   assert.ok(text(view.toJSON()).includes('구독을 해지했어요'));
   await act(() => button('다시 구독하기').props.onClick());
-  assert.ok(text(view.toJSON()).includes('평일 아침, 문제 한 통'), '다시 구독하기를 누르면 구독 탭으로');
+  assert.ok(text(view.toJSON()).includes('평일 아침 8시 30분, 학습 메일'), '다시 구독하기를 누르면 구독 탭으로');
   await act(() => view.unmount());
 
   assert.deepEqual(errors, []);
