@@ -94,7 +94,7 @@ try {
   const rows = view.root.findAll(n => n.type === 'li' && n.parent?.props.className === 'weak-list').map(text);
   assert.ok(rows.some(r => r.includes(topics.name)), 'topic bank wrong answers are listed');
   assert.ok(rows.some(r => r.includes(bank.name)));
-  assert.equal(text(view.root.find(n => n.props.className === 'weak-hero-n')), '2문제');
+  assert.equal(text(view.root.find(n => n.props.className === 'weak-left')), '2문제');
 
   // 받은 직후에는 다시 받지 않는다(창으로 돌아와도, 다른 화면이 불러도)
   window.dispatchEvent(new Event('focus'));
