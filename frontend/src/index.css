@@ -69,6 +69,8 @@ html {
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
   --ui-zoom: 1;
+  /* 머리말 뒤 장식 빛이 화면 밖으로 나가 가로로 밀리지 않게 자른다. clip은 스크롤 상자를 만들지 않아 상단 고정 메뉴에 영향이 없다 */
+  overflow-x: clip;
 }
 
 /* 화면 확대는 하지 않는다(100%). 넓은 화면은 확대 대신 본문 폭(--page-max)을 넓혀 채운다.
@@ -81,7 +83,7 @@ body {
   min-height: calc(100vh / var(--ui-zoom));
   line-height: 1.6;
   letter-spacing: -0.02em;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* 웹 스타일: 움직이는 배경 무늬 없이 단색 바탕 */
