@@ -1,16 +1,17 @@
+import { TECH_STUDY_BASICS } from './techStudyBasics';
 import { TECH_STUDY_OPS } from './techStudyOps';
 
 // 기술 공부: 마이쿠키를 개발하고 배포하면서 쓴 기술을 분야별로 정리한 질문과 모범답안.
 // note는 이 서비스에서 실제로 한 일, answer는 면접에서 말하는 모범답안(줄마다 한 문단, 첫 줄이 결론)이다.
 // 수치는 docs의 측정 기록과 트러블슈팅 기록에 있는 값만 쓴다. 새 항목을 더하면 check:tech-study가 모양을 확인한다.
-// 서버와 배포, 프런트엔드, 테스트와 협업은 techStudyOps.ts에 있다.
+// 나머지 분야는 techStudyOps.ts와 techStudyBasics.ts에 있다. 화면에서는 techStudyDeck.ts가 백엔드 기본 질문과 합쳐 다시 나눈다.
 export type TechFollowup = [question: string, answer: string];
 export type TechItem = { id: string; topic: string; question: string; note: string; answer: string; followups: TechFollowup[] };
-export type TechCategory = { id: string; name: string; stack: string; items: TechItem[] };
+export type TechCategory = { id: string; name: string; items: TechItem[] };
 
 export const TECH_STUDY: TechCategory[] = [
   {
-    id: 'spring', name: 'Spring과 Java', stack: 'Java 17, Spring Boot 3.5, Spring Data JPA', items: [
+    id: 'spring', name: 'Spring과 Java', items: [
       {
         id: 'spring-di', topic: '의존성 주입', question: '의존성 주입이 무엇이고, 왜 생성자 주입을 쓰나요?',
         note: '서비스와 컴포넌트는 생성자로 주입받는다. 테스트용 생성자를 하나 더 만들었다가 스프링이 어느 것을 쓸지 몰라 운영 API가 502가 된 적이 있다.',
@@ -73,7 +74,7 @@ export const TECH_STUDY: TechCategory[] = [
     ],
   },
   {
-    id: 'db', name: '데이터베이스', stack: 'PostgreSQL 18, HikariCP, pg_trgm, pgvector', items: [
+    id: 'db', name: '데이터베이스', items: [
       {
         id: 'db-pool', topic: '커넥션 풀', question: '커넥션 풀이 가득 찬 문제를 어떻게 찾고 해결했나요?',
         note: '로그인 직후 문제집 기록 수십 개가 한꺼번에 저장되면서 풀 10개가 꽉 찼다. 조회 p95 976ms → 99ms, 커넥션을 기다리는 요청 평균 160개 → 16개.',
@@ -137,7 +138,7 @@ export const TECH_STUDY: TechCategory[] = [
     ],
   },
   {
-    id: 'redis-kafka', name: 'Redis와 Kafka', stack: 'Redis 7.4, Apache Kafka 3.9', items: [
+    id: 'redis-kafka', name: 'Redis와 Kafka', items: [
       {
         id: 'redis-why', topic: 'Redis', question: 'Redis를 왜 쓰고 어디에 썼나요?',
         note: '접속자 수, IP별 요청 제한, 자동 차단처럼 짧게 사는 값만 둔다. 최대 64MB에 디스크 저장은 껐다.',
@@ -177,7 +178,7 @@ export const TECH_STUDY: TechCategory[] = [
     ],
   },
   {
-    id: 'realtime', name: '실시간과 동기화', stack: 'SSE, localStorage, 기록 병합', items: [
+    id: 'realtime', name: '실시간과 동기화', items: [
       {
         id: 'realtime-sse', topic: 'SSE', question: '채팅에 WebSocket 대신 SSE를 쓴 이유는 무엇인가요?',
         note: '라운지 채팅은 서버에서 받는 것은 SSE, 보내는 것은 일반 POST로 처리한다.',
@@ -207,7 +208,7 @@ export const TECH_STUDY: TechCategory[] = [
     ],
   },
   {
-    id: 'security', name: '인증과 보안', stack: 'OAuth, BCrypt, HMAC, CSP', items: [
+    id: 'security', name: '인증과 보안', items: [
       {
         id: 'security-token', topic: '인증', question: '로그인 상태를 어떻게 유지하나요? JWT를 쓰지 않은 이유는요?',
         note: '무작위 토큰을 주고 DB에는 SHA-256 해시만 저장한다. 기본 유효 기간은 90일이다.',
@@ -270,7 +271,7 @@ export const TECH_STUDY: TechCategory[] = [
     ],
   },
   {
-    id: 'search-ai', name: '검색과 AI', stack: 'pg_trgm, pgvector, BM25, RRF, Gemini', items: [
+    id: 'search-ai', name: '검색과 AI', items: [
       {
         id: 'ai-search', topic: '검색', question: 'Elasticsearch 대신 PostgreSQL로 검색을 만든 이유는 무엇인가요?',
         note: '검색할 문서가 2,000여 개이고 서버 메모리가 8GB다. pg_trgm과 GIN 인덱스로 부분 일치와 오타 보정을 한다.',
@@ -325,10 +326,12 @@ export const TECH_STUDY: TechCategory[] = [
     ],
   },
   ...TECH_STUDY_OPS,
+  ...TECH_STUDY_BASICS,
 ];
 
 /** 면접 카드(components/InterviewCards)가 받는 모양으로 바꾼다 */
-export const techStudyCards = (category: TechCategory) => category.items.map(({ followups, ...item }) => ({
+export const techStudyCards = (category: TechCategory) => category.items.map(({ followups, note, ...item }) => ({
   ...item,
+  did: note,
   followups: followups.map(([question, answer], i) => ({ id: `${item.id}-f${i + 1}`, question, answer })),
 }));

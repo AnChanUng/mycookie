@@ -3,7 +3,7 @@ import type { TechCategory } from './techStudy';
 // 기술 공부 자료의 뒷부분: 서버와 배포, 프런트엔드, 테스트와 협업. 쓰는 규칙은 techStudy.ts를 따른다.
 export const TECH_STUDY_OPS: TechCategory[] = [
   {
-    id: 'infra', name: '서버와 배포', stack: 'Docker Compose, Nginx, Cloudflare Tunnel, GitHub Actions', items: [
+    id: 'infra', name: '서버와 배포', items: [
       {
         id: 'infra-architecture', topic: '전체 구조', question: '서비스의 전체 구조를 설명해 주세요.',
         note: '브라우저 → Cloudflare Tunnel → Nginx → Spring Boot → PostgreSQL, Redis, Kafka. 8GB 노트북 한 대에서 운영과 스테이징이 함께 돈다.',
@@ -78,7 +78,7 @@ export const TECH_STUDY_OPS: TechCategory[] = [
     ],
   },
   {
-    id: 'frontend', name: '프런트엔드', stack: 'React 19, TypeScript, Vite', items: [
+    id: 'frontend', name: '프런트엔드', items: [
       {
         id: 'front-bundle', topic: '성능', question: '화면 첫 로딩을 어떻게 줄였나요?',
         note: '페이지와 큰 데이터는 필요할 때만 불러온다. 링크만 있는 화면은 앱 코드 1.7MB 대신 4KB 정적 HTML로 바꿨다.',
@@ -114,7 +114,7 @@ export const TECH_STUDY_OPS: TechCategory[] = [
     ],
   },
   {
-    id: 'quality', name: '테스트와 협업', stack: 'JUnit, Testcontainers, k6, GitHub', items: [
+    id: 'quality', name: '테스트와 협업', items: [
       {
         id: 'quality-test', topic: '테스트', question: '테스트는 어떻게 나눠 작성했나요?',
         note: '빠른 테스트는 H2로, PostgreSQL 기능과 동시성은 Testcontainers로 확인한다. 외부 API는 가짜로 바꾼다.',
