@@ -113,11 +113,11 @@ export default function WeakPage() {
           <h1>오답노트</h1>
 
         </div>
-        <section className="weak-hero">
-          <p className="weak-hero-k">다시 풀 문제</p>
-          <p className="weak-hero-n"><b>0</b>문제</p>
+        <section className="weak-hero weak-hero--blank">
+          <span className="weak-hero-icon" aria-hidden="true">📒</span>
+          <b className="weak-hero-title">아직 틀린 문제가 없어요</b>
+          <p className="weak-hero-empty">문제를 풀다 틀리면 여기에 자동으로 모여요.</p>
           <Link className="weak-hero-cta" to="/exam">문제 풀러 가기<span aria-hidden="true">→</span></Link>
-          <p className="weak-hero-empty">아직 풀이 기록이 없습니다. 틀린 문제는 여기에 자동으로 모여요.</p>
         </section>
         <PracticalLink />
       </div>

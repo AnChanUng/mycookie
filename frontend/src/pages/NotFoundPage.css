@@ -1,1 +1,10 @@
-.nf-actions { display: flex; flex-wrap: wrap; gap: var(--ds-s3); }
+/* 없는 주소 화면: 가운데에 쿠키와 안내, 아래에 자주 가는 메뉴 */
+.nf { padding: var(--ds-s10) 0; text-align: center; }
+.nf .page-header { display: grid; justify-items: center; background: none; border: 0; box-shadow: none; text-align: center; }
+.nf .page-header::before, .nf .page-header::after { display: none; }
+.nf-cookie { font-size: 84px; line-height: 1; }
+.nf-code { margin: var(--ds-s3) 0 var(--ds-s5); font-size: var(--ds-fs-small); font-weight: 800; letter-spacing: .12em; color: var(--ds-brand); }
+.nf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-s3); }
+.nf-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ds-s2); margin-top: var(--ds-s6); }
+.nf-links a { padding: 9px 16px; border: 1px solid var(--ds-line-strong); border-radius: 999px; background: var(--ds-surface); font-size: var(--ds-fs-small); color: var(--ds-text-2); text-decoration: none; }
+.nf-links a:hover { border-color: var(--ds-brand); color: var(--ds-brand); }
