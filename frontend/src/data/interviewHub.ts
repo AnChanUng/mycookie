@@ -24,7 +24,8 @@ export const TECH_CATEGORIES = [
 // 세부 카테고리 ID와 기존 주소는 유지하면서 상위 분류로 탐색한다.
 export const TECH_GROUPS = [
   { id: 'cs', name: 'CS', categories: ['algorithm', 'os', 'network', 'design'] },
-  { id: 'java-spring', name: 'Java / Spring', categories: ['java', 'spring', 'jpa'] },
+  { id: 'java', name: 'Java', categories: ['java'] },
+  { id: 'spring-jpa', name: 'Spring / JPA', categories: ['spring', 'jpa'] },
   { id: 'database', name: 'DB', categories: ['db', 'cache', 'data'] },
   { id: 'backend', name: '백엔드 / 운영', categories: ['web', 'security', 'messaging', 'testing', 'infra', 'ops'] },
   { id: 'ai', name: 'AI / LLM', categories: ['ai'] },
