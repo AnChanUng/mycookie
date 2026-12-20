@@ -40,6 +40,21 @@ try {
   assert.ok(!text(rows[1]).includes('개기일식') && !text(rows[2]).includes('불사조'), '진열대에는 신화 없음');
   // 내역은 별도 화면으로 옮겼다
   assert.ok(!all.includes('최근 30건') && view.root.findAll(n => n.type === 'a' && n.props.href === '/points').length === 1, '포인트 내역 링크');
+  // 입어보기: 사지 않은 아이템을 내 프로필에 씌워 보고, 다른 종류를 함께 입고, 벗을 수 있다
+  const press = async label => { await act(async () => { view.root.findAll(n => n.type === 'button' && n.props['aria-label'] === label)[0].props.onClick(); await new Promise(r => setTimeout(r, 20)); }); };
+  const dialog = () => view.root.findAll(n => n.type === 'dialog')[0];
+  const card = () => dialog().findAll(n => n.type === 'section' && n.props['aria-label'] === '입어본 프로필')[0];
+  await press('개기일식 테마 입어보기');
+  assert.ok(card().props.className.includes('theme-mythic'), '테마를 입은 카드');
+  assert.ok(text(dialog()).includes('29,900P 부족') && !text(dialog()).includes('이대로 적용'), '사지 않으면 적용할 수 없음');
+  await press('닫기');
+  assert.equal(dialog(), undefined);
+  await press('불사조 입어보기');
+  assert.ok(card().props.className.includes('theme-mythic') && card().findAll(n => /frame-phoenix/.test(n.props.className || '')).length, '테마와 테두리를 함께');
+  assert.ok(text(dialog()).includes('모두 사면 60,000P'), '합계');
+  await press('개기일식 테마 벗기');
+  assert.ok(!card().props.className.includes('theme-mythic'), '벗기');
+  await press('닫기');
   // 상점에는 아이템만 둔다. 퀘스트와 포인트 받는 법은 /quests 화면에 있다
   assert.ok(!all.includes('20, 50, 100, 150, 300P') && !all.includes('문제 풀러 가기'), '상점에는 퀘스트 · 받는 법 없음');
   const { default: Quests } = await server.ssrLoadModule('/src/pages/QuestPage.tsx');

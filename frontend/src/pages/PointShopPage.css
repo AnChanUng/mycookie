@@ -48,6 +48,7 @@
 .ps-item.owned { background: var(--ds-surface-2); }
 .ps-item b { font-size: var(--ds-fs-small); }
 .ps-item .ds-btn { width: 100%; margin-top: var(--ds-s2); }
+.ps-item .ds-btn + .ds-btn { margin-top: 0; }
 .ps-preview { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: var(--ds-s2); }
 .ps-emoji { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ds-surface-2); font-size: 2rem; }
 .ps-swatch { width: 56px; height: 56px; border-radius: 50%; background: var(--swatch-bg, linear-gradient(135deg, var(--swatch), color-mix(in srgb, var(--swatch) 55%, #fff))); }
@@ -170,13 +171,16 @@
 .ps-myth-info small { font-size: var(--ds-fs-caption); color: #b3a9c4; }
 .ps-myth-info b { font-size: var(--ds-fs-title); }
 .ps-myth-price { font-weight: 800; color: #ffc46b; font-variant-numeric: tabular-nums; }
-.ps-myth-bar { display: block; height: 4px; margin: var(--ds-s2) 0 var(--ds-s3); overflow: hidden; border-radius: 999px; background: #2c2340; }
+.ps-myth-bar { display: block; height: 4px; margin: var(--ds-s2) 0 0; overflow: hidden; border-radius: 999px; background: #2c2340; }
 .ps-myth-bar i { display: block; height: 100%; border-radius: inherit; background: #ffb04d; }
-.ps-myth button { min-height: 40px; margin-top: auto; border: 0; border-radius: var(--ds-r-md); background: #ffb04d; color: #1d1206; font: inherit; font-size: var(--ds-fs-small); font-weight: 800; cursor: pointer; }
+.ps-myth-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-s2); margin-top: auto; padding-top: var(--ds-s2); }
+.ps-myth button { min-height: 40px; padding: 0 6px; border: 0; border-radius: var(--ds-r-md); background: #ffb04d; color: #1d1206; font: inherit; font-size: var(--ds-fs-small); font-weight: 800; cursor: pointer; }
 .ps-myth button:hover:not(:disabled) { background: #ffc46b; }
+.ps-myth .ps-myth-try { background: #3a2f52; color: #fff; }
+.ps-myth .ps-myth-try:hover:not(:disabled) { background: #4c3f69; }
 .ps-myth button:disabled { background: #2c2340; color: #cfc6dd; cursor: default; }
 @media (max-width: 1000px) { .ps-mythic > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .ps-myth-stage { height: 124px; } .ps-myth-info { padding: var(--ds-s3); } }
+@media (max-width: 480px) { .ps-myth-stage { height: 124px; } .ps-myth-info { padding: var(--ds-s3); } .ps-myth-actions { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ps-myth, .ps-myth:hover { transform: none; transition: none; } }
 
 /* 포인트 내역 화면 */
