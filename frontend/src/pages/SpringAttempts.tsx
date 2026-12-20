@@ -14,6 +14,16 @@ export function SpringScore({ grade }) {
     : <>{grade.score}/5점</>;
 }
 
+export function ReviewAction({ saved, disabled, reviewing, onReview }) {
+  return <div className="sw-ai-review">
+    <p>아래 버튼을 누르면 문제와 보류 기준, 답안 전체를 Google Gemini에 보내는 데 동의하게 돼요. 개인정보는 입력하지 마세요.
+      {saved && ' 이 기록의 보류 항목만 갱신하고 확정한 점수는 유지해요.'}</p>
+    <button type="button" className="exam-btn sm primary" disabled={disabled} onClick={onReview}>
+      {reviewing ? '검토 중…' : '동의하고 보류 항목 AI 재검토'}
+    </button>
+  </div>;
+}
+
 export function ReviewQueue() {
   const [open, setOpen] = useState(false);
   const token = useSyncExternalStore(onAccountChange, currentToken, () => '');
@@ -23,7 +33,7 @@ export function ReviewQueue() {
   </details>;
 }
 
-export function Attempts({ token, question, busy, onRewrite, onDelete, revision = 0, admin = false }: { token?; question?; busy?; onRewrite?; onDelete?; revision?; admin? }) {
+export function Attempts({ token, question, busy, onReview, reviewing, reviewNotice, onRewrite, onDelete, revision = 0, admin = false }: { token?; question?; busy?; onReview?; reviewing?; reviewNotice?; onRewrite?; onDelete?; revision?; admin? }) {
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
   const [data, setData] = useState(null);
@@ -84,6 +94,9 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
       <ul>{entry.grade.items.map(i => <li key={i.criterion}>{i.holdReason ? '판단 보류' : i.evidence ? '1점' : '0점'}, {i.criterion}{i.aiReviewed && <em className="sw-change">AI 재검토</em>}
         {i.holdReason && <p>{i.holdReason}</p>}
         {i.evidence && <blockquote>{i.evidence}</blockquote>}</li>)}</ul>
+      {!admin && onReview && entry.status === 'saved' && entry.grade.heldCount > 0 &&
+        <ReviewAction saved disabled={busy || saving} reviewing={reviewing === entry.id} onReview={() => onReview(entry)} />}
+      {reviewNotice?.id === entry.id && <p role="status">{reviewNotice.message}</p>}
       {entry.reason && <p>신고 사유: {entry.reason}</p>}
       {entry.review && <p>검수 의견: {entry.review}</p>}
       {!admin && <div className="sw-links">
@@ -105,8 +118,8 @@ export function Attempts({ token, question, busy, onRewrite, onDelete, revision 
       </form>}
     </details>)}
     {(page > 0 || data?.more) && <div className="sw-links">
-      {page > 0 && <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh(page - 1)}>이전</button>}
-      {data?.more && <button type="button" className="exam-btn sm" disabled={saving} onClick={() => refresh(page + 1)}>다음</button>}
+      {page > 0 && <button type="button" className="exam-btn sm" disabled={saving || busy} onClick={() => refresh(page - 1)}>이전</button>}
+      {data?.more && <button type="button" className="exam-btn sm" disabled={saving || busy} onClick={() => refresh(page + 1)}>다음</button>}
     </div>}
   </section>;
 }
