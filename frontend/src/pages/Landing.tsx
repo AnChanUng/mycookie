@@ -254,7 +254,7 @@ export default function Landing() {
       <section className="lp-numbers">
         <h2 data-reveal>지금 바로 풀 수 있어요</h2>
         <div className="lp-number-grid">
-          {[[2305, '문제', '기업별 기출, 예상 문제'], [169, '개', '전공노트 문답'], [57, '개', '웹노트 문답'], [19, '곳', '기업 기술블로그']].map(([n, unit, label]) => (
+          {[[2305, '문제', '기업별 기출, 예상 문제'], [169, '개', '전공노트 문답'], [56, '개', '웹노트 문답'], [19, '곳', '기업 기술블로그']].map(([n, unit, label]) => (
             <div key={label} className="lp-number" data-reveal>
               <b><CountUp to={n} /><small>{unit}</small></b>
               <p>{label}</p>

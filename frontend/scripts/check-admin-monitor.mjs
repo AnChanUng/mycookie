@@ -38,13 +38,17 @@ try {
  const totalViews=()=>text(view.root.findByProps({className:'admin-total-views'}));
  assert.ok(totalViews().includes('전체 조회수 12,345회'));
  const button=label=>view.root.findAll(n=>n.type==='button'&&text(n)===label)[0];
+ // 스테이징 바로가기는 서버 정보를 못 받아도 보인다
+ assert.ok(view.root.findByProps({'aria-label':'바로가기'}).findAllByType('a').some(a=>a.props.href==='https://staging.mycookie.dev'));
+ // 모든 탭이 대시보드 카드를 쓰고, 예전 숫자 칸은 남지 않는다
+ for(const name of ['개요','풀이','방문자']){await act(()=>button(name).props.onClick());assert.ok(view.root.findAll(n=>n.type==='article'&&String(n.props.className).includes('ad-card')).length,name);assert.equal(view.root.findAllByProps({className:'exam-stats'}).length,0,name);}
  await act(()=>button('개요').props.onClick());
  assert.ok(text(view.toJSON()).includes('일별 추이'));
  await act(()=>button('방문자').props.onClick());
  assert.ok(view.root.findByProps({'aria-label':'모니터링 메뉴'}));
  await act(()=>button('이용 분석').props.onClick());
  await act(()=>button('최근 7일').props.onClick());
- assert.ok(text(view.toJSON()).includes('최근 7일의 행동 기록'));
+ assert.ok(text(view.toJSON()).includes('최근 7일, 반복 조회 포함'));
  assert.ok(button('최근 7일').props['aria-pressed']);
  assert.ok(totalViews().includes('전체 조회수 12,345회'));
  assert.equal(view.root.findAllByProps({className:'admin-public-metrics'}).length,1);

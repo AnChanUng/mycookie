@@ -347,9 +347,8 @@ body .ts-result b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
 body .ts-result p { line-height: 1.7; overflow-wrap: anywhere; }
 body .ts-result-actions, body .ts-checkout-head, body .fb-actions { flex-wrap: wrap; }
 body .ts-checkout { border-radius: 24px; }
-body .legal-body section, body .changelog-month { margin-top: 16px; padding: 24px; border: 1px solid var(--ds-line); border-radius: 24px; background: var(--ds-surface); }
+body .legal-body section { margin-top: 16px; padding: 24px; border: 1px solid var(--ds-line); border-radius: 24px; background: var(--ds-surface); }
 body .legal-body h2 { font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
-body .changelog-body { min-width: 0; overflow-wrap: anywhere; }
 body .landing { width: 100%; margin-left: 0; overflow-x: visible; }
 body .l-hero { min-height: 0; margin: 16px 0 32px; padding: 48px 40px 88px; border-radius: 32px; background: var(--v2-hero); }
 body .l-hero-glow { display: none; }
@@ -367,7 +366,7 @@ body .l-final .l-btn.light { background: var(--ds-surface); color: var(--ds-bran
   body .cert-cal { border-radius: 20px; }
   body .cert-cal-head { gap: 8px; }
   body .cert-cal-head h2 { font-size: 18px; }
-  body .fb-card, body .legal-body section, body .changelog-month { padding: 20px; border-radius: 20px; }
+  body .fb-card, body .legal-body section { padding: 20px; border-radius: 20px; }
   body .ts-result { padding: 28px 22px; border-radius: 24px; }
   body .l-hero { margin: 12px 0 24px; padding: 26px 22px 80px; border-radius: 24px; }
   body .l-feature, body .l-numbers, body .l-story { padding-block: 36px; }

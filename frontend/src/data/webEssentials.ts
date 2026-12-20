@@ -6,8 +6,6 @@ const references = {
   springAop: { title: 'Spring — AOP Proxies', url: 'https://docs.spring.io/spring-framework/reference/core/aop/proxying.html' },
   d2: { title: 'NAVER D2 — 백엔드 개발자를 꿈꾸는 학생개발자에게 (2018)', url: 'https://d2.naver.com/news/3435170' },
   http: { title: 'RFC 9110 — HTTP Semantics', url: 'https://www.rfc-editor.org/rfc/rfc9110.html' },
-  http2: { title: 'RFC 9113 — HTTP/2', url: 'https://www.rfc-editor.org/rfc/rfc9113.html' },
-  http3: { title: 'RFC 9114 — HTTP/3', url: 'https://www.rfc-editor.org/rfc/rfc9114.html' },
   rest: { title: 'Roy Fielding — REST 제약 조건', url: 'https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm' },
   rendering: { title: 'MDN — Server-side rendering', url: 'https://developer.mozilla.org/en-US/docs/Glossary/SSR' },
   hydration: { title: 'React — hydrateRoot', url: 'https://react.dev/reference/react-dom/client/hydrateRoot' },
@@ -112,13 +110,6 @@ export const WEB_ESSENTIALS = {
 AI가 작성한 코드도 권한 검사, 예외 상황, 성능과 라이선스 조건을 검토해야 합니다. 데이터 분석으로 확장하려면 수집 목적과 품질, 접근 권한뿐 아니라 분석 대상 업무의 의미를 이해해야 합니다.
 
 구체적인 경력 질문에는 자신의 프로젝트와 측정 결과를 넣어 답합니다. 2018년 글의 시장 전망이나 특정 회사 경험을 현재의 보장된 사실로 인용하지 않습니다.`, ['d2']),
-    note('http-versions', '웹 통신', 'HTTP/1.1, HTTP/2, HTTP/3',
-      'HTTP/1.1과 HTTP/2는 어떻게 다르고 HTTP/3는 무엇을 바꾸나요?',
-      `**요청, 응답의 의미는 유지하면서 전송 방식을 개선한 버전들입니다.** HTTP/1.1은 지속 연결을 지원하지만 브라우저는 여러 요청을 처리하기 위해 여러 연결을 사용하는 경우가 많습니다. HTTP/2는 이진 프레임과 스트림으로 한 연결에서 요청들을 다중화하고 헤더를 압축합니다.
-
-HTTP/2는 TCP를 사용하므로 패킷 손실 시 같은 연결의 스트림들이 전송 계층에서 함께 기다릴 수 있습니다. HTTP/3는 UDP 위의 QUIC을 사용해 서로 다른 스트림 사이의 이런 대기를 줄입니다. 손실이 난 해당 스트림의 대기까지 사라지는 것은 아닙니다.
-
-새 버전이 모든 상황에서 빠른 것은 아닙니다. 네트워크 상태와 서버, 클라이언트 지원, 실제 지연 시간을 확인합니다.`, ['http', 'http2', 'http3']),
     note('http-methods', '웹 통신', '안전한 메서드와 멱등성',
       'HTTP 메서드의 안전성과 멱등성은 무엇이며 재시도와 어떤 관계가 있나요?',
       `**안전성은 클라이언트가 상태 변경을 요구하지 않는 성질이고, 멱등성은 같은 요청을 반복해도 의도한 최종 효과가 같은 성질입니다.** GET, HEAD는 안전하고 멱등적이며, PUT, DELETE는 멱등적이지만 안전한 메서드는 아닙니다. 서버가 접근 로그를 쓰는 것은 이 정의와 충돌하지 않습니다.

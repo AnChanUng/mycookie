@@ -32,7 +32,7 @@ try {
   assert.equal(migrateNotesCompletion(historical)[entries[0].id],undefined);
   assert.equal(entries.length,169);
   assert.ok(!CS_NOTES.some(s => s.id === 'web-essentials'), 'Web answers belong to their separate collection');
-  assert.equal(WEB_ESSENTIALS.items.length,57);
+  assert.equal(WEB_ESSENTIALS.items.length,56);
   // 웹 필수지식 레벨: 모든 문답에 레벨이 있고(webEssentialLevels.ts), 없는 문답을 가리키는 레벨은 없다
   const { WEB_LEVEL, LEVELS } = await server.ssrLoadModule('/src/data/webEssentialLevels.ts');
   const webIds = new Set(WEB_ESSENTIALS.items.map(e => e.id));
