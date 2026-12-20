@@ -32,11 +32,11 @@ export default function WebPage() {
   ];
   return <div className="fade-in">
     <HubHead title="웹 개발" stats={stats} />
-    <HubSection title="개념 읽기" note="먼저 읽고 이해해요" rows={[{
+    <HubSection title="개념 읽기" rows={[{
       key: 'essentials', title: '웹노트', meta: `${WEB_ESSENTIALS.items.length}문답, HTTP, 쿠키와 세션, CORS, 인증`,
       acts: [{ label: '읽기', to: '/web-essentials', look: 'line' }],
     }]} />
-    <HubSection title="개념 문제" note="4지선다로 개념을 정확히 아는지 확인해요" rows={BANKS.map(row)} />
-    <HubSection title="실무형 문제" note="실제 코드를 읽고 무엇이 문제인지 찾아요" rows={[row(PRACTICAL), { key: 'spring-written', title: 'Spring 서술형', meta: 'Spring 개념을 설명하고 항목별로 5점 만점 피드백을 받아요', acts: [{ label: '문제 풀기', to: '/web/practical/spring-written', look: 'line' }] }]} />
+    <HubSection title="개념 문제" rows={BANKS.map(row)} />
+    <HubSection title="실무형 문제" rows={[row(PRACTICAL), { key: 'spring-written', title: 'Spring 서술형', meta: 'Spring 개념을 설명하고 항목별로 5점 만점 피드백을 받아요', acts: [{ label: '문제 풀기', to: '/web/practical/spring-written', look: 'line' }] }]} />
   </div>;
 }
