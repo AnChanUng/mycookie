@@ -270,7 +270,6 @@ export default function TechBlogsPage() {
     <div className="tb fade-in">
       <header className="tb-head">
         <div className="tb-head-text">
-          <Link to="/web" className="back-link">← 웹 개발</Link>
           <h1>{kindInfo.title}</h1>
         </div>
         <div className="tb-kinds" role="group" aria-label="글 종류">

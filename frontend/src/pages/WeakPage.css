@@ -70,3 +70,10 @@
   .weak-list summary { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
   .weak-qn { display: none; }
 }
+
+/* 풀이 기록이 없을 때: 숫자 0과 큰 버튼 대신 가운데 안내 */
+.weak-hero--blank { display: grid; justify-items: center; padding: 44px 24px; text-align: center; }
+.weak-hero-icon { font-size: 52px; line-height: 1; }
+.weak-hero-title { margin-top: 12px; font-size: 20px; color: var(--ds-text, var(--text-primary)); }
+.weak-hero--blank .weak-hero-empty { margin-top: 6px; }
+.weak-hero--blank .weak-hero-cta { display: inline-flex; height: 46px; margin-top: 18px; padding: 0 26px; font-size: 15px; }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
-import { PROFILE_FRAMES, PROFILE_THEMES, SHOP_AVATAR_NAMES, SHOP_AVATAR_RARITY, rarityClass } from '../data/profileOptions';
+import { PROFILE_FRAMES, PROFILE_THEMES, SHOP_AVATARS, SHOP_AVATAR_NAMES, SHOP_AVATAR_RARITY, rarityClass } from '../data/profileOptions';
 import '../styles/profile-frames.css';
 import './PointShopPage.css';
 
@@ -15,6 +15,13 @@ const KINDS = [
   { kind: 'theme', title: '카드 테마', note: '프로필 카드의 강조 색' },
   { kind: 'frame', title: '아이콘 테두리', note: '아이콘을 감싸는 움직이는 고리' },
 ];
+// 로그인 전 미리 보기. 가격과 재고는 서버가 정하므로 종류별 생김새만 쿠키로 보여 준다
+const PREVIEW_COUNT = 5;
+const PREVIEW = {
+  avatar: ['🍪', ...SHOP_AVATARS.filter(a => !SHOP_AVATAR_RARITY[a]).slice(0, PREVIEW_COUNT - 1)].map(value => ({ value, label: value === '🍪' ? '기본 쿠키' : SHOP_AVATAR_NAMES[value] })),
+  theme: PROFILE_THEMES.filter(t => t.shop).slice(0, PREVIEW_COUNT).map(t => ({ value: t.key, label: `${t.label} 테마`, color: t.color })),
+  frame: PROFILE_FRAMES.filter(f => f.shop).slice(0, PREVIEW_COUNT).map(f => ({ value: f.key, label: f.label })),
+};
 const snapshot = () => account()?.token || '';
 
 function describe(key) {
@@ -125,6 +132,21 @@ export default function PointShopPage() {
       {data.error && <p className="ps-message bad" role="alert">{data.error}</p>}
       {message && <p className={`ps-message${message.ok ? '' : ' bad'}`} role={message.ok ? 'status' : 'alert'}>{message.text}</p>}
     </>}
+
+    {!token && KINDS.map(({ kind, title, note }) => <section key={kind} className="ps-section ps-peek">
+      <div className="ps-section-head"><h2>{title}</h2><span>{note}</span></div>
+      <ul className="ps-peek-grid">
+        {PREVIEW[kind].map(item => <li key={item.value} className="ps-item">
+          <div className="ps-preview" aria-hidden="true">
+            {kind === 'avatar' && <span className="ps-emoji">{item.value}</span>}
+            {kind === 'theme' && <span className="ps-peek-theme" style={{ '--swatch': item.color }}>🍪</span>}
+            {kind === 'frame' && <span className={`pf-avatar frame-${item.value}`} style={{ '--pf-size': '44px' }}>🍪</span>}
+          </div>
+          <b>{item.label}</b>
+          <span className="ps-peek-lock">로그인하면 살 수 있어요</span>
+        </li>)}
+      </ul>
+    </section>)}
 
     {/* 상점에는 포인트와 아이템만 둔다. 오늘의 퀘스트와 포인트 받는 법은 /quests 화면에서 본다 */}
     {KINDS.map(({ kind, title, note }) => {
