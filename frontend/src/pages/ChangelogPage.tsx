@@ -1,25 +1,35 @@
-import { CHANGELOG } from '../data/changelog';
+import { CHANGELOG, type ChangelogEntry } from '../data/changelog';
 import './InfoPages.css';
 
-// 공개 패치노트. 연 · 월별로 무엇이 바뀌었는지 보여 준다
+// 같은 연, 월의 기록을 한 묶음으로 모은다(데이터는 최신순)
+const MONTHS: { key: string; label: string; entries: ChangelogEntry[] }[] = [];
+for (const entry of CHANGELOG) {
+  const key = entry.date.slice(0, 7);
+  if (MONTHS.at(-1)?.key !== key) MONTHS.push({ key, label: `${key.slice(0, 4)}년 ${Number(key.slice(5))}월`, entries: [] });
+  MONTHS.at(-1)!.entries.push(entry);
+}
+
+// 공개 패치노트. 월별 묶음 안에 버전, 배포일, 바뀐 내용을 보여 준다
 export default function ChangelogPage() {
   return (
     <article className="info-page">
       <header className="info-hero">
-        <p className="info-eyebrow">Patch Notes</p>
         <h1>패치노트</h1>
-        <p>마이쿠키가 언제 무엇을 바꿨는지 모았어요.</p>
+        <p>마이쿠키의 새 기능과 변경 사항을 안내합니다.</p>
       </header>
-      {CHANGELOG.map(y => (
-        <section key={y.year} className="changelog-year" aria-labelledby={`year-${y.year}`}>
-          <h2 id={`year-${y.year}`}>{y.year}년</h2>
-          <ol className="changelog-months">
-            {y.months.map((m, i) => (
-              <li key={`${m.month}-${m.version || i}`} className="changelog-month">
-                <div className="changelog-when">{m.month}월</div>
+      {MONTHS.map(m => (
+        <section key={m.key} className="changelog-group" aria-labelledby={`month-${m.key}`}>
+          <h2 id={`month-${m.key}`}>{m.label}</h2>
+          <ol className="changelog-list">
+            {m.entries.map(e => (
+              <li key={e.version || e.date} className="changelog-entry">
+                <div className="changelog-meta">
+                  {e.version && <span className="changelog-version">v{e.version}</span>}
+                  <time dateTime={e.date}>{e.date.replaceAll('-', '.')}</time>
+                </div>
                 <div className="changelog-body">
-                  <h3>{m.version && <span className="changelog-version">v{m.version}</span>}{m.title}</h3>
-                  <ul>{m.items.map((it, i) => <li key={i}>{it}</li>)}</ul>
+                  <h3>{e.title}</h3>
+                  <ul>{e.items.map(text => <li key={text}>{text}</li>)}</ul>
                 </div>
               </li>
             ))}

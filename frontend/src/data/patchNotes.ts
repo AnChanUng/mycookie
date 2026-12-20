@@ -4,17 +4,20 @@
 //   앞자리(MAJOR) 대규모 개편(서비스가 크게 바뀔 때만), 가운데(MINOR) 큰 기능, 끝자리(PATCH) 소규모 업데이트와 버그 수정.
 //   소규모 업데이트만 이어진 배포들은 PATCH 버전 하나로 묶어도 된다.
 //   배포 전(status 'dev')에는 새 기능이 더 들어와도 버전을 올리지 말고 같은 항목에 합친다. 배포된 버전 번호는 바꾸지 않는다.
+// date는 그 버전 태그가 가리키는 배포일(한국 시간)이다.
 //   자세한 변경은 release PR과 GitHub Release에 적는다.
 // 항목 type: 'feature' 새 기능 | 'improve' 개선
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.1.9', date: '2026-12-19', status: 'dev',
-    title: 'Spring 서술형 보류 항목 재검토',
-    summary: 'AI 재검토가 켜진 환경에서 보류 항목을 다시 채점할 수 있어요.',
+    version: '2.1.9', date: '2026-12-20', status: 'released',
+    title: '면접 Shorts 모아 보기',
+    summary: '면접 Shorts를 한 화면에서 모아 보고, 자격증 일정을 달력으로 먼저 확인합니다.',
     items: [
-      { type: 'feature', text: '로그인 후 답안 전송에 동의하면 보류된 항목만 AI로 검토하고 기존 판정은 유지해요.' },
-      { type: 'feature', text: '면접 Shorts를 한곳에 모아 보는 화면이 생겼어요. 조회수 1~3등을 먼저 보여 주고, 나머지는 최신순이나 조회수순으로 볼 수 있어요.' },
+      { type: 'feature', text: '취업 준비 메뉴에서 면접 Shorts를 모아 봅니다. 조회수 상위 3편을 먼저 보여 주고, 나머지는 최신순이나 조회수순으로 고를 수 있습니다.' },
+      { type: 'improve', text: '자격증 화면에 시험 달력과 이달 일정을 맨 위에 두었습니다.' },
+      { type: 'improve', text: 'NCS와 인적성 화면을 종료했습니다. SKCT와 삼성 GSAT 모의고사는 첫 화면과 취업 준비 메뉴에서 외부 사이트로 이동합니다.' },
+      { type: 'improve', text: 'Spring 서술형 채점에서 근거가 불확실한 항목은 점수를 매기지 않고 판단 보류로 표시합니다.' },
     ],
   },
   {
@@ -32,24 +35,21 @@ export const PATCH_NOTES = [
     items: [
       { type: 'feature', text: '머리글에 면접 메뉴가 생겨 웹노트, CS노트, 면접 공통질문 연습을 한 곳에서 엽니다. AI 학습 코치는 메뉴에서 내렸습니다.' },
       { type: 'improve', text: 'Spring 서술형 채점이 "~는 아니다", "~라는 설명은 틀렸다" 같은 부정문과 반박 문장을 더 정확히 읽어, 맞는 답을 깎거나 틀린 답에 점수를 주던 경우가 줄었습니다.' },
-      { type: 'feature', text: '인스타그램 프로필 링크에서 마이쿠키, 출근길 면접 문제 메일, 기술 블로그로 바로 가는 바로가기 화면이 생겼습니다.' },
     ],
   },
   {
-    version: '2.1.6', date: '2026-12-12', status: 'released',
+    version: '2.1.6', date: '2026-12-13', status: 'released',
     title: '읽기 쉬운 글자, 작아진 승급 알림, 다른 기기 기록 이어 보기',
     summary: '옅은 보조 글자가 진해지고, 승급 축하가 작은 카드로 바뀌고, 새 기기에서도 학습 기록이 바로 보입니다.',
     items: [
-      { type: 'improve', text: '서비스 한글 이름을 마이쿠키로 통일했습니다. 화면, 탭 제목, 학습 메일, 알림의 이름이 모두 마이쿠키로 보입니다.' },
       { type: 'improve', text: '설명과 안내에 쓰이던 옅은 회색 글자를 진하게 바꿔 밝은 화면에서도 또렷하게 읽힙니다.' },
       { type: 'improve', text: '승급하면 화면을 덮던 축하 창 대신 구석에 작은 카드가 떠서, 풀던 문제와 채점 결과를 가리지 않습니다.' },
       { type: 'improve', text: '새 기기에서 로그인하면 문제집을 하나씩 열지 않아도 첫 화면의 틀린 문제 수, 내 학습(연속 학습, 이번 주, 정답률, 약한 주제, 최근 푼 문제), 오답노트에 다른 기기에서 푼 기록이 바로 보입니다.' },
       { type: 'improve', text: '오답노트에 주제별 통합 문제집과 버그 찾기에서 틀린 문제도 함께 모입니다.' },
-      { type: 'improve', text: '전체 채팅에서 관리자가 지운 메시지는 내용 대신 관리자가 지운 메시지라는 표시가 그 자리에 남아 대화 흐름이 이어집니다.' },
     ],
   },
   {
-    version: '2.1.5', date: '2026-12-09', status: 'released',
+    version: '2.1.5', date: '2026-12-10', status: 'released',
     title: 'AI 문제집 새 과목과 학습 메일 기록',
     summary: 'AI 문제집에 새 과목 4개가 더해지고, 학습 메일에서 푼 문제가 내 학습 기록에 남습니다.',
     items: [
@@ -78,7 +78,7 @@ export const PATCH_NOTES = [
     ],
   },
   {
-    version: '2.1.2', date: '2026-11-30', status: 'released',
+    version: '2.1.2', date: '2026-12-06', status: 'released',
     title: '새 구독 창과 보기별 해설',
     summary: '학습 메일 구독 창이 새로 바뀌어 창에서 바로 해지할 수 있고, 문제마다 보기별 해설이 붙었습니다.',
     items: [
@@ -91,11 +91,10 @@ export const PATCH_NOTES = [
   {
     version: '2.1.1', date: '2026-11-30', status: 'released',
     title: '자연스러워진 첫 화면',
-    summary: '실시간 순위와 이번 주 읽을거리가 첫 화면 바탕에 자연스럽게 놓이고, 메뉴 화면은 더 깔끔해졌습니다.',
+    summary: '실시간 순위와 이번 주 읽을거리가 첫 화면 바탕에 자연스럽게 놓입니다.',
     items: [
       { type: 'improve', text: '첫 화면 실시간 순위가 흰 상자 없이 바탕 위 시상대로 놓이고, 넓은 화면에서는 왼쪽 글과 높이를 맞췄습니다.' },
       { type: 'improve', text: '이번 주 읽을거리에서 사진을 못 불러와도 빈 회색 칸 대신 회사 타일이 보이고, 큰 카드와 목록의 높이가 맞습니다.' },
-      { type: 'improve', text: '메뉴 화면 머리말의 숫자 칸을 걷어 내 더 깔끔해졌습니다.' },
     ],
   },
   {
@@ -109,7 +108,7 @@ export const PATCH_NOTES = [
     ],
   },
   {
-    version: '2.0.2', date: '2026-11-29', status: 'released',
+    version: '2.0.2', date: '2026-11-30', status: 'released',
     title: '찾기 쉬운 메뉴',
     summary: '기술블로그를 상단 메뉴로 꺼내고, 취업 준비 메뉴를 묶음별로 정리했습니다.',
     items: [
@@ -121,12 +120,10 @@ export const PATCH_NOTES = [
   {
     version: '2.0.1', date: '2026-11-29', status: 'released',
     title: '바로 시작하는 첫 화면',
-    summary: '첫 화면에서 하던 공부로 바로 돌아가고, 흐르는 소식까지 한눈에 봅니다. 푸터와 등급 안내 창도 다듬었습니다.',
+    summary: '첫 화면에서 하던 공부로 바로 돌아가고, 흐르는 소식까지 한눈에 봅니다.',
     items: [
       { type: 'feature', text: '첫 화면 왼쪽에서 풀던 문제 이어서 풀기, 틀린 문제 다시 풀기, 공부 시작하기 중 지금 할 일 하나를 바로 누르고, 웹 개발, 전공필기, AI, 인적성, 면접, 자격증으로 바로 갑니다. 다 답하고 채점만 남은 문제는 따로 알려 줍니다.' },
       { type: 'improve', text: '첫 화면을 줄여 흐르는 소식까지 한 화면에 보이고, 실시간 순위 시상대를 더 크게 보여 줍니다. 공부 시작하기를 누르면 분야별로 골라 풀기로 내려갑니다.' },
-      { type: 'improve', text: '푸터를 화면 끝까지 이어지는 회색 띠로 바꾸고, 소식, 이용 안내, 함께하기 칸으로 정리했습니다.' },
-      { type: 'improve', text: '휴대폰 첫 화면에서 등급 안내 창이 순위 칸에 갇혀 흐리게 보이던 문제를 고치고, 등급 안내 창, 프로필 카드, 구독 창을 첫 화면 모양에 맞췄습니다.' },
     ],
   },
   {
@@ -141,7 +138,7 @@ export const PATCH_NOTES = [
     ],
   },
   {
-    version: '1.5.1', date: '2026-11-28', status: 'released',
+    version: '1.5.1', date: '2026-11-29', status: 'released',
     title: '기술블로그를 읽기 좋게',
     summary: '기업 기술블로그의 새 글을 매일 모아 한 화면에서 골라 읽습니다.',
     items: [
@@ -163,14 +160,12 @@ export const PATCH_NOTES = [
     ],
   },
   {
-    version: '1.4.2', date: '2026-11-26', status: 'released',
-    title: '자격증 시험 달력과 화면 다듬기',
-    summary: '추천 자격증에서 시험 일정을 달력으로 보고, 첫 화면을 다듬고 오류를 고쳤습니다.',
+    version: '1.4.2', date: '2026-11-27', status: 'released',
+    title: '자격증 시험 달력',
+    summary: '추천 자격증에서 시험 일정을 달력으로 봅니다.',
     items: [
       { type: 'feature', text: '추천 자격증 화면에 시험 일정 달력: 접수, 시험, 발표 날짜를 구분해 보고 시험 기관 페이지로 이동합니다.' },
-      { type: 'improve', text: '첫 화면 순위 시상대를 프로필 중심으로 다시 꾸미고, 바로가기 카드 아이콘을 새 그림으로 바꿨습니다.' },
       { type: 'improve', text: '이 기기에 남은 풀이 기록은 같은 계정으로 로그인할 때만 이어받습니다.' },
-      { type: 'improve', text: '포인트 상점이 열리지 않거나 순위에 같은 사람이 두 번 나오던 오류를 고쳤습니다.' },
     ],
   },
   {
@@ -249,7 +244,7 @@ export const PATCH_NOTES = [
   },
   {
     version: '1.0.0',
-    date: '2026-11-22',
+    date: '2026-11-23',
     title: '학습 메일 구독, 기업 소식, 새 Spring 문제집',
     status: 'released',
     summary: '이메일 인증 한 번으로 평일 아침마다 학습 메일을 받고, 기업 기술블로그 새 글을 모아 봅니다.',
