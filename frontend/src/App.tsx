@@ -62,9 +62,7 @@ const AlgoPage = lazy(() => import('./pages/AlgoPage'));
 const DuelPage = lazy(() => import('./pages/DuelPage'));
 const CalcPage = lazy(() => import('./pages/CalcPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
-const NcsPage = lazy(() => import('./pages/NcsPage'));
 const WeakPage = lazy(() => import('./pages/WeakPage'));
-const AptitudePage = lazy(() => import('./pages/AptitudePage'));
 const DailyPracticePage = lazy(() => import('./pages/DailyPracticePage'));
 const ConceptPage = lazy(() => import('./pages/ConceptPage'));
 const AuthCallbackPage =lazy(() => import('./pages/AuthCallbackPage'));
@@ -198,8 +196,9 @@ function App() {
           {/* 예전 SSAFY 메뉴. DB 문제집은 웹 개발 아래(/web/db)로 옮겼다 */}
           <Route path="ssafy" element={<Navigate to="/web" replace />} />
           <Route path="ssafy/*" element={<Navigate to="/web/db" replace />} />
-          <Route path="aptitude" element={<AptitudePage />} />
-          <Route path="aptitude/:company" element={<ExamCompanyPage />} />
+          {/* NCS와 인적성 화면은 내렸다. 옛 주소는 홈으로 넘긴다 */}
+          <Route path="aptitude" element={<Navigate to="/" replace />} />
+          <Route path="aptitude/:company" element={<Navigate to="/" replace />} />
           <Route path="computer-general" element={<Navigate to="/private/chanung" replace />} />
           {/* 관리자: 들어오는 주소는 /private/chanung, 화면 안에서는 메뉴 이름이 안 보이는 주소(privatePath.js) */}
           {/* 신규 개발자 안내: 들어오는 주소는 /private/bomin(개발 일지가 먼저), 화면에서는 알아보기 어려운 주소 */}
@@ -221,7 +220,7 @@ function App() {
           <Route path="bug-hunt" element={<BugHuntPage />} />
           <Route path="duel" element={<DuelPage />} />
           <Route path="duel/:code" element={<DuelPage />} />
-          <Route path="ncs" element={<NcsPage />} />
+          <Route path="ncs" element={<Navigate to="/" replace />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="weak" element={<WeakPage />} />
           <Route path="admin/cu" element={<Navigate to="/admin" replace />} />

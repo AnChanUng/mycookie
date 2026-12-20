@@ -22,7 +22,11 @@ const FIELDS = [
   { to: '/exam', art: 'exam', tone: 'var(--tone-exam)', name: '전공필기', sub: '운영체제, 네트워크, DB 기업별 기출' },
   { to: '/interview', art: 'interview', tone: 'var(--tone-interview)', name: '면접 연습', sub: '면접 질문과 모범답안으로 연습해요' },
   { to: '/ai', art: 'ai', tone: 'var(--tone-ai)', name: 'AI', sub: '딥러닝, 머신러닝, 빅데이터' },
-  { to: '/aptitude', art: 'aptitude', tone: 'var(--tone-aptitude)', name: 'NCS와 인적성', sub: '언어, 수리, 추리' },
+  // 인적성은 사이트 안 화면 없이 바깥 모의고사(링커리어 CBT)로 바로 보낸다
+  { art: 'aptitude', tone: 'var(--tone-aptitude)', name: '인적성', sub: '바깥 모의고사로 바로 이동해요', out: [
+    { name: 'SKCT', href: 'https://cbt.linkareer.com/exam/detail/1231' },
+    { name: '삼성 GSAT', href: 'https://cbt.linkareer.com/exam/detail/1230' },
+  ] },
   { to: '/certifications', art: 'cert', tone: 'var(--tone-cert)', name: '자격증', sub: '추천 자격증과 시험 달력' },
   { to: '/tech-blogs', art: 'news', tone: 'var(--tone-news)', name: '기업 소식', sub: '기술블로그와 뉴스룸 새 글' },
 ];
@@ -42,7 +46,6 @@ const QUICK = [
   { to: '/web', name: '웹 개발', tone: 'var(--tone-web)', icon: 'code' },
   { to: '/exam', name: '전공필기', tone: 'var(--tone-exam)', icon: 'book' },
   { to: '/ai', name: 'AI', tone: 'var(--tone-ai)', icon: 'brain' },
-  { to: '/aptitude', name: '인적성', tone: 'var(--tone-aptitude)', icon: 'puzzle' },
   { to: '/interview', name: '면접', tone: 'var(--tone-interview)', icon: 'video' },
   { to: '/certifications', name: '자격증', tone: 'var(--tone-cert)', icon: 'medal' },
 ];
@@ -54,7 +57,7 @@ function QuickStart({ user, dateLabel, learning, resume }: { user?; dateLabel?; 
     <div className="mn-intro mn-qs">
       <p className="mn-eyebrow">{greet}</p>
       <h1 id="mn-hero-title" className="mn-h1 mn-qs-title">{resume ? '하던 공부부터 이어서 해요' : wrong > 0 ? '틀린 문제부터 다시 풀어요' : '오늘 한 문제, 바로 풀어 봐요'}</h1>
-      {!user && <p className="mn-sub">전공필기, 웹 개발, AI, 인적성, 면접까지 한곳에서 풀고 순위로 쌓아요.</p>}
+      {!user && <p className="mn-sub">전공필기, 웹 개발, AI, 면접까지 한곳에서 풀고 순위로 쌓아요.</p>}
 
       {resume ? (
         <Link to={resume.to} className="mn-qs-main">
@@ -120,7 +123,14 @@ export default function Main() {
 
       <Section id="mn-fields" title="분야별로 골라 풀기">
         <div className="mn-fields">
-          {FIELDS.map(f => <Link key={f.to} to={f.to} className={`mn-field${f.wide ? ' wide' : ''}`} style={{ '--tone': f.tone }}>
+          {FIELDS.map(f => f.out ? <div key={f.name} className="mn-field mn-field--out" style={{ '--tone': f.tone }}>
+            <span className="mn-field-art"><HomeFieldArt name={f.art} /></span>
+            <span className="mn-field-text">
+              <b>{f.name}</b>
+              <small>{f.sub}</small>
+              <span className="mn-field-outs">{f.out.map(o => <a key={o.name} href={o.href} target="_blank" rel="noopener noreferrer">{o.name}<span aria-hidden="true">↗</span><span className="sr-only">(새 탭에서 열림)</span></a>)}</span>
+            </span>
+          </div> : <Link key={f.to} to={f.to} className={`mn-field${f.wide ? ' wide' : ''}`} style={{ '--tone': f.tone }}>
             <span className="mn-field-art"><HomeFieldArt name={f.art} /></span>
             <span className="mn-field-text">
               <b>{f.name}</b>
