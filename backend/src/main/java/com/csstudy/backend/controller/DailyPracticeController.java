@@ -43,11 +43,12 @@ public class DailyPracticeController {
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePublic()).body(body);
     }
 
-    /** 화면을 열었는지(open), 5문제를 끝까지 풀었는지(finish)만 센다. 개인 정보는 받지 않는다. */
+    /** 화면을 열었는지(open), 한 문제라도 답했는지(start), 5문제를 끝까지 풀었는지(finish)만 센다. 개인 정보는 받지 않는다. */
     @PostMapping("/{day}/events")
     public ResponseEntity<Void> event(@PathVariable int day, @RequestBody Map<String, String> body) {
         String type = body == null ? null : body.get("type");
         DailyPracticeStats.Kind kind = "open".equals(type) ? DailyPracticeStats.Kind.OPEN
+                : "start".equals(type) ? DailyPracticeStats.Kind.START
                 : "finish".equals(type) ? DailyPracticeStats.Kind.FINISH : null;
         if (kind == null) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         if (!stats.record(day, kind)) throw new CookieException(CookieErrorCode.NOT_FOUND);

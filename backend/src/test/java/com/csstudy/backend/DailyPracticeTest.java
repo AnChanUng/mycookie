@@ -1,5 +1,8 @@
 package com.csstudy.backend;
 
+import com.csstudy.backend.entity.NewsletterSubscriber;
+import com.csstudy.backend.entity.NewsletterSubscriber.Status;
+import com.csstudy.backend.repository.NewsletterSubscriberRepository;
 import com.csstudy.backend.service.NewsletterDailySets;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,6 +33,7 @@ class DailyPracticeTest {
 
     @Autowired MockMvc mvc;
     @Autowired NewsletterDailySets sets;
+    @Autowired NewsletterSubscriberRepository subscribers;
 
     @Test
     void everyDailySetHasFiveWellFormedPracticeQuestions() {
@@ -91,6 +95,7 @@ class DailyPracticeTest {
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"open\"}")).andExpect(status().isNoContent());
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"open\"}")).andExpect(status().isNoContent());
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"finish\"}")).andExpect(status().isNoContent());
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"start\"}")).andExpect(status().isNoContent());
         // 알 수 없는 종류와 없는 세트는 거절
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"x\"}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/daily/999/events").contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"open\"}")).andExpect(status().isNotFound());
@@ -100,6 +105,28 @@ class DailyPracticeTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sets[?(@.day==2)].opens").value(org.hamcrest.Matchers.hasItem(2)))
                 .andExpect(jsonPath("$.sets[?(@.day==2)].finishes").value(org.hamcrest.Matchers.hasItem(1)))
-                .andExpect(jsonPath("$.sets[?(@.day==2)].rate").value(org.hamcrest.Matchers.hasItem(50)));
+                .andExpect(jsonPath("$.sets[?(@.day==2)].rate").value(org.hamcrest.Matchers.hasItem(50)))
+                .andExpect(jsonPath("$.sets[?(@.day==2)].starts").value(org.hamcrest.Matchers.hasItem(1)));
+    }
+
+    // 받은 사람은 구독 중인 사람만 세고, 3번까지 받은 사람은 1~3번을 모두 받은 것으로 본다. 아무도 열지 않은 세트도 보여 준다
+    @Test
+    void funnelCountsActiveReceiversPerSet() throws Exception {
+        var rows = subscribers.saveAll(List.of(subscriber("a", Status.ACTIVE, 1), subscriber("b", Status.ACTIVE, 3),
+                subscriber("c", Status.ACTIVE, null), subscriber("d", Status.PENDING, 3)));
+        try {
+            mvc.perform(get("/api/v1/admin/daily-practice").header("X-Admin-Key", "test-admin-key-0123456789abcdef-xyz"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.subscribers").value(3)).andExpect(jsonPath("$.received").value(4))
+                    .andExpect(jsonPath("$.sets[?(@.day==1)].received").value(org.hamcrest.Matchers.hasItem(2)))
+                    .andExpect(jsonPath("$.sets[?(@.day==3)].received").value(org.hamcrest.Matchers.hasItem(1)))
+                    .andExpect(jsonPath("$.sets[?(@.day==3)].opens").value(org.hamcrest.Matchers.hasItem(0)))
+                    .andExpect(jsonPath("$.sets[?(@.day==4)]").isEmpty());
+        } finally {
+            subscribers.deleteAll(rows);
+        }
+    }
+
+    private static NewsletterSubscriber subscriber(String name, Status status, Integer setsSent) {
+        return NewsletterSubscriber.builder().email("funnel-" + name + "@example.test").status(status).unsubscribeKey("funnel-" + name).setsSent(setsSent).build();
     }
 }

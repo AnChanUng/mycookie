@@ -23,7 +23,7 @@ function recordItem(save, body, item, ok) {
   save(prev => ({ ...prev, stats: recordDailyStat(prev.stats, body.day, item.index, body.theme, item.q.title, ok) }));
 }
 
-// 세트별 반응 집계(열었는지, 끝까지 풀었는지). 개인 정보 없이 횟수만 보내고, 실패해도 풀이에는 영향이 없다
+// 세트별 반응 집계(열었는지, 한 문제라도 답했는지, 끝까지 풀었는지). 개인 정보 없이 횟수만 보내고, 실패해도 풀이에는 영향이 없다
 function sendEvent(day, type) {
   api.post(`/daily/${encodeURIComponent(day)}/events`, { type }).catch(() => {});
 }
@@ -45,12 +45,13 @@ function DailyPractice({ day }: { day? }) {
   const [picked, setPicked] = useState(null);
   const [results, setResults] = useState({});
   const [done, setDone] = useState(false);
-  const counted = useRef({ open: false, finish: false, mail: false });
+  const counted = useRef({ open: false, start: false, finish: false, mail: false });
+  const countStart = () => { if (!counted.current.start) { counted.current.start = true; sendEvent(day, 'start'); } };
   // 다른 문제집과 같은 기록에 남겨 '내 학습'에 보이고, 로그인해 있으면 계정에도 올라간다
   const { save } = useExamProgress(DAILY_BANK);
   // 문제를 불러온 뒤(비동기) 쓰는 저장 함수와 주소 변경 함수. 바뀌어도 문제를 다시 불러오지 않게 ref로 넘긴다
   const tools = useRef(null);
-  useEffect(() => { tools.current = { save, setParams }; });
+  useEffect(() => { tools.current = { save, setParams, countStart }; });
 
 
   useEffect(() => {
@@ -65,6 +66,7 @@ function DailyPractice({ day }: { day? }) {
         const pick = mailPick(pickParam.current, items[0]);
         if (pick !== null && !counted.current.mail) {
           counted.current.mail = true;
+          tools.current.countStart();
           const ok = pick === items[0].q.answer;
           recordItem(tools.current.save, body, items[0], ok);
           setResults({ 0: ok });
@@ -94,6 +96,7 @@ function DailyPractice({ day }: { day? }) {
     setPicked(i);
     setResults(prev => ({ ...prev, [current]: ok }));
     recordItem(save, data, item, ok);
+    countStart();
   };
   const next = () => { setStep(step + 1); setPicked(null); };
   const start = list => { setOrder(list); setStep(0); setPicked(null); setDone(false); if (list.length === total) setResults({}); };
