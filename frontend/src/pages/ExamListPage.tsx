@@ -80,7 +80,7 @@ function ExamHub({ initial }: { initial? }) {
 
   return (
     <div className="fade-in">
-      <HubHead title="전공필기" lede="기업을 찾아 회차나 모의고사를 누르면 바로 시작해요." stats={stats} />
+      <HubHead title="전공필기" stats={stats} />
 
       <div className="eh-bar">
         <div className="eh-tabs" role="tablist" aria-label="분류">
