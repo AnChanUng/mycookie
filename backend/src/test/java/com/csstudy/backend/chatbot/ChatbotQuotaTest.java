@@ -12,7 +12,7 @@ import static org.mockito.Mockito.*;
 
 class ChatbotQuotaTest {
     private final JdbcTemplate db = mock(JdbcTemplate.class);
-    private final ChatbotQuota quota = new ChatbotQuota(db, 10, 50, 500);
+    private final ChatbotQuota quota = new ChatbotQuota(db, 10, 50, 500, 2);
 
     @Test
     void savedAnswerCountsTowardPersonalQuotaOnly() {
@@ -42,5 +42,14 @@ class ChatbotQuotaTest {
     private List<Integer> next(String actor, int limit) {
         return db.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Integer>>any(), any(LocalDate.class),
                 eq(actor), eq(limit));
+    }
+
+    @Test
+    void escalationHasItsOwnDailyLimitAndNeverThrows() {
+        when(next("escalation", 2)).thenReturn(List.of(1), List.of(2), List.of());
+        assertTrue(quota.reserveEscalation());
+        assertTrue(quota.reserveEscalation());
+        assertFalse(quota.reserveEscalation());
+        assertFalse(new ChatbotQuota(db, 10, 50, 500, 0).reserveEscalation());
     }
 }

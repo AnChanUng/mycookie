@@ -45,7 +45,8 @@ class PublicGuideAnswerTest {
         var address = mock(ClientAddress.class);
         when(address.resolve(any())).thenReturn("127.0.0.1");
         var controller = new ChatbotController(index, mock(ChatbotQuota.class), model,
-            mock(AuthService.class), address, mock(ChatbotStats.class), mock(SearchService.class));
+            mock(AuthService.class), address, mock(ChatbotStats.class), mock(SearchService.class),
+            mock(EscalationClient.class));
 
         var response = controller.ask(new ChatbotController.Question(question), new MockHttpServletRequest());
 

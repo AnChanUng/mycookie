@@ -22,6 +22,7 @@ public class ChatbotController {
     private final ClientAddress address;
     private final ChatbotStats stats;
     private final SearchService search;
+    private final EscalationClient escalation;
     // Per deployment: only public guide text, never the question, actor, quota or study context.
     private final Map<String, GuideAnswer> recentGuides = Collections.synchronizedMap(
         new LinkedHashMap<>(128, 0.75f, true) {
@@ -47,7 +48,7 @@ public class ChatbotController {
     private static final java.util.regex.Pattern CLOSING_FENCE = java.util.regex.Pattern.compile("[ \\t]*(`{3,})\\s*");
     private static final Pattern LINE_CITATION = Pattern.compile("\\s+\\[[1-9][0-9]?\\](\\.?)\\s*$");
     @GetMapping("/status")
-    public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"studyBanks",search.studyBanks()); }
+    public Map<String,Object> status(){ return Map.of("enabled",index.enabled(),"hybridReady",index.complete(),"vectorStore",index.vectorStore(),"escalation",escalation.configured(),"studyBanks",search.studyBanks()); }
     @PostMapping("/ask")
     public Map<String,Object> ask(@RequestBody Question body,HttpServletRequest req) throws Exception {
         if(!index.enabled()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
@@ -87,25 +88,45 @@ public class ChatbotController {
             return Map.of("status","UNAVAILABLE","answer","지금은 답변을 생성하기 어려워요. 잠시 뒤 다시 시도해 주세요.",
                 "grounded",false,"sources",List.of(),"remainingToday",remaining);
         }
+        Outcome first=judge(reply,hits,remaining,cacheKey);
+        if(!first.weak() || !escalation.configured() || !quota.reserveEscalation()) return first.response();
+        // 약한 답(인용 검증 실패, 근거 부족)일 때만 상위 모델을 한 번 부른다. 그 답도 같은 검증을 통과해야 쓴다.
+        try {
+            var upper=study == null ? escalation.answer(q,hits,null) : escalation.answer(q,hits,study);
+            Outcome second=judge(upper,hits,remaining,cacheKey);
+            boolean used=!second.weak() && "ANSWERED".equals(second.response().get("status"));
+            stats.recordEscalation(used);
+            if(used) return second.response();
+        } catch(Exception unavailable){ stats.recordEscalation(false); }
+        return first.response();
+    }
+
+    /** 모델의 답을 검증해 만든 응답. weak는 인용 검증에 실패했거나 근거가 부족해 상위 모델로 다시 시도할 만한 답 */
+    private record Outcome(Map<String,Object> response, boolean weak) {
+        static Outcome ok(Map<String,Object> response){ return new Outcome(response,false); }
+        static Outcome weak(Map<String,Object> response){ return new Outcome(response,true); }
+    }
+
+    private Outcome judge(GeminiClient.Reply reply, List<HybridIndex.Chunk> hits, int remaining, String cacheKey){
         if(reply.intent()==GeminiClient.Intent.OUT_OF_SCOPE || reply.intent()==GeminiClient.Intent.CLARIFY){
-            return Map.of("status",reply.intent().name(),"answer",reply.answer(),
-                "grounded",false,"sources",List.of(),"remainingToday",remaining);
+            return Outcome.ok(Map.of("status",reply.intent().name(),"answer",reply.answer(),
+                "grounded",false,"sources",List.of(),"remainingToday",remaining));
         }
         String answer=reply.answer();
         if (reply.intent() == GeminiClient.Intent.SITE && answer.matches("GUIDE [1-9][0-9]?")) {
             int n = Integer.parseInt(answer.substring(6));
-            if (n > hits.size()) return missingEvidence(remaining);
+            if (n > hits.size()) return Outcome.weak(missingEvidence(remaining));
             var guide = hits.get(n-1);
-            if (!guide.source().startsWith("guide/")) return missingEvidence(remaining);
+            if (!guide.source().startsWith("guide/")) return Outcome.weak(missingEvidence(remaining));
             String guideText = guide.text().substring(guide.text().indexOf('\n')+1).strip();
             var result = new GuideAnswer(n, guide.title(), guide.url(), guideText);
             if (cacheKey != null) recentGuides.put(cacheKey, result);
-            return result.response(remaining);
+            return Outcome.ok(result.response(remaining));
         }
         if(reply.intent()==GeminiClient.Intent.CS && !CITATION.matcher(answer).find()){
-            if(noEvidence(answer)) return csMissing(remaining);
-            return Map.of("status","ANSWERED","answer",answer,"grounded",false,
-                "sources",List.of(),"remainingToday",remaining);
+            if(noEvidence(answer)) return Outcome.weak(csMissing(remaining));
+            return Outcome.ok(Map.of("status","ANSWERED","answer",answer,"grounded",false,
+                "sources",List.of(),"remainingToday",remaining));
         }
         var sources=new LinkedHashMap<Integer,Map<String,Object>>();
         boolean inCode=false;
@@ -115,21 +136,21 @@ public class ChatbotController {
             var citation=CITED_LINE.matcher(line);
             if(inCode && !citation.matches()){
                 int n=sourceLine(hits,line);
-                if(n==0) return unverified(reply.intent(),answer,remaining);
+                if(n==0) return Outcome.weak(unverified(reply.intent(),answer,remaining));
                 var hit=hits.get(n-1);
                 sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
                 continue;
             }
-            if(!citation.matches()) return unverified(reply.intent(),answer,remaining);
+            if(!citation.matches()) return Outcome.weak(unverified(reply.intent(),answer,remaining));
             int n=Integer.parseInt(citation.group(2));
-            if(n>hits.size()) return unverified(reply.intent(),answer,remaining);
+            if(n>hits.size()) return Outcome.weak(unverified(reply.intent(),answer,remaining));
             var hit=hits.get(n-1);
             // Require the entire source line so dropping a condition or negation cannot pass.
             String quote=citation.group(1);
-            if(hit.text().lines().map(String::strip).noneMatch(quote::equals)) return unverified(reply.intent(),answer,remaining);
+            if(hit.text().lines().map(String::strip).noneMatch(quote::equals)) return Outcome.weak(unverified(reply.intent(),answer,remaining));
             sources.putIfAbsent(n,Map.of("n",n,"title",hit.title(),"url",hit.url(),"excerpt",hit.text()));
         }
-        return Map.of("status","ANSWERED","answer",answer,"grounded",true,"sources",List.copyOf(sources.values()),"remainingToday",remaining);
+        return Outcome.ok(Map.of("status","ANSWERED","answer",answer,"grounded",true,"sources",List.copyOf(sources.values()),"remainingToday",remaining));
     }
 
     private static int sourceLine(List<HybridIndex.Chunk> hits, String line) {
