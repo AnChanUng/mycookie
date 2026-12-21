@@ -29,18 +29,18 @@ public class GradingService {
         String modelAnswer = question.getAnswer();
 
         // 키워드 추출
-        Set<String> keywords = extractKeywords(modelAnswer);
+        List<GradingKeyword> keywords = gradingKeywords(modelAnswer);
 
         // 키워드 매칭
         List<String> matched = new ArrayList<>();
         List<String> missed = new ArrayList<>();
-        String userAnswerLower = userAnswer.toLowerCase();
+        String compactAnswer = userAnswer.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
 
-        for (String keyword : keywords) {
-            if (userAnswerLower.contains(keyword.toLowerCase())) {
-                matched.add(keyword);
+        for (GradingKeyword keyword : keywords) {
+            if (keyword.matches(userAnswer, compactAnswer)) {
+                matched.add(keyword.name());
             } else {
-                missed.add(keyword);
+                missed.add(keyword.name());
             }
         }
 
@@ -109,8 +109,13 @@ public class GradingService {
     // ========== 키워드 추출 ==========
 
     Set<String> extractKeywords(String modelAnswer) {
+        return gradingKeywords(modelAnswer).stream().map(GradingKeyword::name)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    private List<GradingKeyword> gradingKeywords(String modelAnswer) {
         if (modelAnswer == null || modelAnswer.isBlank()) {
-            return Collections.emptySet();
+            return List.of();
         }
 
         // 코드 블록 제거 (```...``` 안의 내용)
@@ -127,12 +132,7 @@ public class GradingService {
         // 3. 핵심 기술 용어 (영문, 자주 등장)
         keywords.addAll(extractTechTerms(cleanText));
 
-        // 최대 20개로 제한
-        if (keywords.size() > 20) {
-            return keywords.stream().limit(20).collect(Collectors.toCollection(LinkedHashSet::new));
-        }
-
-        return keywords;
+        return GradingKeyword.group(keywords, cleanText);
     }
 
     private Set<String> extractFromKeywordSection(String text) {
