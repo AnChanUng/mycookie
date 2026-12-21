@@ -31,23 +31,24 @@ public class GradingService {
         // 키워드 추출
         List<GradingKeyword> keywords = gradingKeywords(modelAnswer);
 
-        // 키워드 매칭
-        List<String> matched = new ArrayList<>();
-        List<String> missed = new ArrayList<>();
-        String compactAnswer = userAnswer.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
-
-        for (GradingKeyword keyword : keywords) {
-            if (keyword.matches(userAnswer, compactAnswer)) {
-                matched.add(keyword.name());
-            } else {
-                missed.add(keyword.name());
-            }
+        if (keywords.isEmpty()) {
+            return GradeResponse.builder()
+                    .feedback("자동 채점 기준이 없어 점수를 매기지 않았어요. 모범답안과 비교해 보세요.")
+                    .matchedKeywords(List.of()).missedKeywords(List.of()).modelAnswer(modelAnswer).build();
         }
 
-        // 점수 계산
+        var evidence = new GradingEvidence(keywords, modelAnswer, userAnswer);
+        List<String> matched = new ArrayList<>();
+        List<String> missed = new ArrayList<>();
+        for (var keyword : keywords) {
+            (evidence.supports(keyword) ? matched : missed).add(keyword.name());
+        }
+
         int keywordScore = calculateKeywordScore(matched.size(), keywords.size());
-        int depthScore = calculateDepthScore(userAnswer);
-        int structureScore = calculateStructureScore(userAnswer);
+        // 절반 이상을 설명한 답안에만 길이와 구성 점수를 더한다.
+        boolean enough = matched.size() * 2 >= keywords.size();
+        int depthScore = enough ? calculateDepthScore(userAnswer) : 0;
+        int structureScore = enough ? calculateStructureScore(userAnswer) : 0;
 
         int totalScore = Math.min(100, keywordScore + depthScore + structureScore);
 
@@ -213,12 +214,11 @@ public class GradingService {
     // ========== 점수 계산 ==========
 
     private int calculateKeywordScore(int matchedCount, int totalKeywords) {
-        if (totalKeywords == 0) return 30;
         double ratio = (double) matchedCount / totalKeywords;
         return (int) Math.round(ratio * 60);
     }
 
-    private int calculateDepthScore(String userAnswer) {
+    int calculateDepthScore(String userAnswer) {
         int length = userAnswer.length();
         if (length < 50) return 0;
         if (length < 100) return 5;
@@ -227,7 +227,7 @@ public class GradingService {
         return 20;
     }
 
-    private int calculateStructureScore(String userAnswer) {
+    int calculateStructureScore(String userAnswer) {
         int score = 0;
         String answer = userAnswer.toLowerCase();
 
@@ -256,7 +256,7 @@ public class GradingService {
         else if (score >= 70) fb.append("좋습니다! 대부분의 개념을 잘 설명했지만, 일부 키워드가 빠졌습니다.");
         else if (score >= 50) fb.append("기본적인 이해는 있지만, 더 깊은 설명이 필요합니다.");
         else if (score >= 30) fb.append("핵심 개념 일부를 놓치고 있습니다. 다시 학습해보세요.");
-        else fb.append("많은 핵심 개념이 빠져있습니다. 해당 주제를 다시 공부해보세요.");
+        else fb.append("많은 핵심 개념이 빠져있습니다. 단어만 나열하지 말고 개념과 역할을 문장으로 설명해 주세요. 해당 주제를 다시 공부해보세요.");
 
         if (!matched.isEmpty()) {
             fb.append(" 잘 설명한 키워드: ").append(String.join(", ", matched)).append(".");

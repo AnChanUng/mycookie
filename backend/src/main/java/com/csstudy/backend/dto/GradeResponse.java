@@ -16,7 +16,7 @@ import java.util.List;
 public class GradeResponse {
 
     private Long answerId;
-    private int score;
+    private Integer score;
     private String grade;
     private String feedback;
     private List<String> matchedKeywords;
