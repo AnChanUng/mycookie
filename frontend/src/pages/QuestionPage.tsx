@@ -39,6 +39,7 @@ export default function QuestionPage() {
     try {
       const res = await api.post(`/questions/${id}/grade`, { userAnswer });
       setGradeResult(res.data);
+      if (res.data.score == null) setShowAnswer(true);
     } catch (e) {
       console.error(e);
     } finally {
@@ -106,18 +107,18 @@ export default function QuestionPage() {
         </button>
 
         {gradeResult && (
-          <div className={`grade-result grade-${gradeResult.grade}`}>
-            <div className="grade-score-wrapper">
-              <div className="grade-score-circle">
-                {gradeResult.grade}
+          <div className={gradeResult.score == null ? 'grade-result' : `grade-result grade-${gradeResult.grade}`}>
+            {gradeResult.score != null && (
+              <div className="grade-score-wrapper">
+                <div className="grade-score-circle">{gradeResult.grade}</div>
+                <div className="grade-points">{gradeResult.score}점</div>
               </div>
-              <div className="grade-points">{gradeResult.score}점</div>
-            </div>
+            )}
             <div className="grade-feedback">{gradeResult.feedback}</div>
 
             {gradeResult.matchedKeywords?.length > 0 && (
               <div className="keywords-section">
-                <div className="keywords-label">포함된 키워드</div>
+                <div className="keywords-label">설명에 사용한 키워드</div>
                 <div className="keywords">
                   {gradeResult.matchedKeywords.map((k, i) => (
                     <span key={i} className="keyword-matched">{k}</span>
@@ -127,7 +128,7 @@ export default function QuestionPage() {
             )}
             {gradeResult.missedKeywords?.length > 0 && (
               <div className="keywords-section" style={{ marginTop: 14 }}>
-                <div className="keywords-label">누락된 키워드</div>
+                <div className="keywords-label">설명이 더 필요한 키워드</div>
                 <div className="keywords">
                   {gradeResult.missedKeywords.map((k, i) => (
                     <span key={i} className="keyword-missed">{k}</span>

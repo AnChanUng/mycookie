@@ -55,40 +55,43 @@ class GradingServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"무관,0", "원자성,30", "원자성과 격리성,60"})
+    @CsvSource({"무관,0", "원자성을 보장한다,30", "원자성과 격리성을 보장한다,60"})
     void keywordCoverage(String answer, int expected) {
         assertEquals(expected, grade("**원자성** **격리성**", answer).getScore());
     }
 
     @Test void roundRatherThanTruncate() {
-        assertEquals(9, grade(model(7), "항가").getScore());
+        assertEquals(9, grade(model(7), "항가를 보장한다").getScore());
     }
 
     @ParameterizedTest
     @CsvSource({"49,0", "50,5", "99,5", "100,10", "199,10", "200,15", "399,15", "400,20"})
     void lengthBoundaries(int length, int points) {
-        assertEquals(points, grade("**교착 상태**", "가".repeat(length)).getScore());
+        assertEquals(points, service.calculateDepthScore("가".repeat(length)));
     }
 
     @ParameterizedTest
-    @CsvSource({"장점 단점,5", "예시,5", "비교,5", "첫째,5", "장점 단점 예시 비교 먼저 1.,20"})
+    @CsvSource({"장점 단점,5", "예시,5", "비교,5", "첫째,5", "먼저 개념을 설명한다,5", "작업을 먼저 처리한다,0", "장점 단점 예시 비교 먼저 1.,20"})
     void structureCountsEachCategoryOnce(String answer, int points) {
-        assertEquals(points, grade("**원자성**", answer).getScore());
+        assertEquals(points, service.calculateStructureScore(answer));
     }
 
     @Test void maximumScoreIncludesAllThreeComponents() {
-        assertEquals(100, grade("**원자성**", "원자성 장점 예시 비교 먼저 " + "가".repeat(400)).getScore());
+        assertEquals(100, grade("**원자성**", "먼저 원자성의 장점과 예시를 비교한다. " + "트랜잭션은 원자성을 보장한다. ".repeat(30)).getScore());
     }
 
-    @Test void documentCurrentFallbackUntilScoringPolicyChanges() {
-        assertEquals(30, grade("강조 없는 답변", "무관").getScore());
-        assertEquals(70, grade("강조 없는 답변", "장점 예시 비교 1." + "가".repeat(400)).getScore());
+    @Test void noKeywordsReturnsComparisonWithoutScoreOrSave() {
+        var result = grade("강조 없는 답변", "장점 예시 비교 1." + "가".repeat(400));
+        assertNull(result.getScore());
+        assertNull(result.getGrade());
+        assertEquals("강조 없는 답변", result.getModelAnswer());
+        verify(answers, never()).save(any());
     }
 
     @ParameterizedTest
     @CsvSource({
-        "8,50,0,29,F,많은 핵심 개념이 빠져있습니다.",
-        "10,20,0,30,D,핵심 개념 일부를 놓치고 있습니다.",
+        "8,50,0,24,F,많은 핵심 개념이 빠져있습니다.",
+        "10,35,0,30,D,핵심 개념 일부를 놓치고 있습니다.",
         "13,100,0,49,D,핵심 개념 일부를 놓치고 있습니다.",
         "15,50,0,50,C,기본적인 이해는 있지만",
         "18,200,0,69,C,기본적인 이해는 있지만",
@@ -98,7 +101,7 @@ class GradingServiceTest {
     })
     void feedbackAndGradeBoundaries(int hits, int length, int categories, int expected, String grade, String prefix) {
         String text = String.join("", terms(hits)) + String.join("", List.of("장점", "예시", "비교").subList(0, categories));
-        var result = grade(model(20), text + "가".repeat(length - text.length()));
+        var result = grade(model(20), text + "가".repeat(length - text.length() - 5) + " 보장한다");
         assertEquals(expected, result.getScore());
         assertEquals(grade, result.getGrade());
         assertTrue(result.getFeedback().startsWith(prefix), result.getFeedback());
@@ -107,7 +110,7 @@ class GradingServiceTest {
     @ParameterizedTest
     @CsvSource({"10,true", "11,false"})
     void onlyFeedbackTextOmitsLongLists(int count, boolean visible) {
-        var result = grade(model(count + 1), "항가");
+        var result = grade(model(count + 1), "항가를 제공한다");
         assertEquals(List.of("항가"), result.getMatchedKeywords());
         assertEquals(count, result.getMissedKeywords().size());
         assertTrue(result.getFeedback().contains("잘 설명한 키워드: 항가"));
