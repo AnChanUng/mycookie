@@ -4,8 +4,6 @@ import com.csstudy.backend.dto.GradeResponse;
 import com.csstudy.backend.entity.Answer;
 import com.csstudy.backend.entity.Question;
 import com.csstudy.backend.repository.AnswerRepository;
-import java.util.List;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -49,5 +47,29 @@ class GradingEvidenceTest {
     @Test void allowNegativeReference() {
         assertEquals(0, grade("**UDP**는 순서를 보장하지 않는다.", "UDP는 순서를 보장한다.").getScore());
         assertEquals(60, grade("**UDP**는 순서를 보장하지 않는다.", "UDP는 순서를 보장하지 않습니다.").getScore());
+    }
+
+    @Test void bindHeadingToFirstExplanationOnly() {
+        String model = "**장애 복구:**\n1. 백업에서 상태를 복원한다.";
+        assertEquals(60, grade(model, "장애 복구:\n백업에서 상태를 복원한다.").getScore());
+        assertEquals(0, grade(model, "장애 복구:\n서비스를 시작한다. 백업에서 상태를 복원한다.").getScore());
+        assertEquals(0, grade(model, "장애 복구:\n백업에서 상태를 복원하지 않는다.").getScore());
+        assertEquals(0, grade(model, model + " 이 설명은 틀렸다.").getScore());
+    }
+
+    @Test void tableNeedsEvidenceBeyondKeywordsAndMustKeepNumericValues() {
+        String model = "**대기 시간**: 최대 15초";
+        assertEquals(60, grade(model, "| 대기 시간 | 최대 15초 |").getScore());
+        assertEquals(0, grade(model, "| 대기 시간 | 최대 30초 |").getScore());
+        assertEquals(0, grade(MODEL, "| 원자성 | 격리성 |").getScore());
+        assertEquals(60, grade("| 0.5 | **평균** | 표본의 산술 합을 개수로 나눈 값 |",
+                "| 0.5 | 평균 | 표본의 산술 합을 개수로 나눈 값 |").getScore());
+    }
+
+    @Test void checkShortAndEnglishDefinitionsAgainstTheRightConcept() {
+        assertEquals(60, grade("**다중 접속**: 가능", "다중 접속: 가능").getScore());
+        assertEquals(0, grade("**저장**: 기본값 없음", "저장: 기본값 있음").getScore());
+        assertEquals(60, grade("**탐색**: Breadth First Search", "탐색: Breadth First Search").getScore());
+        assertEquals(0, grade("**탐색**: Breadth First Search", "탐색: Depth First Search").getScore());
     }
 }
