@@ -10,6 +10,10 @@ import static com.csstudy.backend.practice.WrittenClaims.*;
 
 /** Only give credit for a term used in an explanation. This is not a factual correctness check. */
 final class GradingEvidence {
+    private static final Pattern LIST_MARKER = Pattern.compile("^\\d+[.)]\\h+");
+    private static final Pattern DECIMAL = Pattern.compile("(?<=\\d)\\.(?=\\d)");
+    private static final Pattern VALUE = Pattern.compile("(?:음|함|됨|임)$|\\d");
+    private static final Pattern DIVIDER = Pattern.compile("[\\p{InBoxDrawing} \\t]+");
     private static final Pattern KOREAN = Pattern.compile("[가-힣]");
     private static final Pattern REVERSAL = Pattern.compile(
             "^(?:이|그|위|앞의|방금)\\s*(?:설명|주장|말|내용|문장|것|답변|생각)");
@@ -21,11 +25,30 @@ final class GradingEvidence {
     private static final Pattern FILLER = Pattern.compile(
             "(?:^|\\s)(?:장점|단점|이점|예시|비교|차이|먼저|첫째|반면|예를 들어|장단점)(?=\\s|$)");
     private static final Pattern SEPARATORS = Pattern.compile("[\\p{P}\\p{S}\\d\\s]+");
+    // 제한된 주어-목적어-서술어 형태만 비교한다. 수식어를 문장 전체에서 지우지 않는다.
+    private static final Pattern STATEMENT = Pattern.compile(
+            "^(.{1,60}?)(?:은|는|이|가)\\s+((?:[가-힣a-z]{1,15}\\s+){0,2})"
+            + "([가-힣a-z]+)(?:을|를)\\s+([가-힣]+)(하지\\s*않(?:는다|습니다)|한다|합니다)$");
+    private static final Pattern SCOPE = Pattern.compile(
+            "반대|반전|역순|아닌|제외|무관|다른|모든|항상|절대|전혀|일부|오직|결코|반드시|경우|조건"
+            + "|(?:만|거나|지만|않는|못하는|없는|대신|외에|까지|뿐)(?:\\s|$)");
     private static final Pattern COPULA = Pattern.compile("^(?:이다|입니다|다|임|이에요|예요|이야)?$");
 
-    private record Claim(String text, String compact, boolean negative, String context) {
+    private record Claim(String text, String compact, boolean negative, String context, String heading) {
         boolean mentions(GradingKeyword keyword) {
             return keyword.matches(text, compact);
+        }
+        boolean introducedBy(GradingKeyword keyword) {
+            return !heading.isEmpty() && keyword.matches(heading, heading.replaceAll("\\s+", ""));
+        }
+
+        boolean sameValue(Claim other) {
+            return other.structured() && negative == other.negative && context.equals(other.context)
+                    && text.replaceAll("\\D+", " ").strip().equals(other.text.replaceAll("\\D+", " ").strip());
+        }
+
+        boolean structured() {
+            return !heading.isEmpty() || text.contains(":") || text.contains("|");
         }
     }
 
@@ -42,10 +65,31 @@ final class GradingEvidence {
     }
 
     boolean supports(GradingKeyword keyword) {
-        var relevant = reference.stream().filter(ref -> ref.mentions(keyword)).toList();
+        var relevant = reference.stream().filter(ref -> ref.mentions(keyword) || ref.introducedBy(keyword)).toList();
         boolean supported = false;
         for (Claim claim : claims) {
-            if (!claim.mentions(keyword) || COPULA.matcher(claim.context).matches()) continue;
+            boolean direct = claim.mentions(keyword);
+            if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()) continue;
+            // "…하지 않는다는 주장은 틀렸다" reverses a negative assertion.
+            // Do not let the positive sentence-ending fallback undo that reversal.
+            if (direct && !claim.negative && NEGATIVE.matcher(claim.text).find()
+                    && DENIAL.matcher(claim.text).find() && relevant.stream().anyMatch(Claim::negative)) return false;
+            if (direct && relevant.stream().anyMatch(ref -> ref.negative && sameRelation(ref, claim))) {
+                if (!claim.negative) return false;
+                supported = true;
+                continue;
+            }
+            // Never borrow a predicate from an unrelated sentence under a heading.
+            // A short value or a table cell needs matching context for this specific concept.
+            if (claim.structured() && claim.context.length() >= 2 && relevant.stream()
+                    .anyMatch(claim::sameValue)) {
+                supported = true;
+                continue;
+            }
+            if (!direct) continue;
+            // A nominal value like "기본값 있음" needs a matching value, not just an ending.
+            if (claim.structured() && VALUE.matcher(claim.text).find()
+                    && relevant.stream().anyMatch(Claim::structured)) continue;
             // A definition or table row may have no sentence ending. Require surrounding
             // content from the same reference clause, beyond the keyword itself.
             boolean grounded = claim.context.length() >= 3 && (KOREAN.matcher(claim.context).find()
@@ -59,35 +103,63 @@ final class GradingEvidence {
         return supported;
     }
 
+    private static boolean sameRelation(Claim reference, Claim answer) {
+        var expected = STATEMENT.matcher(reference.text);
+        var actual = STATEMENT.matcher(answer.text);
+        if (!expected.matches() || !actual.matches() || !expected.group(5).startsWith("하지")) return false;
+        String modifiers = actual.group(2);
+        return expected.group(1).equals(actual.group(1))
+                && modifiers.endsWith(expected.group(2)) && !SCOPE.matcher(modifiers).find()
+                && expected.group(3).equals(actual.group(3))
+                && expected.group(4).equals(actual.group(4));
+    }
+
     private static String positiveForm(String context) {
         return context.replaceFirst("하지않는다$", "한다").replaceFirst("아니다$", "이다");
     }
 
     private static List<Claim> parse(String text, List<String> forms) {
         var result = new ArrayList<Claim>();
-        // A heading ending with a colon can introduce the explanation on the next line.
-        String plain = text.replace("*", "").replace("`", "").replaceAll(":\\h*\\R\\h*", ": ");
-        var sentences = SENTENCE.matcher(plain);
+        String heading = "";
         int previous = 0;
-        while (sentences.find()) {
-            String sentence = sentences.group().strip().toLowerCase(Locale.ROOT);
-            if (sentence.isEmpty()) continue;
-            if (RETRACTION.matcher(sentence).find()
-                    || (REVERSAL.matcher(sentence).find() && DENIAL.matcher(sentence).find())) {
-                result.subList(previous, result.size()).clear();
-                continue;
+        var lines = text.lines().iterator();
+        while (lines.hasNext()) {
+            String line = lines.next();
+            String plain = line.replace("*", "").replace("`", "").strip().toLowerCase(Locale.ROOT);
+            if (plain.isEmpty() || line.strip().startsWith("```") || DIVIDER.matcher(plain).matches()) continue;
+            plain = LIST_MARKER.matcher(plain).replaceFirst("");
+            if (plain.contains("|")) plain = DECIMAL.matcher(plain).replaceAll(" ");
+            String prefix = heading;
+            heading = "";
+            if (plain.startsWith("#")) prefix = "";
+            var sentences = SENTENCE.matcher(plain);
+            while (sentences.find()) {
+                String sentence = sentences.group().strip();
+                if (sentence.isEmpty()) continue;
+                String label = prefix;
+                prefix = "";
+                if (RETRACTION.matcher(sentence).find()
+                        || (REVERSAL.matcher(sentence).find() && DENIAL.matcher(sentence).find())) {
+                    result.subList(previous, result.size()).clear();
+                    continue;
+                }
+                previous = result.size();
+                for (String part : CONTRAST.split(sentence)) {
+                    String clause = part.strip();
+                    if (clause.isEmpty() || (isTermList(clause) && !clause.contains(":"))) continue;
+                    var denial = DENIAL.matcher(clause);
+                    boolean rebuttal = denial.find();
+                    String assertion = rebuttal ? clause.substring(0, denial.start()) : clause;
+                    boolean negative = NEGATED_END.matcher(assertion).find()
+                            || DISAVOWAL.matcher(assertion).find() || NEGATIVE.matcher(assertion).find();
+                    String compact = clause.replaceAll("\\s+", "");
+                    result.add(new Claim(clause, compact, negative != rebuttal, context(clause, forms), label));
+                    label = "";
+                }
             }
-            previous = result.size();
-            for (String part : CONTRAST.split(sentence)) {
-                String clause = part.strip();
-                if (clause.isEmpty() || (isTermList(clause) && !clause.contains(":"))) continue;
-                var denial = DENIAL.matcher(clause);
-                boolean rebuttal = denial.find();
-                String assertion = rebuttal ? clause.substring(0, denial.start()) : clause;
-                boolean negative = NEGATED_END.matcher(assertion).find()
-                        || DISAVOWAL.matcher(assertion).find() || NEGATIVE.matcher(assertion).find();
-                String compact = clause.replaceAll("\\s+", "");
-                result.add(new Claim(clause, compact, negative != rebuttal, context(clause, forms)));
+            if (plain.endsWith(":") || plain.endsWith("?") || line.strip().matches("\\*\\*[^*]+\\*\\*")
+                    || forms.contains(SEPARATORS.matcher(plain).replaceAll(""))) {
+                heading = plain;
             }
         }
         return result;

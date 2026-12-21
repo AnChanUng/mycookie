@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 /** 모범 답안에 명시된 이름만 묶는다. 약어를 자동으로 만들어 내지 않는다. */
 record GradingKeyword(String name, Set<String> forms) {
     private static final Pattern PAIR = Pattern.compile(
-            "^([가-힣A-Za-z0-9 -]{2,30}?)\\s*\\(([A-Za-z0-9][A-Za-z0-9 '-]{0,29})\\)$");
+            "^([가-힣A-Za-z0-9 -]{1,30}?)\\s*\\(([A-Za-z0-9][A-Za-z0-9 '-]{0,29})\\)$");
 
     static GradingKeyword parse(String text) {
         var pair = PAIR.matcher(text);
@@ -65,9 +65,21 @@ record GradingKeyword(String name, Set<String> forms) {
         return groups.values().stream().limit(20).toList();
     }
 
+    // 공백을 지우면 '큐'와 '다큐'를 구별할 수 없으므로 원문에서 조사까지 확인한다.
+    private static final String PARTICLES =
+            "(?:은|는|이|가|을|를|과|와|의|도|만|에(?:서|는|도|만)?|으로|로|에서(?:는|도|만)|"
+            + "으로(?:는|도)|로(?:는|도)|이나|나|이라(?:는|고)|라(?:는|고)|이다|입니다|란|이란)?";
+
+    static boolean singleHangul(String form) {
+        return form.length() == 1 && form.charAt(0) >= '가' && form.charAt(0) <= '힣';
+    }
+
     boolean matches(String answer, String compactAnswer) {
         for (String form : forms) {
-            if (form.matches("[A-Za-z0-9][A-Za-z0-9 '-]*")) {
+            if (singleHangul(form)) {
+                if (Pattern.compile("(?<![\\p{L}\\p{N}_])" + form + PARTICLES + "(?![\\p{L}\\p{N}_])")
+                        .matcher(answer).find()) return true;
+            } else if (form.matches("[A-Za-z0-9][A-Za-z0-9 '-]*")) {
                 // 공백을 지우기 전에 영문 단어 경계를 검사한다. OS는 허용하고 POST는 제외한다.
                 String words = String.join("\\s*", Arrays.stream(form.split("\\s+")).map(Pattern::quote).toList());
                 if (Pattern.compile("(?<![A-Za-z0-9_])" + words + "(?![A-Za-z0-9_])",

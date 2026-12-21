@@ -170,7 +170,7 @@ public class GradingService {
         while (boldMatcher.find()) {
             String term = boldMatcher.group(1).trim();
             // 숫자로 시작하는 목록 항목(1. ...) 패턴 제거, 긴 문장 제거
-            if (term.length() >= 2 && term.length() <= 25 && !term.matches("^\\d+\\..*")) {
+            if ((term.length() >= 2 || GradingKeyword.singleHangul(term)) && term.length() <= 25 && !term.matches("^\\d+\\..*")) {
                 // 괄호 안 영문 포함 허용 (예: "기본키 (Primary Key)")
                 terms.add(term);
             }
@@ -227,6 +227,9 @@ public class GradingService {
         return 20;
     }
 
+    // 문장 안에서 처리 순서를 설명하는 "먼저"는 글 구성 표지와 구분한다.
+    private static final Pattern SEQUENCE_START = Pattern.compile("(?:^|[.!?\\n])\\s*먼저(?=[,\\s])");
+
     int calculateStructureScore(String userAnswer) {
         int score = 0;
         String answer = userAnswer.toLowerCase();
@@ -235,7 +238,7 @@ public class GradingService {
         if (containsAny(answer, "예를 들", "예시", "예로", "예컨대")) score += 5;
         if (containsAny(answer, "반면", "비교", "차이", "대비", "반대로", "vs")) score += 5;
         if (answer.contains("1.") || answer.contains("1)") ||
-                answer.contains("첫째") || answer.contains("먼저") || answer.contains("- ")) score += 5;
+                answer.contains("첫째") || SEQUENCE_START.matcher(answer).find() || answer.contains("- ")) score += 5;
 
         return Math.min(20, score);
     }
