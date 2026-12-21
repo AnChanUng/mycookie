@@ -14,6 +14,7 @@ export const PATCH_NOTES = [
     title: 'Spring 서술형 제출 이력에서 AI 재검토',
     summary: '답안을 다시 제출하지 않고 보류 항목을 검토할 수 있습니다.',
     items: [
+      { type: 'improve', text: 'CS 서술형에서 키워드를 나열한 답안의 점수를 제한하고, 채점 기준이 없으면 모범답안을 보여 줍니다.' },
       { type: 'improve', text: 'CS 서술형에서 한글과 영문을 함께 표기한 용어는 한쪽만 적어도 인정합니다.' },
       { type: 'improve', text: 'AI 재검토가 켜진 환경에서 내 제출 이력의 보류 항목을 직접 재검토합니다.' },
       { type: 'improve', text: '저장소를 주지 않으면 서비스를 만들 수 없다는 설명을 일상적인 표현으로 써도 인정합니다.' },
