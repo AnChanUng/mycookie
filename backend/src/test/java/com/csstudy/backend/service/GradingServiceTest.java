@@ -71,13 +71,13 @@ class GradingServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"장점 단점,5", "예시,5", "비교,5", "첫째,5", "장점 단점 예시 비교 먼저 1.,20"})
+    @CsvSource({"장점 단점,5", "예시,5", "비교,5", "첫째,5", "먼저 개념을 설명한다,5", "작업을 먼저 처리한다,0", "장점 단점 예시 비교 먼저 1.,20"})
     void structureCountsEachCategoryOnce(String answer, int points) {
         assertEquals(points, service.calculateStructureScore(answer));
     }
 
     @Test void maximumScoreIncludesAllThreeComponents() {
-        assertEquals(100, grade("**원자성**", "원자성의 장점과 예시를 먼저 비교한다. " + "트랜잭션은 원자성을 보장한다. ".repeat(30)).getScore());
+        assertEquals(100, grade("**원자성**", "먼저 원자성의 장점과 예시를 비교한다. " + "트랜잭션은 원자성을 보장한다. ".repeat(30)).getScore());
     }
 
     @Test void noKeywordsReturnsComparisonWithoutScoreOrSave() {

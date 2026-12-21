@@ -25,6 +25,13 @@ final class GradingEvidence {
     private static final Pattern FILLER = Pattern.compile(
             "(?:^|\\s)(?:장점|단점|이점|예시|비교|차이|먼저|첫째|반면|예를 들어|장단점)(?=\\s|$)");
     private static final Pattern SEPARATORS = Pattern.compile("[\\p{P}\\p{S}\\d\\s]+");
+    // 제한된 주어-목적어-서술어 형태만 비교한다. 수식어를 문장 전체에서 지우지 않는다.
+    private static final Pattern STATEMENT = Pattern.compile(
+            "^(.{1,60}?)(?:은|는|이|가)\\s+((?:[가-힣a-z]{1,15}\\s+){0,2})"
+            + "([가-힣a-z]+)(?:을|를)\\s+([가-힣]+)(하지\\s*않(?:는다|습니다)|한다|합니다)$");
+    private static final Pattern SCOPE = Pattern.compile(
+            "반대|반전|역순|아닌|제외|무관|다른|모든|항상|절대|전혀|일부|오직|결코|반드시|경우|조건"
+            + "|(?:만|거나|지만|않는|못하는|없는|대신|외에|까지|뿐)(?:\\s|$)");
     private static final Pattern COPULA = Pattern.compile("^(?:이다|입니다|다|임|이에요|예요|이야)?$");
 
     private record Claim(String text, String compact, boolean negative, String context, String heading) {
@@ -63,6 +70,15 @@ final class GradingEvidence {
         for (Claim claim : claims) {
             boolean direct = claim.mentions(keyword);
             if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()) continue;
+            // "…하지 않는다는 주장은 틀렸다" reverses a negative assertion.
+            // Do not let the positive sentence-ending fallback undo that reversal.
+            if (direct && !claim.negative && NEGATIVE.matcher(claim.text).find()
+                    && DENIAL.matcher(claim.text).find() && relevant.stream().anyMatch(Claim::negative)) return false;
+            if (direct && relevant.stream().anyMatch(ref -> ref.negative && sameRelation(ref, claim))) {
+                if (!claim.negative) return false;
+                supported = true;
+                continue;
+            }
             // Never borrow a predicate from an unrelated sentence under a heading.
             // A short value or a table cell needs matching context for this specific concept.
             if (claim.structured() && claim.context.length() >= 2 && relevant.stream()
@@ -85,6 +101,17 @@ final class GradingEvidence {
             else if (PREDICATE.matcher(claim.text).find()) supported = true;
         }
         return supported;
+    }
+
+    private static boolean sameRelation(Claim reference, Claim answer) {
+        var expected = STATEMENT.matcher(reference.text);
+        var actual = STATEMENT.matcher(answer.text);
+        if (!expected.matches() || !actual.matches() || !expected.group(5).startsWith("하지")) return false;
+        String modifiers = actual.group(2);
+        return expected.group(1).equals(actual.group(1))
+                && modifiers.endsWith(expected.group(2)) && !SCOPE.matcher(modifiers).find()
+                && expected.group(3).equals(actual.group(3))
+                && expected.group(4).equals(actual.group(4));
     }
 
     private static String positiveForm(String context) {
