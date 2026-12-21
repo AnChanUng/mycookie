@@ -158,6 +158,9 @@ Gemini 임베딩은 문맥에 가까운 문서를 별도로 찾아 순위를 보
 - 비로그인 사용자는 IP당 하루 10회, 로그인 사용자는 계정당 하루 50회가 기본이다. 저장된 안내·해설과 AI 답변 모두 개인 한도를 1회 사용한다.
 - 서비스 전체의 기본 하루 500회는 AI로 보내는 질문에 적용한다. 전체 한도가 찬 뒤에도 개인 한도가 남아 있으면 저장된 안내·해설을 볼 수 있다.
 - 한국 시간 자정에 갱신하며, PostgreSQL 트랜잭션으로 개인 한도와 AI 한도를 함께 처리한다.
+- 상위 모델은 저가 모델의 답이 약할 때만 한 번 부른다(인용 줄이 자료 원문과 다르거나, 근거 부족으로 끝난 경우). 상위 모델의 답도 같은 인용 검증을 통과해야 쓰고, 통과하지 못하거나 호출이 실패하면 처음 답을 그대로 내보낸다. 인용 없는 일반 CS 설명, 범위 밖 거절, 저장된 안내는 다시 시도하지 않는다.
+- 상위 모델 호출은 하루 50회(`CHATBOT_ESCALATION_DAILY`)로 따로 막는다. 한도가 차거나 키·모델이 비어 있으면 저가 모델의 답만 쓴다. 관리자 상태의 `escalations`(호출 수)와 `escalationsUsed`(실제로 쓰인 답)로 효과를 확인한다.
+- 상위 모델을 켜면 질문과 참고 자료가 그 제공사에도 전달된다. 켜기 전에 개인정보 처리 안내를 확인한다.
 
 ### 연습 문제에서 물어보기
 
@@ -185,6 +188,9 @@ Gemini 임베딩은 문맥에 가까운 문서를 별도로 찾아 순위를 보
 | `CHATBOT_MODEL` | `gemini-2.5-flash` | 답변 모델 |
 | `CHATBOT_EMBED_MODEL` | `gemini-embedding-001` | 임베딩 모델 |
 | `CHATBOT_DAILY_GUEST` / `CHATBOT_DAILY_USER` / `CHATBOT_DAILY_TOTAL` | `10` / `50` / `500` | 하루 한도 |
+| `CHATBOT_ESCALATION_API_KEY` / `CHATBOT_ESCALATION_MODEL` | 비어 있음 | 상위 모델 키와 모델 이름. 둘 다 있어야 켜진다 |
+| `CHATBOT_ESCALATION_BASE_URL` | `https://api.openai.com/v1` | 상위 모델 주소(OpenAI 호환 Chat Completions) |
+| `CHATBOT_ESCALATION_DAILY` | `50` | 상위 모델 하루 호출 한도. 0이면 부르지 않는다 |
 
 ### 6-6. 자원
 - 새 컨테이너 없음. 백엔드 메모리 증가는 수십 MB 이내로 예상(조각과 임베딩 약 3MB, 키워드 색인 포함). 배포 전 스테이징에서 `docker stats`로 확인
