@@ -1,0 +1,60 @@
+/* 알고리즘 스터디(/algorithm). 코드 칸은 exam.css의 .algo-sol, .algo-code를 같이 쓴다 */
+.as-page { padding-bottom: 48px; }
+.as-filters { display: grid; gap: 10px; margin: 4px 0 26px; }
+.as-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.as-tabs button, .as-btn {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--ds-line-strong); border-radius: 999px;
+  background: var(--bg-primary); color: var(--text-secondary); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+}
+.as-tabs button:hover:not(:disabled), .as-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+.as-tabs button.on { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; }
+.as-tabs button:disabled { opacity: .45; cursor: default; }
+.as-btn { display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; font-size: .78rem; }
+
+.as-week { margin-bottom: 28px; }
+.as-week h2 { margin: 0 0 10px; font-size: 1.12rem; font-weight: 800; }
+.as-week h2 small { margin-left: 4px; font-size: .82rem; font-weight: 500; color: var(--text-tertiary); }
+.as-week ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-line-strong); border-radius: 14px; background: var(--bg-primary); overflow: hidden; }
+.as-week li { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 13px 18px; }
+.as-week li + li { border-top: 1px solid var(--border-color); }
+.as-title { min-width: 0; color: var(--text-primary); text-decoration: none; }
+.as-title b { display: block; font-size: .96rem; overflow-wrap: anywhere; }
+.as-title:hover b { color: var(--accent-blue); }
+.as-title small { font-size: .78rem; color: var(--text-tertiary); }
+.as-people { display: flex; flex: none; flex-wrap: wrap; gap: 6px; }
+.as-people a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 11px; border-radius: 999px; background: var(--accent-blue-light); color: var(--accent-blue-hover); font-size: .8rem; font-weight: 700; text-decoration: none; }
+.as-people a:hover, .as-people a.on { background: var(--accent-blue); color: #fff; }
+.as-foot { font-size: .78rem; color: var(--text-tertiary); }
+
+.as-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 8px 0 16px; }
+.as-head h1 { margin: 0; font-size: 1.6rem; font-weight: 800; overflow-wrap: anywhere; }
+.as-head span { font-size: .86rem; color: var(--text-tertiary); }
+.as-head a, .as-page .algo-sol-head a { font-size: .82rem; font-weight: 700; color: var(--accent-blue); text-decoration: none; }
+.as-codes { display: grid; gap: 14px; margin-top: 16px; align-items: start; }
+.as-codes .algo-code { max-height: 640px; }
+.as-codes.n1 .algo-code { max-height: none; }
+.as-versions { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border-color); }
+.as-versions button { min-height: 28px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--text-secondary); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.as-versions button.on { background: var(--accent-blue-light); color: var(--accent-blue-hover); }
+.as-review > summary, .as-more > summary { padding: 11px 14px; font-size: .84rem; font-weight: 700; color: var(--accent-blue); cursor: pointer; }
+.as-review .notes-markdown { padding: 0 14px 14px; overflow-wrap: anywhere; }
+.as-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0 14px 10px; }
+.as-tags > * { padding: 3px 9px; border-radius: 7px; background: var(--bg-tertiary); color: var(--text-secondary); font-size: .75rem; font-weight: 600; }
+.as-tags .good { background: var(--accent-green-light); color: #047857; }
+.as-tags .needs-fix { background: var(--accent-orange-light); color: #B45309; }
+.as-tags .wrong { background: var(--accent-red-light); color: #B91C1C; }
+.as-more { margin-top: 18px; }
+.as-more .algo-sol { margin-top: 10px; }
+.as-move { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; }
+.as-move a { font-size: .88rem; font-weight: 700; color: var(--text-secondary); text-decoration: none; }
+.as-move a:hover { color: var(--accent-blue); }
+
+/* 코드를 나란히 보려면 폭이 필요해서 본문 폭을 벗어나 넓게 쓴다 */
+@media (min-width: 900px) {
+  .as-codes.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .as-codes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .as-week li { flex-direction: column; align-items: flex-start; padding: 13px 14px; }
+  .as-people a { min-height: 36px; }
+}

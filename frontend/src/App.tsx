@@ -59,6 +59,7 @@ const PrivateRedirect = lazy(() => import('./pages/PrivateRedirect'));
 const AdminRoute = lazy(() => import('./pages/AdminRoute'));
 const TopicPage = lazy(() => import('./pages/TopicPage'));
 const AlgoPage = lazy(() => import('./pages/AlgoPage'));
+const AlgorithmStudyPage = lazy(() => import('./pages/AlgorithmStudyPage'));
 const DuelPage = lazy(() => import('./pages/DuelPage'));
 const CalcPage = lazy(() => import('./pages/CalcPage'));
 const SearchPage = lazy(() => import('./pages/SearchPage'));
@@ -216,6 +217,8 @@ function App() {
           <Route path="private/chanung/:id" element={<PrivateRedirect />} />
           <Route path="topics" element={<TopicPage />} />
           <Route path="algo" element={<AlgoPage />} />
+          <Route path="algorithm" element={<AlgorithmStudyPage />} />
+          <Route path="algorithm/:platform/:id" element={<AlgorithmStudyPage />} />
           <Route path="calc" element={<CalcPage />} />
           <Route path="promotion-exam" element={<PromotionExamPage />} />
           <Route path="bug-hunt" element={<BugHuntPage />} />
