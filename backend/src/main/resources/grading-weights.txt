@@ -1,0 +1,102 @@
+# 파일명;배점:Markdown 개념명;배점:+문항별 세부 개념|허용 표현
+# 미지정 문항은 모든 핵심 개념을 균등 배점. 지정 문항은 합계 100 또는 모두 1(균등).
+# 표시 순서와 무관하게 이름으로 연결한다. 질문에서 요구하지 않은 참고 개념은 생략한다.
+01-bubble-sort.md;25:+인접 요소 비교;25:+조건부 교환;20:+반복|repeatedly|repeat;30:O(n^2) 시간 복잡도
+02-selection-sort.md;40:최소값 선택|최솟값|가장 작은;20:+앞으로 이동|맨 앞|첫 번째 위치|첫번째 원소;25:O(n^2) 시간 복잡도;15:교환 횟수 최소
+03-insertion-sort.md;45:정렬된 부분에 삽입|올바른 위치에 삽입|적절한 위치에 삽입;25:O(n^2) 시간 복잡도;15:안정 정렬;15:거의 정렬된 데이터에 효율적|거의 정렬된
+04-quick-sort.md;20:분할 정복;20:피벗;25:파티션|분할 과정|분할한다;20:O(n log n) 평균;15:+최악의 경우 O(n²)|O(n^2)|O(n²)
+05-merge-sort.md;25:분할 정복;30:병합;20:O(n log n) 보장;15:안정 정렬;10:추가 메모리 O(n)
+06-heap-sort.md;25:최대 힙;30:heapify;25:O(n log n) 보장;10:제자리 정렬;10:불안정 정렬
+07-radix-sort.md;15:비비교 정렬;35:자릿수별 정렬|자릿수|자리수;10:LSD;10:MSD;15:O(d * (n + k));15:안정 정렬
+08-count-sort.md;15:비비교 정렬;35:카운팅 배열|등장 횟수|빈도수|카운트 배열|개수를 세;20:O(n + k);10:안정 정렬;20:데이터 범위 제한
+09-binary-search.md;25:정렬된 배열 필수|정렬된 배열|정렬된 데이터;30:중간값 비교|중간 값과 비교|중앙값과 비교|중간 요소와 비교|중간값과 비교;30:+탐색 범위 축소|절반|반으로|탐색 범위를 줄;15:O(log n) 시간 복잡도
+10-hash-table.md;25:해시 함수 설계|해시 함수;30:충돌 해결|충돌 처리|체이닝|개방 주소법;20:리사이징;15:로드 팩터;10:시간 복잡도 O(1)
+11-dfs-bfs.md;25:깊이 우선 탐색;25:너비 우선 탐색;15:스택|재귀;15:큐;20:최단 경로
+12-lis.md;30:Longest Increasing Subsequence|최장 증가 부분 수열;30:DP 풀이: O(n^2);30:이분 탐색 풀이: O(n log n);10:Lower Bound
+13-lca.md;35:Lowest Common Ancestor|최소 공통 조상;20:나이브: O(N);20:희소 배열(Sparse Table): O(log N);15:깊이;10:2^k 조상
+14-dynamic-programming.md;30:최적 부분 구조;30:중복 부분 문제;15:메모이제이션;15:타뷸레이션;10:점화식
+15-dijkstra.md;20:최단 경로;15:우선순위 큐;20:그리디 알고리즘;20:음수 가중치 불가|음수 가중치가 없는|음수가 없는|비음수;25:O((V+E) log V)
+16-bitmask.md;30:비트 연산;25:부분집합 표현|부분집합;25:상태 압축 DP;20:집합 연산
+01-array.md;25:연속적인 메모리 공간;15:고정 크기;30:O(1) 접근;20:+삽입/삭제 비용|O(n);10:캐시 지역성
+02-linkedlist.md;25:노드;30:포인터|참조;15:+연결 방식|단일 연결 리스트|이중 연결 리스트|원형 연결 리스트|다음 노드를 가리;10:동적 크기;20:순차 접근|순차 탐색|순차적으로|순서대로
+03-array-arraylist-linkedlist.md;10:정적 배열|고정 크기;10:동적 배열;10:연속 메모리;10:비연속 메모리;20:랜덤 접근|임의 접근|인덱스 접근;15:순차 접근|순차 탐색;10:크기 변경 가능 여부|크기가 고정|크기가 동적으로;15:삽입/삭제 성능|중간 삽입|중간 삭제
+04-stack-queue.md;30:LIFO;30:FIFO;20:+스택 활용|함수 호출|실행 취소|괄호 검사|DFS|뒤로 가기|재귀 호출;20:+큐 활용|작업 대기열|BFS|너비 우선|스케줄링|프린터|대기열
+05-heap.md;25:완전 이진 트리;15:최대 힙;15:최소 힙;20:heapify;10:우선순위 큐;15:O(log n)
+06-tree.md;10:루트 노드;10:리프 노드;15:이진 트리;10:완전 이진 트리;10:포화 이진 트리;15:+전위 순회|Preorder;15:+중위 순회|Inorder;15:+후위 순회|Postorder
+07-binary-search-tree.md;35:왼쪽 < 부모 < 오른쪽|왼쪽 서브트리|왼쪽 자식;30:O(log n) 평균 탐색;20:편향 트리 문제|편향;15:중위 순회 = 정렬|중위 순회
+08-hash.md;25:해시 함수;25:해시 충돌;25:체이닝;25:개방 주소법
+09-trie.md;35:접두사 트리;20:문자열 검색;25:자동완성;10:공간 복잡도;10:O(m) 탐색 (m: 문자열 길이)
+10-btree.md;15:다진 탐색 트리;15:균형 트리|균형;20:디스크 I/O 최소화;20:범위 탐색;30:+리프 노드 연결|리프 노드끼리|리프 노드가 연결|연결 리스트
+03-sql-injection.md;35:SQL Injection 공격|악의적인 SQL|SQL 구문 삽입|SQL 쿼리를 조작;30:PreparedStatement;10:입력값 검증;25:파라미터 바인딩|바인딩|매개변수화
+04-sql-vs-nosql.md;20:관계형 데이터베이스;20:비관계형 데이터베이스;25:스키마;20:수평적/수직적 확장|수평 확장|수직 확장;15:+사용 상황|정합성|트랜잭션이 중요|일관성이 중요|비정형|유연한 구조|ACID가 중요|수평 확장이 필요
+05-normalization.md;20:함수 종속성;20:제1정규형;20:제2정규형;20:제3정규형;20:BCNF
+06-anomaly.md;25:삽입 이상;25:갱신 이상;25:삭제 이상;25:데이터 중복|중복
+07-index.md;25:B-Tree 인덱스;10:클러스터드 인덱스;10:논클러스터드 인덱스;10:해시 인덱스;25:인덱스 스캔|데이터의 위치|인덱스를 통해|인덱스 탐색;10:풀 스캔;10:카디널리티
+10-stored-procedure.md;35:저장 프로시저;10:프리컴파일;20:네트워크 트래픽 감소;15:보안;20:유지보수
+11-redis.md;30:인메모리 데이터 저장소;20:Key-Value 구조|Key-Value;30:캐시;20:다양한 자료구조
+01-compile-process.md;20:javac 컴파일러;25:바이트코드 (.class)|바이트코드;25:클래스 로더;15:JIT 컴파일러;15:인터프리터
+02-call-by-value.md;30:Call by Value;20:값 복사;30:참조값 복사;20:객체 필드 변경 가능
+03-string-buffer-builder.md;30:불변;25:가변;30:스레드 안전성;15:성능
+05-casting.md;35:업캐스팅;35:다운캐스팅;15:instanceof;15:ClassCastException
+06-autoboxing.md;30:오토박싱;30:오토언박싱;20:성능 이슈;20:+null 언박싱 오류|NullPointerException|NPE
+07-thread.md;20:Thread 클래스|Thread 상속|Thread를 상속;20:Runnable 인터페이스;20:ExecutorService;20:스레드 풀;10:synchronized;10:CompletableFuture
+08-intrinsic-lock.md;30:고유 락 (Intrinsic Lock / Monitor Lock);25:synchronized;15:wait;15:notify;15:notifyAll
+09-string-class.md;30:불변;30:String Pool (String Constant Pool);15:intern();10:==;15:equals()
+10-garbage-collection.md;30:Mark and Sweep|도달 가능|도달할 수 없|참조되지 않;15:Young;15:Old Generation;15:Minor GC;15:Major GC;10:Stop-the-World
+11-promotion-casting.md;30:자동 타입 변환;30:강제 타입 변환;25:데이터 손실;15:연산 시 자동 변환
+12-primitive-reference.md;30:+값 저장|값 자체|실제 값|값을 직접;30:+참조 저장|주소값|참조값|객체의 주소;25:null 가능 여부|null;15:성능 차이
+13-serialization.md;30:직렬화;20:역직렬화;20:Serializable 인터페이스;15:serialVersionUID;15:transient 키워드
+14-error-exception.md;25:Error;25:Exception;25:Checked;25:Unchecked Exception
+15-stream-api.md;20:Stream 생성;30:중간 연산;30:최종 연산;20:지연 평가
+16-record.md;35:불변 데이터 클래스;25:자동 생성;30:DTO;10:compact constructor
+17-interned-string.md;25:String Pool;35:intern() 메서드|intern;15:메모리 최적화;10:==;15:성능 트레이드오프
+18-composition.md;15:is-a;15:has-a 관계;20:상속의 문제점;25:조합 + 위임;25:느슨한 결합
+01-osi-7-layer.md;1:+물리 계층|Physical;1:+데이터링크 계층|Data Link;1:+네트워크 계층|Network;1:+전송 계층|Transport;1:+세션 계층|Session;1:+표현 계층|Presentation;1:+응용 계층|Application
+02-tcp-handshake.md;20:SYN;20:ACK;20:FIN 플래그|FIN;15:연결 설정;15:연결 해제;10:TIME_WAIT 상태
+03-tcp-flow-congestion.md;25:흐름제어;25:혼잡제어;15:슬라이딩 윈도우;15:Slow Start;10:AIMD;10:혼잡 윈도우
+04-udp.md;25:비연결형 프로토콜;25:신뢰성 없는 전송;15:데이터그램;15:낮은 오버헤드;20:실시간 통신|스트리밍|실시간
+05-symmetric-public-key.md;35:대칭키;35:공개키/개인키 (Public/Private Key)|공개키로 암호화|개인키로 복호화|공개키와 개인키|개인키와 공개키;15:키 교환 문제|키 분배|키 전달|키 배송|키 공유;15:+속도 차이|속도가 빠|속도가 느|처리가 빠|처리가 느
+06-http-https.md;25:+평문 전송|평문;25:HTTPS;25:SSL/TLS|TLS;25:+전송 암호화|암호화
+07-tls-ssl.md;20:SSL 인증서;20:CA;20:암호화 스위트;25:세션 키;15:+협상|ClientHello|Client Hello|ServerHello
+08-load-balancing.md;30:부하 분산;25:라운드 로빈;15:가중치;15:+최소 연결|Least Connections;15:+IP 해시|IP Hash
+09-blocking-nonblocking.md;15:Blocking;15:Non-blocking;15:Synchronous;15:Asynchronous;20:제어권;20:결과 확인 방식|결과 확인
+01-what-is-os.md;30:시스템 자원 관리|자원 관리|자원을 관리;15:커널;15:사용자 인터페이스|중재자;20:프로세스 관리;20:메모리 관리
+02-process-vs-thread.md;30:프로세스: 독립적 메모리 공간|독립적인 메모리|독립된 메모리|독립적인 주소 공간;30:스레드: 공유 메모리 공간|메모리 공유|메모리를 공유|힙을 공유;20:컨텍스트 스위칭;20:동기화 문제
+03-process-address-space.md;25:Code(Text) 영역|코드 영역;25:Data 영역 (BSS 포함)|데이터 영역|Data 영역;25:Heap 영역;25:Stack 영역
+04-interrupt.md;15:하드웨어 인터럽트;15:소프트웨어 인터럽트;35:인터럽트 서비스 루틴;20:인터럽트 벡터 테이블;15:인터럽트 우선순위
+05-system-call.md;40:사용자 모드 → 커널 모드 전환;25:트랩;20:시스템 콜 인터페이스;15:+호출 사례|fork|exec|open|read
+06-pcb-context-switching.md;25:PCB;25:Context Switching (문맥 교환);15:프로세스 상태 정보|프로세스 상태;25:레지스터 저장/복원|상태를 PCB에 저장|레지스터 값을 저장|상태를 복원;10:오버헤드
+08-cpu-scheduling.md;10:선점형;10:비선점형;15:FCFS;15:SJF;15:RR;15:Priority;10:기아(Starvation) 문제;10:멀티레벨 큐
+09-deadlock.md;15:상호 배제;15:점유 대기;15:비선점;15:환형 대기;20:+예방 또는 회피|예방|회피|은행원 알고리즘;20:+탐지 또는 회복|탐지|회복|복구
+10-race-condition.md;25:경쟁 상태;20:임계 구역;20:상호 배제;15:원자적 연산|Atomic 클래스|AtomicInteger;20:동기화 메커니즘|synchronized|동기화 기법|뮤텍스|세마포어
+11-semaphore-mutex.md;15:뮤텍스;15:이진 세마포어;20:카운팅 세마포어;10:P(wait);10:V(signal) 연산;30:소유권
+12-paging-segmentation.md;20:페이지;10:프레임;15:페이지 테이블;20:내부 단편화;20:외부 단편화;15:세그먼트 테이블
+13-page-replacement.md;25:FIFO;25:LRU;25:LFU;25:OPT
+14-memory.md;25:연속/비연속 메모리 할당;15:내부/외부 단편화;25:가상 메모리;15:스와핑;20:요구 페이징
+15-file-system.md;25:파일 시스템 구조|파일 시스템;20:inode;20:FAT;25:연속/연결/인덱스 할당|연속 할당|연결 할당|인덱스 할당;10:저널링
+01-clean-code.md;25:가독성;15:의미 있는 네이밍;10:단일 책임 원칙;15:코드 스멜;20:리팩토링 기법|메서드 추출|함수 추출;15:+동작 보존|동작을 유지|외부 동작|기능을 유지
+02-tdd.md;30:Red-Green-Refactor 사이클;20:테스트 먼저 작성;15:리팩토링;15:코드 품질;20:+도입 비용|초기 비용|개발 시간|학습 곡선|유지보수 비용
+03-agile.md;30:반복적 개발|반복적|반복 개발;30:+폭포수의 순차 진행|순차적|순차 진행;20:+변화 대응|변화에 대응|변경에 유연;20:+고객 피드백|피드백|고객과의 지속적인 소통
+04-oop.md;25:캡슐화;25:상속;25:다형성;25:추상화
+05-functional-programming.md;20:순수 함수;20:불변성;15:고차 함수;15:부수 효과;30:+객체 중심|객체 지향|객체지향|OOP
+06-devops.md;35:개발(Dev) + 운영(Ops) 통합|개발과 운영;20:CI/CD;20:자동화;10:인프라 as 코드;15:지속적 모니터링|모니터링
+07-third-party.md;30:서드 파티 라이브러리/API|외부 라이브러리|외부 업체|제3자;15:의존성 관리;20:라이선스;20:보안 취약점;15:벤더 락인
+08-msa.md;25:모놀리식;20:마이크로서비스;25:서비스 독립 배포|독립 배포|독립적으로 배포;15:서비스 간 통신;15:분산 시스템 문제|분산 시스템
+01-bean-scope.md;30:Singleton Scope|싱글톤;25:Prototype Scope|프로토타입;15:+요청 범위|Request;15:+세션 범위|Session;15:+애플리케이션 범위|Application
+02-mvc-framework.md;15:Model-View-Controller;25:DispatcherServlet;20:HandlerMapping;20:ViewResolver;20:@Controller
+03-spring-boot.md;40:자동 설정;30:내장 서버;30:스타터 의존성
+04-test-code.md;25:단위 테스트;25:통합 테스트;10:JUnit 5;10:Mockito;15:@SpringBootTest;15:@WebMvcTest
+05-jpa.md;25:ORM;30:영속성 컨텍스트;15:1차 캐시;15:쓰기 지연;15:변경 감지
+06-dirty-checking.md;25:변경 감지|변경 사항을 자동으로 감지;25:스냅샷;20:영속성 컨텍스트;20:flush;10:@Transactional
+07-spring-security.md;30:인증;30:인가;25:SecurityFilterChain;15:UserDetailsService
+08-singleton-pattern.md;30:인스턴스 하나만 생성;20:private 생성자;20:전역 접근점;30:스레드 안전|동시성|스레드 안전성
+09-factory-pattern.md;40:객체 생성을 서브클래스에 위임;20:인터페이스 기반 생성;20:느슨한 결합;20:확장에 열려 있고 변경에 닫혀 있음
+10-observer-pattern.md;20:발행/구독 (Publish/Subscribe)|발행|구독;25:상태 변화 알림;15:느슨한 결합;20:ApplicationEvent;20:@EventListener
+11-strategy-pattern.md;25:알고리즘 캡슐화;25:런타임 전략 교체;20:인터페이스 기반|인터페이스;30:의존성 주입
+12-template-method.md;30:알고리즘 골격 정의;30:일부 단계를 서브클래스에서 구현;10:추상 클래스;10:후크 메소드;20:코드 중복 제거
+13-adapter-pattern.md;35:인터페이스 호환성|인터페이스 변환|인터페이스를 변환|호환되지 않는 인터페이스;20:기존 코드 재사용|재사용|기존 코드 수정 없이;15:래퍼|Wrapper|감싸|래핑;30:+어댑터 적용 사례|HandlerAdapter|레거시 시스템 연동|외부 라이브러리 연동
+15-dependency-injection.md;35:의존성 주입;30:결합도;20:단위 테스트;15:생성자 주입
+17-aop.md;15:관점 지향 프로그래밍;30:공통 관심사;20:핵심 비즈니스 로직;35:프록시
+19-autowired.md;15:Autowired;20:스프링 컨테이너;25:타입;15:생성자 주입;25:+후보 중복 해결|Qualifier|Primary|여러 개|여러 빈
+20-spring-container.md;20:스프링 컨테이너;20:+빈 생성|객체 생성|인스턴스 생성;20:의존성 주입;20:+초기화|PostConstruct;20:소멸
+21-psa.md;35:서비스 추상화;35:추상화 계층;30:+추상화 사례|Transactional|Cacheable|트랜잭션 추상화

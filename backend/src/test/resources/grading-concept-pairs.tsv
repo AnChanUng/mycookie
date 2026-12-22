@@ -1,0 +1,24 @@
+07-radix-sort.md	O(d * (n + k))	시간 복잡도는 O(d × (n + k))로 계산한다.	시간 복잡도는 O(d + (n + k))라고 생각한다.
+09-binary-search.md	중간값 비교	가운데 원소를 목표값과 대조해서 구간을 좁힌다.	가운데 값을 출력한다.
+13-lca.md	2^k 조상	각 정점에서 2^k번째 조상을 저장한다.	각 정점에서 2^k번째 자식을 저장한다.
+15-dijkstra.md	그리디 알고리즘	매번 거리가 가장 짧은 정점을 선택한다.	최소 거리를 화면에 출력한다.
+03-array-arraylist-linkedlist.md	순차 접근	리스트를 처음부터 차례대로 탐색한다.	리스트는 순차 탐색을 하지 않는다.
+09-trie.md	공간 복잡도	노드가 늘어나면 메모리 사용량이 커진다.	검색 시간만 증가한다.
+02-sql-join.md	LEFT/RIGHT OUTER JOIN	LEFT JOIN은 왼쪽 행을 모두 보존한다. RIGHT JOIN은 오른쪽 행을 모두 보존한다.	LEFT JOIN은 왼쪽 행을 전부 유지한다.
+03-sql-injection.md	파라미터 바인딩	SQL 문과 입력값을 분리해서 전달한다.	화면에서 입력값을 검증한다.
+04-sql-vs-nosql.md	사용 상황	결제처럼 트랜잭션이 중요한 서비스에 SQL을 사용한다.	SQL이라는 용어를 들어봤다.
+10-stored-procedure.md	프리컴파일	실행 계획을 미리 컴파일해서 재사용한다.	호출할 때마다 새로 컴파일한다.
+04-jvm.md	클래스 로더	Class Loader는 바이트코드를 메모리에 올린다.	클래스 로더라는 용어를 들었다.
+11-promotion-casting.md	연산 시 자동 변환	연산 시 자동 형변환으로 작은 타입이 큰 타입에 맞춰진다.	연산에서는 명시적으로 변환한다.
+12-primitive-reference.md	성능 차이	기본형은 간접 참조 비용이 적어 접근이 빠르다.	값 자체를 저장한다.
+15-stream-api.md	Stream 생성	컬렉션에서 스트림을 생성한다.	스트림을 생성하지 않는다.
+17-interned-string.md	성능 트레이드오프	문자열 풀을 남용하면 성능 저하가 발생한다.	메모리 최적화에 쓰인다.
+05-symmetric-public-key.md	키 교환 문제	비밀 키를 안전하게 배포하기 어렵다.	개인키를 보관한다.
+05-symmetric-public-key.md	속도 차이	대칭키는 암호화 속도가 빠르다.	처리 속도를 측정한다.
+10-blocking-io.md	Async I/O	Asynchronous I/O는 완료 시 통지한다.	Async I/O를 지원하지 않는다.
+14-memory.md	내부/외부 단편화	내부 단편화는 할당 영역 안에 빈 공간이 생긴다. 외부 단편화는 빈 공간이 흩어진다.	외부 단편화는 빈 구간이 분산된다.
+01-clean-code.md	단일 책임 원칙	함수는 한 가지 일만 수행하도록 만든다.	함수에 많은 책임을 부여한다.
+04-test-code.md	JUnit 5	JUnit Jupiter로 테스트를 작성한다.	JUnit 4를 사용한다.
+04-test-code.md	Mockito	Mockito로 의존 객체를 대체한다.	직접 만든 가짜 객체를 주입한다.
+06-dirty-checking.md	변경 감지	엔티티의 변경 내용을 감지해 저장한다.	엔티티의 변경을 감지하지 않는다.
+09-factory-pattern.md	인터페이스 기반 생성	공통 인터페이스를 반환하는 팩토리를 만든다.	인터페이스를 출력한다.
