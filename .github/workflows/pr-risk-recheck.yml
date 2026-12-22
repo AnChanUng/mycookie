@@ -32,7 +32,7 @@ jobs:
       - name: 위험도 검사 다시 실행
         run: |
           # 푸시 직후라 위험도 검사가 아직 돌고 있으면 끝날 때까지 기다린다(최대 약 10분)
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             id=""; status=""
             read -r id status < <(gh run list --repo "$REPO" --workflow pr-risk.yml --event pull_request --commit "$SHA" \
               --limit 1 --json databaseId,status --jq '.[0] | "\(.databaseId) \(.status)"' || true) || true
