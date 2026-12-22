@@ -1,12 +1,11 @@
 // 그램 서버 nginx의 보안 헤더를 vercel.json에서 만든다(두 곳이 어긋나지 않게). vercel.json을 고친 뒤 다시 실행한다.
 //   node scripts/export-nginx-headers.mjs [--check]
-// 온프레미스는 API가 화면과 같은 주소라 Render 백엔드 주소는 빼고 나머지(토스 결제 등)는 그대로 둔다
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const global = vercel.headers.find(h => h.source === '/(.*)' && !h.missing && !h.has).headers;
 const csp = global.find(h => h.key === 'Content-Security-Policy').value
-  .split(';').map(part => part.trim().split(/\s+/).filter(token => !/onrender\.com/.test(token)).join(' ')).join('; ');
+  .split(';').map(part => part.trim().replace(/\s+/g, ' ')).join('; ');
 const keep = ['X-Content-Type-Options', 'X-Frame-Options', 'Referrer-Policy', 'Permissions-Policy', 'Strict-Transport-Security'];
 const lines = [
   '# 모든 응답에 붙이는 보안 헤더. scripts/export-nginx-headers.mjs가 vercel.json에서 만든다(직접 고치지 않는다)',

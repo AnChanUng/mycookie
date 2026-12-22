@@ -1,6 +1,6 @@
 import { DEPLOY_ENV } from '../api';
 
-// 스테이징(Vercel 미리보기)에서만 보이는 표시. 운영 사이트와 헷갈리지 않게 한다
+// 스테이징에서만 보이는 표시. 운영 사이트와 헷갈리지 않게 한다
 export default function StagingBadge() {
   if (DEPLOY_ENV !== 'preview') return null;
   return (
