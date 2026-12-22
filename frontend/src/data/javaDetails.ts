@@ -43,21 +43,23 @@ export const JAVA_DETAILS = {
     fix: 'for (int i = 0; i < values.length; i++) {\n    values[i] *= 2;\n}',
     tips: ['원소가 객체라면 향상된 for문에서 객체의 내부 상태를 바꾸는 건 반영됩니다. 반영되지 않는 건 반복 변수에 새 값을 대입하는 경우입니다.'],
   },
+  // 근거: https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.27.1
   java08: {
     wrong: {
       0: 'null만으로는 어떤 타입인지 추론할 수 없어 컴파일 오류입니다.',
       1: '초기화 식이 없으면 추론할 근거가 없어 컴파일 오류입니다.',
       3: 'var[]처럼 배열 표기와 함께 쓸 수 없고, 배열 초기화 식만으로 var를 쓸 수도 없습니다.',
     },
-    tips: ['var는 지역 변수에만 씁니다. 필드, 메서드 매개변수, 반환 타입에는 쓸 수 없습니다.', '타입이 오른쪽에서 바로 보일 때 쓰면 읽기 좋고, 메서드 반환값처럼 타입이 안 보이면 오히려 읽기 어려워집니다.'],
+    tips: ['var는 지역 변수와 람다 매개변수에 쓸 수 있습니다. 필드, 메서드 매개변수, 반환 타입에는 쓸 수 없습니다.', '타입이 오른쪽에서 바로 보일 때 쓰면 읽기 좋고, 메서드 반환값처럼 타입이 안 보이면 오히려 읽기 어려워집니다.'],
   },
+  // 근거: https://github.com/openjdk/jdk/blob/jdk-15-ga/src/hotspot/share/runtime/globals.hpp (ShowCodeDetailsInExceptionMessages)
   java09: {
     wrong: {
       0: '참조형 배열 원소는 빈 문자열이 아니라 null로 초기화됩니다.',
       2: '"null"은 println이 null을 출력할 때 보이는 글자일 뿐, 원소에 문자열이 들어 있는 건 아닙니다.',
       3: '원소를 읽는 것 자체는 문제없습니다. 예외는 null로 메서드를 부를 때 납니다.',
     },
-    tips: ['words[0].length()처럼 호출하면 NullPointerException이 납니다. Java 14부터는 어떤 값이 null이었는지 메시지에 자세히 나옵니다.'],
+    tips: ['words[0].length()처럼 호출하면 NullPointerException이 납니다. Java 15부터는 기본 설정에서 어떤 값이 null이었는지 메시지에 자세히 나옵니다(Java 14에서는 옵션을 켜야 했습니다).'],
   },
   java10: {
     wrong: {
