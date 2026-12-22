@@ -10,6 +10,16 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.11', date: '', status: 'dev',
+    title: '방문자 순위 반영과 넓어진 패치노트',
+    summary: '로그인하지 않아도 푼 문제가 순위에 바로 반영됩니다.',
+    items: [
+      { type: 'improve', text: '로그인하지 않은 방문자가 문제를 더 풀어도 순위와 등급의 문제 수가 늘지 않던 문제를 고쳤습니다.' },
+      { type: 'improve', text: '패치노트를 넓은 화면에 맞추고, 월 목록에서 원하는 달로 바로 이동합니다.' },
+      { type: 'improve', text: '오답노트의 문제은행별 진도에서 종료한 NCS 문제집을 뺐습니다. 풀었던 기록과 오답은 그대로 남습니다.' },
+    ],
+  },
+  {
     version: '2.1.10', date: '2026-12-21', status: 'released',
     title: 'Spring 서술형 제출 이력에서 AI 재검토',
     summary: '답안을 다시 제출하지 않고 보류 항목을 검토할 수 있습니다.',
