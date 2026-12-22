@@ -18,6 +18,7 @@
 - **위험도 경로 추가:** [pr_risk.py](../scripts/pr_risk.py)의 `RULES`에 넣고 [test_pr_risk.py](../scripts/test_pr_risk.py)에 예를 적는다.
 - **리뷰어 변경:** [reviewers.txt](../reviewers.txt)만 고친다.
 - **Java, Node 버전:** `ci.yml` 맨 위 `env`에 있다. Java는 운영 이미지(`backend/Dockerfile`)와 같게 둔다.
+- **외부 액션:** 태그는 나중에 다른 코드로 바뀔 수 있어 커밋 값으로 고정하고 버전은 주석으로 적는다. 태그로 쓰면 Semgrep 검사가 막는다.
 - **필수 검사 이름:** 바꾸면 [브랜치 규칙](../rulesets/README.md)과 저장소 설정도 함께 고친다. 이름이 다르면 모든 PR의 병합이 막힌다.
 - **PR 규칙, 위험도, 재검사를 합치지 않는 이유:** 한 파일로 합치면 제목 수정이나 리뷰 때 다른 잡이 "건너뜀"으로 남는다. GitHub은 건너뛴 필수 검사를 통과로 보므로 승인 없이 병합될 수 있다.
 - 이슈, 예약, `workflow_run` 이벤트는 `master`의 파일로 돈다. `dev`에 병합한 뒤 운영 배포까지 끝나야 바뀐다.
