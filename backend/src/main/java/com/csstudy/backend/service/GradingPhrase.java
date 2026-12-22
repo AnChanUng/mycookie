@@ -1,11 +1,33 @@
 package com.csstudy.backend.service;
 
 import java.util.Map;
+import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Compact action labels use all named actions. A slash alone is not evidence. */
 final class GradingPhrase {
     private GradingPhrase() {}
+
+    // Only expand coordinated labels with a shared noun. I/O and TCP/IP are atomic.
+    static List<GradingKeyword> components(String name) {
+        String[] words = name.split(" ");
+        if (words.length < 2 || !name.matches("[가-힣A-Za-z /]+")) return List.of();
+        for (int i = 0; i < words.length; i++) {
+            if (!words[i].contains("/")) continue;
+            String[] parts = words[i].split("/", -1);
+            if (parts.length != 2 || parts[0].length() < 2 || parts[1].length() < 2
+                    || words[i].equalsIgnoreCase("TCP/IP")) return List.of();
+            var items = new java.util.ArrayList<GradingKeyword>();
+            for (String part : parts) {
+                words[i] = part;
+                String item = String.join(" ", words);
+                items.add(new GradingKeyword(item, Set.of(item)));
+            }
+            return items;
+        }
+        return List.of();
+    }
 
     private static final Map<String, Pattern> TERMS = Map.of(
             "인접", Pattern.compile("인접|이웃|\\b(?:adjacent|neighbou?ring)\\b"),
@@ -22,7 +44,7 @@ final class GradingPhrase {
             // Keep every word of the concept, allowing particles between them.
             String[] words = form.toLowerCase(java.util.Locale.ROOT).split(" +");
             if (words.length < 2 || !form.matches(".*[가-힣].*")) return false;
-            String join = "(?:은|는|이|가|을|를|의|한|된|으로|에|에서)?\\s+";
+            String join = "(?:은|는|이|가|을|를|의|한|된|으로|로|에|에서|하는|적인|적으로)?\\s+";
             return Pattern.compile("(?<![불비역])" + String.join(join, words)).matcher(answer).find();
         }
         if (!form.matches(".*[가-힣].*")) return false;

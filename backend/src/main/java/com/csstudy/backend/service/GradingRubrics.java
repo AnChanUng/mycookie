@@ -2,6 +2,7 @@ package com.csstudy.backend.service;
 
 import com.csstudy.backend.entity.Question;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -15,9 +16,28 @@ final class GradingRubrics {
     private static final Pattern TITLE = Pattern.compile("(?m)^title:\\h*(.+)$");
     private static final Pattern ITEM = Pattern.compile("(?m)^\\h*[-*+]\\h+(.+)$");
     private static final Pattern FENCE = Pattern.compile("(?ms)^\\h*(\u0060\u0060\u0060|~~~).*?^\\h*\\1\\h*$");
+    private static final Map<String, List<String>> ALIASES = loadAliases();
     private static final Map<Key, List<GradingKeyword>> NOTES = load();
 
     private GradingRubrics() {}
+
+    private static Map<String, List<String>> loadAliases() {
+        var aliases = new HashMap<String, List<String>>();
+        try {
+            String text = new ClassPathResource("grading-concepts.txt").getContentAsString(StandardCharsets.UTF_8);
+            for (String row : text.lines().map(String::strip).toList()) {
+                if (row.isEmpty() || row.startsWith("#")) continue;
+                var parts = List.of(row.split("\\|", -1));
+                if (parts.size() < 2 || parts.stream().anyMatch(String::isBlank)
+                        || aliases.putIfAbsent(parts.get(0), parts.subList(1, parts.size())) != null) {
+                    throw new IllegalArgumentException("Invalid grading concept: " + row);
+                }
+            }
+            return Map.copyOf(aliases);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     // Exclude copied lines from both keyword and length credit. Store the original answer unchanged.
     static String explanation(Question question, String answer) {
@@ -83,8 +103,12 @@ final class GradingRubrics {
                 String term = part.strip().replace(',', '·');
                 if (term.isBlank()) continue;
                 // A pipe denotes alternative expressions for one scoring item.
-                var variants = Arrays.stream(term.split("\\h+\\|\\h+")).filter(v -> !isLabel(v)).toList();
-                if (!variants.isEmpty()) terms.add(String.join(" | ", variants));
+                var variants = new LinkedHashSet<>(Arrays.asList(term.split("\\h+\\|\\h+")));
+                variants.removeIf(GradingRubrics::isLabel);
+                if (variants.isEmpty()) continue;
+                var name = GradingKeyword.parse(variants.iterator().next()).name();
+                variants.addAll(ALIASES.getOrDefault(name, List.of()));
+                terms.add(String.join(" | ", variants));
             }
         }
         return GradingKeyword.group(terms, section(text, "답변"));

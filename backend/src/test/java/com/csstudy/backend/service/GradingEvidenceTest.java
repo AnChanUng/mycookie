@@ -12,6 +12,44 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GradingEvidenceTest {
+    @Test void glossaryOnlyExpandsTheNamedCriterion() {
+        String rubric = "## 핵심 키워드\n- 클래스 로더\n- 가상 메모리";
+        assertEquals(java.util.List.of("클래스 로더"),
+                grade(rubric, "Class Loader는 클래스 파일을 읽는다. 클래스 로더는 클래스를 적재한다.").getMatchedKeywords());
+        for (String answer : java.util.List.of("MyClassLoaderFactory는 도구다.", "Class Loader, 가상 메모리",
+                "클래스 로더라는 용어가 있다.", "Class Loader는 클래스를 읽지 않는다.")) {
+            assertEquals(0, grade(rubric, answer).getScore(), answer);
+        }
+    }
+
+    @Test void requireBothRelatedPredicatesAndRejectAnUnrelatedObject() {
+        String rubric = "## 핵심 키워드\n- 장치 연결/해제";
+        assertEquals(60, grade(rubric, "장치를 연결한다. 장치를 해제한다.").getScore());
+        assertEquals(0, grade(rubric, "장치를 연결한다. 잠금을 해제한다.").getScore());
+        assertEquals(0, grade(rubric, "장치를 연결한다. 장치를 해제하지 않는다.").getScore());
+        assertEquals(0, grade(rubric, "장치를 연결한다. 메뉴를 선택한다. 장치를 해제한다.").getScore());
+    }
+
+    @Test void titleRequiresEvidenceFromItsOwnSection() {
+        String model = "## 핵심 키워드\n- 점검\n## 답변\n### 점검\n매분 서버 상태를 확인한다.";
+        assertEquals(60, grade(model, "### 점검\n매분 서버 상태를 확인한다.").getScore());
+        assertEquals(0, grade(model, "### 점검\n서버를 재시작한다.").getScore());
+        assertEquals(0, grade(model, "### 점검\n### 배포\n매분 서버 상태를 확인한다.").getScore());
+    }
+
+    @Test void codeEvidencePreservesOperators() {
+        String model = "## 핵심 키워드\n- 임계값 검사\n## 답변\n### 임계값 검사\n```java\nif (count > 12) alert();\n```";
+        assertEquals(60, grade(model, model.substring(model.indexOf("###"))).getScore());
+        assertEquals(0, grade(model, model.substring(model.indexOf("###")).replace(">", "<")).getScore());
+    }
+
+    @Test void aDiagramWithoutLanguageCanExplainAHeading() {
+        String example = "### 작업 순서\n```\n준비 → 실행 → 종료\n```";
+        String model = "## 핵심 키워드\n- 작업 순서\n## 답변\n" + example;
+        assertEquals(60, grade(model, example).getScore());
+        assertEquals(0, grade(model, example.replace("준비", "종료")).getScore());
+    }
+
     private final QuestionService questions = mock(QuestionService.class);
     private final AnswerRepository answers = mock(AnswerRepository.class);
     private final GradingService service = new GradingService(answers, questions);

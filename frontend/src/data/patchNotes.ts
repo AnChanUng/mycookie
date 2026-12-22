@@ -14,6 +14,7 @@ export const PATCH_NOTES = [
     title: 'CS 서술형 핵심 개념 채점',
     summary: '학습 자료의 핵심 키워드를 기준으로 답안을 채점합니다.',
     items: [
+      { type: 'improve', text: '같은 개념의 한글·영문 표현과 두 문장으로 나눠 설명한 복합 개념을 더 잘 인식합니다.' },
       { type: 'improve', text: '장점이나 단점 같은 제목 대신 답안에서 설명한 개념을 채점 결과에 표시합니다.' },
     ],
   },
