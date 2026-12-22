@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
+import { inBody } from './inBody';
 import './HeaderSearch.css';
 
 // 머리말 오른쪽 돋보기. 누르거나 '/', Ctrl+K(맥은 Cmd+K)를 누르면 화면 위에 검색창이 뜨고,
@@ -22,7 +22,6 @@ interface SearchHit { kind?: string; bank?: string; id: string; title: string; s
 interface SearchState { query: string; items: SearchHit[] | null; counts: Record<string, number> | null; failed: boolean }
 
 const isTyping = (el: HTMLElement | null) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
-const inBody = (node: ReactNode) => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
 function SearchIcon({ size = 18 }: { size?: number }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

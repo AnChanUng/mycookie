@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ReactNode, SyntheticEvent } from 'react';
-import { createPortal } from 'react-dom';
+import type { SyntheticEvent } from 'react';
 import { confirmUnsubscribe, loadNewsletterEnabled, requestUnsubscribe, subscribeNewsletter, verifyNewsletter } from '../newsletterStatus';
+import { inBody } from './inBody';
 import './HeaderSubscribe.css';
 
 // 상단 오른쪽 [구독하기] 버튼. 누르면 화면 가운데 창이 뜨고, 위쪽 탭으로 구독과 구독 해지를 고른다.
@@ -11,8 +11,6 @@ import './HeaderSubscribe.css';
 export const RESEND_SECONDS = 60;
 // 다른 화면(푸터 등)에서 이 이름의 이벤트를 보내면 구독 창을 연다
 export const OPEN_SUBSCRIBE_EVENT = 'mycookie:open-subscribe';
-
-const inBody = (node: ReactNode) => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
 // 받는 메일의 세 칸. 발송되는 메일의 차례, 제목과 같게 둔다
 const PREVIEW = [
