@@ -1,8 +1,5 @@
 import api from './api';
 
-// 서버에만 두는 소유자 자료(면접 준비, 비공개 문제집). 화면 코드에 두면 배포 파일로 누구나 받을 수 있어,
-// 서버가 권한을 확인한 뒤에만 내려 준다(OwnerDocumentController, PrivateBankDataController).
-// 여기에는 문서 이름과 읽고 쓰는 방법만 둔다. 자료 내용은 두지 않는다
 export const PRIVATE_DOCS = [
   { key: 'experiences', label: '경험 정리' },
   { key: 'interview-answers', label: '공식 면접 질문과 답변' },
@@ -26,7 +23,6 @@ export const PRIVATE_DOCS = [
   { key: 'answer-templates', label: '답변 템플릿 고친 내용' },
   { key: 'interview-method', label: '면접준비 방법' },
 ];
-// 비공개 문제집은 읽는 권한이 달라(문제집이 열린 계정도 읽는다) 따로 저장한다
 export const PRIVATE_BANKS = { key: 'private-banks', label: '비공개 문제집' };
 
 // 서버가 받는 크기(글자 수). 넘으면 올리기 전에 알려 준다

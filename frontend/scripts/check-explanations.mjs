@@ -5,7 +5,6 @@ import { TOPICS } from '../src/data/topicBank.ts';
 import { theoryFor } from '../src/theory.ts';
 import { explanationFor } from '../src/data/explanationLookup.ts';
 
-// 비공개 문제집과 그 해설은 서버에만 둔다(화면 코드에 없다). 여기서는 공개 이론 문항의 상세 해설만 확인한다
 // 실무형 문제는 문항 안의 긴 해설(e)로 설명한다(check:practical이 검사). 상세 해설 데이터에서 뺀다
 const SELF_EXPLAINED = ['practical'];
 const old = BANKS.filter(b => b.key !== 'pearl' && !SELF_EXPLAINED.includes(b.key)).flatMap(allQuestions).filter(theoryFor);

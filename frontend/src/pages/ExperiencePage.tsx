@@ -12,7 +12,6 @@ export function filterExperiences(experiences, category, query, org) {
     && (org === '전체' || e.org === org)
     && words.every(word => [e.title,e.org,e.category,...e.tags,...e.core,e.situation,e.role,e.why,...e.actions,e.result,e.lesson,...e.questions].join(' ').toLocaleLowerCase().includes(word)));
 }
-// 경험 정리는 소유자 전용 자료라 화면 코드에 두지 않고 서버 문서(experiences)에서 권한으로 받는다
 const DOCS = ['experiences'];
 export default function ExperiencePage() {
   return <PrivateDocs keys={DOCS} what="경험 정리를">{docs => {

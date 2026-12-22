@@ -10,8 +10,6 @@ import { PRIVATE_BANKS } from '../privateDocs';
 import { findPrivateBank, privateBankId } from '../privateBankList';
 import './CsNotesPage.css';
 
-// 비공개 문제집(/private/banks). 계정으로 막는다: 찬웅(OWNER), 관리자 페이지에서 열어 준 계정, 서버 환경변수(PRIVATE_BANK_NICKNAMES)에 적은 계정만 열린다
-// 문제 데이터는 화면 코드에 두지 않고, 서버가 권한을 확인한 뒤에만 내려 준다(/private/bank-data)
 // 주소 만들기는 privatePath.js에 둔다(계정 메뉴가 이 화면 코드를 같이 불러오지 않게). 주소창 쿼리(?k=)는 들어올 때마다 바뀐다
 
 export default function PrivateBanksPage() {

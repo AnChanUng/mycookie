@@ -8,7 +8,6 @@ import './CsNotesPage.css';
 import './TechnicalInterviewPage.css';
 
 const identity = () => account()?.token || '';
-// 복기 자료는 소유자 전용이라 화면 코드에 두지 않고 서버 문서(others-interviews)에서 권한으로 받는다
 const DOCS = ['others-interviews'];
 const list = value => (Array.isArray(value) ? value : []);
 const randomQuestion = questions => questions[Math.floor(Math.random() * questions.length)];

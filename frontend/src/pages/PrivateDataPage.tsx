@@ -5,7 +5,6 @@ import { PRIVATE_DOCS, PRIVATE_BANKS, readPrivate, writePrivate, privateProblem 
 import { forgetPrivate } from '../hooks/usePrivateDoc';
 import './PrivateDataPage.css';
 
-// 자료 관리(소유자 전용). 면접 준비 자료와 비공개 문제집을 서버에 두고 관리한다.
 // 1) 서버 자료를 파일로 내려받는다  2) 파일을 서버에 올린다
 // 권한 확인은 감싸는 RoleGate와 서버가 맡는다(쓰기는 서버가 OWNER 권한을 다시 확인한다)
 const ROWS = [...PRIVATE_DOCS, PRIVATE_BANKS];

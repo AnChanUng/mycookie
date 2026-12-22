@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-// 소유자(OWNER)만 읽고 쓰는 개인 자료. 이력서에서 만든 기술면접 질문처럼 저장소에 둘 수 없는 내용을 DB에 두고 권한으로 내려 준다
 @RestController
 @RequestMapping("/api/v1/private/docs")
 @RequiredArgsConstructor
@@ -30,7 +29,6 @@ public class OwnerDocumentController {
             // 화면 코드에 있던 면접 준비 자료. 여러 묶음(분류, 단계, 문항)을 한 문서에 담아 객체로 저장한다
             "experiences", "interview-answers", "interview-snapshots", "answer-cores", "portfolio-followups", "portfolio-topics",
             "prep-focus", "prep-company", "prep-plan", "prep-plan-depth", "others-interviews",
-            // 기업별 면접 질문(내가 본 곳, 지인이 본 곳). 외부에 공개하지 않는 후기라 서버에만 둔다
             "company-interviews", "study-glossary", "company-prep-state",
             // 면접 화면의 답변 템플릿을 소유자가 고친 내용
             "answer-templates",

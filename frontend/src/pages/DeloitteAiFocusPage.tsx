@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PrivateDocs from '../components/PrivateDocs';
 import './CompanyPrep.css';
 const BASE='/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
-// 소유자 전용 자료라 화면 코드에 두지 않고 서버 문서에서 권한으로 받는다. 핵심어 문서는 없어도 화면을 연다
+// 핵심어 문서는 없어도 화면을 연다
 const DOCS=['prep-focus','interview-answers','answer-cores'];
 const OPTIONAL=['answer-cores'];
 const list=value=>Array.isArray(value)?value:[];

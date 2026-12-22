@@ -16,7 +16,7 @@ import { account } from '../sync';
 import './WooriFisPrep.css';
 
 const BASE = '/p/7b92e1c4-a6d8-4f03-9c51-26de8a740bf9';
-// 준비 자료는 소유자 전용이라 화면 코드에 두지 않고 서버 문서에서 권한으로 받는다. 단계별 질문 문서는 없어도 화면을 연다
+// 단계별 질문 문서는 없어도 화면을 연다
 const DOCS = ['prep-plan', 'prep-plan-depth'];
 const OPTIONAL = ['prep-plan-depth'];
 

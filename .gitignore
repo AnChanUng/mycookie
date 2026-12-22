@@ -1,31 +1,25 @@
-# Dependencies
 node_modules/
 .next/
 .gradle/
 build/
 
-# Environment
 .env
 .env.*
 !.env.example
 *.log
 
-# IDE
 .idea/
 .vscode/
 *.iml
 
-# Database
 backend/data/
 *.mv.db
 *.lock.db
 *.trace.db
 
-# OS
 .DS_Store
 Thumbs.db
 
-# 원본 시험·교재 자료 (저장소에 올리지 않음)
 공기업 필기/
 면접/
 SSAFY A형 기출/
@@ -33,23 +27,18 @@ SSAFY A형 기출/
 backend/src/main/resources/private-notes/
 frontend/public/notes/
 
-# 레벨별 로그 파일(file-log 프로필)
 logs/
 
-# 인프라 일기 캡처(이름 · 계정 정보가 보여 공개 저장소에 올리지 않음)
 docs/infra-diary/images/
 __pycache__/
 
-# 로컬 개인 문서
 /docs/private/
 /docs/musinsa-backend-assignment-design.md
 
-# DB 백업과 복구용 암호 파일
 /backups/
 *.dump
 *.dump.gpg
 /.backup-passphrase
 
-# 로컬 SSH 개인 키
 id_ed25519
 id_rsa

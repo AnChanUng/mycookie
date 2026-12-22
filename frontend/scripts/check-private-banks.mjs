@@ -5,7 +5,6 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { createServer } from 'vite';
 import { FIXTURES, mockPrivateApi, privateUrl, settle } from './private-fixtures.mjs';
 
-// 비공개 문제집 화면: 문제 자료를 화면 코드가 아니라 서버(/private/bank-data)에서 받아 그리는지 본다.
 // 서버는 흉내 낸다(지어낸 예시 문제집). 실제 권한 확인은 백엔드 테스트(PrivateBankDataTest, PrivateBankAccessTest)가 맡는다
 const memory = () => { const values = new Map(); return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: k => values.delete(k), key: i => [...values.keys()][i], get length() { return values.size; }, values }; };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

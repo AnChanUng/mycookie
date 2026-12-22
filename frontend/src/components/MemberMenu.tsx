@@ -34,7 +34,6 @@ export default function MemberMenu() {
   const signedIn = !!account()?.token;
   const access = useRoles();
   const showCareer = access.signedIn && !access.loading && access.roles.includes('OWNER');
-  // 비공개 문제집을 볼 수 있는 계정에게만 바로가기를 보여 준다(찬웅은 [취업] 안찬웅 안에서 들어간다)
   // 관리자 계정(ADMIN 권한)에게만 관리자 페이지 바로가기를 보여 준다
   const showAdmin = access.signedIn && !access.loading && access.roles.includes('ADMIN');
   const showBanks = access.signedIn && !access.loading && !showCareer && canOpenPrivateBanks(access);
@@ -110,7 +109,6 @@ export default function MemberMenu() {
       </div>
 
       <nav className="member-panel-links">
-        {/* 권한을 받은 계정은 목록 맨 위에 문제집 바로가기가 따로 보인다(찬웅의 [취업] 안찬웅 자리) */}
         {showBanks && <Link to={privateBanksPath()} role="menuitem" onClick={() => setOpen(false)}>전공필기 문제집<span aria-hidden="true">›</span></Link>}
         {showCareer && <Link to="/private/chanung" role="menuitem" onClick={() => setOpen(false)}>[취업] 안찬웅<span aria-hidden="true">›</span></Link>}
         {showAdmin && <Link to="/admin" role="menuitem" onClick={() => setOpen(false)}>관리자 페이지<span aria-hidden="true">›</span></Link>}

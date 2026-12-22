@@ -14,10 +14,6 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// 비공개 문제집(/private/banks)을 볼 수 있는 계정을 정한다. 찬웅(OWNER)은 항상 열리고(AuthController), 그 밖에는
-//   1) 관리자 페이지에서 열어 준 계정(private_bank_grants 표. 홈서버 작업 없이 웹에서 주고 뺀다)
-//   2) 서버 환경변수 PRIVATE_BANK_NICKNAMES(쉼표로 구분한 닉네임)에 적은 계정
-// 만 열린다. 저장소에는 닉네임을 적지 않는다
 @Component
 public class PrivateBankAccess {
 

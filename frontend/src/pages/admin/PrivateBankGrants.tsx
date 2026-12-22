@@ -5,8 +5,6 @@ import { adminHeaders } from './adminKey';
 import { fmtAt } from './format';
 import type { PrivateBankGrant } from './types';
 
-// 비공개 문제집 열람 권한. 닉네임으로 열어 주면 그 계정의 내 계정 메뉴에 "비공개 문제집"이 생기고 /private/banks가 열린다.
-// 홈서버 작업 없이 여기서 주고 뺀다(관리자 · 주인 권한은 계속 홈서버에서만 준다)
 export default function PrivateBankGrants({ adminKey }: { adminKey: string }) {
   const [rows, setRows] = useState<PrivateBankGrant[] | null>(null);
   const [error, setError] = useState('');

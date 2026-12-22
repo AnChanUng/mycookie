@@ -154,7 +154,6 @@ try {
     assert.equal(view.root.findAll(n => n.props.role === 'menuitem' && n.props.to === '/admin').length, allowed ? 1 : 0, token);
     await unmount();
   }
-  // 비공개 문제집 바로가기는 서버가 열어 준 계정(privateBank)에게만 보인다. 닉네임은 화면 코드에 없다
   for (const [token, allowed] of [['bank-guest', true], ['ordinary-user', false]]) {
     localStorage.setItem('sync:account', JSON.stringify({ id: token, token, nickname: '아무개' }));
     await mount(Menu);
