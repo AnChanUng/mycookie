@@ -54,3 +54,5 @@ Async I/O|Asynchronous I/O|비동기 입출력|비동기 I/O
 JUnit 5|JUnit Jupiter|org.junit.jupiter|@ExtendWith(
 Mockito|MockitoExtension
 인터페이스 기반 생성|공통 인터페이스를 반환|인터페이스 타입을 반환|인터페이스를 구현한 객체를 생성
+LIFO|후입선출
+FIFO|선입선출
