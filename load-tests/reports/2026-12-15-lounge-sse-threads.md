@@ -1,6 +1,6 @@
 # 2026-12-15 라운지 SSE 전송 스레드 수 실험
 
-`app.lounge.delivery-threads`를 1, 2, 4, 8, 16으로 바꿔 가며 같은 조건에서 쟀다. 서비스 코드는 바꾸지 않았고, 측정 도구만 보강했다. 원본 결과는 [lounge-threads/raw](lounge-threads/raw), 전체 표는 [summary.md](lounge-threads/summary.md), 그래프는 [charts](lounge-threads/charts)에 있다.
+`app.lounge.delivery-threads`를 1, 2, 4, 8, 16으로 바꿔 가며 같은 조건에서 쟀다. 서비스 코드는 바꾸지 않았고, 측정 도구만 보강했다. 회차별 원본 JSON, 전체 표, 그래프, 스레드 덤프는 지웠고 Git 이력에 남아 있다.
 
 ## 환경과 실행 방법
 
@@ -12,8 +12,8 @@
 | 순서 | 조건마다 서버를 새로 띄움 → 워밍업(접속 50명, 15초) → 측정 → 서버 종료. 회차는 스레드 값을 번갈아 돌림 |
 
 ```bash
-bash load-tests/lounge-threads.sh load-tests/reports/lounge-threads/plan.txt   # JAVA, JCMD, PSQL 경로는 환경변수
-py load-tests/reports/lounge-threads/summarize.py
+bash load-tests/lounge-threads.sh load-tests/lounge-threads-plan.txt   # JAVA, JCMD, PSQL 경로는 환경변수
+py load-tests/tools/summarize-lounge-threads.py
 ```
 
 스레드 2개 1회차는 PC가 절전에 들어가 서버 시계가 46분 건너뛰어 버렸고, 다시 측정했다.
@@ -35,8 +35,6 @@ py load-tests/reports/lounge-threads/summarize.py
 | 16 | 300 | 0% | 92ms | 31,745ms | 55ms (51~64) | 7.4% | 424 / 830MB |
 
 CPU는 PC 전체(8코어) 기준이다. 연결 거부는 모든 조건에서 0이었다. 느린 접속자 p95는 모든 스레드 값에서 25~40초였는데, 이 값은 측정 도구가 일부러 늦게 읽어서 생긴 지연이라 스레드 수와 관계가 없다. 그래서 전체 p99는 늘 30초 안팎이다.
-
-![A p95](lounge-threads/charts/a-p95.png) ![A CPU](lounge-threads/charts/a-cpu.png) ![A RSS](lounge-threads/charts/a-rss.png)
 
 ## 실험 B: 접속 200명, 초당 약 35건, 40초, 느린 접속자 15명 (각 3회)
 
@@ -65,15 +63,13 @@ CPU는 PC 전체(8코어) 기준이다. 연결 거부는 모든 조건에서 0�
 
 스레드 덤프는 3초마다 찍은 표본이라 그 사이의 순간은 보지 못했다. 스레드 1개는 느린 접속자가 없어도 짧은 쓰기 중에 잡히므로, 이 값 하나만으로 막힘을 판단하지 않는다.
 
-![C](lounge-threads/charts/c-normal-p95.png)
-
 ## 재연결 복구 검증 (스레드 1, 느린 15명, 끊기면 1초 뒤 다시 연결)
 
 끊김 271번, 재연결 성공 229번이었고, 끊긴 동안 보낸 메시지 1,316건을 다시 연결할 때 받은 처음 목록으로 모두(1,316건) 되찾았다. 이 조건의 엄격한 유실률은 0%였다. 넘친 연결을 끊고 다시 붙게 하는 설계는 의도대로 동작한다. 다만 되찾은 메시지는 그만큼 늦게 보인다(일반 접속자 p95 3,857ms).
 
 ## 분석
 
-**1. 스레드 1개의 병목은 처리량이 아니라 블로킹 쓰기다.** 느린 접속자가 없으면 스레드 1개로 초당 2,664건을 p95 73ms에 보냈고, 서버 CPU는 7.5%였다. 느린 접속자가 생기면 스레드가 그 접속자의 소켓 쓰기(Tomcat `NioSocketWrapper.doWrite`, TIMED_WAITING)에서 멈춘다([덤프](lounge-threads/thread-dump-writing.txt)). 그동안 다른 300명의 대기열(256칸)이 차서 연결이 끊긴다. 접속자별 대기열은 메시지 순서와 유실을 지켜 주지만, 공용 스레드를 막는 문제까지 풀지는 못한다.
+**1. 스레드 1개의 병목은 처리량이 아니라 블로킹 쓰기다.** 느린 접속자가 없으면 스레드 1개로 초당 2,664건을 p95 73ms에 보냈고, 서버 CPU는 7.5%였다. 느린 접속자가 생기면 스레드가 그 접속자의 소켓 쓰기(Tomcat `NioSocketWrapper.doWrite`, TIMED_WAITING)에서 멈춘다. 그동안 다른 300명의 대기열(256칸)이 차서 연결이 끊긴다. 접속자별 대기열은 메시지 순서와 유실을 지켜 주지만, 공용 스레드를 막는 문제까지 풀지는 못한다.
 
 **2. 스레드를 늘리면 모든 스레드가 동시에 묶일 확률이 줄어 좋아진다.** 일반 접속자 p95는 1→2→4→8→16에서 10.5초 → 10.8초 → 3.9초 → 1.3초 → 55ms로 줄었다. 일반 접속자 p95가 1초를 넘은 회차는 모두 3초 표본에서 전송 스레드 전부가 쓰기 중으로 잡힌 회차였다. 반대로 전부 쓰기 중으로 잡혔어도 지연이 작은 회차(실험 B 스레드 2개)도 있었다.
 
