@@ -647,7 +647,7 @@ export const TROUBLES = [
     result: '접속 300명 거부 0명(이전 100명), ERROR 로그 0건, 전달 p95 2,014ms → 42ms. 몰림 시 유실 5.8~7.7% → 0%, p95 7,518ms → 112ms, 메시지당 전송량 12,373B → 831B(약 93% 감소)',
     env: '클라우드 개발 컨테이너, loadtest 프로필, 로컬 PostgreSQL 16, load-tests/lounge-sse.mjs',
     lesson: '"버리는" 정책은 조용한 데이터 유실이 된다. 넘칠 때는 끊고 처음부터 다시 받게 해야 유실이 없다. 예상된 거부를 예외로 처리하면 장애 알림이 가짜로 울린다.',
-    links: [{ label: '측정 보고서', url: 'https://github.com/AnChanUng/mycookie/blob/dev/load-tests/reports/2026-11-25-lounge-sse.md' }],
+    links: [{ label: '측정 보고서', url: 'https://github.com/AnChanUng/mycookie/blob/dev/load-tests/RESULTS.md' }],
   },
   {
     id: 'checks-outside-ci',
