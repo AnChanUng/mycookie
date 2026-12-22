@@ -8,6 +8,7 @@
 #           설정, 배포,                           (새 엔티티 추가는 중간)
 #           CI, 의존성
 #   운영    dev → master                         → 브랜치 규칙상 관리자만 병합
+# 경로별 위험도와 승인 조건은 .github/scripts/pr_risk.py에 있다(test_pr_risk.py로 확인).
 # 이 잡("위험도 검사")을 dev, master 브랜치 규칙의 필수 검사로 둔다(.github/rulesets/).
 # 승인, 승인 취소가 생기면 pr-risk-recheck.yml이 이 검사를 그대로 다시 실행해 결과를 갱신한다
 # (리뷰 이벤트로 따로 돌리면 푸시 때 실패한 검사가 PR에 남아 승인해도 병합이 막혀 있었다).
@@ -42,61 +43,16 @@ jobs:
       AUTHOR: ${{ github.event.pull_request.user.login }}
       OWNER: ${{ github.repository_owner }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: 위험도 분류
         id: risk
         run: |
-          # 파일마다 상태(added, modified, removed, renamed)와 경로를 받는다
-          gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"' > files.txt
-          level=low; reasons=""
-          bump() { # $1=level $2=이유
-            case "$1" in high) level=high ;; medium) [ "$level" = low ] && level=medium ;; esac
-            reasons="${reasons}- $2"$'\n'
-          }
-          while IFS=$'\t' read -r st f; do
-            case "$f" in
-              backend/src/main/java/*/security/*|*Auth*.java|*OAuth*.java|*Password*.java|*Payment*.java|*Toss*.java|*Credential*.java|*RoleService.java)
-                bump high "\`$f\` 로그인, 보안, 결제" ;;
-              *OwnerDocument*.java|*PrivateBank*.java)
-                bump high "\`$f\` 권한으로만 내려 주는 비공개 자료" ;;
-              backend/src/main/java/*/entity/*|backend/src/main/java/*/practice/SpringAttempt.java)
-                # 새 엔티티는 새 표만 생기고 기존 데이터를 건드리지 않아 중간. 기존 엔티티를 고치거나 지우면 높음
-                if [ "$st" = added ]; then bump medium "\`$f\` 새 DB 엔티티(새 표만 생김)"
-                else bump high "\`$f\` 기존 DB 엔티티 변경(스키마가 자동으로 바뀜)"; fi ;;
-              backend/src/main/java/*/chatbot/ArchitectureSubmissions.java)
-                bump high "\`$f\` 설계 답안의 DB 스키마와 보관 처리" ;;
-              backend/src/main/java/*/config/EnumCheckConstraintSync.java)
-                bump high "\`$f\` 서버 시작 때 DB 제약을 고침(스키마)" ;;
-              backend/src/main/resources/application*.yml|backend/build.gradle.kts|backend/Dockerfile|backend/entrypoint.sh)
-                bump high "\`$f\` 백엔드 설정, 의존성, 이미지" ;;
-              deploy/*|docker-compose.yml|frontend/Dockerfile|frontend/nginx/*|frontend/vercel.json)
-                bump high "\`$f\` 배포, 서버 설정" ;;
-              .github/*)
-                bump high "\`$f\` CI, 저장소 규칙" ;;
-              frontend/package-lock.json)
-                bump high "\`$f\` 화면 의존성" ;;
-              frontend/package.json)
-                # 라이브러리(dependencies)가 바뀌면 높음, 검사, 빌드 명령(scripts)만 바뀌면 중간
-                changed=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | select(.filename == "frontend/package.json") | .patch' \
-                  | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' || true)
-                if printf '%s\n' "$changed" | grep -vE '^[+-][[:space:]]*"[a-z][a-z0-9:-]*":[[:space:]]*"(node|npm|vite|eslint|npx) [^"]*",?[[:space:]]*$' | grep -q .; then
-                  bump high "\`$f\` 화면 의존성"
-                else
-                  bump medium "\`$f\` 검사, 빌드 명령(scripts)만"
-                fi ;;
-              *.md|docs/*|content/*|frontend/src/data/*|backend/src/main/resources/content/*|backend/src/main/resources/*-bank.json|backend/src/main/resources/newsletter/*|backend/src/test/*|frontend/public/*)
-                ;;  # 낮음
-              frontend/src/*.css)
-                ;;  # 낮음: 화면 모양(style)만. 동작은 바뀌지 않고 CI가 빌드를 확인한다
-              *)
-                bump medium "\`$f\` 코드" ;;
-            esac
-          done < files.txt
-          if [ "$BASE" = master ]; then
-            level=high; reasons="- 운영 배포(\`$HEAD\` → \`master\`)"$'\n'"$reasons"
-          fi
-          echo "level=$level" >> "$GITHUB_OUTPUT"
-          { echo "reasons<<__END__"; printf '%s' "$reasons" | head -20; echo "__END__"; } >> "$GITHUB_OUTPUT"
-          echo "위험도: $level"; printf '%s' "$reasons"
+          set -o pipefail
+          gh api "repos/$REPO/pulls/$PR/files" --paginate \
+            --jq '.[] | {status, filename, previous_filename, patch} | tojson' | python3 .github/scripts/pr_risk.py classify
 
       - name: 위험도 라벨
         continue-on-error: true   # 포크 PR처럼 쓰기 권한이 없으면 라벨만 건너뛴다
@@ -117,40 +73,10 @@ jobs:
         id: gate
         env:
           LEVEL: ${{ steps.risk.outputs.level }}
-          REASONS: ${{ steps.risk.outputs.reasons }}
         run: |
-          # 사람별 마지막 리뷰(댓글만 단 리뷰는 빼고)가 승인인 사람 목록. 작성자 자신은 뺀다
-          approvers=$(gh api "repos/$REPO/pulls/$PR/reviews" --paginate --jq '.[] | select(.state != "COMMENTED") | [.user.login, .state] | @tsv' \
-            | awk -F'\t' -v a="$AUTHOR" '$1 != a { last[$1] = $2 } END { for (u in last) if (last[u] == "APPROVED") print u }')
-          approvals=$(printf '%s' "$approvers" | grep -c . || true)
-          owner_ok=false; printf '%s\n' "$approvers" | grep -qx "$OWNER" && owner_ok=true
-          ok=false; why=""
-          if [ "$BASE" = master ]; then
-            if [ "$HEAD" = dev ]; then ok=true; why="dev → master 운영 배포 PR이에요. 병합은 관리자($OWNER)만 할 수 있어요."
-            else why="master에는 dev에서 오는 PR만 받아요. 작업 브랜치는 dev로 PR을 올려 주세요."; fi
-          else
-            case "$LEVEL" in
-              low) ok=true; why="낮은 위험도라 CI가 통과하면 자동 병합돼요." ;;
-              medium)
-                if [ "$AUTHOR" = "$OWNER" ]; then ok=true; why="저장소 주인이 올린 중간 위험도 PR이라 CI가 통과하면 dev로 자동 병합돼요."
-                elif [ "$owner_ok" = true ]; then ok=true; why="$OWNER 님이 승인해서 병합할 수 있어요."
-                else why="중간 위험도라 $OWNER 님의 승인이 필요해요."; fi ;;
-              high)
-                # dev는 스테이징이고 운영(master) 병합은 관리자만 하므로, 주인의 PR은 CI를 믿고 먼저 병합한 뒤 팀원이 읽고 질문한다
-                if [ "$AUTHOR" = "$OWNER" ]; then ok=true; why="저장소 주인이 올린 높은 위험도 PR이라 CI가 통과하면 dev로 자동 병합돼요. 병합 뒤 팀원이 읽어 보는 '사후 리뷰' 대상이에요."
-                elif [ "$approvals" -ge 1 ]; then ok=true; why="작성자가 아닌 승인 ${approvals}명이 있어 병합할 수 있어요."
-                else why="높은 위험도라 작성자가 아닌 사람 1명의 승인이 반드시 필요해요."; fi ;;
-            esac
-          fi
-          {
-            echo "## PR 위험도: $LEVEL"
-            echo; echo "$why"; echo
-            echo "**판정 이유**"; echo "${REASONS:-- 문서, 데이터, 테스트만 바뀜}"
-            echo; echo "승인한 사람: ${approvers:-없음}"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "ok=$ok" >> "$GITHUB_OUTPUT"
-          echo "$why"
-          [ "$ok" = true ] || exit 1
+          set -o pipefail
+          gh api "repos/$REPO/pulls/$PR/reviews" --paginate \
+            --jq '.[] | {login: .user.login, state} | tojson' | python3 .github/scripts/pr_risk.py gate
 
       # 높은 위험도인 주인 PR에는 "사후 리뷰" 라벨을 붙여, 병합 뒤 팀원이 읽고 [질문]을 남기게 한다
       - name: 사후 리뷰 라벨

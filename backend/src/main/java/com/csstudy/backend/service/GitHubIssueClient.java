@@ -50,7 +50,7 @@ public class GitHubIssueClient {
     /**
      * 다음 이슈 제목에 붙일 순번(#순번). 이슈만 만든 순서대로 센 값이다(PR은 세지 않는다. GitHub 번호는 PR과 같이 늘어 건너뛴다).
      * 최근 이슈부터 보며 "#순번"이 붙은 마지막 이슈 + 그 뒤에 만들어진 이슈 수 + 1. 못 찾으면 이슈 전체 수 + 1.
-     * .github/workflows/issue-number.yml도 같은 순번을 붙인다(이미 붙어 있으면 건너뛴다)
+     * .github/workflows/triage.yml도 같은 순번을 붙인다(이미 붙어 있으면 건너뛴다)
      */
     public int nextSequence() {
         int newer = 0;

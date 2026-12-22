@@ -32,6 +32,10 @@ jobs:
         (github.event.workflow_run.conclusion == 'failure' &&
           (github.event.workflow_run.head_branch == 'dev' || github.event.workflow_run.head_branch == 'master')))
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: 리뷰 알림 대상 확인
         id: review
         if: github.event_name == 'pull_request'
@@ -79,7 +83,7 @@ jobs:
           text=""
           case "$EVENT" in
             issues)
-              if printf '%s' "$ISSUE_BODY" | grep -q '건의 · 제보 양식으로 접수된 이슈'; then
+              if grep -q '건의 · 제보 양식으로 접수된 이슈' <<< "$ISSUE_BODY"; then
                 echo "사이트 제보 이슈는 백엔드가 이미 알렸으므로 건너뜁니다"
               else
                 text="#### :memo: 새 이슈 [#${ISSUE_NUMBER}](${ISSUE_URL})"$'\n'"**$(quiet "$ISSUE_TITLE")**"
@@ -104,10 +108,5 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
           TEXT: ${{ steps.msg.outputs.text }}
-        run: |
-          if [ -z "$WEBHOOK" ]; then
-            echo "::notice::MATTERMOST_WEBHOOK_URL 시크릿이 없어 보내지 않았습니다"
-            exit 0
-          fi
-          jq -n --arg text "$TEXT" '{username: "GitHub", text: $text}' |
-            curl -sS --fail-with-body --max-time 20 -H 'Content-Type: application/json' -d @- "$WEBHOOK"
+          SENDER: GitHub
+        run: bash .github/scripts/mattermost.sh

@@ -1,7 +1,8 @@
 # PR과 dev, master에 올라오는 모든 코드를 자동으로 검사한다. 하나라도 실패하면 빨간 X가 뜬다.
 # - 백엔드: 전체 테스트(스프링 컨텍스트가 실제로 뜨는지 포함, Docker가 있어 Testcontainers 동시성 테스트도 실행)
-#   PR에서 backend/와 이 파일이 바뀌지 않았으면 테스트를 건너뛴다(화면만 바꾼 PR이 빨리 끝나게). dev, master에 올라온 뒤에는 항상 전체를 돌린다
-# - 화면: 린트, 빌드(검색용 HTML 생성 포함), 데이터 검사
+# - 화면: 린트, 빌드(검색용 HTML 생성 포함), 데이터 검사. 저장소 전체 검사(Semgrep, 워크플로 문법, 홈서버 스크립트)도 여기서 돈다
+# PR에서는 관련 파일이 바뀐 쪽만 돌린다(.github/scripts/changed.sh). dev, master에 올라온 뒤에는 항상 전체를 돌린다.
+# 잡을 통째로 건너뛰지 않고 단계만 건너뛴다. 두 잡의 이름은 브랜치 규칙의 필수 검사라 바꾸면 .github/rulesets/와 저장소 설정도 고쳐야 한다
 name: CI
 
 on:
@@ -17,6 +18,10 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  JAVA_VERSION: '17'   # 운영 이미지(backend/Dockerfile)와 같은 버전
+  NODE_VERSION: '24'
 
 jobs:
   backend:
@@ -34,20 +39,14 @@ jobs:
       - name: 백엔드가 바뀌었는지 확인
         id: scope
         working-directory: .
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" != "pull_request" ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(backend/|\.github/workflows/ci\.yml$)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "backend/가 바뀌지 않아 백엔드 테스트를 건너뜁니다." >> "$GITHUB_STEP_SUMMARY"
-          fi
+        run: >-
+          bash .github/scripts/changed.sh '^(backend/|\.github/workflows/ci\.yml$)'
+          'backend/가 바뀌지 않아 백엔드 테스트를 건너뜁니다.'
       - uses: actions/setup-java@v4
         if: steps.scope.outputs.run == 'true'
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ env.JAVA_VERSION }}
           cache: gradle
       - run: chmod +x gradlew
         if: steps.scope.outputs.run == 'true'
@@ -82,7 +81,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: 무료 정적 검사 도구 설치
-        run: python -m pip install semgrep==1.187.0
+        run: python -m pip install semgrep==1.187.0 actionlint-py==1.7.12.25 shellcheck-py==0.12.0.1
+      - name: 워크플로 문법과 PR 위험도 규칙 확인
+        working-directory: .
+        run: |
+          actionlint
+          shellcheck .github/scripts/*.sh
+          python .github/scripts/test_pr_risk.py
       - name: 정적 검사 보고와 차단 동작 확인
         working-directory: .
         run: |
@@ -105,18 +110,31 @@ jobs:
           python -m pip install -q PyYAML==6.0.3
           python -m unittest test_check_memory_limits
           python check_memory_limits.py | tee -a "$GITHUB_STEP_SUMMARY"
+      # 화면 검사 일부는 백엔드 코드와 자료를 읽어 비교하므로 backend/src/main이 바뀌어도 돌린다
+      - name: 화면 검사가 필요한지 확인
+        id: scope
+        working-directory: .
+        run: >-
+          bash .github/scripts/changed.sh '^(frontend/|backend/src/main/|\.github/workflows/ci\.yml$)'
+          '화면과 관련된 파일이 바뀌지 않아 린트, 빌드, 데이터 검사를 건너뜁니다.'
       - uses: actions/setup-node@v4
+        if: steps.scope.outputs.run == 'true'
         with:
-          node-version: '24'
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+        if: steps.scope.outputs.run == 'true'
       - run: npm run lint
+        if: steps.scope.outputs.run == 'true'
       # TypeScript로 옮긴 파일의 타입 검사
       - run: npm run typecheck
+        if: steps.scope.outputs.run == 'true'
       - run: npm run build
+        if: steps.scope.outputs.run == 'true'
       # package.json의 check:* 검사를 모두 돌린다(목록을 따로 두지 않아 새 검사가 빠지지 않는다)
       - name: 데이터 검사
+        if: steps.scope.outputs.run == 'true'
         run: |
           for s in $(node -p "Object.keys(require('./package.json').scripts).filter(k => k.startsWith('check:')).join(' ')"); do
             echo "::group::$s"; npm run -s "$s"; echo "::endgroup::"

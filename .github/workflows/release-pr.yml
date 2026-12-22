@@ -64,6 +64,4 @@ jobs:
       - name: 운영 배포 PR 담당자, 리뷰어 지정
         env:
           OWNER: ${{ github.repository_owner }}
-          # 리뷰어 목록은 auto-assign.yml과 같이 맞춘다
-          REVIEWERS: AnChanUng hiu001045
         run: bash .github/scripts/release_pr_reviewers.sh
