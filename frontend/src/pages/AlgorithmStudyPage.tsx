@@ -1,13 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import api from '../api';
-import { HubHead } from '../components/HubList';
+import SplashReady from '../components/SplashReady';
+import { applySeo, writeHead } from '../seo';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, cleanTitle, everyoneSolved, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
+import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
 import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudyReview, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
@@ -28,7 +29,18 @@ const fromList = (value: string | null, list: string[]) => (value && list.includ
 type Listener = (version: number) => Promise<void>;
 interface Live { listen: (listener: Listener) => () => void; refresh: () => void }
 
+// 사람마다 한 색. 목록, 사람별 화면, 코드 화면에서 같은 사람은 같은 색으로 보인다
+const COLORS = 6;
+const colorOf = (members: string[], name: string) => `as-c${Math.max(0, members.indexOf(name)) % COLORS}`;
+
+// 마이쿠키의 머리말과 메뉴 없이 여는 화면이라, 머리말이 하던 제목과 검색 막기를 여기서 한다
 export default function AlgorithmStudyPage() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => { applySeo(pathname); writeHead({ title: '알고리즘 스터디', index: false }); }, [pathname]);
+  return <div className="as-site"><main className="as-wrap"><StudyApp /><SplashReady /></main></div>;
+}
+
+function StudyApp() {
   const [study, setStudy] = useState<Study | null>(null);
   const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({});
   const [failed, setFailed] = useState(0);
@@ -89,11 +101,11 @@ function Failed({ status, retry }: { status: number; retry: () => void }) {
   return <div className="empty"><p>{status === 503 ? '아직 준비 중이에요.' : '풀이를 불러오지 못했어요.'}</p><button type="button" className="as-btn" onClick={retry}>다시 불러오기</button></div>;
 }
 
-function StudyTabs({ people }: { people: boolean }) {
-  return <nav className="as-tabs as-nav" aria-label="스터디">
+function StudyTop({ people }: { people: boolean }) {
+  return <header className="as-top"><h1>알고리즘 스터디</h1><span>SSAFY 16기</span><nav className="as-seg" aria-label="스터디">
     <Link to={studyLink({})} className={people ? '' : 'on'} aria-current={people ? undefined : 'page'}>문제</Link>
     <Link to={studyLink({ people: true })} className={people ? 'on' : ''} aria-current={people ? 'page' : undefined}>사람별</Link>
-  </nav>;
+  </nav></header>;
 }
 
 function ProblemList({ study, reviews }: { study: Study; reviews: Record<string, number> }) {
@@ -113,10 +125,7 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
     && (!find || `${p.title} ${cleanTitle(p)} ${platformOf(p).number}`.toLowerCase().includes(find)));
 
   return <div className="as-page fade-in">
-    <HubHead title="알고리즘 스터디" lede="SSAFY 16기, 주차별로 푼 문제와 코드" stats={[
-      { label: '문제', value: problems.length }, { label: '모두 푼 문제', value: problems.filter(p => everyoneSolved(p, members)).length },
-    ]} />
-    <StudyTabs people={false} />
+    <StudyTop people={false} />
     <div className="as-filters">
       <select aria-label="플랫폼" value={platform} onChange={e => setPlatform(e.target.value)}><option value="">전체 플랫폼</option>{platforms.map(x => <option key={x}>{x}</option>)}</select>
       <select aria-label="주차" value={week} onChange={e => change({ week: e.target.value })}><option value="">전체 주차</option>{groups.map(g => <option key={g.week}>{g.week}</option>)}</select>
@@ -134,7 +143,7 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
           <span className="as-weeks">{problemWeeks(p).join(', ')}</span>
           <span className="as-faces" role="group" aria-label={`${p.title} 풀이`}>{members.map(person => {
             const ok = p.solved.includes(person);
-            return <Link key={person} className={ok ? 'as-face ok' : 'as-face'} title={person} to={problemPath(p, { week, who: person })} aria-label={`${person}, ${ok ? '풀었음' : '아직'}`}>{shortName(person)}</Link>;
+            return <Link key={person} className={ok ? `as-face ok ${colorOf(members, person)}` : 'as-face'} title={person} to={problemPath(p, { week, who: person })} aria-label={`${person}, ${ok ? '풀었음' : '아직'}`}>{shortName(person)}</Link>;
           })}</span>
           <b className="as-count">{solvedCount(p, members)} / {members.length}</b>
           <span className="as-reviews"><span className="sr-only">리뷰 </span>{reviews[p.id] || 0}</span>
@@ -151,12 +160,11 @@ function PeopleList({ study }: { study: Study }) {
   const weeks = groups.filter(g => /^\d+주차$/.test(g.week)).reverse();
   const newest = [...new Set(groups.flatMap(g => g.problems))];
   return <div className="as-page fade-in">
-    <HubHead title="알고리즘 스터디" lede="SSAFY 16기, 주차별로 푼 문제와 코드" stats={[{ label: '문제', value: problems.length }, { label: '스터디원', value: members.length }]} />
-    <StudyTabs people />
+    <StudyTop people />
     <div className="as-cards">{members.map(name => {
       const solved = newest.filter(p => p.solved.includes(name)), now = latest?.problems.filter(p => p.solved.includes(name)).length || 0;
       const rate = problems.length ? Math.round(solved.length / problems.length * 100) : 0;
-      return <section key={name} className="as-card" aria-label={name}>
+      return <section key={name} className={`as-card ${colorOf(members, name)}`} aria-label={name}>
         <header>
           <div><h2>{name}</h2>{latest && <p className={now === latest.problems.length ? 'done' : ''}>{latest.week} {now} / {latest.problems.length}</p>}</div>
           <div className="as-ring" style={{ '--rate': `${rate}%` } as CSSProperties} role="img" aria-label={`전체 ${problems.length}문제 중 ${solved.length}문제, ${rate}%`}><b>{solved.length}</b><small>{rate}%</small></div>
@@ -228,7 +236,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
       <div className="as-tabs" role="group" aria-label="사람">
         {['', ...people].map(name => {
           const ok = solutions.some(s => s.member === name && s.solved);
-          return <button key={name} type="button" className={name === who ? 'on' : ''} aria-pressed={name === who} aria-label={name ? `${name}, ${ok ? '풀었음' : '아직'}` : undefined} onClick={() => pick(name)}>{ok && '✓ '}{name || '나란히 보기'}</button>;
+          return <button key={name} type="button" className={`${name ? colorOf(study.members, name) : ''}${name === who ? ' on' : ''}`} aria-pressed={name === who} aria-label={name ? `${name}, ${ok ? '풀었음' : '아직'}` : undefined} onClick={() => pick(name)}>{name && <i className={ok ? 'ok' : ''} />}{name || '나란히 보기'}</button>;
         })}
       </div>
       {/* 고치던 글이 사라지지 않게, 고르지 않은 사람의 칸은 없애지 않고 숨긴다 */}
@@ -481,7 +489,7 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
         value={now.text} onChange={e => change({ text: e.target.value })} onKeyDown={indent} onBlur={() => { leaving.current = false; }} /></div>
     {retroEditable ? <div className="as-field"><label htmlFor={`${id}-retro`}>회고</label>
       <textarea id={`${id}-retro`} rows={6} readOnly={saving} value={retro} onChange={e => setRetro(e.target.value)} /></div>
-      : <p className="as-line">회고는 노션에서 고쳐 주세요</p>}
+      : <p className="as-line">회고는 여기서 고칠 수 없어요</p>}
     {askCode && <div className="as-field"><label htmlFor={`${id}-pass`}>편집 코드</label>
       <input id={`${id}-pass`} type="password" autoComplete="off" readOnly={saving} value={pass} onChange={e => setPass(e.target.value)} /></div>}
     {error && <p className="as-error" role="alert">{error}</p>}
