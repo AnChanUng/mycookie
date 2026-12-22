@@ -856,6 +856,28 @@
 }
 
 /* ===== Grading Section ===== */
+.cs-grade-history {
+  list-style: none;
+  padding: 0;
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.cs-grade-history li {
+  border-bottom: 1px solid var(--border-color);
+  padding: 12px 4px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cs-grade-history summary { cursor: pointer; }
+.cs-grade-history time, #answer-limit {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.grading-section > .toggle-btn { margin-top: 16px; }
+
 .grading-section {
   margin-top: 32px;
 }

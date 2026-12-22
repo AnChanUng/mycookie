@@ -74,7 +74,14 @@ class GradingStorageTest {
         assertThat(saved.getUserAnswer()).isEqualTo(text);
         mvc.perform(get(path + "/answers").header("Authorization", token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].answerId").value(id));
+                .andExpect(jsonPath("$[0].answerId").value(id))
+                .andExpect(jsonPath("$[0].score").value(member.get("score").asInt()))
+                .andExpect(jsonPath("$[0].userAnswer").doesNotExist());
+        mvc.perform(get(path + "/answers")).andExpect(status().isUnauthorized());
+        var other = result(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("nickname", "grade-other", "password", "pw123456"))));
+        mvc.perform(get(path + "/answers").header("Authorization", "Bearer " + other.get("token").asText()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(grade(text + "나").header("Authorization", token))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CS_ANSWER_TOO_LONG"));
         assertThat(answers.count()).isEqualTo(count + 1);
