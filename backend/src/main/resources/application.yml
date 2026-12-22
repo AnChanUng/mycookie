@@ -122,6 +122,7 @@ app:
   algorithm:
     notion-key: ${ALGORITHM_NOTION_KEY:}
     problem-db: ${ALGORITHM_NOTION_PROBLEM_DB:}
+    # 비우면 풀이는 노션에 쓰지 않고 여기에만 저장한다
     solution-db: ${ALGORITHM_NOTION_SOLUTION_DB:}
     # 화면에서 풀이를 고칠 때 묻는 코드(4자 이상). 비우면 화면에서는 읽기만 한다
     edit-code: ${ALGORITHM_EDIT_CODE:}

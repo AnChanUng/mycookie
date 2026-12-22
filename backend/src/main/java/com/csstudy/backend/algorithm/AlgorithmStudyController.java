@@ -44,6 +44,14 @@ class AlgorithmStudyController {
         return editors.save(userId(request), code, id, edit);
     }
 
+    // 노션에서 떠 둔 풀이를 한 번에 옮긴다. 빈 칸만 채운다
+    @PostMapping("/import")
+    Map<String, Integer> importAll(@RequestHeader(value = "X-Study-Code", required = false) String code, @RequestBody List<AlgorithmStudy.Import> rows,
+                                   HttpServletRequest request) {
+        editors.require(userId(request), code);
+        return Map.of("added", study.importAll(rows));
+    }
+
     // 문제마다 달린 리뷰 수
     @GetMapping("/reviews")
     Map<String, Long> reviewCounts() { return reviews.counts(); }

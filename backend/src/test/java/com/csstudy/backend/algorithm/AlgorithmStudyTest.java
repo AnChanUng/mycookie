@@ -330,6 +330,41 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 풀이_DB를_비우면_풀이는_여기에만_저장하고_떠_둔_풀이는_빈_칸에만_넣는다() {
+        study.stop();
+        study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", "", "edit-code-1",
+                Clock.fixed(notion.now, ZoneOffset.UTC));
+        study.sync();
+        var old = new AlgorithmStudy.Import(problem, "가", "전략", List.of(new SolutionBody.Code("x", "java", "class A {}", "")), "회고", null, "30분", null);
+        var blank = new AlgorithmStudy.Import(problem, "나", "", List.of(), "", null, null, null);
+        var gone = new AlgorithmStudy.Import("없는 문제", "가", "", List.of(), "", null, null, null);
+        assertThat(study.importAll(List.of(old, blank, gone))).isEqualTo(2);
+        assertThat(study.importAll(List.of(old))).isZero();
+        verifyNoInteractions(notifier);
+        assertThat(study.overview().members()).containsExactly("가", "나");
+        notion.calls.clear();
+
+        study.save(problem, edit("가", "class B {}", "고친 회고"));
+        assertThat(of("가").codes()).extracting(SolutionBody.Code::text).containsExactly("class B {}");
+        assertThat(of("가").strategy()).isEqualTo("전략");
+        assertThat(of("가").retro()).isEqualTo("고친 회고");
+        var stale = edit("나", "int x;", null);
+        study.save(problem, stale);
+        verify(notifier).solved("나", "빙산", 2, 2);
+        assertThatThrownBy(() -> study.save(problem, stale)).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> study.save(problem, new AlgorithmStudy.Edit("다", null, "x", "java", null, null))).isInstanceOf(CookieException.class);
+        assertThat(notion.calls).isEmpty();
+
+        study.sync();
+        assertThat(study.overview().problems().get(0).solved()).containsExactly("가", "나");
+        String next = notion.problem("새 문제", "week3");
+        study.sync();
+        study.save(next, new AlgorithmStudy.Edit("가", null, "print(1)", "python", "", null));
+        assertThat(study.detail(next).solutions()).extracting(AlgorithmStudy.Solution::member).containsExactly("가");
+        verify(notifier).solved("가", "새 문제", 1, 2);
+    }
+
+    @Test
     void 한_장을_옮기지_못해도_나머지는_옮기고_막힌_까닭을_알려_준다() {
         String broken = page("가", "a");
         page("나", "b");
