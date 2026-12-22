@@ -24,6 +24,7 @@
     "build": "vite build && node --import ./scripts/extensionless-loader.mjs scripts/prerender-seo.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "check:types": "node scripts/check-types.mjs",
     "check:questions": "node --import ./scripts/extensionless-loader.mjs scripts/check-questions.mjs",
     "check:note-quiz": "node --import ./scripts/extensionless-loader.mjs scripts/check-note-quiz.mjs",
     "preview": "vite preview",
