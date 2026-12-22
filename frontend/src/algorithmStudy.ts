@@ -54,6 +54,28 @@ export function studyMarkdown(text: string) {
   }).join('\n');
 }
 
+const PLATFORMS: [string, RegExp, RegExp, RegExp][] = [
+  ['programmers', /programmers\.co\.kr/, /lessons\/(\d+)/, /^(?:\[[^\]]*\]\s*)?(?:PG|프로그래머스)[\s_]/i],
+  ['swea', /swexpertacademy\.com/, /$^/, /^(?:\[[^\]]*\]\s*)?(?:SWEA)[\s_]/i],
+  ['boj', /acmicpc\.net/, /problem\/(\d+)/, /^(?:BOJ|백준)[\s_]/i],
+  ['codetree', /codetree\.ai/, /$^/, /$^/],
+];
+// 문제 링크로 플랫폼과 번호를 알아낸다. 링크가 없으면 제목 앞의 이름을 본다. SWEA는 번호가 제목에만 있다
+export function platformOf({ url, title }: Pick<StudyProblem, 'url' | 'title'>) {
+  const found = PLATFORMS.find(([, , , name]) => name.test(title)) || PLATFORMS.find(([, host]) => host.test(url || ''));
+  if (!found) return { name: '', number: '' };
+  return { name: found[0], number: url?.match(found[2])?.[1] || (found[0] === 'swea' || found[0] === 'boj' ? title.match(/\d{4,5}/)?.[0] : '') || '' };
+}
+// 표에서는 플랫폼과 번호 칸이 따로 있으니 제목에서 겹치는 앞머리를 뺀다
+export function cleanTitle(problem: Pick<StudyProblem, 'url' | 'title'>) {
+  const { number } = platformOf(problem);
+  let title = problem.title.trim().replace(/^\[DAY\s*\d+\]\s*/i, '').replace(/^(?:PG|SWEA|BOJ|백준|프로그래머스)[\s_]+/i, '');
+  if (number) title = title.replace(new RegExp(`^${number}[\\s._]*`), '').replace(new RegExp(`\\s+${number}$`), '');
+  return title.replace(/_/g, ' ').trim() || problem.title;
+}
+// 동그라미 안에 들어갈 이름. 세 글자 이름은 성을 뺀다
+export const shortName = (name: string) => (/^[가-힣]{3,4}$/.test(name) ? name.slice(1) : name).slice(0, 3);
+
 export const safeUrl = (url?: string | null) => (url && /^https?:\/\//.test(url) ? url : null);
 
 // 주소창에 문제 이름, 회원 이름이 드러나지 않게 짧은 코드로 바꿔 쿼리에 넣는다(숨기는 용도일 뿐 접근을 막지는 않는다)
@@ -63,11 +85,12 @@ export function shortCode(value: string) {
   for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(36);
 }
-export function studyLink({ week = '', who = '', problem = '' }: { week?: string; who?: string; problem?: string }) {
+export function studyLink({ week = '', who = '', problem = '', people = false }: { week?: string; who?: string; problem?: string; people?: boolean }) {
   const q = new URLSearchParams();
   if (problem) q.set('p', shortCode(problem));
   if (week) q.set('w', shortCode(week));
   if (who) q.set('m', shortCode(who));
+  if (people) q.set('v', '1');
   return q.size ? `${STUDY_PATH}?${q}` : STUDY_PATH;
 }
 export const fromCode = (code: string | null, values: string[]) => (code && values.find(v => shortCode(v) === code)) || '';
