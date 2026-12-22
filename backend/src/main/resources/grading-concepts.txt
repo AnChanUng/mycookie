@@ -1,5 +1,5 @@
 # 같은 개념의 표기만 한 줄에 묶는다. 첫 칸은 채점표 이름이며 문항별 배점은 바꾸지 않는다.
-순차 접근|순차적 접근|Sequential Access|순서대로 접근|차례대로 접근
+순차 접근|순차적 접근|Sequential Access|순서대로 접근|차례대로 접근|순서대로 탐색|차례대로 탐색|순차적으로 탐색
 랜덤 접근|임의 접근|Random Access
 정적 배열|고정 크기 배열|Static Array
 리프 노드|말단 노드|단말 노드|Leaf Node
@@ -10,15 +10,15 @@
 실행 엔진|Execution Engine
 헬스 체크|Health Check|상태 점검
 부하 분산|로드 밸런싱|Load Balancing
-파라미터 바인딩|매개변수 바인딩|Parameter Binding
+파라미터 바인딩|매개변수 바인딩|Parameter Binding|변수 바인딩|SQL 문과 입력값을 분리|쿼리와 데이터를 분리|쿼리 구조와 데이터를 분리|쿼리와 입력값을 분리
 단위 테스트|단위 시험|Unit Test
-단일 책임 원칙|SRP|Single Responsibility Principle
+단일 책임 원칙|SRP|Single Responsibility Principle|단일 책임|한 가지 일만|하나의 일만|한 가지 책임
 String Pool (String Constant Pool)|String Pool|String Constant Pool|문자열 상수 풀
 고유 락 (Intrinsic Lock / Monitor Lock)|고유 락|Intrinsic Lock|Monitor Lock
 원자적 연산|원자 연산|Atomic Operation
-변경 감지|Dirty Checking|더티 체킹
+변경 감지|Dirty Checking|더티 체킹|변경 내용을 감지|변경 사항을 감지|변화를 감지|변경 내역을 감지
 스레드 안전|Thread Safety|쓰레드 안전
-프리컴파일|사전 컴파일|Precompilation
+프리컴파일|사전 컴파일|Precompilation|미리 컴파일|최초 실행 시 컴파일|첫 실행 시 컴파일
 관계형 데이터베이스|관계형 DB|Relational Database
 해시 충돌|해시값 충돌|Hash Collision
 가상 메모리|Virtual Memory
@@ -35,7 +35,7 @@ Key-Value 구조|키-값 구조|키와 값의 쌍
 실시간 통신|Real-time Communication
 시스템 자원 관리|시스템 리소스 관리
 인터페이스 기반 설계|인터페이스에 기반한 설계
-공간 복잡도|Space Complexity
+공간 복잡도|Space Complexity|메모리 사용량|공간 사용량|메모리 낭비
 스와핑|Swapping
 카운팅 배열|빈도 배열|계수 배열
 균형 트리|균형 잡힌 트리|Balanced Tree
@@ -44,3 +44,13 @@ OCP 원칙|개방 폐쇄 원칙|개방-폐쇄 원칙|Open Closed Principle
 칸반|Kanban
 상태 변화 알림|상태 변경 알림|상태 변화를 알린|상태 변경을 알린
 스레드 안전성|Thread Safety
+2^k 조상|2^k번째 조상|2의 k승 번째 조상
+연산 시 자동 변환|연산 시 자동 타입 변환|연산 시 자동 형변환|산술 승격|이항 숫자 승격
+성능 차이|간접 참조 비용|간접 참조 오버헤드|접근 속도 차이
+Stream 생성|스트림 생성|스트림을 생성|스트림을 만든|스트림을 만들
+성능 트레이드오프|성능 오버헤드|성능 저하|성능을 저하|성능이 저하|처리 비용 증가
+키 교환 문제|키 배포 문제|키를 안전하게 배포|키를 안전하게 전달|키 분배 문제
+Async I/O|Asynchronous I/O|비동기 입출력|비동기 I/O
+JUnit 5|JUnit Jupiter|org.junit.jupiter|@ExtendWith(
+Mockito|MockitoExtension
+인터페이스 기반 생성|공통 인터페이스를 반환|인터페이스 타입을 반환|인터페이스를 구현한 객체를 생성

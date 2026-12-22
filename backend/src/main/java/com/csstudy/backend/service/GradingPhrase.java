@@ -22,7 +22,8 @@ final class GradingPhrase {
             for (String part : parts) {
                 words[i] = part;
                 String item = String.join(" ", words);
-                items.add(new GradingKeyword(item, Set.of(item)));
+                var forms = item.endsWith(" OUTER JOIN") ? Set.of(item, item.replace(" OUTER", "")) : Set.of(item);
+                items.add(new GradingKeyword(item, forms));
             }
             return items;
         }
@@ -38,7 +39,27 @@ final class GradingPhrase {
             "삭제", Pattern.compile("삭제|\\bdelet(?:e[sd]?|ion)\\b")
     );
 
+    private static final Pattern MIDPOINT = Pattern.compile(
+            "(?:중간|중앙|가운데)\\s*(?:원소|값|요소|항목).{0,20}(?:비교|대조)"
+            + "|\\[\\s*(?:mid|middle)\\s*]\\s*(?:==|[<>]=?)\\s*\\w+");
+    private static final Pattern MINIMUM_CHOICE = Pattern.compile(
+            "(?:최소\\s*거리|가장\\s*짧은\\s*거리|거리가\\s*(?:가장\\s*짧|최소)).{0,20}(?:선택|선정|뽑|꺼내|고른)");
+
     static boolean matches(String form, String answer) {
+        if (form.equals("중간값 비교") && MIDPOINT.matcher(answer).find()) return true;
+        if (form.equals("그리디 알고리즘") && MINIMUM_CHOICE.matcher(answer).find()) return true;
+        if (form.equals("상태 변화 알림")) {
+            return answer.matches(".*상태[가를의]?\\s*(?:변화|변경|바뀌).*")
+                    && answer.matches(".*(?:알린|알리|알림|통지|통보).*");
+        }
+        if (form.equals("인접 요소 비교")) {
+            return TERMS.get("인접").matcher(answer).find() && TERMS.get("요소").matcher(answer).find()
+                    && TERMS.get("비교").matcher(answer).find();
+        }
+        if (form.equals("조건부 교환")) {
+            return TERMS.get("교환").matcher(answer).find()
+                    && answer.matches(".*(?:크면|크다면|작으면|작다면|맞지 않으면|바뀌어 있으면|잘못되면|어긋나면|역순이면|when needed|if necessary|out of order).*");
+        }
         if (!form.matches("[가-힣a-zA-Z /]+")) return false;
         if (!form.contains("/")) {
             // Keep every word of the concept, allowing particles between them.

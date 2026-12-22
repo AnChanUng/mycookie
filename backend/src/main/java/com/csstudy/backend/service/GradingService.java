@@ -42,17 +42,19 @@ public class GradingService {
         var evidence = new GradingEvidence(keywords, Objects.toString(modelAnswer, ""), explanation);
         List<String> matched = new ArrayList<>();
         List<String> missed = new ArrayList<>();
+        int earned = 0;
+        int available = 0;
         for (var keyword : keywords) {
-            (evidence.supports(keyword) ? matched : missed).add(keyword.name());
+            available += keyword.weight();
+            if (evidence.supports(keyword)) {
+                matched.add(keyword.name());
+                earned += keyword.weight();
+            } else {
+                missed.add(keyword.name());
+            }
         }
-
-        int keywordScore = calculateKeywordScore(matched.size(), keywords.size());
-        // 절반 이상을 설명한 답안에만 길이와 구성 점수를 더한다.
-        boolean enough = matched.size() * 2 >= keywords.size();
-        int depthScore = enough ? calculateDepthScore(explanation) : 0;
-        int structureScore = enough ? calculateStructureScore(explanation) : 0;
-
-        int totalScore = Math.min(100, keywordScore + depthScore + structureScore);
+        // 균등 배점도 마지막에 한 번만 반올림한다.
+        int totalScore = (int) Math.round(100.0 * earned / available);
 
         // 피드백 생성
         String feedback = generateFeedback(totalScore, matched, missed);
@@ -182,45 +184,6 @@ public class GradingService {
                 .forEach(e -> terms.add(e.getKey()));
 
         return terms;
-    }
-
-    // ========== 점수 계산 ==========
-
-    private int calculateKeywordScore(int matchedCount, int totalKeywords) {
-        double ratio = (double) matchedCount / totalKeywords;
-        return (int) Math.round(ratio * 60);
-    }
-
-    int calculateDepthScore(String userAnswer) {
-        int length = userAnswer.length();
-        if (length < 50) return 0;
-        if (length < 100) return 5;
-        if (length < 200) return 10;
-        if (length < 400) return 15;
-        return 20;
-    }
-
-    // 문장 안에서 처리 순서를 설명하는 "먼저"는 글 구성 표지와 구분한다.
-    private static final Pattern SEQUENCE_START = Pattern.compile("(?:^|[.!?\\n])\\s*먼저(?=[,\\s])");
-
-    int calculateStructureScore(String userAnswer) {
-        int score = 0;
-        String answer = userAnswer.toLowerCase();
-
-        if (containsAny(answer, "장점", "단점", "이점", "약점", "장단점")) score += 5;
-        if (containsAny(answer, "예를 들", "예시", "예로", "예컨대")) score += 5;
-        if (containsAny(answer, "반면", "비교", "차이", "대비", "반대로", "vs")) score += 5;
-        if (answer.contains("1.") || answer.contains("1)") ||
-                answer.contains("첫째") || SEQUENCE_START.matcher(answer).find() || answer.contains("- ")) score += 5;
-
-        return Math.min(20, score);
-    }
-
-    private boolean containsAny(String text, String... keywords) {
-        for (String keyword : keywords) {
-            if (text.contains(keyword.toLowerCase())) return true;
-        }
-        return false;
     }
 
     // ========== 피드백 생성 ==========

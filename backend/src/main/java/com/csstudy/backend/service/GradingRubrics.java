@@ -17,7 +17,8 @@ final class GradingRubrics {
     private static final Pattern ITEM = Pattern.compile("(?m)^\\h*[-*+]\\h+(.+)$");
     private static final Pattern FENCE = Pattern.compile("(?ms)^\\h*(\u0060\u0060\u0060|~~~).*?^\\h*\\1\\h*$");
     private static final Map<String, List<String>> ALIASES = loadAliases();
-    private static final Map<Key, List<GradingKeyword>> NOTES = load();
+    private record Note(List<GradingKeyword> terms, Set<String> labels) {}
+    private static final Map<Key, Note> NOTES = load();
 
     private GradingRubrics() {}
 
@@ -39,8 +40,11 @@ final class GradingRubrics {
         }
     }
 
-    // Exclude copied lines from both keyword and length credit. Store the original answer unchanged.
+    // Exclude copied lines from concept credit. Store the original answer unchanged.
     static String explanation(Question question, String answer) {
+        Note note = lookup(question);
+        if (note != null && answer.contains(",") && Arrays.stream(answer.split(","))
+                .map(GradingRubrics::lineKey).allMatch(note.labels()::contains)) return "";
         Set<String> copied = new HashSet<>();
         if (question.getTitle() != null) copied.add(lineKey(question.getTitle()));
         if (question.getContent() != null) question.getContent().lines().map(GradingRubrics::lineKey)
@@ -56,14 +60,20 @@ final class GradingRubrics {
     }
 
     static List<GradingKeyword> find(Question question) {
-        if (question.getTitle() == null || question.getContent() == null) return List.of();
-        return NOTES.getOrDefault(new Key(question.getTitle().strip(),
-                question.getContent().replace("\r\n", "\n").strip()), List.of());
+        Note note = lookup(question);
+        return note == null ? List.of() : note.terms();
     }
 
-    private static Map<Key, List<GradingKeyword>> load() {
-        var notes = new HashMap<Key, List<GradingKeyword>>();
+    private static Note lookup(Question question) {
+        if (question.getTitle() == null || question.getContent() == null) return null;
+        return NOTES.get(new Key(question.getTitle().strip(),
+                question.getContent().replace("\r\n", "\n").strip()));
+    }
+
+    private static Map<Key, Note> load() {
+        var notes = new HashMap<Key, Note>();
         try {
+            var weights = GradingWeights.load();
             var files = new PathMatchingResourcePatternResolver().getResources("classpath*:content/**/*.md");
             for (var file : files) {
                 String text = file.getContentAsString(StandardCharsets.UTF_8).replace("\r\n", "\n");
@@ -76,9 +86,14 @@ final class GradingRubrics {
                 if (prompt.isBlank()) continue;
                 Key key = new Key(title.group(1).strip().replaceAll("^\"|\"$", ""), prompt);
                 var terms = keywords(body);
+                var labels = terms.stream().map(term -> lineKey(term.name())).collect(java.util.stream.Collectors.toSet());
+                var rule = weights.remove(file.getFilename());
+                if (rule != null) terms = GradingWeights.apply(terms, rule);
                 // If two resources disagree, never choose a rubric by filesystem order.
-                notes.merge(key, terms, (a, b) -> a.equals(b) ? a : List.of());
+                notes.merge(key, new Note(terms, Set.copyOf(labels)),
+                        (a, b) -> a.equals(b) ? a : new Note(List.of(), Set.of()));
             }
+            if (!weights.isEmpty()) throw new IllegalArgumentException("Unknown grading notes: " + weights.keySet());
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read grading rubrics", e);
         }

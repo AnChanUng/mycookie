@@ -56,29 +56,22 @@ class GradingServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"무관,0", "원자성을 보장한다,30", "원자성과 격리성을 보장한다,60"})
+    @CsvSource({"무관,0", "원자성을 보장한다,50", "원자성과 격리성을 보장한다,100"})
     void keywordCoverage(String answer, int expected) {
         assertEquals(expected, grade("**원자성** **격리성**", answer).getScore());
     }
 
     @Test void roundRatherThanTruncate() {
-        assertEquals(9, grade(model(7), "항가를 보장한다").getScore());
+        assertEquals(14, grade(model(7), "항가를 보장한다").getScore());
     }
 
-    @ParameterizedTest
-    @CsvSource({"49,0", "50,5", "99,5", "100,10", "199,10", "200,15", "399,15", "400,20"})
-    void lengthBoundaries(int length, int points) {
-        assertEquals(points, service.calculateDepthScore("가".repeat(length)));
-    }
-
-    @ParameterizedTest
-    @CsvSource({"장점 단점,5", "예시,5", "비교,5", "첫째,5", "먼저 개념을 설명한다,5", "작업을 먼저 처리한다,0", "장점 단점 예시 비교 먼저 1.,20"})
-    void structureCountsEachCategoryOnce(String answer, int points) {
-        assertEquals(points, service.calculateStructureScore(answer));
-    }
-
-    @Test void maximumScoreIncludesAllThreeComponents() {
-        assertEquals(100, grade("**원자성**", "먼저 원자성의 장점과 예시를 비교한다. " + "트랜잭션은 원자성을 보장한다. ".repeat(30)).getScore());
+    @Test void conciseAnswersAndPaddedAnswersEarnTheSameConceptCredit() {
+        String padding = " 첫째, 장점과 단점을 예시로 비교한다.".repeat(30);
+        for (String suffix : List.of("", padding)) {
+            assertEquals(100, grade(model(2), "항가와 항각을 보장한다." + suffix).getScore());
+            assertEquals(50, grade(model(2), "항가를 보장한다." + suffix).getScore());
+            assertEquals(0, grade(model(2), padding).getScore());
+        }
     }
 
     @Test void noKeywordsReturnsComparisonWithoutScoreOrSave() {
@@ -91,18 +84,17 @@ class GradingServiceTest {
 
     @ParameterizedTest
     @CsvSource({
-        "8,50,0,24,F,많은 핵심 개념이 빠져있습니다.",
-        "10,35,0,30,D,핵심 개념 일부를 놓치고 있습니다.",
-        "13,100,0,49,D,핵심 개념 일부를 놓치고 있습니다.",
-        "15,50,0,50,C,기본적인 이해는 있지만",
-        "18,200,0,69,C,기본적인 이해는 있지만",
-        "20,100,0,70,B,좋습니다!",
-        "18,400,3,89,B,좋습니다!",
-        "20,400,2,90,A,훌륭합니다!"
+        "5,25,F,많은 핵심 개념이 빠져있습니다.",
+        "6,30,D,핵심 개념 일부를 놓치고 있습니다.",
+        "9,45,D,핵심 개념 일부를 놓치고 있습니다.",
+        "10,50,C,기본적인 이해는 있지만",
+        "13,65,C,기본적인 이해는 있지만",
+        "14,70,B,좋습니다!",
+        "17,85,B,좋습니다!",
+        "18,90,A,훌륭합니다!"
     })
-    void feedbackAndGradeBoundaries(int hits, int length, int categories, int expected, String grade, String prefix) {
-        String text = String.join("", terms(hits)) + String.join("", List.of("장점", "예시", "비교").subList(0, categories));
-        var result = grade(model(20), text + "가".repeat(length - text.length() - 5) + " 보장한다");
+    void feedbackAndGradeBoundaries(int hits, int expected, String grade, String prefix) {
+        var result = grade(model(20), String.join("", terms(hits)) + " 보장한다");
         assertEquals(expected, result.getScore());
         assertEquals(grade, result.getGrade());
         assertTrue(result.getFeedback().startsWith(prefix), result.getFeedback());
