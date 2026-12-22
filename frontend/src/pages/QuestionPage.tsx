@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../api';
+import { account } from '../sync';
 import { hardcodedQuestions } from '../hardcodedData';
 
 const MAX_ANSWER_LENGTH = 5000;
@@ -43,8 +44,13 @@ export default function QuestionPage() {
     setGradeResult(null);
     setGrading(true);
     try {
-      const res = await api.post(`/questions/${id}/grade`, { userAnswer });
+      const token = account()?.token;
+      const res = await api.post(`/questions/${id}/grade`, { userAnswer },
+        token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
       setGradeResult(res.data);
+      if (token && res.data.answerId == null) {
+        setGradeError('채점은 완료됐지만 답안이 저장되지 않았어요. 로그인 상태를 확인해 주세요.');
+      }
       if (res.data.score == null) setShowAnswer(true);
     } catch (e) {
       setGradeError(e?.response?.data?.error || '채점하지 못했어요. 잠시 후 다시 시도해 주세요.');
