@@ -12,6 +12,7 @@ import StudyCount from './StudyCount';
 import HeaderSearch from './HeaderSearch';
 import AutoAttend from './AutoAttend';
 import MemberMenu from './MemberMenu';
+import NotificationBell from './NotificationBell';
 import HeaderSubscribe from './HeaderSubscribe';
 import SplashReady from './SplashReady';
 import { account, onAccountChange } from '../sync';
@@ -176,6 +177,7 @@ export default function Layout() {
             {!signedIn && <Link to="/account#settings" className="header-login">로그인</Link>}
             <HeaderSearch />
             <StudyCount />
+            <NotificationBell />
             <MemberMenu />
             <AutoAttend />
             <HeaderSubscribe />

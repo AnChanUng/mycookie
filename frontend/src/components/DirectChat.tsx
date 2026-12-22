@@ -7,6 +7,7 @@ import { Avatar, DayDivider, EmojiButton, ReactionChips, ReactionPicker, SendIco
 import { clock, layout, shortWhen, toggled } from './chatFormat';
 import './Chat.css';
 import { usePublicLooks } from '../profileStore';
+import { watchThread } from '../notifications';
 
 const config = () => ({ headers: membershipHeaders(), timeout: 20000 });
 const STATE_LABEL = { friends: '친구', sent: '요청 보냄', received: '요청 받음', none: '' };
@@ -98,6 +99,7 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
     poll(); const timer = setInterval(poll, 3000);
     return () => { alive = false; clearInterval(timer); };
   }, [selected]);
+  useEffect(() => (selected ? watchThread(selected.id) : undefined), [selected]);
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [messages.length]);
 
   const run = async (action, done?) => {
