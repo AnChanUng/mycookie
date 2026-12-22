@@ -228,9 +228,15 @@ services:
       CHATBOT_ENABLED: ${PROD_CHATBOT_ENABLED:-false}
       # Mattermost 장애·제보 운영 알림(운영에만)
       MATTERMOST_WEBHOOK_URL: ${MATTERMOST_WEBHOOK_URL:-}
-      # 매일 오전 9시 코딩테스트 알림을 보낼 채널과 붙일 링크(운영에만, 비우면 꺼짐)
+      # 코딩테스트 스터디 노션 연결과 알림(운영에만, 비우면 꺼짐)
+      ALGORITHM_NOTION_KEY: ${ALGORITHM_NOTION_KEY:-}
+      ALGORITHM_NOTION_PROBLEM_DB: ${ALGORITHM_NOTION_PROBLEM_DB:-}
+      ALGORITHM_NOTION_SOLUTION_DB: ${ALGORITHM_NOTION_SOLUTION_DB:-}
+      ALGORITHM_EDIT_CODE: ${ALGORITHM_EDIT_CODE:-}
       ALGORITHM_MATTERMOST_WEBHOOK_URL: ${ALGORITHM_MATTERMOST_WEBHOOK_URL:-}
+      ALGORITHM_MATTERMOST_CHANNEL: ${ALGORITHM_MATTERMOST_CHANNEL:-}
       ALGORITHM_REMINDER_LINK: ${ALGORITHM_REMINDER_LINK:-}
+      ALGORITHM_REMINDER_CRON: ${ALGORITHM_REMINDER_CRON:-0 0 9 * * *}
       # 긴급 알림에 붙일 Grafana 로그 링크(docs/monitoring.md)
       GRAFANA_URL: ${GRAFANA_URL:-}
       # API 문서(Swagger)는 운영에서 끈다(개발 서버에서만 켠다)

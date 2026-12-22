@@ -1,0 +1,47 @@
+// 알고리즘 스터디를 주차별, 사람별로 나누는 규칙과 숨긴 주소를 확인한다(이름은 예시 값, 네트워크는 쓰지 않는다)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { everyoneSolved, fromCode, groupByWeek, peopleOf, problemWeeks, safeUrl, shortCode, solvedCount, startLanguage, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
+import { seoFor, sitemapPaths } from '../src/seo.ts';
+
+const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
+const problems = [
+  problem('p1', ['week3'], ['가', '나', '전']),
+  problem('p2', ['WEEK 10', '라이브코테'], ['가']),
+  problem('p3', []),
+  problem('p4', ['Week 3', '3주차', 'week2'], ['전']),
+];
+assert.deepEqual(groupByWeek(problems).map(g => [g.week, g.problems.map(p => p.id)]),
+  [['10주차', ['p2']], ['3주차', ['p1', 'p4']], ['2주차', ['p4']], ['라이브코테', ['p2']], ['기타', ['p3']]], '최근 주차부터, 이름만 있는 묶음과 기타는 뒤');
+assert.deepEqual(['week3', 'WEEK5', 'week 07', '2주차', '라이브코테', '2차 week'].map(weekLabel), ['3주차', '5주차', '7주차', '2주차', '라이브코테', '2차 week']);
+assert.deepEqual(problemWeeks({ weeks: ['week3', 'WEEK 3', ' '] }), ['3주차'], '같은 주차를 두 번 세지 않는다');
+assert.deepEqual(problemWeeks({ weeks: [] }), ['기타']);
+
+const members = ['가', '나'];
+assert.deepEqual(problems.map(p => solvedCount(p, members)), [2, 1, 0, 0], '그만둔 사람은 세지 않는다');
+assert.deepEqual(problems.map(p => everyoneSolved(p, members)), [true, false, false, false]);
+assert.equal(everyoneSolved(problems[0], []), false);
+assert.deepEqual(peopleOf(members, problems[0].solved), ['가', '나', '전'], '그만둔 사람은 뒤에 보인다');
+
+const code = (language, text) => ({ id: 'c', language, text, label: '' });
+assert.deepEqual([undefined, code('javascript', ' \n'), code('javascript', 'x'), code('python', '')].map(startLanguage), ['java', 'java', 'javascript', 'python']);
+assert.equal(studyMarkdown('a\n---\n```\n---\nb\n```'), 'a  \n\n---\n```\n---\nb\n```', '코드 칸 안은 그대로 둔다');
+assert.equal(safeUrl('javascript:alert(1)'), null);
+assert.equal(safeUrl('https://example.com/1'), 'https://example.com/1');
+
+// 숨긴 주소
+assert.equal(STUDY_PATH, '/x/a83d5e07c1');
+for (const path of ['/algorithm', studyLink({})]) assert.equal(seoFor(path).index, false);
+const link = studyLink({ week: '3주차', who: 'member-name', problem: 'problem-1' });
+assert.doesNotMatch(decodeURIComponent(link), /algorithm|member|problem|week|who|주차/, '주소에 화면 이름, 회원, 문제가 드러난다');
+const query = new URLSearchParams(link.split('?')[1]);
+assert.deepEqual([...query.keys()], ['p', 'w', 'm']);
+assert.equal(fromCode(query.get('m'), ['x', 'member-name']), 'member-name');
+assert.equal(fromCode('nope', ['x']), '');
+const codes = Array.from({ length: 3000 }, (_, i) => shortCode(`problem/${i + 40000}`));
+assert.equal(new Set(codes).size, codes.length, '짧은 코드가 겹친다');
+assert.equal(seoFor('/algo').index, true, '기존 /algo는 그대로 검색에 연다');
+for (const path of ['/algorithm', STUDY_PATH]) assert.ok(!sitemapPaths().includes(path));
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+assert.ok(app.includes(`path="algorithm" element={<Navigate to="${STUDY_PATH}" replace />}`) && app.includes(`path="${STUDY_PATH.slice(1)}"`), '숨긴 주소로 넘기지 않는다');
+console.log('Algorithm study passed: weeks, counts, languages, markdown, hidden links, noindex.');

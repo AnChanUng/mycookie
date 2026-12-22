@@ -1,0 +1,73 @@
+// 알고리즘 스터디 화면의 규칙. 원본은 노션이고, 서버(/algorithm)가 읽어 둔 내용을 받아 주차별, 사람별로 나눈다.
+export interface StudyProblem {
+  id: string; title: string; url: string | null; level: string | null;
+  weeks: string[]; solved: string[]; written: string[];
+}
+export interface Study { version: number; editable: boolean; members: string[]; problems: StudyProblem[] }
+export interface StudyCode { id: string; language: string; text: string; label: string }
+export interface StudySolution {
+  member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
+  result: string | null; timeSpent: string | null; complexity: string | null;
+}
+export interface StudyDetail { version: number; id: string; title: string; url: string | null; solutions: StudySolution[] }
+// 저장할 때 보내는 내용. base는 고치기 시작한 내용의 표시라, 그사이 노션이 바뀌었으면 서버가 알려 준다
+export interface StudyEdit { member: string; codeId: string | null; code: string; language: string; retro: string | null; base: string | null }
+
+export const NO_WEEK = '기타';
+export const LANGUAGES = ['java', 'python', 'javascript', 'typescript', 'c++', 'c', 'c#', 'kotlin', 'sql', 'plain text'];
+
+const weekNumber = (label: string) => Number(label.match(/^(\d+)주차$/)?.[1] ?? -1);
+// 노션에는 "week3", "WEEK 5", "3주차"처럼 섞여 있다. 숫자가 있는 주차만 한 모양으로 맞춘다
+export function weekLabel(raw: string) {
+  const found = raw.trim().match(/^(?:week[\s_-]*(\d+)|(\d+)\s*주차)$/i);
+  return found ? `${Number(found[1] ?? found[2])}주차` : raw.trim();
+}
+export function problemWeeks(problem: Pick<StudyProblem, 'weeks'>): string[] {
+  const weeks = [...new Set(problem.weeks.map(weekLabel).filter(Boolean))];
+  return weeks.length ? weeks : [NO_WEEK];
+}
+// 최근 주차부터, 숫자가 없는 이름은 그 뒤, 주차가 없는 문제는 맨 끝
+export function compareWeeks(a: string, b: string) {
+  return Number(a === NO_WEEK) - Number(b === NO_WEEK) || weekNumber(b) - weekNumber(a) || a.localeCompare(b, 'ko');
+}
+export function groupByWeek(problems: StudyProblem[]) {
+  const groups = new Map<string, StudyProblem[]>();
+  for (const problem of problems) for (const week of problemWeeks(problem)) groups.set(week, [...(groups.get(week) || []), problem]);
+  return [...groups].sort(([a], [b]) => compareWeeks(a, b)).map(([week, list]) => ({ week, problems: list }));
+}
+
+// 지금 하는 사람만 센다. 그만둔 사람의 풀이는 보여 주되 "4/6명"에는 넣지 않는다
+export const solvedCount = (problem: StudyProblem, members: string[]) => members.filter(m => problem.solved.includes(m)).length;
+export const everyoneSolved = (problem: StudyProblem, members: string[]) => members.length > 0 && solvedCount(problem, members) === members.length;
+export const peopleOf = (members: string[], others: string[]) => [...new Set([...members, ...others])];
+
+// 노션 템플릿의 빈 코드 칸은 언어가 javascript로 적혀 있어서, 비어 있으면 java로 시작한다
+export const startLanguage = (code?: StudyCode) => (!code || (!code.text.trim() && code.language === 'javascript') ? 'java' : code.language);
+
+// 노션은 줄마다 다른 문단이라 줄바꿈을 그대로 살린다. 글 바로 밑의 ---가 제목으로 바뀌지 않게 한 줄 띄운다
+export function studyMarkdown(text: string) {
+  let fenced = false;
+  return text.split('\n').map(line => {
+    if (/^\s*```/.test(line)) { fenced = !fenced; return line; }
+    if (fenced) return line;
+    return line.trim() === '---' ? `\n${line}` : `${line}  `;
+  }).join('\n');
+}
+
+export const safeUrl = (url?: string | null) => (url && /^https?:\/\//.test(url) ? url : null);
+
+// 주소창에 문제 이름, 회원 이름이 드러나지 않게 짧은 코드로 바꿔 쿼리에 넣는다(숨기는 용도일 뿐 접근을 막지는 않는다)
+export const STUDY_PATH = '/x/a83d5e07c1';
+export function shortCode(value: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+export function studyLink({ week = '', who = '', problem = '' }: { week?: string; who?: string; problem?: string }) {
+  const q = new URLSearchParams();
+  if (problem) q.set('p', shortCode(problem));
+  if (week) q.set('w', shortCode(week));
+  if (who) q.set('m', shortCode(who));
+  return q.size ? `${STUDY_PATH}?${q}` : STUDY_PATH;
+}
+export const fromCode = (code: string | null, values: string[]) => (code && values.find(v => shortCode(v) === code)) || '';

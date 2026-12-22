@@ -20,6 +20,7 @@
     "check:private-data": "node scripts/check-private-data.mjs",
     "check:private-banks": "node scripts/check-private-banks.mjs",
     "check:interview-hub": "node --import ./scripts/extensionless-loader.mjs scripts/check-interview-hub.mjs",
+    "check:algorithm-study": "node --import ./scripts/extensionless-loader.mjs scripts/check-algorithm-study.mjs",
     "dev": "vite",
     "build": "vite build && node --import ./scripts/extensionless-loader.mjs scripts/prerender-seo.mjs",
     "lint": "eslint .",
