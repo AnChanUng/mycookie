@@ -29,7 +29,8 @@ public class GradingService {
         String modelAnswer = question.getAnswer();
 
         // 키워드 추출
-        List<GradingKeyword> keywords = gradingKeywords(modelAnswer);
+        List<GradingKeyword> keywords = GradingRubrics.find(question);
+        if (keywords.isEmpty()) keywords = gradingKeywords(modelAnswer);
 
         if (keywords.isEmpty()) {
             return GradeResponse.builder()
@@ -37,7 +38,8 @@ public class GradingService {
                     .matchedKeywords(List.of()).missedKeywords(List.of()).modelAnswer(modelAnswer).build();
         }
 
-        var evidence = new GradingEvidence(keywords, modelAnswer, userAnswer);
+        String explanation = GradingRubrics.explanation(question, userAnswer);
+        var evidence = new GradingEvidence(keywords, Objects.toString(modelAnswer, ""), explanation);
         List<String> matched = new ArrayList<>();
         List<String> missed = new ArrayList<>();
         for (var keyword : keywords) {
@@ -47,8 +49,8 @@ public class GradingService {
         int keywordScore = calculateKeywordScore(matched.size(), keywords.size());
         // 절반 이상을 설명한 답안에만 길이와 구성 점수를 더한다.
         boolean enough = matched.size() * 2 >= keywords.size();
-        int depthScore = enough ? calculateDepthScore(userAnswer) : 0;
-        int structureScore = enough ? calculateStructureScore(userAnswer) : 0;
+        int depthScore = enough ? calculateDepthScore(explanation) : 0;
+        int structureScore = enough ? calculateStructureScore(explanation) : 0;
 
         int totalScore = Math.min(100, keywordScore + depthScore + structureScore);
 
@@ -122,53 +124,24 @@ public class GradingService {
         // 코드 블록 제거 (```...``` 안의 내용)
         String cleanText = modelAnswer.replaceAll("```[\\s\\S]*?```", "");
 
-        Set<String> keywords = new LinkedHashSet<>();
+        var explicit = GradingRubrics.keywords(cleanText);
+        if (!explicit.isEmpty()) return explicit;
 
-        // 1. "## 핵심 키워드" 섹션에서 키워드 추출
-        keywords.addAll(extractFromKeywordSection(cleanText));
-
-        // 2. 볼드(**키워드**)로 강조된 핵심 용어 (짧은 것만)
-        keywords.addAll(extractBoldTerms(cleanText));
-
-        // 3. 핵심 기술 용어 (영문, 자주 등장)
+        cleanText = cleanText.replaceAll("(?m)^#{1,6}\\h+.*$", "");
+        Set<String> keywords = new LinkedHashSet<>(extractBoldTerms(cleanText));
         keywords.addAll(extractTechTerms(cleanText));
-
         return GradingKeyword.group(keywords, cleanText);
-    }
-
-    private Set<String> extractFromKeywordSection(String text) {
-        Set<String> keywords = new LinkedHashSet<>();
-
-        Pattern sectionPattern = Pattern.compile(
-                "##\\s*핵심\\s*키워드[\\s]*\\n(.*?)(?=\\n##\\s|$)",
-                Pattern.DOTALL
-        );
-        Matcher sectionMatcher = sectionPattern.matcher(text);
-
-        if (sectionMatcher.find()) {
-            String section = sectionMatcher.group(1);
-            Pattern itemPattern = Pattern.compile("[-*]\\s+(.+)");
-            Matcher itemMatcher = itemPattern.matcher(section);
-            while (itemMatcher.find()) {
-                String item = itemMatcher.group(1).trim();
-                item = item.replaceAll("[*_`]", "").trim();
-                if (!item.isEmpty() && item.length() <= 30) {
-                    keywords.add(item);
-                }
-            }
-        }
-
-        return keywords;
     }
 
     private Set<String> extractBoldTerms(String text) {
         Set<String> terms = new LinkedHashSet<>();
 
         // **볼드** 텍스트에서 짧은 용어만 (헤더 제외)
-        Pattern boldPattern = Pattern.compile("\\*\\*([^*]+?)\\*\\*");
+        Pattern boldPattern = Pattern.compile("\\*\\*([^*\\r\\n]+?)\\*\\*");
         Matcher boldMatcher = boldPattern.matcher(text);
         while (boldMatcher.find()) {
             String term = boldMatcher.group(1).trim();
+            if (GradingRubrics.isLabel(term)) continue;
             // 숫자로 시작하는 목록 항목(1. ...) 패턴 제거, 긴 문장 제거
             if ((term.length() >= 2 || GradingKeyword.singleHangul(term)) && term.length() <= 25 && !term.matches("^\\d+\\..*")) {
                 // 괄호 안 영문 포함 허용 (예: "기본키 (Primary Key)")

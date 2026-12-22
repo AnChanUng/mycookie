@@ -13,7 +13,7 @@ tags: "어댑터 패턴, 디자인 패턴, 구조 패턴, 인터페이스 변환
 - 기존 코드 재사용
 - 클래스 어댑터 / 객체 어댑터
 - 래퍼 (Wrapper)
-- Spring HandlerAdapter
+- Spring HandlerAdapter | HandlerAdapter
 
 ## 답변
 어댑터 패턴(Adapter Pattern)은 호환되지 않는 인터페이스를 가진 클래스들을 함께 동작할 수 있도록 변환해주는 구조 패턴입니다. 콘센트 어댑터(110V → 220V 변환)와 같은 역할을 합니다.
