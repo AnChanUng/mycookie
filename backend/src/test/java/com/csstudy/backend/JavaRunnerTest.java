@@ -54,6 +54,29 @@ class JavaRunnerTest {
         assertEquals("Solution.java", r.errors().get(0).file());
     }
 
+    // 오류마다 파일, 줄, 설명을 나눠 돌려주고 소스 줄은 섞지 않는다
+    @Test
+    void eachCompileErrorKeepsItsLineAndDetail() {
+        JavaRunner.Result r = run("class Solution {\n  public int solution(int[] a) {\n    int x = \"가\";\n    return missing;\n  }\n}");
+        assertEquals("compile_error", r.status());
+        assertEquals(java.util.List.of(3L, 4L), r.errors().stream().map(JavaRunner.Diagnostic::line).toList());
+        assertTrue(r.errors().get(1).message().startsWith("cannot find symbol"), r.errors().toString());
+        assertTrue(r.errors().get(1).message().contains("variable missing"), r.errors().toString());
+        assertFalse(r.errors().get(1).message().contains("return missing"), r.errors().toString());
+    }
+
+    // 컴파일이 끝나지 않는 코드도 정해진 시간과 메모리 안에서 멈추고, 다음 채점은 그대로 된다
+    @Test
+    void oversizedCompilationIsStopped() {
+        StringBuilder grow = new StringBuilder("class Solution { static final String A0 = \"0123456789abcdef\";\n");
+        for (int i = 1; i < 26; i++) grow.append("static final String A").append(i).append(" = A").append(i - 1).append(" + A").append(i - 1).append(";\n");
+        JavaRunner.Result r = run(grow + " public int solution(int[] a) { return 0; } }");
+        assertEquals("compile_error", r.status());
+        assertTrue(r.errors().isEmpty(), r.errors().toString());
+        assertTrue(r.millis() < (JavaRunner.COMPILE_SECONDS + 5) * 1000L, "걸린 시간 " + r.millis());
+        assertEquals("ok", run("class Solution { public int solution(int[] a) { return a.length; } }").status());
+    }
+
     @Test
     void dangerousApisAreBlocked() {
         String[] bodies = {
