@@ -1,5 +1,6 @@
 package com.csstudy.backend.exception;
 
+import com.csstudy.backend.dto.GradeRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -70,6 +72,12 @@ public class CookieExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, @Nullable Object body, HttpHeaders headers,
                                                              HttpStatusCode statusCode, WebRequest request) {
         CookieErrorCode code = CookieErrorCode.from(statusCode);
+        if (ex instanceof MethodArgumentNotValidException invalid
+                && invalid.getBindingResult().getTarget() instanceof GradeRequest
+                && invalid.getBindingResult().getFieldErrors("userAnswer").stream()
+                        .anyMatch(error -> "Size".equals(error.getCode()))) {
+            code = CookieErrorCode.CS_ANSWER_TOO_LONG;
+        }
         String reason = ex instanceof ResponseStatusException rse ? rse.getReason() : null;
         if (statusCode.is5xxServerError()) log.error("[{}] {}", code.code(), reason == null ? ex.getClass().getSimpleName() : reason, ex);
         return ResponseEntity.status(statusCode).headers(headers).body(ErrorResponse.of(code, reason));

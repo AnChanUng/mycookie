@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../api';
 import { hardcodedQuestions } from '../hardcodedData';
 
+const MAX_ANSWER_LENGTH = 5000;
+
 const difficultyLabel = {
   BASIC: '기초',
   INTERMEDIATE: '중급',
@@ -16,12 +18,14 @@ export default function QuestionPage() {
   const [userAnswer, setUserAnswer] = useState('');
   const [gradeResult, setGradeResult] = useState(null);
   const [grading, setGrading] = useState(false);
+  const [gradeError, setGradeError] = useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
     setShowAnswer(false);
     setUserAnswer('');
+    setGradeError('');
     setGradeResult(null);
     api.get(`/questions/${id}`)
       .then(res => setQuestion(res.data))
@@ -34,14 +38,16 @@ export default function QuestionPage() {
   }, [id]);
 
   const handleGrade = async () => {
-    if (!userAnswer.trim()) return;
+    if (!userAnswer.trim() || userAnswer.length > MAX_ANSWER_LENGTH || grading) return;
+    setGradeError('');
+    setGradeResult(null);
     setGrading(true);
     try {
       const res = await api.post(`/questions/${id}/grade`, { userAnswer });
       setGradeResult(res.data);
       if (res.data.score == null) setShowAnswer(true);
     } catch (e) {
-      console.error(e);
+      setGradeError(e?.response?.data?.error || '채점하지 못했어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       setGrading(false);
     }
@@ -94,14 +100,24 @@ export default function QuestionPage() {
         <h2>답변 작성</h2>
         <textarea
           className="answer-input"
+          aria-label="서술형 답안"
+          aria-describedby="answer-limit"
+          maxLength={MAX_ANSWER_LENGTH}
           placeholder="여기에 답변을 작성하세요..."
           value={userAnswer}
-          onChange={e => setUserAnswer(e.target.value)}
+          onChange={e => {
+            setUserAnswer(e.target.value);
+            setGradeError('');
+          }}
         />
+        <p id="answer-limit">
+          {userAnswer.length.toLocaleString('ko-KR')} / {MAX_ANSWER_LENGTH.toLocaleString('ko-KR')}자 · 비로그인 답안은 저장되지 않아요.
+        </p>
+        {gradeError && <p role="alert">{gradeError}</p>}
         <button
           className="submit-btn"
           onClick={handleGrade}
-          disabled={grading || !userAnswer.trim()}
+          disabled={grading || !userAnswer.trim() || userAnswer.length > MAX_ANSWER_LENGTH}
         >
           {grading ? '채점 중...' : '채점하기'}
         </button>
