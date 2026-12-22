@@ -84,7 +84,7 @@ public class AlgorithmStudy {
     private volatile Status status = new Status(null, "", 0, 0);
     private int seen, skipped;
     private String pageProblem = "";
-    private Instant lastFull = Instant.EPOCH;
+    private volatile Instant lastFull = Instant.EPOCH;
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
     private Instant wrongSince = Instant.EPOCH;
@@ -112,6 +112,8 @@ public class AlgorithmStudy {
 
     private boolean enabled() { return notion.enabled() && !problemDb.isEmpty(); }
     private boolean webOnly() { return solutionDb.isEmpty(); }
+    /** 서버를 켠 뒤 노션을 끝까지 한 번 읽었는지 */
+    boolean ready() { return enabled() && !lastFull.equals(Instant.EPOCH); }
     String editCode() { return editCode; }
     boolean editable() { return editCode.length() >= 4; }
 
@@ -358,7 +360,10 @@ public class AlgorithmStudy {
     }
 
     /** 화면에서 고친 코드와 회고를 노션에 쓰고, 노션에 남은 결과를 돌려준다 */
-    Detail save(String problemId, Edit edit) {
+    Detail save(String problemId, Edit edit) { return save(problemId, edit, false); }
+
+    // quiet: 예전 풀이를 한꺼번에 넣을 때는 풀었다고 알리지 않는다
+    Detail save(String problemId, Edit edit, boolean quiet) {
         requireEnabled();
         String code = Objects.toString(edit.code(), "").replace("\r\n", "\n"), member = Objects.toString(edit.member(), "").strip();
         String retro = edit.retro() == null ? null : edit.retro().replace("\r\n", "\n");
@@ -388,7 +393,7 @@ public class AlgorithmStudy {
         } finally {
             lock.unlock();
         }
-        if (fresh) announce(page);
+        if (fresh && !quiet) announce(page);
         return detail(problemId);
     }
 

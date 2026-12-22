@@ -1,0 +1,187 @@
+package com.csstudy.backend.algorithm;
+
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest
+@ActiveProfiles("test")
+class GithubSolutionsTest {
+
+    @Autowired AlgorithmProblemRepository problems;
+    @Autowired AlgorithmSolutionRepository solutions;
+    @Autowired AlgorithmGithubStateRepository states;
+    private final StudyNotifier notifier = mock(StudyNotifier.class);
+    private final Map<String, String> files = new LinkedHashMap<>();
+    private final List<String> changed = new ArrayList<>(), calls = new CopyOnWriteArrayList<>();
+    private String head = "c1";
+    private boolean rewritten;
+    private FakeNotion notion;
+    private HttpServer github;
+    private AlgorithmStudy study;
+    private GithubSolutions service;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        solutions.deleteAll();
+        problems.deleteAll();
+        states.deleteAll();
+        notion = new FakeNotion();
+        Clock clock = new Clock() {
+            @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() { return notion.now; }
+        };
+        study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", "solutions", "", clock);
+        github = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        github.createContext("/", http -> {
+            String path = http.getRequestURI().getPath();
+            calls.add(path);
+            int status = 200;
+            String body;
+            ObjectNode out = notion.json.createObjectNode();
+            if (path.endsWith("/commits")) {
+                http.getResponseHeaders().add("ETag", "\"" + head + "\"");
+                if (("\"" + head + "\"").equals(http.getRequestHeaders().getFirst("If-None-Match"))) status = 304;
+                body = "[{\"sha\":\"" + head + "\"}]";
+            } else if (path.contains("/git/trees/")) {
+                ArrayNode tree = out.putArray("tree");
+                files.keySet().forEach(f -> tree.addObject().put("path", f).put("type", "blob"));
+                body = out.toString();
+            } else if (path.contains("/compare/")) {
+                if (rewritten) status = 404;
+                ArrayNode list = out.put("status", "ahead").putArray("files");
+                changed.forEach(f -> list.addObject().put("filename", f).put("status", "added"));
+                body = out.toString();
+            } else body = files.getOrDefault(path.split("/", 5)[4], "");
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            http.sendResponseHeaders(status, status == 304 ? -1 : bytes.length);
+            if (status != 304) http.getResponseBody().write(bytes);
+            http.close();
+        });
+        github.start();
+        String url = "http://127.0.0.1:" + github.getAddress().getPort();
+        service = new GithubSolutions(study, problems, states, " 가 = o/r , 잘못, 나=../x/y", "", url, url);
+    }
+
+    @AfterEach
+    void close() { service.stop(); study.stop(); github.stop(0); notion.close(); }
+
+    private String page(String problem, String member, String code) {
+        return notion.solution(problem, member, notion.block("heading_3", "코드"), notion.block("code", code), notion.block("heading_3", "회고"), notion.block("paragraph", ""));
+    }
+
+    private void push(String path, String code) { files.put(path, code); changed.clear(); changed.add(path); head += "x"; }
+
+    @Test
+    void 처음에는_있던_풀이를_조용히_넣고_그_뒤에는_새로_올린_것만_넣으며_적힌_코드는_덮지_않는다() throws Exception {
+        String empty = notion.problem("치킨 배달", "week2", "https://acmicpc.net/problem/15686"), written = notion.problem("토마토", "week2", "https://acmicpc.net/problem/7576");
+        String card = notion.problem("홍팀과 백팀", "week2", "https://www.codetree.ai/ko/trails/complete/curated-cards/challenge-red-team-and-white-team/description");
+        String mine = page(empty, "가", ""), kept = page(written, "가", "내가 쓴 코드");
+        String nfd = Normalizer.normalize("백준/Gold/15686.\u2005치킨\u2005배달/치킨\u2005배달", Normalizer.Form.NFD);
+        files.put(nfd + ".py", "print(1)");
+        files.put(nfd + ".java", "class A {}");
+        files.put("백준/Gold/7576. 토마토/토마토.java", "class B {}");
+        files.put("백준/Gold/7576. 토마토/README.md", "글");
+        files.put("백준/Gold/1. 다른 문제/x.java", "class C {}");
+        files.put("240906/홍팀과 백팀/red-team-and-white-team.py", "old");
+        files.put("261117/홍팀과 백팀/red-team-and-white-team.java", "new");
+
+        service.syncAll();
+        assertThat(calls).as("노션을 다 읽기 전").isEmpty();
+        notion.now = notion.now.plus(Duration.ofHours(2)); // 예전에 쓴 페이지는 알리지 않는다
+        study.sync();
+        service.syncAll();
+        assertThat(notion.shape(mine)).contains("code:class A {}");
+        assertThat(notion.shape(kept)).contains("code:내가 쓴 코드");
+        assertThat(study.detail(card).solutions()).singleElement().satisfies(s -> {
+            assertThat(s.member()).isEqualTo("가");
+            assertThat(s.codes().get(0).text()).isEqualTo("new");
+        });
+        verify(notifier, never()).solved(any(), any(), anyInt(), anyInt());
+
+        int before = calls.size();
+        service.syncAll();
+        assertThat(calls).hasSize(before + 1); // 바뀐 것이 없으면 한 번만 묻는다
+
+        String next = notion.problem("도넛", "week2", "https://school.programmers.co.kr/learn/courses/30/lessons/258711?x=1");
+        String wait = page(next, "가", "");
+        study.sync();
+        service.syncAll();
+        push("프로그래머스/2/258711.\u2005도넛/도넛.sql", "select 1");
+        service.syncAll();
+        assertThat(notion.shape(wait)).contains("code:select 1");
+        verify(notifier).solved(eq("가"), eq("도넛"), anyInt(), anyInt());
+    }
+
+    @Test
+    void 코드가_먼저_올라온_문제도_나중에_노션에_생기면_넣고_기록이_다시_쓰여도_이어_간다() throws Exception {
+        String first = notion.problem("빙산", "week2", "https://acmicpc.net/problem/2573");
+        page(first, "가", "x");
+        study.sync();
+        service.syncAll();
+        push("SWEA/D4/1249. 보급로/보급로.cc", "int main(){}");
+        service.syncAll();
+        String late = page(notion.problem("SWEA_1249_보급로", "week2", "https://swexpertacademy.com/x"), "가", "");
+        study.sync();
+        service.syncAll();
+        assertThat(notion.shape(late)).contains("code:int main(){}");
+
+        String other = page(notion.problem("백준_2458_키 순서", "week2", "https://swexpertacademy.com/y"), "가", "");
+        study.sync();
+        service.syncAll();
+        rewritten = true;
+        push("백준/Gold/2458. 키 순서/키 순서.java", "class K {}");
+        service.syncAll();
+        assertThat(notion.shape(other)).contains("code:class K {}");
+    }
+
+    @Test
+    void 풀이를_웹에만_저장할_때는_스터디원이_된_뒤에_넣는다() throws Exception {
+        String chicken = notion.problem("치킨", "week2", "https://acmicpc.net/problem/15686"), other = notion.problem("토마토", "week2", "https://acmicpc.net/problem/7576");
+        study.stop();
+        study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", "", "", Clock.fixed(notion.now, ZoneOffset.UTC));
+        String url = "http://127.0.0.1:" + github.getAddress().getPort();
+        service = new GithubSolutions(study, problems, states, "가=o/r", "", url, url);
+        files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
+        study.sync();
+        service.syncAll();
+        assertThat(states.count()).isZero();
+
+        study.importAll(List.of(new AlgorithmStudy.Import(other, "가", "", List.of(new SolutionBody.Code("x", "java", "class Mine {}", "")), "", null, null, null)));
+        service.syncAll();
+        assertThat(study.detail(chicken).solutions().get(0).codes().get(0).text()).isEqualTo("class A {}");
+        verify(notifier, never()).solved(any(), any(), anyInt(), anyInt());
+        push("백준/Gold/7576. 토마토/토마토.java", "class B {}");
+        service.syncAll();
+        assertThat(study.detail(other).solutions().get(0).codes().get(0).text()).isEqualTo("class Mine {}");
+    }
+
+    @Test
+    void 노션에_쓰지_못하면_다음에_다시_넣는다() throws Exception {
+        String page = page(notion.problem("치킨", "week2", "https://acmicpc.net/problem/15686"), "가", "");
+        files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
+        study.sync();
+        notion.down = true;
+        assertThatThrownBy(() -> service.syncAll()).isInstanceOf(RuntimeException.class);
+        assertThat(states.count()).isZero();
+        notion.down = false;
+        service.syncAll();
+        assertThat(notion.shape(page)).contains("code:class A {}");
+    }
+}
