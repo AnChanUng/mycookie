@@ -47,12 +47,15 @@ export default function System({ sys, events }: { sys: SystemData; events: numbe
 
       <h2 className="ad-heading">쿠키 도우미</h2>
       <div className="ad-kpis">
-        <Tile k="AI 응답" v={chat.aiReplies} unit="회" sub={chat.geminiConfigured ? 'Gemini가 답한 횟수' : 'GEMINI_API_KEY가 설정되지 않았습니다'} />
-        <Tile k="검색 답변" v={chat.fallbackReplies} unit="회" sub="Gemini 없이 문제 검색으로 답한 횟수" />
-        <Tile k="Gemini 오류" v={chat.geminiErrors} unit="회" sub={chat.lastErrorAt ? `마지막 ${fmtAt(chat.lastErrorAt)}, ${chat.lastError}` : '오류 없음'} />
-        <Tile k="전체 응답" v={chat.aiReplies + chat.fallbackReplies} unit="회" sub={`마지막 대화 ${fmtAt(chat.lastChatAt)}, 내용은 저장하지 않습니다`} />
+        <Tile k="AI 답변" v={chat.aiReplies} unit="회" sub={chat.geminiConfigured ? 'Gemini가 답한 질문' : 'GEMINI_API_KEY가 설정되지 않았습니다'} />
+        <Tile k="저장된 답변" v={chat.savedReplies} unit="회" sub="안내, 문제 해설, 최근 답변을 그대로 보여 준 질문" />
+        <Tile k="답하지 않음" v={chat.redirected + chat.noEvidence} unit="회" sub={`범위 밖이거나 되물음 ${count(chat.redirected)}회, 근거 부족 ${count(chat.noEvidence)}회`} />
+        <Tile k="생성 실패" v={chat.failures} unit="회" sub={chat.lastErrorAt ? `마지막 ${fmtAt(chat.lastErrorAt)}, ${chat.lastError}` : '실패 없음'} />
       </div>
-      <p className="exam-note">챗봇 숫자는 메모리에만 있어서 서버가 다시 시작하면 0부터 셉니다.</p>
+      {chat.failures > 0 && (
+        <p className="exam-note">실패 원인: {Object.entries(chat.failuresByReason).map(([reason, n]) => `${reason} ${count(n)}회`).join(', ')}</p>
+      )}
+      <p className="exam-note">{chat.lastChatAt && `마지막 대화는 ${fmtAt(chat.lastChatAt)}이고 내용은 저장하지 않습니다. `}챗봇 숫자는 메모리에만 있어서 서버가 다시 시작하면 0부터 셉니다.</p>
     </>
   );
 }
