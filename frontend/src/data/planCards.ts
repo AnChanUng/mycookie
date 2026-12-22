@@ -292,13 +292,6 @@ export function withoutFollowup(plan, followupId) {
   return null;
 }
 
-/** 영역 안의 주제와 개수. 자료에 나온 순서를 지킨다 */
-export function groupsOf(cards) {
-  const counts = new Map();
-  for (const card of cards) counts.set(card.group, (counts.get(card.group) || 0) + 1);
-  return [...counts].map(([id, count]) => ({ id, name: id, count }));
-}
-
 /** 주제, 검색어(낱말이 모두 들어간 카드, 답변과 핵심어까지 찾는다), 완료 숨기기로 고른다 */
 export function filterPlan(cards, { group = 'all', query = '', hideDone = false, completed = [] } = {}) {
   const done = new Set(completed);

@@ -431,8 +431,5 @@ export const COMPANIES = [
 // 풀이 기록을 남기는 모든 공개 문제은행. 백업, 복원 범위
 export const BANKS = [...COMPANIES, NCS];
 
-// 비공개 문제집(/private/chanung)의 풀이 기록 키. 문항 데이터는 비공개 화면에서만 불러오고, 기록 동기화, 백업에는 키만 쓴다
-export const PRIVATE_BANK_KEYS = ['koscom', 'ibk', 'kfsb', 'bnk', 'ssafyalgo', 'ssafymonthly', 'comil'];
-
 // 모의고사 문제에 더해 별도 문제집(extra), 응시 후기 복원 문제(recall), 단원별 문제집(units)까지 합친 전체 문항
 export const allQuestions = (bank) => [...bank.questions, ...(bank.extra || []), ...(bank.recall?.questions || []), ...(bank.units?.questions || [])];

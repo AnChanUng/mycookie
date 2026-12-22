@@ -2976,24 +2976,6 @@ a.goal-exam:hover { border-color: var(--accent-blue); }
   }
 }
 
-/* ===== 첫 화면 왼쪽 아래의 작은 오락실 입구. 눈에 잘 안 띄게 둔다 ===== */
-.arcade-door {
-  position: fixed;
-  left: 12px;
-  bottom: 10px;
-  z-index: 20;
-  font-size: 0.66rem;
-  font-weight: 600;
-  color: var(--text-tertiary);
-  opacity: 0.5;
-  transition: var(--transition);
-}
-
-.arcade-door:hover {
-  opacity: 1;
-  color: var(--accent-blue);
-}
-
 /* 첫 화면 메뉴 카드 머리: 번호와 분류 칩을 한 줄에 */
 .home-menu-head {
   display: flex;
@@ -3069,27 +3051,8 @@ a.goal-exam:hover { border-color: var(--accent-blue); }
   .home-menu-go { display: none; }
 }
 
-.arcade-door span { display: none; }
-
 /* 좁은 화면에서는 화면 위에 떠서 내용을 가리지 않게, 첫 화면 맨 아래에 알약 버튼 세 개로 나란히 놓는다 */
 @media (max-width: 640px) {
-  .arcade-door {
-    position: static;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 7px 10px;
-    font-size: 0.74rem;
-    white-space: nowrap;
-    font-weight: 700;
-    color: var(--text-secondary);
-    background: var(--glass-bg);
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: var(--radius-full);
-    box-shadow: var(--card-shadow);
-    opacity: 1;
-  }
-  .arcade-door span { display: inline; font-size: 0.9rem; line-height: 1; }
   /* 팝업은 화면 아래에서 올라오는 창으로 연다 */
 }
 

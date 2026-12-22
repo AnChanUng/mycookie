@@ -71,5 +71,4 @@
 }
 
 .eh-btn.primary { border-color: var(--ds-brand); background: var(--ds-brand); color: #fff; }
-.eh-note { margin: 16px 2px 0; font-size: var(--ds-fs-small); color: var(--ds-text-3); }
 .eh-btn.primary:hover { color: #fff; }
