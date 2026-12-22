@@ -3,17 +3,16 @@ package com.csstudy.backend.service;
 
 import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.csstudy.backend.repository.OwnerDocumentRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 import java.io.IOException;
 import java.nio.*;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 
@@ -21,7 +20,7 @@ import java.util.concurrent.Semaphore;
 public class InterviewAiService {
     private final ObjectMapper json;
     private final String key, model;
-    private final RestTemplate http;
+    private final GeminiHttp http;
     private final OwnerDocumentRepository docs;
     private final Semaphore slots = new Semaphore(2);
     private final Map<Long, Deque<Long>> calls = new HashMap<>();
@@ -29,9 +28,7 @@ public class InterviewAiService {
     public InterviewAiService(ObjectMapper json, OwnerDocumentRepository docs, @Value("${gemini.api-key:}") String key,
             @Value("${INTERVIEW_GEMINI_MODEL:gemini-flash-lite-latest}") String model) {
         this.json = json; this.docs = docs; this.key = key; this.model = model;
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10000); factory.setReadTimeout(60000);
-        http = new RestTemplate(factory);
+        http = new GeminiHttp(json, Duration.ofSeconds(10));
     }
 
     // 채점 기준 답변은 저장소 파일이 아니라 서버 문서(interview-answers)의 문항 목록에서 찾는다.
@@ -124,14 +121,11 @@ public class InterviewAiService {
         quota(user);
         if (!slots.tryAcquire()) throw error(CookieErrorCode.TOO_MANY_REQUESTS, "AI가 다른 답변을 처리 중입니다. 잠시 후 다시 시도해 주세요.");
         try {
-            var headers = new HttpHeaders(); headers.setContentType(MediaType.APPLICATION_JSON); headers.set("x-goog-api-key", key);
             var body = Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", system))),
                     "contents", List.of(Map.of("role", "user", "parts", parts)),
                     "generationConfig", Map.of("temperature", 0.1, "maxOutputTokens", 8192,
                             "responseMimeType", "application/json", "responseSchema", schema));
-            String raw = http.postForObject("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    new HttpEntity<>(body, headers), String.class, model);
-            JsonNode candidate = json.readTree(raw).path("candidates").path(0);
+            JsonNode candidate = http.post(GeminiHttp.endpoint(model, "generateContent"), key, body, Duration.ofSeconds(60)).path("candidates").path(0);
             if (!"STOP".equals(candidate.path("finishReason").asText())) throw new IOException("Incomplete output");
             var output = new StringBuilder();
             for (JsonNode part : candidate.path("content").path("parts")) if (!part.path("thought").asBoolean()) output.append(part.path("text").asText(""));
@@ -139,6 +133,7 @@ public class InterviewAiService {
             if (parsed == null || !parsed.isObject()) throw new IOException("Invalid structured output");
             return parsed;
         } catch (Exception ex) {
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
             // Never log audio, transcript, provider response, or API credentials.
             throw error(CookieErrorCode.BAD_GATEWAY, "AI 요청에 실패했습니다. 서버 API 키·모델·사용 한도를 확인하거나 잠시 후 다시 시도해 주세요.");
         } finally { slots.release(); }
