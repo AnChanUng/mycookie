@@ -102,7 +102,8 @@ public class AlgorithmStudy {
     }
 
     private boolean enabled() { return notion.enabled() && !problemDb.isEmpty() && !solutionDb.isEmpty(); }
-    private boolean editable() { return editCode.length() >= 4; }
+    String editCode() { return editCode; }
+    boolean editable() { return editCode.length() >= 4; }
 
     // 처음에는 풀이 수백 개를 읽느라 몇 분 걸려서, 다른 예약 작업을 막지 않게 따로 돌린다
     @EventListener(ApplicationReadyEvent.class)
