@@ -11,7 +11,6 @@
   제목, 설명과 함께 본문 글(웹 필수지식 전체 문답, 전공노트 전체)을 미리 넣어 자바스크립트를 실행하지 않는 검색 로봇도 읽게 한다.
   사람이 열면 React가 같은 자리를 다시 그린다.
   사이트맵에 넣는 기업 문제집(`/exam/cu` 등)도 `dist/<허브>/<문제집>.html`을 만든다. 없으면 nginx가 홈 HTML을 내보내 원본 HTML의 제목과 정규 주소가 홈으로 읽힌다. 제목과 설명은 화면과 같은 `companyTitle`, `companyDescription`(`examQuestions.ts`)을 쓴다.
-- `frontend/vercel.json`: `cleanUrls`로 `/notes` 요청에 `notes.html`을 준다. `mycookie.dev`가 아닌 주소와 개인 페이지, 메일 링크에는 `X-Robots-Tag: noindex`
 - 검색어 목표: 컴퓨터공학(컴공) 전공 공부, 웹개발 공부, 백엔드 공부, CS 기술면접. 제목, 설명, 메인 소개 문장에 넣어 두었다
 
 새 공개 화면을 만들면 `seo.ts`의 PAGES에 추가하고 `npm run seo:sitemap`으로 `sitemap.xml`을 다시 만든다(기업 문제집 주소도 함께 들어간다). CI의 `check:sitemap`이 목록과 파일이 다르면 실패하고, `check:seo`가 화면별 head 변경과 noindex를 확인한다.
@@ -24,7 +23,8 @@
 
 반영까지 보통 며칠에서 몇 주 걸린다.
 
-## 온프레미스로 옮길 때
-Vercel 대신 nginx 등으로 프론트를 서빙하면 `vercel.json`의 헤더(보안 헤더, X-Robots-Tag)를 같은 내용으로 옮긴다.
-robots.txt, sitemap.xml, og-image.png와 검색용 HTML은 빌드 결과(`dist`)에 그대로 들어 있다.
-nginx 예: `location / { try_files $uri $uri.html /index.html; }` (`/notes` → `notes.html`, 나머지는 앱)
+## 홈서버 nginx에서 내보내는 방법
+화면은 홈서버의 nginx 컨테이너가 빌드 결과(`dist`)를 그대로 내보낸다. robots.txt, sitemap.xml, og-image.png와 검색용 HTML도 `dist`에 들어 있다.
+- `/notes` 요청은 `try_files $uri $uri.html $uri/ /index.html;`로 `notes.html`을 준다. 맞는 파일이 없으면 앱(`index.html`)을 준다
+- 개인 페이지와 메일 링크 경로에는 nginx가 `X-Robots-Tag: noindex, nofollow`를 붙인다. 환경 전체를 막는 값은 `ROBOTS_HEADER`로 받는다
+- 보안 헤더의 원본은 `frontend/vercel.json`이다. 고친 뒤 `node frontend/scripts/export-nginx-headers.mjs`로 nginx 헤더 파일을 다시 만든다. `check:nginx-headers`가 두 파일이 어긋나면 실패한다
