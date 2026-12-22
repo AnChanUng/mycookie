@@ -212,6 +212,16 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 편집_코드를_여러_번_틀리면_맞는_코드도_하루_동안_막는다() {
+        for (int i = 0; i < 20; i++) assertThatThrownBy(() -> study.requireEditor("0000")).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
+        assertThatThrownBy(() -> study.requireEditor("edit-code-1")).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_LOCKED));
+        notion.now = notion.now.plus(Duration.ofDays(1));
+        study.requireEditor("edit-code-1");
+    }
+
+    @Test
     void 풀이_페이지가_없는_사람은_새로_만들고_모르는_이름은_막는다() {
         page("가", "x");
         problem = notion.problem("토마토", "week2");

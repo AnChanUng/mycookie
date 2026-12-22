@@ -53,6 +53,9 @@ public class AlgorithmStudy {
     private static final Duration SETTLE = Duration.ofMinutes(3);
     private static final Duration QUIET_AGE = Duration.ofHours(1);
     private static final int CODE_LIMIT = 100_000, RETRO_LIMIT = 20_000, BLOCK_LIMIT = 100;
+    // 편집 코드가 숫자 4자리여도 하나씩 넣어 맞히지 못하게, 누가 넣었든 하루에 이만큼 틀리면 고치기를 막는다
+    private static final int WRONG_LIMIT = 20;
+    private static final Duration WRONG_WINDOW = Duration.ofDays(1);
     private static final Pattern NUMBER = Pattern.compile("\\d+");
 
     private final NotionClient notion;
@@ -75,6 +78,8 @@ public class AlgorithmStudy {
     private Instant lastFull = Instant.EPOCH;
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
+    private Instant wrongSince = Instant.EPOCH;
+    private int wrong;
 
     @Autowired
     AlgorithmStudy(NotionClient notion, AlgorithmProblemRepository problems, AlgorithmSolutionRepository solutions, StudyNotifier notifier,
@@ -97,7 +102,7 @@ public class AlgorithmStudy {
     }
 
     private boolean enabled() { return notion.enabled() && !problemDb.isEmpty() && !solutionDb.isEmpty(); }
-    private boolean editable() { return editCode.length() >= 8; }
+    private boolean editable() { return editCode.length() >= 4; }
 
     // 처음에는 풀이 수백 개를 읽느라 몇 분 걸려서, 다른 예약 작업을 막지 않게 따로 돌린다
     @EventListener(ApplicationReadyEvent.class)
@@ -308,10 +313,16 @@ public class AlgorithmStudy {
                 s.getResult(), s.getTimeSpent(), s.getComplexity());
     }
 
-    void requireEditor(String code) {
+    synchronized void requireEditor(String code) {
         requireEnabled();
         if (!editable()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
-        if (code == null || !MessageDigest.isEqual(code.strip().getBytes(StandardCharsets.UTF_8), editCode.getBytes(StandardCharsets.UTF_8))) {
+        Instant now = clock.instant();
+        if (Duration.between(wrongSince, now).compareTo(WRONG_WINDOW) >= 0) wrong = 0;
+        if (wrong >= WRONG_LIMIT) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_LOCKED);
+        if (code == null || code.isBlank()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG);
+        if (!MessageDigest.isEqual(code.strip().getBytes(StandardCharsets.UTF_8), editCode.getBytes(StandardCharsets.UTF_8))) {
+            if (wrong++ == 0) wrongSince = now;
+            if (wrong == WRONG_LIMIT) log.warn("코딩테스트 편집 코드를 {}번 틀려 화면에서 고치기를 막습니다", WRONG_LIMIT);
             throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG);
         }
     }
