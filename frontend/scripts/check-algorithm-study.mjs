@@ -1,7 +1,7 @@
 // 알고리즘 스터디를 주차별, 사람별로 나누는 규칙과 숨긴 주소를 확인한다(이름은 예시 값, 네트워크는 쓰지 않는다)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { everyoneSolved, fromCode, groupByWeek, peopleOf, problemWeeks, safeUrl, shortCode, solvedCount, startLanguage, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
+import { everyoneSolved, fromCode, groupByWeek, peopleOf, problemWeeks, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
 import { seoFor, sitemapPaths } from '../src/seo.ts';
 
 const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
@@ -31,6 +31,7 @@ assert.equal(safeUrl('https://example.com/1'), 'https://example.com/1');
 
 // 숨긴 주소
 assert.equal(STUDY_PATH, '/x/a83d5e07c1');
+assert.deepEqual(['#1234', '#a%21b-c', '', '#', '#12', '#한글코드', '#%'].map(sharedCode), ['1234', 'a!b-c', '', '', '', '', '']);
 for (const path of ['/algorithm', studyLink({})]) assert.equal(seoFor(path).index, false);
 const link = studyLink({ week: '3주차', who: 'member-name', problem: 'problem-1' });
 assert.doesNotMatch(decodeURIComponent(link), /algorithm|member|problem|week|who|주차/, '주소에 화면 이름, 회원, 문제가 드러난다');

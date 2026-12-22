@@ -28,6 +28,9 @@ class AlgorithmStudyTest {
 
     @Autowired AlgorithmProblemRepository problems;
     @Autowired AlgorithmSolutionRepository solutions;
+    @Autowired AlgorithmEditorRepository editors;
+    @Autowired AlgorithmEditRepository edits;
+    @Autowired com.csstudy.backend.service.AuthService auth;
     @Autowired MockMvc app;
     private final StudyNotifier notifier = mock(StudyNotifier.class);
     private FakeNotion notion;
@@ -38,6 +41,8 @@ class AlgorithmStudyTest {
     void setUp() throws Exception {
         solutions.deleteAll();
         problems.deleteAll();
+        editors.deleteAll();
+        edits.deleteAll();
         notion = new FakeNotion();
         Clock clock = new Clock() {
             @Override public ZoneId getZone() { return ZoneOffset.UTC; }
@@ -212,6 +217,28 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 로그인하고_한_번_저장한_계정은_코드를_다시_묻지_않고_저장한_기록이_남는다() {
+        page("가", "a");
+        study.sync();
+        StudyEditors service = new StudyEditors(study, editors, edits);
+        assertThat(service.allowed(7L)).isFalse();
+        assertThatThrownBy(() -> service.save(7L, null, problem, edit("가", "b", ""))).isInstanceOf(CookieException.class);
+        assertThat(edits.count()).isZero();
+        service.save(7L, "edit-code-1", problem, edit("가", "b", "느낀 점"));
+        assertThat(service.allowed(7L)).isTrue();
+        assertThat(service.allowed(8L)).isFalse();
+        assertThat(service.allowed(null)).isFalse();
+        service.save(7L, null, problem, edit("가", "c", "느낀 점"));
+        assertThat(edits.findByProblemIdOrderByIdAsc(problem)).extracting(AlgorithmEdit::getUserId, AlgorithmEdit::getMember, AlgorithmEdit::getCode, AlgorithmEdit::getRetro)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(7L, "가", "b", "느낀 점"), org.assertj.core.groups.Tuple.tuple(7L, "가", "c", "느낀 점"));
+        // 편집 코드를 바꾸면 다시 물어본다
+        AlgorithmEditor old = editors.findById(7L).orElseThrow();
+        old.setCodeMark("0".repeat(64));
+        editors.save(old);
+        assertThat(service.allowed(7L)).isFalse();
+    }
+
+    @Test
     void 풀이_페이지가_없는_사람은_새로_만들고_모르는_이름은_막는다() {
         page("가", "x");
         problem = notion.problem("토마토", "week2");
@@ -274,7 +301,7 @@ class AlgorithmStudyTest {
         assertThatThrownBy(() -> study.requireEditor("wrong")).isInstanceOfSatisfying(CookieException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
         assertThatThrownBy(() -> study.requireEditor(null)).isInstanceOf(CookieException.class);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study)).build();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study, new StudyEditors(study, editors, edits), auth)).build();
         var edit = edit("가", "web", "");
         mvc.perform(put("/api/v1/algorithm/problems/" + problem).header("X-Study-Code", "edit-code-1").contentType(MediaType.APPLICATION_JSON)
                 .content(notion.json.writeValueAsString(edit))).andExpect(status().isOk()).andExpect(jsonPath("$.solutions[0].codes[0].text").value("web"));

@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import api from '../api';
 import { HubHead } from '../components/HubList';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, everyoneSolved, fromCode, groupByWeek, peopleOf, safeUrl, solvedCount, startLanguage, studyLink, studyMarkdown } from '../algorithmStudy';
+import { LANGUAGES, everyoneSolved, fromCode, groupByWeek, peopleOf, safeUrl, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
 import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
@@ -18,9 +18,10 @@ const CODE_KEY = 'study-edit-code';
 const problemUrl = (id: string) => `/algorithm/problems/${encodeURIComponent(id)}`;
 const problemPath = (problem: StudyProblem, values: { week?: string; who?: string }) => studyLink({ ...values, problem: problem.id });
 
-const storedCode = () => { try { return sessionStorage.getItem(CODE_KEY) || ''; } catch { return ''; } };
+// 한 번 맞게 넣은 기기에서는 다시 묻지 않는다
+const storedCode = () => { try { return localStorage.getItem(CODE_KEY) || ''; } catch { return ''; } };
 function storeCode(code: string) {
-  try { if (code) sessionStorage.setItem(CODE_KEY, code); else sessionStorage.removeItem(CODE_KEY); } catch { /* 저장이 막힌 브라우저에서는 매번 묻는다 */ }
+  try { if (code) localStorage.setItem(CODE_KEY, code); else localStorage.removeItem(CODE_KEY); } catch { /* 저장이 막힌 브라우저에서는 매번 묻는다 */ }
 }
 
 type Listener = (version: number) => Promise<void>;
@@ -37,6 +38,15 @@ export default function AlgorithmStudyPage() {
     refresh: () => poll.current(),
   }));
   const code = useSearchParams()[0].get('p');
+  const navigate = useNavigate(), { pathname, search, hash } = useLocation();
+
+  // 스터디원에게 준 링크(주소 뒤 #코드)로 들어오면 코드를 기억하고, 주소창에서는 바로 지운다
+  useEffect(() => {
+    const shared = sharedCode(hash);
+    if (!shared) return;
+    storeCode(shared);
+    navigate(pathname + search, { replace: true });
+  }, [hash, navigate, pathname, search]);
 
   // 처음에는 전체를 받고, 그 뒤로는 번호만 물어 바뀌었을 때만 다시 받는다. 열어 둔 문제도 같은 번호로 새로 받는다
   useEffect(() => {
@@ -238,7 +248,8 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
   const [at, setAt] = useState(() => Math.max(0, drafts.findIndex(d => d.text.trim())));
   const [retro, setRetro] = useState(start?.retro ?? '');
   const base = useRef(start?.base ?? null);
-  const [askCode, setAskCode] = useState(() => !storedCode());
+  const [canEdit, setCanEdit] = useState(false);
+  const [askCode, setAskCode] = useState(false);
   const [pass, setPass] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -253,6 +264,15 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
+
+  // 코드를 한 번 맞게 넣은 계정으로 로그인했으면 어느 기기에서든 묻지 않는다
+  useEffect(() => {
+    const stop = new AbortController();
+    api.get<{ canEdit: boolean }>('/algorithm/me', { signal: stop.signal })
+      .then(({ data }) => { setCanEdit(data.canEdit); setAskCode(!data.canEdit && !storedCode()); })
+      .catch(() => { if (!stop.signal.aborted) setAskCode(!storedCode()); });
+    return () => stop.abort();
+  }, []);
 
   const change = (next: Partial<Draft>) => setDrafts(all => all.map((d, i) => (i === at ? { ...d, ...next, dirty: true } : d)));
   // Tab은 들여쓰기. Esc를 먼저 누르면 다음 Tab은 원래대로 칸을 벗어난다
@@ -274,9 +294,9 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
     event.preventDefault();
     if (saving) return;
     const code = pass.trim() || storedCode();
-    if (!code) { setAskCode(true); setError('편집 코드를 적어 주세요.'); return; }
+    if (!code && !canEdit) { setAskCode(true); setError('편집 코드를 적어 주세요.'); return; }
     // 헤더에는 영문, 숫자, 기호만 실을 수 있다
-    if (!/^[\x20-\x7e]+$/.test(code)) { setError('편집 코드가 맞지 않아요. 다시 확인해 주세요.'); return; }
+    if (!/^[\x20-\x7e]*$/.test(code)) { setError('편집 코드가 맞지 않아요. 다시 확인해 주세요.'); return; }
     setSaving(true);
     setError('');
     try {
@@ -285,11 +305,11 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
       const changed = drafts.filter(d => d.dirty);
       for (const draft of changed.length ? changed : [now]) {
         const body: StudyEdit = { member, codeId: draft.id, code: draft.text, language: draft.language, retro: retroEditable ? retro : null, base: base.current };
-        const { data } = await api.put<StudyDetail>(problemUrl(problemId), body, { headers: { 'X-Study-Code': code }, timeout: 60000 });
+        const { data } = await api.put<StudyDetail>(problemUrl(problemId), body, { headers: code ? { 'X-Study-Code': code } : {}, timeout: 60000 });
         base.current = data.solutions.find(s => s.member === member)?.base ?? base.current;
         result = data;
       }
-      storeCode(code);
+      if (code) storeCode(code);
       onSaved(result);
     } catch (failure) {
       const data = failure?.response?.data;

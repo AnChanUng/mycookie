@@ -71,3 +71,11 @@ export function studyLink({ week = '', who = '', problem = '' }: { week?: string
   return q.size ? `${STUDY_PATH}?${q}` : STUDY_PATH;
 }
 export const fromCode = (code: string | null, values: string[]) => (code && values.find(v => shortCode(v) === code)) || '';
+
+// 스터디원이 편집 코드를 치지 않게 주는 링크의 # 뒤. 이 부분은 서버로 가지 않아 접속 기록에 남지 않는다
+export function sharedCode(hash: string) {
+  try {
+    const code = decodeURIComponent(hash.slice(1));
+    return /^[\x21-\x7e]{4,64}$/.test(code) ? code : '';
+  } catch { return ''; }
+}
