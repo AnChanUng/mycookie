@@ -28,7 +28,7 @@ export function safePath(url = ''): string {
 }
 export function recordFailure(config?: Pick<AxiosRequestConfig, 'url' | 'method'> | null, status?: number, now: number = Date.now()): void {
   const path = safePath(config?.url);
-  if (path === '/track' || path === '/feedback') return;
+  if (path === '/track' || path === '/feedback' || path === '/algorithm/version') return;
   FAILURES.push({ method: String(config?.method || 'get').toUpperCase(), path, status: status || '응답 없음', at: now });
   while (FAILURES.length > FAILURE_LIMIT) FAILURES.shift();
 }

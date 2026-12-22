@@ -118,10 +118,18 @@ app:
   # 장애·제보 운영 알림. 웹훅이 비어 있으면 꺼진다.
   mattermost:
     webhook-url: ${MATTERMOST_WEBHOOK_URL:}
-  # 매일 오전 9시 코딩테스트 알림. 운영 알림과 다른 채널의 웹훅을 쓰고, 비어 있으면 보내지 않는다
-  algorithm-reminder:
+  # 코딩테스트 스터디. 노션 키와 DB 번호가 있어야 화면이 켜지고, channel이 있어야 알림을 보낸다
+  algorithm:
+    notion-key: ${ALGORITHM_NOTION_KEY:}
+    problem-db: ${ALGORITHM_NOTION_PROBLEM_DB:}
+    solution-db: ${ALGORITHM_NOTION_SOLUTION_DB:}
+    # 화면에서 풀이를 고칠 때 묻는 코드(8자 이상). 비우면 화면에서는 읽기만 한다
+    edit-code: ${ALGORITHM_EDIT_CODE:}
     webhook-url: ${ALGORITHM_MATTERMOST_WEBHOOK_URL:}
-    link: ${ALGORITHM_REMINDER_LINK:}
+    # 알림을 보낼 방(Mattermost 주소의 마지막 부분). 웹훅은 비워 두면 app.mattermost 것을 쓴다
+    channel: ${ALGORITHM_MATTERMOST_CHANNEL:}
+    reminder-link: ${ALGORITHM_REMINDER_LINK:}
+    reminder-cron: ${ALGORITHM_REMINDER_CRON:0 0 9 * * *}
   # 학습 메일 구독(웹 필수지식). 메일 서버(MAIL_HOST)가 있어야 켜진다
   newsletter:
     cron: ${NEWSLETTER_CRON:0 30 8 * * MON-FRI}

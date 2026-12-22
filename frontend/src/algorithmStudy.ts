@@ -1,71 +1,60 @@
-// 알고리즘 스터디 저장소가 만들어 둔 공개 묶음을 화면에서 바로 읽는다.
-// 풀이와 이름을 이 저장소에 복사하지 않아서, 스터디 저장소가 새로 묶으면 여기에도 그대로 보인다(GitHub 캐시 5분).
-export const STUDY_REPO = 'https://github.com/AnChanUng/SSAFY_16th_Algorithm';
-export const STUDY_BUNDLE = 'https://raw.githubusercontent.com/AnChanUng/SSAFY_16th_Algorithm/main/site/data/bundle.js';
-
-export interface StudyReview { verdict?: string; tags?: string[]; complexity?: { time?: string; space?: string }; body?: string }
-export interface StudyEntry {
-  author: string; authorName: string; week: number | null; variant: string | null;
-  source: string; lines: number; code: string; review: StudyReview | null; committedAt: string; alts?: StudyEntry[];
-}
-export interface StudyReference { refId: string; sourceTitle: string; url: string; note: string; code: string }
+// 알고리즘 스터디 화면의 규칙. 원본은 노션이고, 서버(/algorithm)가 읽어 둔 내용을 받아 주차별, 사람별로 나눈다.
 export interface StudyProblem {
-  key: string; platform: string; problemId: string; title: string; url: string | null;
-  weeks: number[]; entries: StudyEntry[]; references?: StudyReference[];
+  id: string; title: string; url: string | null; level: string | null;
+  weeks: string[]; solved: string[]; written: string[];
 }
-export interface Study {
-  generatedAt: string;
-  authors: { id: string; displayName: string; active: boolean }[];
-  tags: { id: string; label: string }[];
-  problems: StudyProblem[];
+export interface Study { version: number; editable: boolean; members: string[]; problems: StudyProblem[] }
+export interface StudyCode { id: string; language: string; text: string; label: string }
+export interface StudySolution {
+  member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
+  result: string | null; timeSpent: string | null; complexity: string | null;
 }
+export interface StudyDetail { version: number; id: string; title: string; url: string | null; solutions: StudySolution[] }
+// 저장할 때 보내는 내용. base는 고치기 시작한 내용의 표시라, 그사이 노션이 바뀌었으면 서버가 알려 준다
+export interface StudyEdit { member: string; codeId: string | null; code: string; language: string; retro: string | null; base: string | null }
 
-// 회차 폴더가 아니라 PCCP 폴더에 올린 풀이는 week가 비어 있다
-export const NO_WEEK = 'pccp';
-export const PLATFORMS: Record<string, string> = { programmers: '프로그래머스', swea: 'SWEA', boj: '백준' };
-export const VERDICTS: Record<string, string> = { good: '좋아요', 'needs-fix': '고칠 점 있음', wrong: '오답', unattempted: '미완성' };
+export const NO_WEEK = '기타';
+export const LANGUAGES = ['java', 'python', 'javascript', 'typescript', 'c++', 'c', 'c#', 'kotlin', 'sql', 'plain text'];
 
-// 파일은 `window.STUDY_DATA = {...};` 한 줄이다. 실행하지 않고 JSON만 떼어 읽는다
-export function parseStudy(text: string): Study {
-  const from = text.indexOf('{'), to = text.lastIndexOf('}');
-  if (!/^\s*window\.STUDY_DATA\s*=/.test(text) || from < 0 || to < from) throw new Error('study bundle');
-  const data = JSON.parse(text.slice(from, to + 1));
-  if (!Array.isArray(data?.problems) || !Array.isArray(data?.authors)) throw new Error('study bundle');
-  return data;
+const weekNumber = (label: string) => Number(label.match(/^(\d+)주차$/)?.[1] ?? -1);
+// 노션에는 "week3", "WEEK 5", "3주차"처럼 섞여 있다. 숫자가 있는 주차만 한 모양으로 맞춘다
+export function weekLabel(raw: string) {
+  const found = raw.trim().match(/^(?:week[\s_-]*(\d+)|(\d+)\s*주차)$/i);
+  return found ? `${Number(found[1] ?? found[2])}주차` : raw.trim();
 }
-
-let cached: Promise<Study> | null = null;
-export function loadStudy(): Promise<Study> {
-  cached ??= fetch(STUDY_BUNDLE, { credentials: 'omit', referrerPolicy: 'no-referrer' })
-    .then(res => (res.ok ? res.text() : Promise.reject(new Error('load'))))
-    .then(parseStudy)
-    .catch(error => { cached = null; throw error; });
-  return cached;
+export function problemWeeks(problem: Pick<StudyProblem, 'weeks'>): string[] {
+  const weeks = [...new Set(problem.weeks.map(weekLabel).filter(Boolean))];
+  return weeks.length ? weeks : [NO_WEEK];
 }
-
-const weekOf = (entry: StudyEntry) => (entry.week == null ? NO_WEEK : String(entry.week));
-
-// 그 문제를 푼 회차. 사람마다 회차가 다를 수 있고, 다시 푼 파일(alts)의 회차도 센다
-export function problemWeeks(problem: StudyProblem): string[] {
-  return [...new Set(problem.entries.flatMap(e => [e, ...(e.alts || [])]).map(weekOf))].sort(compareWeeks);
-}
+// 최근 주차부터, 숫자가 없는 이름은 그 뒤, 주차가 없는 문제는 맨 끝
 export function compareWeeks(a: string, b: string) {
-  return (a === NO_WEEK ? Infinity : Number(a)) - (b === NO_WEEK ? Infinity : Number(b)) || 0;
+  return Number(a === NO_WEEK) - Number(b === NO_WEEK) || weekNumber(b) - weekNumber(a) || a.localeCompare(b, 'ko');
 }
-export const weekLabel = (week: string) => (week === NO_WEEK ? 'PCCP' : `${week}주차`);
-
-// 주차별 묶음. who를 고르면 그 사람이 그 주차에 푼 문제만 남긴다
-export function groupByWeek(study: Study, who = '') {
+export function groupByWeek(problems: StudyProblem[]) {
   const groups = new Map<string, StudyProblem[]>();
-  for (const problem of study.problems) {
-    const scope = who ? { ...problem, entries: problem.entries.filter(e => e.author === who) } : problem;
-    for (const week of problemWeeks(scope)) groups.set(week, [...(groups.get(week) || []), problem]);
-  }
-  return [...groups].sort(([a], [b]) => compareWeeks(a, b)).map(([week, problems]) => ({ week, problems }));
+  for (const problem of problems) for (const week of problemWeeks(problem)) groups.set(week, [...(groups.get(week) || []), problem]);
+  return [...groups].sort(([a], [b]) => compareWeeks(a, b)).map(([week, list]) => ({ week, problems: list }));
 }
 
-export const safeUrl = (url?: string | null) => (url && /^https:\/\//.test(url) ? url : null);
-export const sourceUrl = (source: string) => `${STUDY_REPO}/blob/main/${source.split('/').map(encodeURIComponent).join('/')}`;
+// 지금 하는 사람만 센다. 그만둔 사람의 풀이는 보여 주되 "4/6명"에는 넣지 않는다
+export const solvedCount = (problem: StudyProblem, members: string[]) => members.filter(m => problem.solved.includes(m)).length;
+export const everyoneSolved = (problem: StudyProblem, members: string[]) => members.length > 0 && solvedCount(problem, members) === members.length;
+export const peopleOf = (members: string[], others: string[]) => [...new Set([...members, ...others])];
+
+// 노션 템플릿의 빈 코드 칸은 언어가 javascript로 적혀 있어서, 비어 있으면 java로 시작한다
+export const startLanguage = (code?: StudyCode) => (!code || (!code.text.trim() && code.language === 'javascript') ? 'java' : code.language);
+
+// 노션은 줄마다 다른 문단이라 줄바꿈을 그대로 살린다. 글 바로 밑의 ---가 제목으로 바뀌지 않게 한 줄 띄운다
+export function studyMarkdown(text: string) {
+  let fenced = false;
+  return text.split('\n').map(line => {
+    if (/^\s*```/.test(line)) { fenced = !fenced; return line; }
+    if (fenced) return line;
+    return line.trim() === '---' ? `\n${line}` : `${line}  `;
+  }).join('\n');
+}
+
+export const safeUrl = (url?: string | null) => (url && /^https?:\/\//.test(url) ? url : null);
 
 // 주소창에 문제 이름, 회원 이름이 드러나지 않게 짧은 코드로 바꿔 쿼리에 넣는다(숨기는 용도일 뿐 접근을 막지는 않는다)
 export const STUDY_PATH = '/x/a83d5e07c1';

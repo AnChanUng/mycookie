@@ -1,0 +1,428 @@
+package com.csstudy.backend.algorithm;
+
+import com.csstudy.backend.algorithm.AlgorithmSolutionRepository.Row;
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * 코딩테스트 스터디 노션과 화면을 잇는다. 원본은 노션이다.
+ * 노션에서 고친 것은 몇 초마다 물어 가져오고, 화면에서 고친 것은 노션에 먼저 쓴 뒤 다시 읽어 저장한다.
+ */
+@Service
+@Slf4j
+public class AlgorithmStudy {
+
+    record Overview(long version, boolean editable, List<String> members, List<Problem> problems) {}
+    record Problem(String id, String title, String url, String level, List<String> weeks, List<String> solved, List<String> written) {}
+    record Detail(long version, String id, String title, String url, List<Solution> solutions) {}
+    record Solution(String member, boolean solved, String base, String strategy, List<SolutionBody.Code> codes, String retro,
+                    boolean retroEditable, String result, String timeSpent, String complexity) {}
+    record Edit(String member, String codeId, String code, String language, String retro, String base) {}
+
+    private static final Duration FULL_EVERY = Duration.ofMinutes(10);
+    // 노션의 고친 시각은 분 단위라, 방금 고친 페이지는 시각이 같아도 다시 읽는다
+    private static final Duration SETTLE = Duration.ofMinutes(3);
+    private static final Duration QUIET_AGE = Duration.ofHours(1);
+    private static final int CODE_LIMIT = 100_000, RETRO_LIMIT = 20_000, BLOCK_LIMIT = 100;
+    private static final Pattern NUMBER = Pattern.compile("\\d+");
+
+    private final NotionClient notion;
+    private final AlgorithmProblemRepository problems;
+    private final AlgorithmSolutionRepository solutions;
+    private final StudyNotifier notifier;
+    private final Clock clock;
+    private final ObjectMapper json = new ObjectMapper();
+    private final String problemDb;
+    private final String solutionDb;
+    private final String editCode;
+    private final AtomicLong version = new AtomicLong(System.currentTimeMillis());
+    private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(task -> {
+        Thread thread = new Thread(task, "algorithm-sync");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final ReentrantLock lock = new ReentrantLock();
+    private volatile Overview cached;
+    private Instant lastFull = Instant.EPOCH;
+    private Instant since = Instant.EPOCH;
+    private String lastProblem = "";
+
+    @Autowired
+    AlgorithmStudy(NotionClient notion, AlgorithmProblemRepository problems, AlgorithmSolutionRepository solutions, StudyNotifier notifier,
+                   @Value("${app.algorithm.problem-db:}") String problemDb,
+                   @Value("${app.algorithm.solution-db:}") String solutionDb,
+                   @Value("${app.algorithm.edit-code:}") String editCode) {
+        this(notion, problems, solutions, notifier, problemDb, solutionDb, editCode, Clock.systemUTC());
+    }
+
+    AlgorithmStudy(NotionClient notion, AlgorithmProblemRepository problems, AlgorithmSolutionRepository solutions, StudyNotifier notifier,
+                   String problemDb, String solutionDb, String editCode, Clock clock) {
+        this.notion = notion;
+        this.problems = problems;
+        this.solutions = solutions;
+        this.notifier = notifier;
+        this.problemDb = problemDb.strip();
+        this.solutionDb = solutionDb.strip();
+        this.editCode = editCode.strip();
+        this.clock = clock;
+    }
+
+    private boolean enabled() { return notion.enabled() && !problemDb.isEmpty() && !solutionDb.isEmpty(); }
+    private boolean editable() { return editCode.length() >= 8; }
+
+    // 처음에는 풀이 수백 개를 읽느라 몇 분 걸려서, 다른 예약 작업을 막지 않게 따로 돌린다
+    @EventListener(ApplicationReadyEvent.class)
+    void start() {
+        if (enabled()) worker.scheduleWithFixedDelay(this::tick, 5, 5, TimeUnit.SECONDS);
+    }
+
+    @PreDestroy
+    void stop() { worker.shutdownNow(); }
+
+    private void tick() {
+        try {
+            sync();
+            lastProblem = "";
+        } catch (RuntimeException e) {
+            String problem = e instanceof NotionClient.NotionException n ? "노션 응답 " + n.status : e.getClass().getSimpleName();
+            if (!problem.equals(lastProblem)) log.warn("코딩테스트 노션을 읽지 못했습니다: {}", problem);
+            lastProblem = problem;
+        }
+    }
+
+    /** 노션에서 바뀐 것을 가져온다. 화면에서 저장하는 사람이 오래 기다리지 않게 페이지마다 잠갔다 푼다 */
+    void sync() {
+        Instant began = clock.instant();
+        boolean full = Duration.between(lastFull, began).compareTo(FULL_EVERY) >= 0;
+        String from = full ? null : since.minus(SETTLE).truncatedTo(ChronoUnit.MINUTES).toString();
+        int changed = 0;
+        try {
+            List<JsonNode> rows = notion.query(problemDb, from);
+            for (JsonNode row : rows) if (saveProblem(row)) changed++;
+            List<JsonNode> pages = notion.query(solutionDb, from);
+            for (JsonNode page : pages) {
+                if (!syncPage(page)) continue;
+                // 처음 옮길 때 화면이 한 장마다 새로 받지 않게 묶어서 알린다
+                if (++changed % 20 == 0) version.incrementAndGet();
+            }
+            if (full) {
+                // 끝까지 읽은 목록에 없으면 노션에서 지운 것이다. 목록이 통째로 비면 연결이 풀린 것으로 보고 지우지 않는다
+                if (!rows.isEmpty()) changed += removeMissing(problems.findAll().stream().map(AlgorithmProblem::getId).toList(), rows, problems::deleteById);
+                // 목록을 받은 뒤에 화면에서 만든 페이지는 남긴다
+                if (!pages.isEmpty()) changed += removeMissing(solutions.rows().stream().filter(s -> s.syncedAt().isBefore(began)).map(Row::id).toList(), pages, solutions::deleteById);
+                lastFull = began;
+            }
+            since = began;
+        } finally {
+            if (changed > 0) version.incrementAndGet();
+        }
+    }
+
+    private boolean syncPage(JsonNode page) {
+        boolean fresh, changed;
+        lock.lock();
+        try {
+            AlgorithmSolution old = solutions.findById(page.path("id").asText()).orElse(null);
+            Instant edited = Instant.parse(page.path("last_edited_time").asText());
+            if (old != null && (old.getEditedAt().isAfter(edited)
+                    || old.getEditedAt().equals(edited) && !old.getSyncedAt().isBefore(edited.plus(SETTLE)))) return false;
+            Saved saved = saveSolution(page, old);
+            fresh = saved.fresh();
+            changed = saved.changed();
+        } catch (NotionClient.NotionException e) {
+            if (e.status != 400 && e.status != 404) throw e;
+            return false; // 이 페이지만 읽을 수 없다. 다음 전체 확인 때 다시 본다
+        } finally {
+            lock.unlock();
+        }
+        if (fresh) announce(page.path("id").asText());
+        return changed;
+    }
+
+    private static int removeMissing(List<String> stored, List<JsonNode> rows, java.util.function.Consumer<String> delete) {
+        Set<String> alive = rows.stream().map(r -> r.path("id").asText()).collect(Collectors.toSet());
+        List<String> gone = stored.stream().filter(id -> !alive.contains(id)).toList();
+        gone.forEach(delete);
+        return gone.size();
+    }
+
+    private boolean saveProblem(JsonNode row) {
+        String id = row.path("id").asText();
+        AlgorithmProblem old = problems.findById(id).orElse(null), next = new AlgorithmProblem();
+        JsonNode props = row.path("properties");
+        next.setId(id);
+        next.setTitle(cut(title(props), 500));
+        next.setUrl(props.path("url").path("url").asText(null));
+        next.setLevel(cut(rich(props.path("난이도")), 200));
+        next.setWeeks(cut(String.join("\n", options(props.path("주차"))), 500));
+        next.setCreatedAt(Instant.parse(row.path("created_time").asText()));
+        next.setEditedAt(Instant.parse(row.path("last_edited_time").asText()));
+        if (old != null && old.getTitle().equals(next.getTitle()) && Objects.equals(old.getUrl(), next.getUrl())
+                && Objects.equals(old.getLevel(), next.getLevel()) && old.getWeeks().equals(next.getWeeks())) return false;
+        problems.save(next);
+        return true;
+    }
+
+    // fresh: 처음 푼 것이라 알려야 한다
+    private record Saved(boolean changed, boolean fresh) {}
+
+    private Saved saveSolution(JsonNode page, AlgorithmSolution old) {
+        Instant reading = clock.instant();
+        JsonNode props = page.path("properties");
+        SolutionBody body = SolutionBody.parse(notion.blocks(page.path("id").asText())).body();
+        List<String> people = options(props.path("담당자"));
+        AlgorithmSolution next = new AlgorithmSolution();
+        next.setId(page.path("id").asText());
+        next.setProblemId(props.path("문제").path("relation").path(0).path("id").asText(null));
+        next.setMember(cut(people.isEmpty() ? title(props) : people.get(0), 100));
+        next.setBody(write(body));
+        next.setSolved(body.solved());
+        next.setResult(cut(String.join(", ", options(props.path("스스로 품"))), 200));
+        next.setTimeSpent(cut(rich(props.path("걸린시간")), 200));
+        next.setComplexity(cut(rich(props.path("시간복잡도")), 200));
+        next.setEditedAt(Instant.parse(page.path("last_edited_time").asText()));
+        next.setSyncedAt(reading);
+        // 예전에 만든 페이지를 처음 옮길 때는 조용히 넣는다. 문제를 아직 연결하지 않은 풀이는 연결한 뒤에 알린다
+        boolean quiet = old == null && Instant.parse(page.path("created_time").asText()).isBefore(reading.minus(QUIET_AGE));
+        boolean linked = next.getProblemId() != null && problems.existsById(next.getProblemId());
+        boolean told = old != null && old.isAnnounced()
+                || linked && solutions.existsByProblemIdAndMemberAndAnnouncedTrue(next.getProblemId(), next.getMember());
+        boolean fresh = next.isSolved() && linked && !told && !quiet;
+        next.setAnnounced(told || fresh || next.isSolved() && quiet);
+        boolean same = old != null && old.getBody().equals(next.getBody()) && Objects.equals(old.getProblemId(), next.getProblemId())
+                && old.getMember().equals(next.getMember()) && Objects.equals(old.getResult(), next.getResult())
+                && Objects.equals(old.getTimeSpent(), next.getTimeSpent()) && Objects.equals(old.getComplexity(), next.getComplexity());
+        solutions.save(next);
+        return new Saved(!same, fresh);
+    }
+
+    /** 매일 정해 둔 시각(기본 오전 9시)에 이번 주 문제와 푼 사람 수를 알린다. 이번 주는 노션의 가장 큰 주차다 */
+    @Scheduled(cron = "${app.algorithm.reminder-cron:0 0 9 * * *}", zone = "Asia/Seoul")
+    public void remind() {
+        List<AlgorithmProblem> all = enabled() ? problems.findAll() : List.of();
+        List<Row> written = enabled() ? solutions.rows() : List.of();
+        int week = all.stream().mapToInt(p -> weekNumber(p.getWeeks())).max().orElse(0);
+        List<String> members = members(all, written);
+        notifier.daily(week + "주차", week == 0 || members.isEmpty() ? List.of() : all.stream().filter(p -> weekNumber(p.getWeeks()) == week)
+                .sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt))
+                .map(p -> new StudyNotifier.Progress(p.getTitle(), p.getUrl(), done(p.getId(), members, written), members.size())).toList());
+    }
+
+    private static int done(String problemId, List<String> members, List<Row> solutions) {
+        return (int) solutions.stream().filter(s -> s.solved() && problemId.equals(s.problemId()) && members.contains(s.member()))
+                .map(Row::member).distinct().count();
+    }
+
+    private void announce(String id) {
+        AlgorithmSolution solution = solutions.findById(id).orElse(null);
+        AlgorithmProblem problem = solution == null || solution.getProblemId() == null ? null : problems.findById(solution.getProblemId()).orElse(null);
+        if (problem == null) return;
+        List<Row> written = solutions.rows();
+        List<String> members = members(problems.findAll(), written);
+        notifier.solved(solution.getMember(), problem.getTitle(), done(problem.getId(), members, written), members.size());
+    }
+
+    // 지금 하는 사람: 가장 최근 두 주차에 풀이 페이지가 있는 사람. 그만둔 사람은 두 주 뒤 저절로 빠진다
+    private List<String> members() { return members(problems.findAll(), solutions.rows()); }
+
+    private static List<String> members(List<AlgorithmProblem> problems, List<Row> solutions) {
+        Map<String, Integer> week = problems.stream().collect(Collectors.toMap(AlgorithmProblem::getId, p -> weekNumber(p.getWeeks())));
+        List<Integer> latest = solutions.stream().map(s -> week.getOrDefault(Objects.toString(s.problemId(), ""), 0)).filter(w -> w > 0)
+                .distinct().sorted(Comparator.reverseOrder()).limit(2).toList();
+        return solutions.stream().filter(s -> latest.contains(week.getOrDefault(Objects.toString(s.problemId(), ""), 0)))
+                .map(Row::member).filter(m -> !m.isBlank()).distinct().sorted().toList();
+    }
+
+    private static int weekNumber(String weeks) {
+        Matcher number = NUMBER.matcher(weeks);
+        return number.find() ? Integer.parseInt(number.group().substring(0, Math.min(4, number.group().length()))) : 0;
+    }
+
+    long version() { requireEnabled(); return version.get(); }
+
+    Overview overview() {
+        requireEnabled();
+        long at = version.get();
+        Overview last = cached;
+        if (last != null && last.version() == at) return last;
+        List<AlgorithmProblem> all = problems.findAll();
+        List<Row> written = solutions.rows();
+        Map<String, List<Row>> byProblem = written.stream().filter(s -> s.problemId() != null).collect(Collectors.groupingBy(Row::problemId));
+        Overview now = new Overview(at, editable(), members(all, written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
+            List<Row> mine = byProblem.getOrDefault(p.getId(), List.of());
+            return new Problem(p.getId(), p.getTitle(), p.getUrl(), p.getLevel(), Arrays.stream(p.getWeeks().split("\n")).filter(w -> !w.isBlank()).toList(),
+                    mine.stream().filter(Row::solved).map(Row::member).distinct().sorted().toList(),
+                    mine.stream().map(Row::member).distinct().sorted().toList());
+        }).toList());
+        cached = now;
+        return now;
+    }
+
+    Detail detail(String problemId) {
+        requireEnabled();
+        long at = version.get();
+        AlgorithmProblem problem = problems.findById(problemId).orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND));
+        return new Detail(at, problem.getId(), problem.getTitle(), problem.getUrl(), best(problemId).values().stream().map(this::view).toList());
+    }
+
+    // 버튼을 두 번 눌러 한 사람의 페이지가 여러 장이면 코드가 있는 것, 그중 나중에 고친 것을 쓴다
+    private Map<String, AlgorithmSolution> best(String problemId) {
+        Map<String, AlgorithmSolution> out = new TreeMap<>();
+        Comparator<AlgorithmSolution> order = Comparator.comparing(AlgorithmSolution::isSolved).thenComparing(AlgorithmSolution::getEditedAt).thenComparing(AlgorithmSolution::getId);
+        for (AlgorithmSolution s : solutions.findByProblemId(problemId)) out.merge(s.getMember(), s, (a, b) -> order.compare(a, b) >= 0 ? a : b);
+        return out;
+    }
+
+    private Solution view(AlgorithmSolution s) {
+        SolutionBody body = read(s.getBody());
+        return new Solution(s.getMember(), s.isSolved(), body.version(), body.strategy(), body.codes(), body.retro(), body.retroEditable(),
+                s.getResult(), s.getTimeSpent(), s.getComplexity());
+    }
+
+    void requireEditor(String code) {
+        requireEnabled();
+        if (!editable()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
+        if (code == null || !MessageDigest.isEqual(code.strip().getBytes(StandardCharsets.UTF_8), editCode.getBytes(StandardCharsets.UTF_8))) {
+            throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG);
+        }
+    }
+
+    /** 화면에서 고친 코드와 회고를 노션에 쓰고, 노션에 남은 결과를 돌려준다 */
+    Detail save(String problemId, Edit edit) {
+        requireEnabled();
+        String code = Objects.toString(edit.code(), "").replace("\r\n", "\n"), member = Objects.toString(edit.member(), "").strip();
+        String retro = edit.retro() == null ? null : edit.retro().replace("\r\n", "\n");
+        if (code.length() > CODE_LIMIT || retro != null && retro.length() > RETRO_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
+        if (problems.findById(problemId).isEmpty()) throw new CookieException(CookieErrorCode.NOT_FOUND);
+        boolean fresh;
+        String page;
+        lock();
+        try {
+            AlgorithmSolution mine = best(problemId).get(member);
+            if (mine == null && !members().contains(member)) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+            page = mine == null ? create(problemId, member, code, edit.language(), retro) : mine.getId();
+            if (mine != null) write(page, edit, code, retro);
+            fresh = saveSolution(notion.page(page), solutions.findById(page).orElse(null)).fresh();
+            version.incrementAndGet();
+        } catch (NotionClient.NotionException e) {
+            log.warn("코딩테스트 풀이를 노션에 쓰지 못했습니다: 노션 응답 {}", e.status);
+            throw new CookieException(CookieErrorCode.BAD_GATEWAY);
+        } finally {
+            lock.unlock();
+        }
+        if (fresh) announce(page);
+        return detail(problemId);
+    }
+
+    private void lock() {
+        try {
+            if (lock.tryLock(10, TimeUnit.SECONDS)) return;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
+    }
+
+    private void write(String page, Edit edit, String code, String retro) {
+        SolutionBody.Layout now = SolutionBody.parse(notion.blocks(page));
+        // 그사이 노션에서 바뀌었으면 덮어쓰지 않는다
+        if (!now.body().version().equals(edit.base())) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
+        SolutionBody.Change change = retro == null || retro.strip().equals(now.body().retro()) ? null : SolutionBody.diff(now.retroLines(), retro);
+        if (change != null && !now.body().retroEditable()) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+        if (change != null && change.add().size() >= BLOCK_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
+
+        SolutionBody.Code target = now.body().codes().stream().filter(c -> c.id().equals(edit.codeId())).findFirst().orElse(null);
+        if (target == null && !now.body().codes().isEmpty()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
+        if (target == null) {
+            if (!code.isBlank()) {
+                ArrayNode add = json.createArrayNode();
+                if (now.codeHeading() == null) add.add(SolutionBody.block("heading_3", "코드"));
+                notion.append(page, add.add(SolutionBody.code(code, edit.language())), now.codeHeading());
+            }
+        } else if (!target.text().equals(code) || SolutionBody.LANGUAGES.contains(edit.language()) && !target.language().equals(edit.language())) {
+            ObjectNode body = json.createObjectNode();
+            ObjectNode block = body.putObject("code");
+            block.set("rich_text", SolutionBody.richText(code));
+            if (SolutionBody.LANGUAGES.contains(edit.language())) block.put("language", edit.language());
+            notion.update(target.id(), body);
+        }
+        if (change == null) return;
+        // 새 글을 먼저 넣고 옛 글을 지워서, 중간에 끊겨도 내용이 사라지지 않게 한다
+        if (!change.add().isEmpty()) {
+            ArrayNode add = json.createArrayNode();
+            if (now.retroHeading() == null) add.add(SolutionBody.block("heading_3", "회고"));
+            notion.append(page, add.addAll(change.add()), change.after() == null ? now.retroHeading() : change.after());
+        }
+        change.remove().forEach(notion::delete);
+    }
+
+    private String create(String problemId, String member, String code, String language, String retro) {
+        ObjectNode page = json.createObjectNode();
+        page.putObject("parent").put("database_id", solutionDb);
+        ObjectNode props = page.putObject("properties");
+        props.putObject("이름").set("title", SolutionBody.richText(member));
+        props.putObject("담당자").putArray("multi_select").addObject().put("name", member);
+        props.putObject("문제").putArray("relation").addObject().put("id", problemId);
+        ArrayNode children = page.putArray("children");
+        children.add(SolutionBody.block("heading_3", "코드")).add(SolutionBody.code(code, language)).add(SolutionBody.block("heading_3", "회고"));
+        ArrayNode lines = SolutionBody.diff(List.of(), Objects.toString(retro, "")).add();
+        if (lines.size() > BLOCK_LIMIT - 3) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
+        children.addAll(lines);
+        return notion.create(page).path("id").asText();
+    }
+
+    private void requireEnabled() { if (!enabled()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE); }
+
+    private static String title(JsonNode props) {
+        for (JsonNode prop : props) if (prop.path("type").asText().equals("title")) return join(prop.path("title"));
+        return "";
+    }
+    private static String rich(JsonNode prop) { return join(prop.path("rich_text")); }
+    private static String join(JsonNode parts) {
+        StringBuilder out = new StringBuilder();
+        for (JsonNode part : parts) out.append(part.path("plain_text").asText());
+        return out.toString().strip();
+    }
+    private static List<String> options(JsonNode prop) {
+        List<String> out = new ArrayList<>();
+        for (JsonNode option : prop.path("multi_select")) out.add(option.path("name").asText());
+        return out;
+    }
+    private static String cut(String text, int max) { return text.length() <= max ? text : text.substring(0, max); }
+
+    private String write(SolutionBody body) {
+        try { return json.writeValueAsString(body); } catch (JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+    private SolutionBody read(String body) {
+        try { return json.readValue(body, SolutionBody.class); } catch (JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+}
