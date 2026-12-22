@@ -131,6 +131,10 @@ app:
     channel: ${ALGORITHM_MATTERMOST_CHANNEL:}
     reminder-link: ${ALGORITHM_REMINDER_LINK:}
     reminder-cron: ${ALGORITHM_REMINDER_CRON:0 0 9 * * *}
+    # 백준허브, 코드트리가 풀이를 올리는 공개 저장소. 이름=계정/저장소를 쉼표로 잇는다. 비우면 가져오지 않는다
+    github-sources: ${ALGORITHM_GITHUB_SOURCES:}
+    # 없어도 된다. 저장소를 세 곳 이상 볼 때만 요청 한도를 늘리려고 넣는다
+    github-token: ${ALGORITHM_GITHUB_TOKEN:}
   # 학습 메일 구독(웹 필수지식). 메일 서버(MAIL_HOST)가 있어야 켜진다
   newsletter:
     cron: ${NEWSLETTER_CRON:0 30 8 * * MON-FRI}
