@@ -43,7 +43,7 @@ function Spark({ values }: { values: number[] }) {
   );
 }
 
-// 숫자 카드. 다른 탭(pages/AdminPage.tsx, UsageInsights.tsx)도 같이 쓴다. tone을 안 주면 놓인 순서대로 색이 정해진다. 글자 값("정상" 등)은 그대로 보인다
+// 숫자 카드. 다른 탭(pages/admin/, UsageInsights.tsx)도 같이 쓴다. tone을 안 주면 놓인 순서대로 색이 정해진다. 글자 값("정상" 등)은 그대로 보인다
 export function Kpi({ label, value, unit = '명', note, badge, tone, children }: { label: string; value?: number | string | null; unit?: string; note?: string; badge?: { text: string; up: boolean } | null; tone?: string; children?: React.ReactNode }) {
   return (
     <article className="ad-kpi" style={tone ? { '--ad-tone': tone } as React.CSSProperties : undefined}>
