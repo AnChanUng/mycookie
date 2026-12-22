@@ -4,12 +4,14 @@ import com.csstudy.backend.entity.Answer;
 import com.csstudy.backend.entity.Question;
 import com.csstudy.backend.repository.AnswerRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -23,7 +25,7 @@ class GradingWeightsTest {
         }
     }
 
-    @Test void scoreConceptsIndependentlyOfLengthAndStructure() throws IOException {
+    private Map<String, Question> loadNotes() throws IOException {
         var notes = new HashMap<String, Question>();
         var files = new PathMatchingResourcePatternResolver().getResources("classpath*:content/**/*.md");
         for (var file : files) {
@@ -38,6 +40,27 @@ class GradingWeightsTest {
             assertTrue(terms.stream().allMatch(k -> k.weight() == 1)
                     || terms.stream().mapToInt(GradingKeyword::weight).sum() == 100, title);
         }
+        return notes;
+    }
+
+    @Test void pairedAnswersOnlyCreditTheTargetConceptWhenExplained() throws IOException {
+        var rows = new ClassPathResource("grading-concept-pairs.tsv")
+                .getContentAsString(StandardCharsets.UTF_8).lines().toList();
+        var notes = loadNotes();
+        assertEquals(24, rows.size());
+        for (String row : rows) {
+            String[] fields = row.split("\t");
+            assertEquals(4, fields.length, row);
+            var note = notes.get(fields[0]);
+            var terms = GradingRubrics.find(note);
+            var concept = terms.stream().filter(k -> k.name().equals(fields[1])).findFirst().orElseThrow();
+            assertTrue(new GradingEvidence(terms, note.getAnswer(), fields[2]).supports(concept), row);
+            assertFalse(new GradingEvidence(terms, note.getAnswer(), fields[3]).supports(concept), row);
+        }
+    }
+
+    @Test void scoreConceptsIndependentlyOfLengthAndStructure() throws IOException {
+        var notes = loadNotes();
         var questions = mock(QuestionService.class);
         var answers = mock(AnswerRepository.class);
         var service = new GradingService(answers, questions);

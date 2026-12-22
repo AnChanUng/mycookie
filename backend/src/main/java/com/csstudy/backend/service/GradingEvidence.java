@@ -37,7 +37,7 @@ final class GradingEvidence {
     private static final Pattern COPULA = Pattern.compile("^(?:이다|입니다|다|임|이에요|예요|이야)?$");
     private static final Pattern MENTION_ONLY = Pattern.compile(
             "(?:라는|이라는|란)\\s*(?:용어|단어|이름|말|키워드)(?:만|를|을|가|이|이다|입니다|뿐)?\\s*"
-            + "(?:들어|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르"
+            + "(?:들어|들었|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르"
             + "|(?:모르겠|모른다|모릅니다|몰라요?|모르지만|모르$|설명할\\s*수\\s*없)");
     private static final Pattern NO_INTERFERENCE = Pattern.compile(
             "(?:영향을?미치|간섭하)지않(?:아야|게|도록|는다|습니다)");
@@ -119,6 +119,10 @@ final class GradingEvidence {
                     && relevant.stream().anyMatch(Claim::structured)) continue;
             // A definition or table row may have no sentence ending. Require surrounding
             // content from the same reference clause, beyond the keyword itself.
+            // A code comment documents the example. A short negative fragment
+            // shared with the reference cannot on its own support or revoke credit.
+            if (claim.text.startsWith("//") && claim.negative && !PREDICATE.matcher(claim.text).find()
+                    && relevant.stream().anyMatch(ref -> ref.text.equals(claim.text))) continue;
             boolean grounded = claim.context.length() >= 3 && (KOREAN.matcher(claim.context).find()
                     || claim.text.matches(".*[{}=].*|.*[a-z]\\(.*\\).*") && claim.context.matches("[a-z]{5,}")) && relevant.stream()
                     .anyMatch(ref -> ref.negative == claim.negative && ref.context.contains(claim.context));
@@ -135,13 +139,18 @@ final class GradingEvidence {
         if (parts.size() != 2) return false;
         // Bind only adjacent explanations. A later denial invalidates the pair.
         GradingKeyword previous = null;
+        // Independently explained sections can have examples between their headings.
+        var sections = new java.util.HashSet<GradingKeyword>();
         boolean pair = false;
         for (var claim : claims) {
             GradingKeyword current = null;
             for (var component : parts) {
                 boolean direct = claim.mentions(component);
                 if (!direct && !claim.introducedBy(component)) continue;
-                if (claim.negative) return false;
+                boolean section = claim.introducedBy(component) && claim.context.length() >= 3
+                        && reference.stream().anyMatch(ref -> ref.introducedBy(component) && claim.sameValue(ref));
+                if (claim.negative && !section) return false;
+                if (section) sections.add(component);
                 String term = component.name().replace(" ", "").toLowerCase(Locale.ROOT);
                 boolean explained = direct && PREDICATE.matcher(claim.text).find()
                         && !COPULA.matcher(context(claim.text, List.of(term))).matches();
@@ -153,7 +162,7 @@ final class GradingEvidence {
             }
             previous = current;
         }
-        return pair;
+        return pair || sections.containsAll(parts);
     }
 
     private static boolean sameRelation(Claim reference, Claim answer) {
@@ -181,7 +190,7 @@ final class GradingEvidence {
         var lines = text.lines().iterator();
         while (lines.hasNext()) {
             String line = lines.next();
-            String plain = line.replace("*", "").replace("`", "").strip().toLowerCase(Locale.ROOT);
+            String plain = line.replace("**", "").replace('×', '*').replace("`", "").strip().toLowerCase(Locale.ROOT);
             if (line.strip().startsWith("```")) {
                 // Preserve normal claim parsing within blocks (including diagrams).
                 // A heading can additionally be supported by the same literal code example.
