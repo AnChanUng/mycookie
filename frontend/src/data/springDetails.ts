@@ -31,9 +31,10 @@ export const SPRING_DETAILS = {
   w01: { tips: ['요청이 컨트롤러까지 오기 전에 Filter, 그다음 Interceptor의 preHandle이 실행됩니다. 이 순서를 그림으로 그릴 수 있으면 Filter와 Interceptor 질문도 함께 풀립니다.'] },
   w02: { tips: ['@RequestParam, @RequestBody 같은 인자를 채우는 일은 HandlerAdapter 안의 ArgumentResolver가 합니다. 로그인 사용자를 인자로 받는 @LoginUser 같은 기능도 이걸 직접 만들어 구현합니다.'] },
   w03: { tips: ['반대로 @RestController에서 HTML 뷰를 보여 주고 싶다면 ModelAndView를 반환하거나 컨트롤러를 나눕니다.'] },
+  // 근거: https://docs.spring.io/spring-security/reference/6.5/servlet/integrations/cors.html
   w04: {
     fix: '@Configuration\nclass WebConfig implements WebMvcConfigurer {\n    @Override\n    public void addCorsMappings(CorsRegistry registry) {\n        registry.addMapping("/api/**").allowedOrigins("https://example.com");\n    }\n}',
-    tips: ['Spring Security를 쓰면 보안 필터가 먼저 요청을 받으므로 http.cors()도 함께 켜야 preflight가 막히지 않습니다.'],
+    tips: ['Spring Security를 쓰면 보안 필터가 먼저 요청을 받으므로 http.cors(Customizer.withDefaults())도 함께 켜야 preflight가 막히지 않습니다.'],
   },
   w05: { tips: ['쿼리 스트링 page=abc처럼 int로 바꿀 수 없는 값이 오면 MethodArgumentTypeMismatchException으로 400이 납니다.'] },
   w06: { tips: ['JSON 필드 이름이 자바 필드와 다르면 @JsonProperty("user_name")으로 맞춥니다. 모르는 필드가 와도 Boot의 기본 ObjectMapper는 무시하도록 설정돼 있습니다.'] },
@@ -44,7 +45,8 @@ export const SPRING_DETAILS = {
   },
   w09: { tips: ['그래서 요청마다 쓴 자원(MDC 로그 값, ThreadLocal)을 지우는 정리 코드는 반드시 afterCompletion에 둡니다.'] },
   w10: { tips: ['@ExceptionHandler(Exception.class) 같은 최후의 핸들러는 꼭 ERROR 로그를 남겨 둡니다. 그렇지 않으면 예상 못 한 예외가 조용히 500으로만 끝나 원인을 찾기 어렵습니다.'] },
-  w11: { tips: ['@RequestParam이나 @PathVariable에 붙인 @Min 같은 검증은 Spring 6.1부터 메서드 검증으로 처리되어 HandlerMethodValidationException이 납니다. 예외 종류가 달라 핸들러를 따로 둡니다.'] },
+  // 근거: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html
+  w11: { tips: ['@RequestParam이나 @PathVariable에 붙인 @Min 같은 검증은 Spring 6.1부터 메서드 검증으로 처리되어 HandlerMethodValidationException이 납니다. 다만 컨트롤러 클래스에 @Validated가 붙어 있으면 AOP 프록시가 검증해 ConstraintViolationException이 납니다. 예외 종류가 달라 핸들러를 따로 둡니다.'] },
   w12: { tips: ['보안 필터 체인을 디버깅할 때는 logging.level.org.springframework.security=DEBUG를 켜면 어떤 필터에서 막혔는지 순서대로 보입니다.'] },
   w13: { tips: ['Spring Security에서는 인증 실패를 AuthenticationEntryPoint(401), 인가 실패를 AccessDeniedHandler(403)가 처리합니다. JSON 응답으로 바꾸려면 이 둘을 구현합니다.'] },
   w14: { tips: ['JWT는 보통 짧은 액세스 토큰(분 단위)과 긴 리프레시 토큰을 함께 씁니다. 리프레시 토큰은 서버(DB, Redis)에 저장해 로그아웃 시 지울 수 있게 합니다.'] },
@@ -53,7 +55,8 @@ export const SPRING_DETAILS = {
   d02: { tips: ['IDENTITY에서는 INSERT를 묶어 보내는 JDBC 배치가 동작하지 않습니다. 대량 저장이 많다면 SEQUENCE 전략이나 JdbcTemplate의 batchUpdate를 고려합니다.'] },
   d03: { tips: ['setter를 열어 두면 어디서든 값이 바뀌어 변경 추적이 어렵습니다. 실무에서는 changeName처럼 의도가 드러나는 메서드만 엔티티에 둡니다.'] },
   d04: { tips: ['merge는 준영속 엔티티의 모든 필드로 덮어써 null도 그대로 반영합니다. 그래서 실무에서는 merge보다 다시 조회해서 바꿀 값만 고치는 방식을 권합니다.'] },
-  d05: { tips: ['MySQL InnoDB의 REPEATABLE READ는 갭 락 덕분에 일반적인 팬텀 읽기도 대부분 막는 점이 표준 설명과 달라 면접에서 자주 묻습니다.'] },
+  // 근거: https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html
+  d05: { tips: ['MySQL InnoDB의 REPEATABLE READ는 일반 SELECT는 스냅샷으로, FOR UPDATE 같은 잠금 읽기는 갭 락과 넥스트 키 락으로 팬텀 읽기를 대부분 막는 점이 표준 설명과 달라 면접에서 자주 묻습니다.'] },
   d06: {
     fix: '// 연관관계 편의 메서드: 주인 쪽과 반대쪽을 함께 맞춘다\npublic void changeTeam(Team team) {\n    this.team = team;\n    team.getMembers().add(this);\n}',
     tips: ['반대로 주인(Member.team)만 넣고 team.getMembers()에 추가하지 않으면 DB는 맞지만 같은 트랜잭션 안의 컬렉션은 비어 보입니다. 그래서 양쪽을 함께 맞춥니다.'],
@@ -63,7 +66,8 @@ export const SPRING_DETAILS = {
     tips: ['EAGER는 필요 없는 화면에서도 연관 엔티티를 가져오고 JPQL에서 N+1을 만들기 쉬워, 실무에서는 모두 LAZY로 두는 것이 원칙입니다.'],
   },
   d08: { tips: ['DTO로 바꿀 때도 서비스 안에서 바꿔야 합니다. 컨트롤러에서 엔티티를 받아 DTO로 바꾸면 같은 예외가 납니다.'] },
-  d09: { tips: ['관리자 화면처럼 트래픽이 적은 곳은 켜고, 고객용 API는 끄는 식으로 서비스를 나누기도 합니다. Spring Boot는 켜져 있으면 기동할 때 경고 로그를 남깁니다.'] },
+  // 근거: https://github.com/spring-projects/spring-boot/blob/3.5.x/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/orm/jpa/JpaBaseConfiguration.java
+  d09: { tips: ['관리자 화면처럼 트래픽이 적은 곳은 켜고, 고객용 API는 끄는 식으로 서비스를 나누기도 합니다. Spring Boot는 이 값을 직접 정하지 않고 기본값으로 켜 두면 기동할 때 경고 로그를 남깁니다.'] },
   d10: { tips: ['N+1은 로그를 보지 않으면 모릅니다. 테스트에서 실행된 쿼리 수를 세는 도구(Hibernate Statistics 등)로 회귀를 막기도 합니다.'] },
   d11: { tips: ['면접에서 "N+1을 EAGER로 해결할 수 있나?"는 함정 질문입니다. JPQL에서는 해결되지 않고 시점만 당겨진다고 답하면 됩니다.'] },
   d12: {
