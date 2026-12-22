@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 라운지 실시간 연결(SSE). 접속자가 몰려도 메시지가 조용히 사라지거나, 느린 한 사람이 모두를 막지 않게 한다.
@@ -33,17 +32,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class LoungeStreamService {
 
-    private static final int QUEUE_PER_CLIENT = 256;
-
-    // 번호(없으면 null), 보낼 이름과 이미 만든 JSON 문자열. SseEventBuilder는 보낼 때 내용을 바꾸므로 접속자마다 새로 만든다
-    private record Event(String id, String name, String body) {}
-
     /** 다시 붙은 화면이 놓친 글 하나와 그 이벤트 번호. */
     public record Missed(String id, Map<String, Object> row) {}
 
     private final ObjectMapper json;
     private final int maxClients;
-    private final Set<Client> clients = ConcurrentHashMap.newKeySet();
+    private final Set<SseConnection> clients = ConcurrentHashMap.newKeySet();
     private final ExecutorService delivery;
 
     public LoungeStreamService(ObjectMapper json,
@@ -58,50 +52,6 @@ public class LoungeStreamService {
         });
     }
 
-    private final class Client {
-        final SseEmitter emitter = new SseEmitter(120_000L);
-        final BlockingQueue<Event> queue = new ArrayBlockingQueue<>(QUEUE_PER_CLIENT);
-        final AtomicBoolean draining = new AtomicBoolean();
-        volatile boolean closed;
-
-        void offer(Event event) {
-            if (closed) return;
-            if (!queue.offer(event)) {   // 너무 밀린 연결은 끊고 다시 붙게 한다(다시 붙으면 놓친 글을 받는다)
-                close();
-                return;
-            }
-            schedule();
-        }
-
-        void schedule() {
-            if (draining.compareAndSet(false, true)) delivery.execute(this::drain);
-        }
-
-        void drain() {
-            try {
-                Event event;
-                while (!closed && (event = queue.poll()) != null) {
-                    var message = SseEmitter.event();
-                    if (event.id() != null) message.id(event.id());
-                    emitter.send(message.name(event.name()).data(event.body(), MediaType.APPLICATION_JSON));
-                }
-            } catch (IOException | IllegalStateException error) {
-                close();
-            } finally {
-                draining.set(false);
-                if (!closed && !queue.isEmpty()) schedule();
-            }
-        }
-
-        void close() {
-            if (closed) return;
-            closed = true;
-            clients.remove(this);
-            queue.clear();
-            try { emitter.complete(); } catch (Exception ignored) { /* 이미 끊김 */ }
-        }
-    }
-
     /** 연결을 연다. 상한을 넘으면 null을 돌려준다(호출한 쪽이 "가득 참"을 알려 주고 화면은 몇 초마다 조회로 바꾼다). */
     public SseEmitter subscribe(Map<String, Object> snapshot, String id) {
         return open(List.of(event(id, "messages", snapshot)));
@@ -109,19 +59,15 @@ public class LoungeStreamService {
 
     /** 끊겼다 다시 붙은 연결. 놓친 글을 새 글과 같은 모양으로 하나씩 보내고, 참여자 목록으로 마무리한다. 상한을 넘으면 null. */
     public SseEmitter resume(List<Missed> missed, long epoch, Object online, Object participants) {
-        List<Event> events = new ArrayList<>();
+        List<SseConnection.Event> events = new ArrayList<>();
         for (Missed m : missed) events.add(event(m.id(), "message", Map.of("message", m.row(), "epoch", epoch)));
         events.add(event(null, "presence", Map.of("online", online, "participants", participants)));
         return open(events);
     }
 
-    private SseEmitter open(List<Event> first) {
+    private SseEmitter open(List<SseConnection.Event> first) {
         if (clients.size() >= maxClients) return null;
-        Client client = new Client();
-        client.emitter.onCompletion(client::close);
-        client.emitter.onTimeout(client::close);
-        client.emitter.onError(error -> client.close());
-        client.queue.addAll(first);   // 처음 보낼 것을 대기열에 넣은 뒤 등록해, 새 글이 앞서 나가지 않게 한다
+        SseConnection client = new SseConnection(delivery, first, clients::remove);
         clients.add(client);
         client.schedule();
         return client.emitter;
@@ -153,29 +99,28 @@ public class LoungeStreamService {
     public int connected() { return clients.size(); }
 
     private void broadcast(String id, String name, Object data) {
-        Event event = event(id, name, data);
-        for (Client client : clients) client.offer(event);
+        SseConnection.Event event = event(id, name, data);
+        for (SseConnection client : clients) client.offer(event);
     }
 
-    private Event event(String id, String name, Object data) {
+    private SseConnection.Event event(String id, String name, Object data) {
         String body;
         try {
             body = json.writeValueAsString(data);   // 접속자 수와 관계없이 한 번만 만든다
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
-        return new Event(id, name, body);
+        return new SseConnection.Event(id, name, body);
     }
 
     @Scheduled(fixedDelay = 15000)
     public void heartbeat() {
-        Event beat = new Event(null, "heartbeat", "\"\"");
-        for (Client client : clients) client.offer(beat);
+        for (SseConnection client : clients) client.offer(SseConnection.HEARTBEAT);
     }
 
     @PreDestroy
     public void close() {
-        clients.forEach(Client::close);
+        clients.forEach(SseConnection::close);
         delivery.shutdownNow();
     }
 }

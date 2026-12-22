@@ -7,6 +7,7 @@ import com.csstudy.backend.entity.*;
 import com.csstudy.backend.repository.*;
 import com.csstudy.backend.service.AuthService;
 import com.csstudy.backend.service.ChatReactionService;
+import com.csstudy.backend.service.NotificationService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class DirectChatController {
     private final DirectThreadRepository threads;
     private final DirectMessageRepository messages;
     private final ChatReactionService reactions;
+    private final NotificationService notifications;
     private static final int SEARCH_LIMIT = 8;
     private static final int MEMBERS_MAX = 50;
 
@@ -107,14 +109,26 @@ public class DirectChatController {
         users.findForUpdate(initial.getLowUser()).orElseThrow();
         // Refresh after locking to observe a concurrently committed request.
         entityManager.refresh(initial);
-        String action = body.getOrDefault("action","");
+        String action = body.getOrDefault("action",""), group = NotificationService.friendGroup(id);
+        Long peer = me.equals(initial.getLowUser()) ? initial.getHighUser() : initial.getLowUser();
         switch (action) {
-            case "request" -> { if (!initial.isFriends() && initial.getRequestedBy()==null) initial.setRequestedBy(me); }
+            case "request" -> {
+                if (!initial.isFriends() && initial.getRequestedBy()==null) {
+                    initial.setRequestedBy(me);
+                    notifications.send(peer, Notification.Kind.FRIEND_REQUEST, group, me, String.valueOf(id));
+                }
+            }
             case "accept" -> {
                 if (initial.getRequestedBy()==null || me.equals(initial.getRequestedBy())) throw new CookieException(CookieErrorCode.CONFLICT);
                 initial.setFriends(true); initial.setRequestedBy(null);
+                notifications.settle(me, group);
+                notifications.send(peer, Notification.Kind.FRIEND_ACCEPTED, group, me, String.valueOf(id));
             }
-            case "remove" -> { initial.setFriends(false); initial.setRequestedBy(null); }
+            case "remove" -> {
+                initial.setFriends(false); initial.setRequestedBy(null);
+                // 요청을 거두거나 거절했으면 양쪽에 남은 요청 알림도 정리한다
+                notifications.settle(me, group); notifications.settle(peer, group);
+            }
             default -> throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         }
         return row(initial,me);
@@ -148,11 +162,12 @@ public class DirectChatController {
     public Map<String,Boolean> read(@PathVariable Long id,@RequestBody Map<String,Long> body,HttpServletRequest request) {
         Long me=auth.requireUser(request).getId(); owned(id,me);
         messages.markRead(id,me,body.getOrDefault("last",0L),Instant.now());
+        if (messages.countByThreadIdAndSenderIdNotAndReadAtIsNull(id,me) == 0) notifications.settle(me, NotificationService.messageGroup(id));
         return Map.of("ok",true);
     }
     @PostMapping("/{id}/messages")
     public Map<String,Long> send(@PathVariable Long id,@RequestBody Map<String,String> body,HttpServletRequest request) {
-        Long me=auth.requireUser(request).getId(); owned(id,me);
+        Long me=auth.requireUser(request).getId(); DirectThread thread=owned(id,me);
         String text=body.getOrDefault("text","").trim(), client=body.getOrDefault("clientId","");
         if(text.isBlank() || text.length()>1000 || !client.matches("[a-zA-Z0-9-]{1,36}")) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         users.findForUpdate(me).orElseThrow();
@@ -163,6 +178,9 @@ public class DirectChatController {
         }
         if(messages.findTopBySenderIdOrderByIdDesc(me).filter(m -> m.getCreatedAt().isAfter(Instant.now().minusSeconds(1))).isPresent()) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS);
         DirectMessage m=new DirectMessage();m.setThreadId(id);m.setSenderId(me);m.setClientId(client);m.setText(text);m.setCreatedAt(Instant.now());
-        return Map.of("id",messages.save(m).getId());
+        Long saved=messages.save(m).getId();
+        notifications.send(me.equals(thread.getLowUser()) ? thread.getHighUser() : thread.getLowUser(), Notification.Kind.MESSAGE,
+                NotificationService.messageGroup(id), me, String.valueOf(id));
+        return Map.of("id",saved);
     }
 }
