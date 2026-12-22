@@ -330,6 +330,16 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 한_장을_옮기지_못해도_나머지는_옮기고_막힌_까닭을_알려_준다() {
+        String broken = page("가", "a");
+        page("나", "b");
+        notion.solutions.get(broken).put("created_time", "이상한 값");
+        study.sync();
+        assertThat(study.detail(problem).solutions()).extracting(AlgorithmStudy.Solution::member).containsExactly("나");
+        assertThat(study.version()).isPositive();
+    }
+
+    @Test
     void AI_리뷰는_이름을_보내지_않고_같은_코드는_다시_묻지_않는다() throws Exception {
         page("가나다", "one\ntwo");
         study.sync();

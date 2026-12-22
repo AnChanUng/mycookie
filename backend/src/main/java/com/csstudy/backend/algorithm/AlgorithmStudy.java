@@ -42,6 +42,8 @@ import java.util.stream.Collectors;
 public class AlgorithmStudy {
 
     record Overview(long version, boolean editable, List<String> members, List<Problem> problems) {}
+    /** 노션과 맞춘 상태. problem은 마지막 확인이 실패한 까닭이고, 잘 됐으면 비어 있다 */
+    record Status(Instant syncedAt, String problem, int pages, int skipped) {}
     record Problem(String id, String title, String url, String level, List<String> weeks, List<String> solved, List<String> written) {}
     record Detail(long version, String id, String title, String url, List<Solution> solutions) {}
     record Solution(String member, boolean solved, String base, String strategy, List<SolutionBody.Code> codes, String retro,
@@ -75,6 +77,9 @@ public class AlgorithmStudy {
     });
     private final ReentrantLock lock = new ReentrantLock();
     private volatile Overview cached;
+    private volatile Status status = new Status(null, "", 0, 0);
+    private int seen, skipped;
+    private String pageProblem = "";
     private Instant lastFull = Instant.EPOCH;
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
@@ -118,10 +123,12 @@ public class AlgorithmStudy {
         try {
             sync();
             lastProblem = "";
+            status = new Status(clock.instant(), pageProblem, seen, skipped);
         } catch (RuntimeException e) {
             String problem = e instanceof NotionClient.NotionException n ? "노션 응답 " + n.status : e.getClass().getSimpleName();
             if (!problem.equals(lastProblem)) log.warn("코딩테스트 노션을 읽지 못했습니다: {}", problem);
             lastProblem = problem;
+            status = new Status(status.syncedAt(), problem, seen, skipped);
         }
     }
 
@@ -135,6 +142,7 @@ public class AlgorithmStudy {
             List<JsonNode> rows = notion.query(problemDb, from);
             for (JsonNode row : rows) if (saveProblem(row)) changed++;
             List<JsonNode> pages = notion.query(solutionDb, from);
+            if (full) { seen = pages.size(); skipped = 0; pageProblem = ""; }
             for (JsonNode page : pages) {
                 if (!syncPage(page)) continue;
                 // 처음 옮길 때 화면이 한 장마다 새로 받지 않게 묶어서 알린다
@@ -166,13 +174,24 @@ public class AlgorithmStudy {
             changed = saved.changed();
         } catch (NotionClient.NotionException e) {
             if (e.status != 400 && e.status != 404) throw e;
-            return false; // 이 페이지만 읽을 수 없다. 다음 전체 확인 때 다시 본다
+            return skip(page, "노션 응답 " + e.status); // 이 페이지만 읽을 수 없다. 다음 전체 확인 때 다시 본다
+        } catch (RuntimeException e) {
+            return skip(page, e.getClass().getSimpleName()); // 한 장이 잘못돼도 나머지는 옮긴다
         } finally {
             lock.unlock();
         }
         if (fresh) announce(page.path("id").asText());
         return changed;
     }
+
+    private boolean skip(JsonNode page, String problem) {
+        if (!problem.equals(pageProblem)) log.warn("코딩테스트 풀이 한 장을 옮기지 못했습니다: {} ({})", problem, page.path("id").asText());
+        pageProblem = problem;
+        skipped++;
+        return false;
+    }
+
+    Status status() { requireEnabled(); return status; }
 
     private static int removeMissing(List<String> stored, List<JsonNode> rows, java.util.function.Consumer<String> delete) {
         Set<String> alive = rows.stream().map(r -> r.path("id").asText()).collect(Collectors.toSet());

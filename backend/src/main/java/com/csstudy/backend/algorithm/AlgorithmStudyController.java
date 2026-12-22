@@ -27,6 +27,10 @@ class AlgorithmStudyController {
     @GetMapping("/version")
     Map<String, Long> version() { return Map.of("version", study.version()); }
 
+    // 노션을 언제까지 읽었고 무엇에 막혔는지
+    @GetMapping("/status")
+    AlgorithmStudy.Status status() { return study.status(); }
+
     @GetMapping("/problems/{id}")
     AlgorithmStudy.Detail detail(@PathVariable String id) { return study.detail(id); }
 

@@ -204,7 +204,8 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
 
   const groups = groupByWeek(study.problems);
   const week = fromCode(params.get('w'), groups.map(g => g.week));
-  const list = groups.find(g => g.week === week)?.problems || [];
+  // 전체 목록에서 들어왔으면 그 문제의 주차 안에서 앞뒤로 넘긴다
+  const list = groups.find(g => g.week === (week || problemWeeks(problem)[0]))?.problems || [];
   const at = list.findIndex(p => p.id === problem.id);
   const url = safeUrl(problem.url), platform = platformOf(problem);
   const solutions = detail?.solutions || [];

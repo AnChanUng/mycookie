@@ -260,6 +260,8 @@ services:
       KAFKA_GROUP_ID: cookie-staging
       # 스테이징에서는 학습 메일을 보내지 않는다
       NEWSLETTER_DAILY_LIMIT: "0"
+      # 코딩테스트 스터디는 운영에서만 노션과 맞춘다. 둘 다 돌면 노션 한도를 나눠 쓰고 알림도 두 번 간다
+      ALGORITHM_NOTION_KEY: ""
 
   frontend-prod:
     <<: *frontend
