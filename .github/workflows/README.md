@@ -16,6 +16,7 @@
 ## 고칠 때
 
 - **위험도 경로 추가:** [pr_risk.py](../scripts/pr_risk.py)의 `RULES`에 넣고 [test_pr_risk.py](../scripts/test_pr_risk.py)에 예를 적는다.
+- **판정 규칙 변경:** 위험도 검사는 `dev`에 있는 규칙으로 판정하므로, 규칙을 고친 PR에는 새 규칙이 적용되지 않고 병합된 뒤부터 적용된다.
 - **리뷰어 변경:** [reviewers.txt](../reviewers.txt)만 고친다.
 - **Java, Node 버전:** `ci.yml` 맨 위 `env`에 있다. Java는 운영 이미지(`backend/Dockerfile`)와 같게 둔다.
 - **외부 액션:** 태그는 나중에 다른 코드로 바뀔 수 있어 커밋 값으로 고정하고 버전은 주석으로 적는다. 태그로 쓰면 Semgrep 검사가 막는다.
