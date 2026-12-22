@@ -39,6 +39,18 @@ final class GradingPhrase {
     );
 
     static boolean matches(String form, String answer) {
+        if (form.equals("상태 변화 알림")) {
+            return answer.matches(".*상태[가를의]?\\s*(?:변화|변경|바뀌).*")
+                    && answer.matches(".*(?:알린|알리|알림|통지|통보).*");
+        }
+        if (form.equals("인접 요소 비교")) {
+            return TERMS.get("인접").matcher(answer).find() && TERMS.get("요소").matcher(answer).find()
+                    && TERMS.get("비교").matcher(answer).find();
+        }
+        if (form.equals("조건부 교환")) {
+            return TERMS.get("교환").matcher(answer).find()
+                    && answer.matches(".*(?:크면|크다면|작으면|작다면|맞지 않으면|바뀌어 있으면|잘못되면|어긋나면|역순이면|when needed|if necessary|out of order).*");
+        }
         if (!form.matches("[가-힣a-zA-Z /]+")) return false;
         if (!form.contains("/")) {
             // Keep every word of the concept, allowing particles between them.

@@ -22,6 +22,8 @@ final class GradingEvidence {
     private static final Pattern PREDICATE = Pattern.compile(
             "[가-힣](?:다|요|함|됨|음|하며|지만|하는|되는|한다면|않고|해야|하여|되어|한다는)$"
             + "|(?i:\\b(?:is|are|does|allows|ensures|provides|uses|prevents|requires|compares?|swaps?|exchanges?)\\b)");
+    private static final Pattern GENERIC_CONTEXT = Pattern.compile(
+            "(?:먼저|첫째|둘째|반면|예를들어|예시|장점|단점|장단점|차이점|특징|개념|과|와|및|을|를|의){0,16}(?:비교|설명|나열|소개)(?:한다|합니다)");
     private static final Pattern FILLER = Pattern.compile(
             "(?:^|\\s)(?:장점|단점|이점|예시|비교|차이|먼저|첫째|반면|예를 들어|장단점)(?=\\s|$)");
     private static final Pattern SEPARATORS = Pattern.compile("[\\p{P}\\p{S}\\d\\s]+");
@@ -79,7 +81,8 @@ final class GradingEvidence {
         boolean supported = false;
         for (Claim claim : claims) {
             boolean direct = claim.mentions(keyword);
-            if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()) continue;
+            if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()
+                    || (claim.text.contains(",") && GENERIC_CONTEXT.matcher(claim.context).matches())) continue;
             if (direct && order != null) {
                 var decision = order.check(claim.compact);
                 if (decision == GradingReplacementOrder.Decision.CONTRADICTED) return false;

@@ -4,7 +4,11 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 /** 모범 답안에 명시된 이름만 묶는다. 약어를 자동으로 만들어 내지 않는다. */
-record GradingKeyword(String name, Set<String> forms) {
+record GradingKeyword(String name, Set<String> forms, int weight) {
+    GradingKeyword(String name, Set<String> forms) {
+        this(name, forms, 1);
+    }
+
     private static final Pattern PAIR = Pattern.compile(
             "^([가-힣A-Za-z0-9 -]{1,30}?)\\s*\\(([A-Za-z0-9][A-Za-z0-9 '-]{0,29})\\)$");
 

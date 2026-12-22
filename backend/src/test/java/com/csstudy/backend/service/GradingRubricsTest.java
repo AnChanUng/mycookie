@@ -68,10 +68,13 @@ class GradingRubricsTest {
         when(answers.save(any(Answer.class))).thenAnswer(call -> call.getArgument(0));
         var result = service.gradeAnswer(1L,
                 "It compares neighboring values and swaps them when needed. Average time is O(n²).", null);
-        assertEquals(List.of("인접 요소 비교/교환", "O(n^2) 시간 복잡도"), result.getMatchedKeywords());
+        assertEquals(List.of("인접 요소 비교", "조건부 교환", "O(n^2) 시간 복잡도"), result.getMatchedKeywords());
         assertEquals(model, result.getModelAnswer());
         assertTrue(service.gradeAnswer(1L, "인접한 두 원소를 비교하고 순서가 맞지 않으면 교환한다.", null)
-                .getMatchedKeywords().contains("인접 요소 비교/교환"));
+                .getMatchedKeywords().containsAll(List.of("인접 요소 비교", "조건부 교환")));
+        assertEquals(80, result.getScore());
+        assertEquals(100, service.gradeAnswer(1L,
+                "인접한 두 원소를 비교해 앞이 더 크면 교환하는 과정을 반복한다. 평균 시간은 O(n²)이다.", null).getScore());
         for (String answer : List.of("장점과 단점을 설명한다.", "인접 요소 비교/교환, 안정 정렬",
                 "불안정 정렬이다.", "시간 복잡도는 O(n log n)이다.",
                 "It does not compare adjacent elements or swap them.")) {
