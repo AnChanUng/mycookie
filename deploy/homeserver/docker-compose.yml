@@ -258,6 +258,9 @@ services:
       REDIS_KEY_PREFIX: "staging:"
       KAFKA_TOPIC_PREFIX: staging
       KAFKA_GROUP_ID: cookie-staging
+      # 스터디 알림은 운영에서만 보낸다. 방과 웹훅이 있으면 스테이징도 같은 아침 알림을 보낸다
+      ALGORITHM_MATTERMOST_CHANNEL: ""
+      ALGORITHM_MATTERMOST_WEBHOOK_URL: ""
       # 스테이징에서는 학습 메일을 보내지 않는다
       NEWSLETTER_DAILY_LIMIT: "0"
 
