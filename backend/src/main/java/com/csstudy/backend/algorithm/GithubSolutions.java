@@ -153,7 +153,8 @@ class GithubSolutions {
         List<String> changed = state != null && moved ? changed(source.repo(), state.getHead(), head) : List.of();
         if (changed == null) { changed = List.of(); added = all; }
         put(source, head, changed, all, false);
-        if (!added.isEmpty()) put(source, head, tree(source.repo(), head), added, state == null);
+        // 저장소 전체에서 찾은 것은 예전에 푼 풀이라 새로 풀었다고 알리지 않는다
+        if (!added.isEmpty()) put(source, head, tree(source.repo(), head), added, true);
 
         AlgorithmGithubState next = new AlgorithmGithubState();
         next.setId(source.id());
@@ -251,11 +252,21 @@ class GithubSolutions {
         return Arrays.stream(path.split("/")).map(p -> URLEncoder.encode(p, StandardCharsets.UTF_8).replace("+", "%20")).collect(Collectors.joining("/"));
     }
 
+    // 아주 큰 파일이 올라와도 메모리를 다 쓰지 않게 앞부분만 읽는다. 잘린 코드는 길이 제한에 걸려 저장되지 않는다
+    private static final int BODY_LIMIT = 8 * 1024 * 1024;
+    private static final HttpResponse.BodyHandler<String> LIMITED = info -> HttpResponse.BodySubscribers.mapping(HttpResponse.BodySubscribers.ofInputStream(), in -> {
+        try (in) {
+            return new String(in.readNBytes(BODY_LIMIT), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    });
+
     private HttpResponse<String> get(String url, String tag) throws IOException, InterruptedException {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).header("User-Agent", "study-sync");
         if (!token.isEmpty()) request.header("Authorization", "Bearer " + token);
         if (tag != null) request.header("If-None-Match", tag);
-        HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        HttpResponse<String> response = http.send(request.build(), LIMITED);
         if (response.statusCode() != 200 && !(tag != null && response.statusCode() == 304)) throw new GithubException(response.statusCode());
         return response;
     }
