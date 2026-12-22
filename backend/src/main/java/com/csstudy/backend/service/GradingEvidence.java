@@ -35,7 +35,10 @@ final class GradingEvidence {
     private static final Pattern COPULA = Pattern.compile("^(?:이다|입니다|다|임|이에요|예요|이야)?$");
     private static final Pattern MENTION_ONLY = Pattern.compile(
             "(?:라는|이라는|란)\\s*(?:용어|단어|이름|말|키워드)(?:만|를|을|가|이|이다|입니다|뿐)?\\s*"
-            + "(?:들어|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르");
+            + "(?:들어|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르"
+            + "|(?:모르겠|모른다|모릅니다|몰라요?|모르지만|모르$|설명할\\s*수\\s*없)");
+    private static final Pattern NO_INTERFERENCE = Pattern.compile(
+            "(?:영향을?미치|간섭하)지않(?:아야|게|도록|는다|습니다)");
 
     private record Claim(String text, String compact, boolean negative, String context, String heading) {
         boolean mentions(GradingKeyword keyword) {
@@ -71,10 +74,26 @@ final class GradingEvidence {
 
     boolean supports(GradingKeyword keyword) {
         var relevant = reference.stream().filter(ref -> ref.mentions(keyword) || ref.introducedBy(keyword)).toList();
+        var order = GradingReplacementOrder.from(relevant.stream().filter(ref -> ref.introducedBy(keyword))
+                .map(Claim::compact).toList());
         boolean supported = false;
         for (Claim claim : claims) {
             boolean direct = claim.mentions(keyword);
             if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()) continue;
+            if (direct && order != null) {
+                var decision = order.check(claim.compact);
+                if (decision == GradingReplacementOrder.Decision.CONTRADICTED) return false;
+                if (decision == GradingReplacementOrder.Decision.SUPPORTED) {
+                    supported = true;
+                    continue;
+                }
+            }
+            if (direct && claim.negative && NO_INTERFERENCE.matcher(claim.compact).find()
+                    && !DENIAL.matcher(claim.text).find() && !DISAVOWAL.matcher(claim.text).find()
+                    && relevant.stream().anyMatch(ref -> ref.negative && NO_INTERFERENCE.matcher(ref.compact).find())) {
+                supported = true;
+                continue;
+            }
             // "…하지 않는다는 주장은 틀렸다" reverses a negative assertion.
             // Do not let the positive sentence-ending fallback undo that reversal.
             if (direct && !claim.negative && NEGATIVE.matcher(claim.text).find()

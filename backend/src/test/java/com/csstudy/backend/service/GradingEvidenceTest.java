@@ -12,6 +12,33 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GradingEvidenceTest {
+    @Test void ignoranceDoesNotEarnPointsOrEraseTheNextExplanation() {
+        String model = "## 핵심 키워드\n- 원자성\n- 격리성\n## 답변\n"
+                + "**격리성**\n트랜잭션이 서로 영향을 미치지 않아야 한다.";
+        for (String answer : java.util.List.of("원자성은 모른다.", "격리성을 설명할 줄 모르겠다.",
+                "원자성과 격리성은 잘 모릅니다.", "격리성을 설명할 수 없다.")) {
+            assertEquals(0, grade(model, answer).getScore(), answer);
+        }
+        assertEquals(java.util.List.of("격리성"), grade(model,
+                "원자성은 모르겠지만 격리성은 동시에 실행되는 작업이 간섭하지 않게 한다.").getMatchedKeywords());
+    }
+
+    @Test void replacementOrderComesFromTheReferenceNotTheAlgorithmName() {
+        String model = "## 핵심 키워드\n- 정책A\n- 정책B\n## 답변\n"
+                + "**정책A**\n가장 먼저 들어온 페이지를 교체합니다.\n"
+                + "**정책B**\n가장 오랫동안 사용되지 않은 페이지를 교체합니다.";
+        for (String answer : java.util.List.of("정책A는 가장 먼저 들어온 페이지를 교체한다.",
+                "정책B는 가장 오랫동안 사용되지 않은 페이지를 교체한다.",
+                "정책B는 최근에 사용한 페이지를 교체하지 않는다.")) {
+            assertEquals(30, grade(model, answer).getScore(), answer);
+        }
+        for (String answer : java.util.List.of("정책A는 가장 나중에 들어온 페이지를 교체한다.",
+                "정책B는 최근에 사용한 페이지부터 교체한다.",
+                "정책B는 가장 오랫동안 사용되지 않은 페이지를 교체하지 않는다.")) {
+            assertEquals(0, grade(model, answer).getScore(), answer);
+        }
+    }
+
     @Test void glossaryOnlyExpandsTheNamedCriterion() {
         String rubric = "## 핵심 키워드\n- 클래스 로더\n- 가상 메모리";
         assertEquals(java.util.List.of("클래스 로더"),
