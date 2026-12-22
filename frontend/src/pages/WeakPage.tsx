@@ -4,7 +4,7 @@ import { allQuestions } from '../data/examQuestions';
 import { ACCOUNT_BANKS, bankPath } from '../accountRecords';
 import { useRecordsVersion } from '../hooks/useExamProgress';
 import { dailyWrongRows } from '../dailyPracticeRecords';
-import { ReviewCard } from './ExamCompanyPage';
+import ReviewCard from './exam/ReviewCard';
 import { areaName } from '../accountRetry';
 import './DailyPracticePage.css';
 import ScoreRing from '../components/ScoreRing';
