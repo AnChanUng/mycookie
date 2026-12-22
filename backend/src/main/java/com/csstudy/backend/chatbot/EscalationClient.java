@@ -16,10 +16,11 @@ import org.springframework.stereotype.Component;
 /**
  * 상위 모델. 저가 모델의 답이 약할 때만 한 번 부른다.
  * OpenAI 호환 Chat Completions 규격으로 호출하므로 주소만 바꾸면 같은 규격의 다른 서비스도 쓸 수 있다.
- * 키나 모델이 비어 있으면 꺼진다.
+ * 키가 비어 있으면 꺼진다. 모델 이름을 비우면 DEFAULT_MODEL을 쓴다.
  */
 @Component
 public class EscalationClient {
+    static final String DEFAULT_MODEL = "gpt-6-astra";
     private static final String JSON_ONLY = """
         응답은 JSON 객체 하나로만 쓰세요. 키는 intent와 answer 두 개입니다.
         intent는 SITE, CS, OUT_OF_SCOPE, CLARIFY 중 하나이고 answer는 문자열입니다.
@@ -34,10 +35,10 @@ public class EscalationClient {
             @Value("${CHATBOT_ESCALATION_API_KEY:}") String key,
             @Value("${CHATBOT_ESCALATION_MODEL:}") String model) {
         this.json = json; this.gemini = gemini;
-        this.baseUrl = baseUrl.strip().replaceAll("/+$", ""); this.key = key.strip(); this.model = model.strip();
+        this.baseUrl = baseUrl.strip().replaceAll("/+$", ""); this.key = key.strip(); this.model = model.isBlank() ? DEFAULT_MODEL : model.strip();
     }
 
-    boolean configured() { return !key.isEmpty() && !model.isEmpty() && !baseUrl.isEmpty(); }
+    boolean configured() { return !key.isEmpty() && !baseUrl.isEmpty(); }
 
     GeminiClient.Reply answer(String question, List<HybridIndex.Chunk> chunks, StudyQuestion study) throws Exception {
         var prompt = gemini.prompt(question, chunks, study);
