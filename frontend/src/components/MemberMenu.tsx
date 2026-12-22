@@ -9,9 +9,10 @@ import ProfileAvatar from './ProfileAvatar';
 import { useMyProfile } from '../profileStore';
 import useRoles, { canOpenPrivateBanks } from '../useRoles';
 import { privateBanksPath } from '../privatePath';
+import type { LearningSummary } from '../learningStats';
 
 const snapshot = () => `${account()?.token || ''}:${account()?.nickname || ''}:${savedNickname()}`;
-const subscribe = listener => {
+const subscribe = (listener: () => void) => {
   const offAccount = onAccountChange(listener), offNickname = onNicknameChange(listener);
   return () => { offAccount(); offNickname(); };
 };
@@ -39,10 +40,10 @@ export default function MemberMenu() {
   const showBanks = access.signedIn && !access.loading && !showCareer && canOpenPrivateBanks(access);
   const nickname = membership?.nickname || account()?.nickname || savedNickname() || '방문자';
   const [open, setOpen] = useState(false);
-  const [learning, setLearning] = useState(null);
+  const [learning, setLearning] = useState<LearningSummary | null>(null);
   const [notice, setNotice] = useState('');
   const boxRef = useRef(null);
-  const buttonRef = useRef(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // 다른 페이지로 가면 닫는다
   const [lastPath, setLastPath] = useState(location.pathname);
@@ -51,8 +52,8 @@ export default function MemberMenu() {
   // 바깥을 누르거나 Esc를 누르면 닫는다
   useEffect(() => {
     if (!open) return undefined;
-    const onDown = e => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
-    const onKey = e => { if (e.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); } };
+    const onDown = (e: PointerEvent) => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); } };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
@@ -127,6 +128,6 @@ export default function MemberMenu() {
   </div>;
 }
 
-function Stat({ label, value }: { label?; value? }) {
+function Stat({ label, value }: { label: string; value: string | number }) {
   return <div className="member-panel-stat"><span>{label}</span><b>{value}</b></div>;
 }

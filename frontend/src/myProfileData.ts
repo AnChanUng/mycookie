@@ -4,7 +4,8 @@ import { membershipHeaders } from './membership';
 import { setMyProfile } from './profileStore';
 import type { Account, Profile } from './types/account';
 
-type ProfileEdit = Pick<Profile, 'avatar' | 'bio' | 'goal' | 'interests' | 'theme' | 'frame'>;
+// 프로필 꾸미기에서 고치는 칸
+export type ProfileEdit = Pick<Profile, 'avatar' | 'bio' | 'goal' | 'interests' | 'theme' | 'frame'>;
 
 // 내 계정 화면이 쓰는 내 프로필(대표 아이콘, 소개, 테마, 테두리 등) 불러오기와 저장
 export const EMPTY_PROFILE: Profile = { avatar: null, bio: null, goal: null, interests: [], theme: null, frame: null, owned: [] };

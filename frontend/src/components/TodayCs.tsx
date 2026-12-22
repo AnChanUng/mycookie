@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { account, onAccountChange } from '../sync';
 import { visitorId } from '../track';
 import { recordAnswer, useExamProgress } from '../hooks/useExamProgress';
 import { dayLabel, factForDay, koreanDay, quizForDay } from '../data/todayCs';
+import type { ExamQuestion } from '../types/question';
 import Code from './Code';
 import QuestionExplanation from './QuestionExplanation';
 import './TodayCs.css';
@@ -20,14 +22,14 @@ export default function TodayCs() {
   }, []);
   return <DailyConcept key={`${day}:${identity}`} day={day} identity={identity} />;
 }
-function DailyConcept({ day, identity }: { day?; identity? }) {
+function DailyConcept({ day, identity }: { day: number; identity: string }) {
   const fact = factForDay(day), panelId = useId();
   const [open, setOpen] = useState(false);
-  const trigger = useRef(null);
-  const [loaded, setLoaded] = useState({ questions: null, error: false });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [loaded, setLoaded] = useState<{ questions: ExamQuestion[] | null; error: boolean }>({ questions: null, error: false });
   const [retry, setRetry] = useState(0);
   const key = `today-cs:v1:${day}:${identity}`;
-  const [picked, setPicked] = useState(() => {
+  const [picked, setPicked] = useState<Record<string, number>>(() => {
     try { const saved = JSON.parse(localStorage.getItem(key)); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; }
     catch { return {}; }
   });
@@ -46,7 +48,7 @@ function DailyConcept({ day, identity }: { day?; identity? }) {
   const answered = questions?.filter(q => Number.isInteger(picked[q.id]) && picked[q.id] >= 0 && picked[q.id] < q.o.length).length || 0;
   const correct = questions?.filter(q => picked[q.id] === q.a).length || 0;
   const complete = questions?.length > 0 && answered === questions.length;
-  function answer(q, choice) {
+  function answer(q: ExamQuestion, choice: number) {
     if (Number.isInteger(pickedRef.current[q.id]) && pickedRef.current[q.id] >= 0 && pickedRef.current[q.id] < q.o.length) return;
     const next = { ...pickedRef.current, [q.id]: choice }; pickedRef.current = next; setPicked(next);
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Continue even if local storage is unavailable. */ }
@@ -86,8 +88,17 @@ function DailyConcept({ day, identity }: { day?; identity? }) {
   </section>;
 }
 
-function QuizDialog({ id, fact, date, children, onClose, trigger }: { id?; fact?; date?; children?; onClose?; trigger? }) {
-  const ref = useRef(null);
+type QuizDialogProps = {
+  id: string;
+  fact: { t: string; s: string };
+  date: string;
+  children: ReactNode;
+  onClose: () => void;
+  /** 창을 연 단추. 닫으면 초점을 돌려준다 */
+  trigger: RefObject<HTMLButtonElement | null>;
+};
+function QuizDialog({ id, fact, date, children, onClose, trigger }: QuizDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     const opener = trigger.current;

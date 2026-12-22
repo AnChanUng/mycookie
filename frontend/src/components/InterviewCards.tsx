@@ -1,16 +1,26 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { GlossaryCapture } from './StudyGlossary';
 import { AnswerCores, coreMarkdown, coreParts } from '../answerCore';
 import { DEPTHS, answerTemplateText, categoryName, depthName, templateToText, textToTemplate } from '../data/interviewHub';
 import useAnswerTemplates from '../hooks/useAnswerTemplates';
+import type { FocusItem, InterviewCard, InterviewQuestion, QuestionDraft, QuestionEdit, QuestionEdits } from '../types/interview';
 import '../pages/InterviewHub.css';
 
 // 소유자 전용 면접 화면(면접 준비, 우리FIS 면접, 기업별 면접)이 같이 쓰는 부품. 양식을 고칠 때는 여기만 고친다
 // 카드 모양은 data/interviewHub.js의 설명을 따른다. 더할 수 있는 값: cores(핵심어), did(질문 아래에 늘 보이는 실제로 한 일), answerLabel(답변 단추 이름)
 
 /** 왼쪽 메뉴. groups: [{ label, items: [{ id, name, count }], current, choose, sub(위에 줄), soft(옅은 선택) }] */
-export function SideTabs({ label, groups }: { label?; groups? }) {
+interface TabGroup {
+  label: string;
+  items: { id: string; name: string; count?: number }[];
+  current: string;
+  choose: (id: string) => void;
+  sub?: boolean;
+  soft?: boolean;
+}
+export function SideTabs({ label, groups }: { label: string; groups: TabGroup[] }) {
   return <nav className="ih-tabs" aria-label={label}>
     {groups.filter(g => g.items.length).map(g => <div className="ih-tab-group" key={g.label}>
       <span className="ih-side-label">{g.label}</span>
@@ -27,9 +37,10 @@ export function SideTabs({ label, groups }: { label?; groups? }) {
  * 볼 단계 고르기: 전체, 또는 Depth 1·2·3 중 여러 개(예: 1만, 2만, 1과 2). depths는 고른 단계 목록이고 빈 목록이 전체다.
  * 단계 칸은 체크 상자라 Tab으로 옮겨 Space로 켜고 끈다. 모두 고르거나 모두 끄면 전체로 돌아간다
  */
-export function DepthFilter({ depths, setDepths }: { depths?; setDepths? }) {
+type DepthProps = { depths: number[]; setDepths: (depths: number[]) => void };
+export function DepthFilter({ depths, setDepths }: DepthProps) {
   const all = Object.keys(DEPTHS).map(Number);
-  const toggle = d => {
+  const toggle = (d: number) => {
     const next = depths.includes(d) ? depths.filter(v => v !== d) : [...depths, d].sort((a, b) => a - b);
     setDepths(next.length === all.length ? [] : next);
   };
@@ -39,7 +50,7 @@ export function DepthFilter({ depths, setDepths }: { depths?; setDepths? }) {
       <input type="checkbox" checked={!depths.length} onChange={() => setDepths([])} />
       <span>전체</span>
     </label>
-    {all.map(d => <label key={d} title={DEPTHS[d]}>
+    {all.map(d => <label key={d} title={DEPTHS[d as keyof typeof DEPTHS]}>
       <input type="checkbox" checked={depths.includes(d)} onChange={() => toggle(d)} />
       <span>Depth {d}</span>
     </label>)}
@@ -47,7 +58,18 @@ export function DepthFilter({ depths, setDepths }: { depths?; setDepths? }) {
 }
 
 /** 검색, 하나씩 보기, 볼 단계, 완료 숨기기, 완료 수. children은 완료 숨기기 뒤에 둔다 */
-export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideDone, done, total, canFocus, openFocus, children }: { query?; setQuery?; depths?; setDepths?; hideDone?; setHideDone?; done?; total?; canFocus?; openFocus?; children? }) {
+type ToolbarProps = DepthProps & {
+  query: string;
+  setQuery: (query: string) => void;
+  hideDone: boolean;
+  setHideDone: (hide: boolean) => void;
+  done: number;
+  total: number;
+  canFocus: boolean;
+  openFocus: () => void;
+  children?: ReactNode;
+};
+export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideDone, done, total, canFocus, openFocus, children }: ToolbarProps) {
   return <div className="ih-toolbar">
     <div className="ih-toolbar-row">
       <input type="search" aria-label="질문 검색" placeholder="질문, 주제 검색" value={query} onChange={e => setQuery(e.target.value)} />
@@ -62,26 +84,26 @@ export function Toolbar({ query, setQuery, depths, setDepths, hideDone, setHideD
   </div>;
 }
 
-const emphasized = line => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+const emphasized = (line: string) => line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 
 /**
  * 답변 템플릿 안내. 상자 하나 안에 두괄식, 두 가지, 두괄식 세 방식(일반형, 재정의, 구체화)을 나란히 둔다.
  * 접었다 펼 수 있고, 글을 복사할 수 있다. token을 주면 소유자는 템플릿 글을 고쳐 서버에 저장하고 기본값으로 되돌릴 수 있다
  */
-export function AnswerTemplate({ open = false, token = '' }: { open?; token? }) {
+export function AnswerTemplate({ open = false, token = '' }: { open?: boolean; token?: string }) {
   const { templates, owner, save, reset } = useAnswerTemplates(token);
   const [copied, setCopied] = useState('');
-  const [editing, setEditing] = useState(null);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [message, setMessage] = useState({ id: '', text: '' });
   const [busy, setBusy] = useState(false);
-  const copy = async id => {
+  const copy = async (id: string) => {
     try { await navigator.clipboard.writeText(answerTemplateText(id, templates)); setCopied(id); } catch { setCopied(''); }
   };
-  const run = async (id, job, done) => {
+  const run = async (id: string, job: () => Promise<void>, done: string) => {
     setBusy(true);
     try { await job(); setEditing(null); setMessage({ id, text: done }); } catch { setMessage({ id, text: '저장하지 못했어요. 다시 시도해 주세요.' }); } finally { setBusy(false); }
   };
-  const submit = (e, id) => {
+  const submit = (e: SyntheticEvent, id: string) => {
     e.preventDefault();
     const lines = textToTemplate(editing.text);
     if (!lines.length) { setMessage({ id, text: '한 줄 이상 적어 주세요.' }); return; }
@@ -116,16 +138,24 @@ export function AnswerTemplate({ open = false, token = '' }: { open?; token? }) 
 }
 
 /** 학습 완료 기록이 어디에 저장되는지 알리는 한 줄 */
-export function CompletionStatus({ status, retry }: { status?; retry? }) {
+export function CompletionStatus({ status, retry }: { status: string; retry: () => void }) {
   if (status === 'saved') return null;
-  return <p className="ih-status" role="status">{({
+  return <p className="ih-status" role="status">{(({
     guest: '학습 완료는 이 브라우저에만 남아요.', loading: '학습 완료 기록을 불러오는 중…', saving: '학습 완료 기록을 저장하는 중…',
     error: '계정 저장에 실패했어요. 이 기기에 보관하고 다시 시도해요.',
     expired: '로그인이 만료됐어요. 다시 로그인하면 기록을 불러와요.',
-  })[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>;
+  }) as Record<string, string>)[status]} {status === 'error' && <button type="button" className="ih-link-btn" onClick={retry}>다시 저장</button>}</p>;
 }
 
-export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }: { title?; form?; setForm?; onSubmit?; onCancel?; saving? }) {
+type QuestionFormProps = {
+  title: string;
+  form: QuestionDraft;
+  setForm: (form: QuestionDraft) => void;
+  onSubmit: (e: SyntheticEvent) => void;
+  onCancel: () => void;
+  saving?: boolean;
+};
+export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving }: QuestionFormProps) {
   // 템플릿 안내 상자에서 고친 글을 그대로 넣는다
   const { templates } = useAnswerTemplates();
   return <form className="ih-edit-form" onSubmit={onSubmit} aria-label={title}>
@@ -146,13 +176,23 @@ export function QuestionForm({ title, form, setForm, onSubmit, onCancel, saving 
  * 질문 카드 한 장. edits를 주면 수정, 삭제 단추가 나온다. hideCores는 핵심어를 가린다(가리고 복습).
  * follow({ completed, toggle, hideDone })를 주면 꼬리질문마다 학습 완료를 표시하고, hideDone이면 완료한 꼬리질문을 숨긴다
  */
-export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null, defaultFollowOpen = false }: { card?; done?; toggleDone?; startFocus?; edits?; hideCores?; follow?; defaultFollowOpen? }) {
+type CardProps = {
+  card: InterviewCard;
+  done?: boolean;
+  toggleDone?: () => void;
+  startFocus?: () => void;
+  edits?: QuestionEdits | null;
+  hideCores?: boolean;
+  follow?: { completed: string[]; toggle: (id: string) => void; hideDone?: boolean } | null;
+  defaultFollowOpen?: boolean;
+};
+export function Card({ card, done, toggleDone, startFocus, edits = null, hideCores = false, follow = null, defaultFollowOpen = false }: CardProps) {
   const [answerOpen, setAnswerOpen] = useState(false);
   const [followOpen, setFollowOpen] = useState(defaultFollowOpen);
-  const [form, setForm] = useState(null);
+  const [form, setForm] = useState<QuestionDraft | null>(null);
   // 직접 추가한 질문은 추가할 때의 값(단계, 분류)을 그대로 두고 질문과 답만 바꾼다
   const saved = edits?.rows.find(r => r.id === card.id);
-  const submitEdit = async e => {
+  const submitEdit = async (e: SyntheticEvent) => {
     e.preventDefault();
     const question = form.question.trim();
     if (!question) return;
@@ -197,10 +237,18 @@ export function Card({ card, done, toggleDone, startFocus, edits = null, hideCor
 }
 
 /** 꼬리질문 한 줄. edits를 주면 질문과 답변을 고칠 수 있고, edits.followupDelete가 켜져 있으면 지울 수도 있다. done이 null이 아니면 학습 완료 칸을 둔다 */
-function Followup({ item, edits = null, done = null, toggleDone, onDelete = null, deleting = false }: { item?; edits?; done?; toggleDone?; onDelete?; deleting? }) {
+type FollowupProps = {
+  item: InterviewQuestion;
+  edits?: QuestionEdits | null;
+  done?: boolean | null;
+  toggleDone?: () => void;
+  onDelete?: ((id: string) => void) | null;
+  deleting?: boolean;
+};
+function Followup({ item, edits = null, done = null, toggleDone, onDelete = null, deleting = false }: FollowupProps) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(null);
-  const submit = async e => {
+  const [form, setForm] = useState<QuestionDraft | null>(null);
+  const submit = async (e: SyntheticEvent) => {
     e.preventDefault();
     const question = form.question.trim();
     if (question && await edits.save({ id: item.id, question, answer: form.answer.trim() })) setForm(null);
@@ -221,7 +269,7 @@ function Followup({ item, edits = null, done = null, toggleDone, onDelete = null
   </li>;
 }
 
-function CoreText({ text, id, phrases = [] }: { text?; id?; phrases? }) {
+function CoreText({ text, id, phrases = [] }: { text: string; id: string; phrases?: string[] }) {
   const cores = useContext(AnswerCores);
   const merged = { [id]: [...(cores?.[id] || []), ...(phrases || [])].filter(phrase => typeof phrase === 'string' && phrase.length > 0) };
   return text.split(/(\*\*[^*]+\*\*)/g).map((segment, i) =>
@@ -234,7 +282,7 @@ function CoreText({ text, id, phrases = [] }: { text?; id?; phrases? }) {
 const strongAsCore: Components = { strong: ({ children }) => <strong className="answer-core">{children}</strong> };
 
 /** 모범답안과 답변 포인트 */
-function Answer({ item, big = false }: { item?; big? }) {
+function Answer({ item, big = false }: { item: InterviewQuestion; big?: boolean }) {
   const cores = useContext(AnswerCores);
   const empty = !item.answer && !item.points?.length && !item.intent;
   // 단계별 보기에서 대표로 올라온 질문은 카드 id가 아니라 원래 질문 id로 핵심어를 찾는다
@@ -260,11 +308,11 @@ function Answer({ item, big = false }: { item?; big? }) {
 /** 하나씩 보기: 질문 하나, 답변 하나를 화면 가득 한 장씩. ←, → 로 넘기고 스페이스로 답변을 열고 Esc로 닫는다 */
 // loop를 주면 마지막 장 다음에 첫 장으로 돌아가 끝없이 이어진다
 /** 하나씩 보기에서 모범답안을 보기 전에 내 답을 직접 써 보는 칸. 쓴 글은 이 브라우저에만 남아 다음에 열어도 이어 쓴다 */
-export function Draft({ id, small = false }: { id?; small? }) {
+export function Draft({ id, small = false }: { id: string; small?: boolean }) {
   const key = `ih-draft:${id}`;
   const [text, setText] = useState(() => { try { return localStorage.getItem(key) || ''; } catch { return ''; } });
   const [open, setOpen] = useState(() => !!text);
-  const write = value => {
+  const write = (value: string) => {
     setText(value);
     try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* 저장 공간이 없으면 화면에서만 쓴다 */ }
   };
@@ -281,23 +329,38 @@ export function Draft({ id, small = false }: { id?; small? }) {
 
 // toggle을 주지 않으면(학습 완료를 기록하지 않는 화면) 학습 완료 칸을 그리지 않는다.
 // 대표 질문 장에서는 카드처럼 핵심어, 꼬리질문 목록도 볼 수 있다(hideCores면 핵심어를 가린다)
-export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false, onDelete = null, deleting = false, deleteError = '', edits = null }: { deck?; start?; completed?; toggle?; onClose?; loop?; hideCores?; stepDone?; onDelete?; deleting?; deleteError?; edits? }) {
+type FocusModeProps = {
+  deck: FocusItem[];
+  start: number;
+  completed?: string[];
+  toggle?: ((id: string) => void) | null;
+  onClose: () => void;
+  loop?: boolean;
+  hideCores?: boolean;
+  stepDone?: boolean;
+  /** 지운 질문 번호들을 돌려준다(지우지 못했으면 빈 값) */
+  onDelete?: ((id: string) => Promise<string[] | null | undefined>) | null;
+  deleting?: boolean;
+  deleteError?: string;
+  edits?: QuestionEdits | null;
+};
+export function FocusMode({ deck: initialDeck, start, completed = [], toggle = null, onClose, loop = false, hideCores = false, stepDone = false, onDelete = null, deleting = false, deleteError = '', edits = null }: FocusModeProps) {
   const [deck, setDeck] = useState(initialDeck);
   const [index, setIndex] = useState(start);
   const [shown, setShown] = useState(false);
   const [followOpen, setFollowOpen] = useState(false);
-  const [form, setForm] = useState(null);
-  const dialog = useRef(null);
+  const [form, setForm] = useState<QuestionDraft | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const item = deck[index];
   const busy = deleting || !!edits?.saving;
   const editing = !!form;
-  const canEdit = entry => !!edits && (!edits.canEdit || edits.canEdit(entry));
+  const canEdit = (entry: FocusItem | InterviewQuestion) => !!edits && (!edits.canEdit || edits.canEdit(entry));
   // 서버 저장이 성공한 뒤 목록/현재 장/펼친 꼬리질문을 동일한 실제 문항 ID로 갱신한다.
-  const saveEdit = async row => {
+  const saveEdit = async (row: QuestionEdit) => {
     if (!await edits.save(row)) return false;
-    const idOf = entry => entry.answerId ?? entry.id;
+    const idOf = (entry: InterviewQuestion) => entry.answerId ?? entry.id;
     const original = deck.find(entry => idOf(entry) === row.id);
-    const apply = entry => idOf(entry) === row.id ? { ...entry, question: row.question, answer: row.answer, cores: [] } : entry;
+    const apply = <T extends InterviewQuestion>(entry: T): T => idOf(entry) === row.id ? { ...entry, question: row.question, answer: row.answer, cores: [] } : entry;
     setDeck(previous => previous.map(entry => ({
       ...apply(entry),
       ...(original && entry.cardId === original.cardId && entry.parent === original.question ? { parent: row.question } : {}),
@@ -305,14 +368,14 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     })));
     return true;
   };
-  const submitEdit = async e => {
+  const submitEdit = async (e: SyntheticEvent) => {
     e.preventDefault();
     if (form.question.trim() && await saveEdit({ id: item.answerId ?? item.id, question: form.question.trim(), answer: form.answer.trim() })) {
       setForm(null);
       setShown(true);
     }
   };
-  const go = useCallback(step => {
+  const go = useCallback((step: number) => {
     if (busy || editing) return;
     setIndex(i => (loop ? (i + step + deck.length) % deck.length : Math.min(deck.length - 1, Math.max(0, i + step))));
     setShown(false);
@@ -339,19 +402,19 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     return () => { document.body.style.overflow = overflow; before?.focus?.(); };
   }, []);
   useEffect(() => {
-    const onKey = e => {
+    const onKey = (e: KeyboardEvent) => {
       // Tab은 이 창 안에서만 돈다(뒤에 가려진 화면의 단추로 초점이 빠지지 않게)
       if (e.key === 'Tab') {
-        const stops = [...(dialog.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, a[href]') || [])];
+        const stops = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea, a[href]') || [])];
         if (!stops.length) return;
-        const at = stops.indexOf(document.activeElement);
+        const at = stops.indexOf(document.activeElement as HTMLElement);
         const next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at === stops.length - 1 ? 0 : at + 1);
         e.preventDefault();
         stops[next].focus();
         return;
       }
       // 내 답을 쓰는 동안에는 화살표와 스페이스가 글자 입력으로 쓰이게 둔다(Esc는 닫는다)
-      if (e.target?.tagName === 'TEXTAREA' && e.key !== 'Escape') return;
+      if ((e.target as HTMLElement | null)?.tagName === 'TEXTAREA' && e.key !== 'Escape') return;
       if (e.target instanceof HTMLInputElement) return;
       if (e.key === 'Escape') { if (editing && !busy) setForm(null); else if (!busy) onClose(); }
       else if (e.key === 'ArrowRight') go(1);
@@ -362,7 +425,7 @@ export function FocusMode({ deck: initialDeck, start, completed = [], toggle = n
     return () => window.removeEventListener('keydown', onKey);
   }, [go, onClose, editing, busy]);
 
-  const removeItem = async id => {
+  const removeItem = async (id: string) => {
     if (!onDelete || deleting) return;
     const removed = await onDelete(id);
     if (!removed?.length) return;

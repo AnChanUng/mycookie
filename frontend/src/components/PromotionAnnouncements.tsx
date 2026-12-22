@@ -6,13 +6,16 @@ import { CookieIcon } from './TierBadge';
 import { tierFromName } from '../membership';
 import { TIER_COLORS } from '../profileLook';
 
+// 서버가 보내는 승급 소식 하나(GET /promotions/stream). major가 false면 등급 안의 단계만 오른 것이다
+interface PromotionNotice { id: string; nickname: string; tierName: string; major?: boolean }
+
 const SHOW_MS = 12000;
 const SPARKS = [0, 1, 2, 3, 4, 5];
 
 // 승급 알림: 화면을 덮지 않는 작은 카드. 풀던 문제나 채점 결과를 가리지 않게 구석에 뜨고, 초점을 빼앗지 않는다
-function Celebration({ notice, dismiss }: { notice?; dismiss? }) {
-  const card = useRef(null);
-  const outside = useRef(null);
+function Celebration({ notice, dismiss }: { notice: PromotionNotice; dismiss: () => void }) {
+  const card = useRef<HTMLElement>(null);
+  const outside = useRef<HTMLElement | null>(null);
   // 마우스와 초점을 따로 기억한다. 한쪽만 빠져나가도 다른 쪽이 남아 있으면 계속 멈춰 둔다
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -31,9 +34,9 @@ function Celebration({ notice, dismiss }: { notice?; dismiss? }) {
   }, [dismiss]);
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
-    const keydown = event => { if (event.key === 'Escape') close(); };
-    const focusin = event => { if (!card.current?.contains(event.target)) outside.current = event.target; };
-    outside.current = document.activeElement;
+    const keydown = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    const focusin = (event: FocusEvent) => { if (!card.current?.contains(event.target as Node)) outside.current = event.target as HTMLElement; };
+    outside.current = document.activeElement as HTMLElement;
     document.addEventListener('keydown', keydown);
     document.addEventListener('focusin', focusin);
     return () => {
@@ -60,15 +63,15 @@ function Celebration({ notice, dismiss }: { notice?; dismiss? }) {
 }
 
 export default function PromotionAnnouncements() {
-  const [notices, setNotices] = useState([]);
+  const [notices, setNotices] = useState<PromotionNotice[]>([]);
   const dismiss = useCallback(() => setNotices(previous => previous.slice(1)), []);
   useEffect(() => {
     if (typeof EventSource === 'undefined') return undefined;
     const source = new EventSource(`${api.defaults.baseURL}/promotions/stream`);
     const seen = new Set();
     let alive = true;
-    const show = data => { if (alive) setNotices(previous => [...previous, data]); };
-    const receive = event => {
+    const show = (data: PromotionNotice) => { if (alive) setNotices(previous => [...previous, data]); };
+    const receive = (event: MessageEvent) => {
       let data;
       try { data = JSON.parse(event.data); } catch { return; }
       if (!data || typeof data.id !== 'string' || typeof data.nickname !== 'string' || typeof data.tierName !== 'string' || seen.has(data.id)) return;

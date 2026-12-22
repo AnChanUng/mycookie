@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
@@ -7,16 +8,21 @@ import { forgetPrivate } from '../hooks/usePrivateDoc';
 import { privatePath } from '../privatePath';
 import { GLOSSARY_KEY, RATINGS, RATING_HINTS, glossaryRows, saveTerm, reviewTerm, dueTerms, cleanTerm, draftForTerm, cleanSources, isMastered, setMastered, normalizeTerm } from '../data/studyGlossary';
 import { GlossaryContext, useGlossary } from '../hooks/studyGlossaryContext';
+import type { GlossaryForm, GlossarySource, GlossaryStore, GlossaryTerm } from '../types/glossary';
+import type { InterviewQuestion } from '../types/interview';
 import './StudyGlossary.css';
 
-const errorText = e => e?.response?.data?.error || (e?.response ? '용어집을 저장하거나 불러오지 못했어요.' : e?.message) || '잠시 후 다시 시도해 주세요.';
+// 편집 창에 넘기는 값. 새 용어면 id가 없다. token은 창을 연 계정이다
+type GlossaryDialog = Partial<GlossaryTerm> & { token: string };
 
-export function GlossaryProvider({ children, enabled = true }: { children?; enabled? }) {
+const errorText = (e?: { message?: string; response?: { data?: { error?: string } } }): string => e?.response?.data?.error || (e?.response ? '용어집을 저장하거나 불러오지 못했어요.' : e?.message) || '잠시 후 다시 시도해 주세요.';
+
+export function GlossaryProvider({ children, enabled = true }: { children: ReactNode; enabled?: boolean }) {
   const token = account()?.token || '';
-  const [state, setState] = useState<{ token?: string; status: string; rows: ReturnType<typeof glossaryRows>; error: string }>({ status: 'loading', rows: [], error: '' });
+  const [state, setState] = useState<{ token?: string; status: string; rows: GlossaryTerm[]; error: string }>({ status: 'loading', rows: [], error: '' });
   const [saving, setSaving] = useState(false);
-  const [dialog, setDialog] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const [dialog, setDialog] = useState<GlossaryDialog | null>(null);
+  const [notice, setNotice] = useState<{ token: string; term: string } | null>(null);
   const busy = useRef(false);
   const location = useLocation();
   const reload = useCallback(async () => {
@@ -36,7 +42,7 @@ export function GlossaryProvider({ children, enabled = true }: { children?; enab
     return () => clearTimeout(timer);
   }, [notice]);
   const current = enabled && token && state.token === token;
-  async function mutate(operation) {
+  async function mutate(operation: (rows: GlossaryTerm[]) => GlossaryTerm[]) {
     if (!current || busy.current || state.status !== 'ready') return false;
     busy.current = true; setSaving(true);
     try {
@@ -57,15 +63,15 @@ export function GlossaryProvider({ children, enabled = true }: { children?; enab
       return false;
     } finally { busy.current = false; setSaving(false); }
   }
-  const open = (term = '', item = null) => {
+  const open = (term = '', item: InterviewQuestion | null = null) => {
     if (!current || state.status !== 'ready') return;
     setState(s => ({ ...s, error: '' }));
     const related = item ? { id: item.answerId || item.id, question: item.question, topic: item.topic, path: item.path || location.pathname + location.search + location.hash } : null;
     const previous = term && state.rows.find(row => normalizeTerm(row.term) === normalizeTerm(term));
     setDialog(previous ? { ...previous, related: previous.related || related, token } : { term: cleanTerm(term), related, token });
   };
-  const edit = row => { setState(s => ({ ...s, error: '' })); setDialog({ ...row, token }); };
-  const value = { status: state.status, rows: state.rows, error: state.error, saving, reload, open, edit,
+  const edit = (row: GlossaryTerm) => { setState(s => ({ ...s, error: '' })); setDialog({ ...row, token }); };
+  const value: GlossaryStore = { status: state.status, rows: state.rows, error: state.error, saving, reload, open, edit,
     rate: (id, rating) => mutate(rows => reviewTerm(rows, id, rating)),
     complete: (id, mastered) => mutate(rows => setMastered(rows, id, mastered)),
     remove: id => mutate(rows => {
@@ -85,15 +91,15 @@ export function GlossaryProvider({ children, enabled = true }: { children?; enab
   </GlossaryContext.Provider>;
 }
 
-function GlossaryEditor({ initial, saving, error, close, submit }: { initial?; saving?; error?; close?; submit? }) {
+function GlossaryEditor({ initial, saving, error, close, submit }: { initial: GlossaryDialog; saving: boolean; error?: string; close: () => void; submit: (form: GlossaryForm) => void }) {
   const starter = !initial.id && draftForTerm(initial.term);
-  const [form, setForm] = useState({ term: initial.term || '', answer: initial.answer || starter?.answer || '', origin: initial.origin || starter?.origin || 'manual',
+  const [form, setForm] = useState<GlossaryForm>({ term: initial.term || '', answer: initial.answer || starter?.answer || '', origin: initial.origin || starter?.origin || 'manual',
     sources: initial.sources || starter?.sources || [], related: initial.related || null });
   const [drafting, setDrafting] = useState(false);
   const [aiError, setAiError] = useState('');
-  const [remaining, setRemaining] = useState(null);
-  const dialog = useRef(null);
-  const change = (key, value) => setForm(f => ({ ...f, [key]: value }));
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const change = (key: 'term' | 'answer' | 'origin', value: string) => setForm(f => ({ ...f, [key]: value }));
   useEffect(() => {
     const el = dialog.current;
     // 실제 모달을 사용해 면접 화면의 키보드 이동과 초점이 섞이지 않게 한다.
@@ -148,13 +154,13 @@ function GlossaryEditor({ initial, saving, error, close, submit }: { initial?; s
   </dialog>;
 }
 
-function SourceLinks({ sources }: { sources? }) {
-  const rows = cleanSources(sources);
+function SourceLinks({ sources }: { sources?: GlossarySource[] }) {
+  const rows: GlossarySource[] = cleanSources(sources);
   return rows.length > 0 && <div className="gl-sources">{rows.map((s, i) => <a key={i} href={s.url} target="_blank" rel="noreferrer">{s.title} ↗</a>)}</div>;
 }
 
 // 답변 또는 질문에서 드래그한 기술 용어를 바로 가져온다. 선택이 없으면 직접 입력한다.
-export function GlossaryCapture({ item }: { item? }) {
+export function GlossaryCapture({ item }: { item?: InterviewQuestion }) {
   const glossary = useGlossary();
   const selected = useRef('');
   if (!glossary || glossary.status !== 'ready') return null;
@@ -162,10 +168,10 @@ export function GlossaryCapture({ item }: { item? }) {
     onClick={() => { const text = selected.current || window.getSelection?.()?.toString().trim() || ''; selected.current = ''; glossary.open(text.length <= 100 ? text : '', item); }}>+ 용어집에 추가</button>;
 }
 
-const dueText = row => (row.dueAt ? `다음 복습 ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요');
+const dueText = (row: GlossaryTerm) => (row.dueAt ? `다음 복습 ${new Date(row.dueAt).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })}` : '지금 복습할 수 있어요');
 
 /** 모범답변 본문. 연결 질문과 출처를 함께 보여 준다 */
-export function GlossaryAnswer({ row, big = false }: { row?; big? }) {
+export function GlossaryAnswer({ row, big = false }: { row: GlossaryTerm; big?: boolean }) {
   return <div className={`gl-answer${big ? ' gl-answer--big' : ''}`}>
     <p>{row.answer}</p>
     {row.origin === 'ai' && <small className="gl-warning">아직 확인하지 않은 AI 초안이에요</small>}
@@ -175,14 +181,14 @@ export function GlossaryAnswer({ row, big = false }: { row?; big? }) {
 }
 
 /** 얼마나 아는지 고르는 단추 세 개 */
-export function RatingButtons({ row, disabled, onRate, label }: { row?; disabled?; onRate?; label? }) {
+export function RatingButtons({ row, disabled, onRate, label }: { row: GlossaryTerm; disabled?: boolean; onRate: (rating: string) => void; label: string }) {
   return <div className="gl-review" role="group" aria-label={label}>{Object.entries(RATINGS).map(([id, text]) =>
-    <button key={id} type="button" className={`gl-rate gl-rate--${id}`} disabled={disabled} aria-pressed={row.rating === id} title={RATING_HINTS[id]} onClick={() => onRate(id)}>
+    <button key={id} type="button" className={`gl-rate gl-rate--${id}`} disabled={disabled} aria-pressed={row.rating === id} title={RATING_HINTS[id as keyof typeof RATINGS]} onClick={() => onRate(id)}>
       {text}
     </button>)}</div>;
 }
 
-export function GlossaryCard({ row, onFocus }: { row?; onFocus? }) {
+export function GlossaryCard({ row, onFocus }: { row: GlossaryTerm; onFocus?: () => void }) {
   const glossary = useGlossary();
   const [shown, setShown] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -219,7 +225,7 @@ export function TodayGlossary() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(timer); }, []);
   if (!glossary || glossary.status !== 'ready') return null;
-  const rows = dueTerms(glossary.rows, now);
+  const rows: GlossaryTerm[] = dueTerms(glossary.rows, now);
   return <section className="gl-today" aria-label="오늘의 복습 용어">
     <h2>오늘의 복습 용어 <span>{rows.length}개</span></h2>
     <Link to={privatePath('study-glossary')} className="gl-primary">용어집 열기</Link>

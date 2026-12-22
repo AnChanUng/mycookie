@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-const isVisibleBank = to => typeof to === 'string' && !/^\/(ssafy(?:\/|$)|exam\/ssafy)/.test(to);
+const isVisibleBank = (to: unknown) => typeof to === 'string' && !/^\/(ssafy(?:\/|$)|exam\/ssafy)/.test(to);
 
 // 가장 최근에 풀다 만 문제(문제은행마다 한 건씩 저장됨) 가운데 제일 나중 것
 function latestUnfinished() {

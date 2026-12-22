@@ -1,10 +1,15 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import '../styles/hub-list.css';
+
+// 단추 하나. look: line, done, off(누를 수 없음). href는 새 탭으로 여는 바깥 주소다
+export interface HubAct { label: string; to?: string; href?: string; small?: ReactNode; look?: string; title?: string }
+export interface HubRow { key?: string; title: string; meta?: ReactNode; score?: ReactNode; acts: HubAct[]; more?: string }
 
 // 메뉴 첫 화면(전공필기, 웹 개발, AI, 인적성)이 함께 쓰는 목록.
 // 줄마다 버튼 한 번으로 시험이 바로 열리게 하고, 영역 고르기와 오답은 문제집 화면으로 넘기는 작은 링크로 둔다
 
-export function HubHead({ title, lede, stats, back }: { title?; lede?; stats?; back? }) {
+export function HubHead({ title, lede, stats, back }: { title: string; lede?: ReactNode; stats?: { label: string; value: ReactNode }[]; back?: { to: string; label: string } }) {
   return (
     <header className="eh-head">
       <div>
@@ -25,7 +30,7 @@ export function HubHead({ title, lede, stats, back }: { title?; lede?; stats?; b
  * 한 묶음. grid면 넓은 화면에서 두 칸으로 촘촘하게 보여 준다
  * rows: [{ key, title, meta, score, acts: [{ label, to | href, small, look: 'line'|'done'|'off' }], more: 주소 }]
  */
-export function HubSection({ title, note, rows, grid }: { title?; note?; rows?; grid? }) {
+export function HubSection({ title, note, rows, grid }: { title: string; note?: ReactNode; rows: HubRow[]; grid?: boolean }) {
   if (!rows.length) return null;
   const body = rows.map(r => <Row key={r.key || r.title} r={r} />);
   return (
@@ -36,7 +41,7 @@ export function HubSection({ title, note, rows, grid }: { title?; note?; rows?; 
   );
 }
 
-function Row({ r }: { r? }) {
+function Row({ r }: { r: HubRow }) {
   return (
     <div className="eh-row">
       <div className="eh-info">
@@ -51,7 +56,7 @@ function Row({ r }: { r? }) {
   );
 }
 
-function Act({ a }: { a? }) {
+function Act({ a }: { a: HubAct }) {
   const cls = `eh-btn${a.look ? ` ${a.look}` : ''}`;
   const inner = <>{a.label}{a.small && <small>{a.small}</small>}</>;
   if (a.look === 'off') return <span className={cls}>{inner}</span>;
@@ -59,7 +64,7 @@ function Act({ a }: { a? }) {
   return <Link className={cls} to={a.to} title={a.title}>{inner}</Link>;
 }
 
-export function HubLinks({ title, note, links }: { title?; note?; links? }) {
+export function HubLinks({ title, note, links }: { title: string; note?: ReactNode; links: { to: string; title: string; sub?: ReactNode }[] }) {
   return (
     <section aria-label={title}>
       <div className="eh-group"><h2>{title}</h2>{note && <span>{note}</span>}</div>

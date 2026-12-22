@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import TierBadge from './TierBadge';
@@ -22,7 +23,7 @@ const STEPS = [
 ];
 
 // 화면 없이 그리는 검사(react-test-renderer)에는 body가 없어 그 자리에 그린다
-const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
+const inBody = (node: ReactNode) => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
 export default function TierGuide() {
   const [open, setOpen] = useState(false);
@@ -31,7 +32,7 @@ export default function TierGuide() {
   // 창이 열려 있으면 Esc로 닫는다
   useEffect(() => {
     if (!open || typeof document === 'undefined' || !document.addEventListener) return undefined;
-    const onKey = event => { if (event.key === 'Escape') setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);

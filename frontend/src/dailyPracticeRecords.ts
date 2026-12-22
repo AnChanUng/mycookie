@@ -11,7 +11,7 @@ export interface DailyQuestion {
   prompt?: string;
   options: string[];
   answer: number;
-  explanation?: string;
+  explanation?: string[];
 }
 export interface DailyBody { day?: number | string; theme?: string; question?: DailyQuestion | null; practice?: DailyQuestion[] }
 export interface DailyItem { q: DailyQuestion; index: number; mail: boolean }

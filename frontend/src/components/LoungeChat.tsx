@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { visitorId } from '../track';
@@ -12,6 +13,7 @@ import './Chat.css';
 import { usePublicLooks } from '../profileStore';
 import { ProfileName } from './ProfilePopover';
 import useRoles from '../useRoles';
+import type { ChatMessage, Participant, PendingMessage } from '../types/chat';
 
 const accountSnapshot = () => `${account()?.token || ''}:${account()?.nickname || ''}`;
 
@@ -20,10 +22,10 @@ const POLL_CLOSED = 30000;
 const TEXT_MAX = 200;
 // 대화 기록은 2026년 11월 22일(한국 시간) 0시부터 계속 보여 준다. 날이 바뀌어도 지우지 않는다
 const HISTORY_START = Date.parse('2026-11-22T00:00:00+09:00');
-const inHistory = m => new Date(m.at).getTime() >= HISTORY_START;
+const inHistory = (m: ChatMessage) => new Date(m.at).getTime() >= HISTORY_START;
 
 // 대결 초대 글에 든 /duel/방번호 는 누르면 바로 들어가는 참가 버튼으로 보여 준다
-function ChatText({ text }: { text? }) {
+function ChatText({ text }: { text: string }) {
   const m = text.match(/^(.*?)\s*\/duel\/([A-Za-z0-9]{6})\b(.*)$/s);
   if (!m) return text;
   return <>{m[1]} <Link to={`/duel/${m[2].toUpperCase()}`} className="lounge-join">참가하기 →</Link>{m[3]}</>;
@@ -32,28 +34,39 @@ const KEEP = 200;
 const SEEN_KEY = 'lounge:seen';
 
 // 서버는 반응을 이모지 → 누른 사람(방문자 ID 앞 8자) 목록으로 보낸다
-const reactionList = (m, me) => Object.entries<string[]>(m.reactions || {})
+const reactionList = (m: ChatMessage, me: string) => Object.entries(m.reactions || {})
   .map(([emoji, who]) => ({ emoji, count: who.length, mine: who.includes(me) }));
 
 const readSeen = () => { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch { return 0; } };
-const writeSeen = (id) => { try { localStorage.setItem(SEEN_KEY, String(id)); } catch { /* storage unavailable */ } };
+const writeSeen = (id: number) => { try { localStorage.setItem(SEEN_KEY, String(id)); } catch { /* storage unavailable */ } };
+
+type LoungeChatProps = {
+  open: boolean;
+  online: number;
+  onClose: () => void;
+  onOnline: (count: number) => void;
+  onUnread: (unread: boolean) => void;
+  directUnread?: number;
+  /** 프로필 카드에서 고른 1:1 대화 상대 */
+  directTarget?: { nickname: string; at: number } | null;
+};
 
 // 접속해 있는 사람들이 함께 쓰는 채팅 창. 닫혀 있을 때도 가끔 새 글을 확인해 헤더에 알림 점을 띄운다
-export default function LoungeChat({ open, online, onClose, onOnline, onUnread, directUnread = 0, directTarget = null }: { open?; online?; onClose?; onOnline?; onUnread?; directUnread?; directTarget? }) {
+export default function LoungeChat({ open, online, onClose, onOnline, onUnread, directUnread = 0, directTarget = null }: LoungeChatProps) {
   const identity = useSyncExternalStore(onAccountChange, accountSnapshot, () => '');
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [ready, setReady] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const [pending, setPending] = useState([]);
+  const [pending, setPending] = useState<PendingMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [nickname, setNickname] = useState(savedNickname);
   // 자동 이름이 겹쳐 새로 지은 횟수(한 화면에서 끝없이 바꾸지 않게 세 번까지)
   const rerolls = useRef(0);
   const [naming, setNaming] = useState(false);
   const [draftName, setDraftName] = useState('');
-  const [participants, setParticipants] = useState([]);
+  const [participants, setParticipants] = useState<Participant[]>([]);
   const [self, setSelf] = useState('');
   const [challenging, setChallenging] = useState(false);
   const [room, setRoom] = useState(null);
@@ -83,7 +96,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
   useEffect(() => { openRef.current = open; }, [open]);
 
   // 받은 글을 목록에 합친다. replace면 처음부터 다시 받은 것이다
-  const take = useCallback((rows, replace, advance = true) => {
+  const take = useCallback((rows: ChatMessage[], replace: boolean, advance = true) => {
     const newest = rows.length ? rows[rows.length - 1].id : (replace ? 0 : lastId.current);
     if (advance) lastId.current = replace ? newest : Math.max(lastId.current, newest);
     const confirmed = new Set(rows.map(m => m.clientId).filter(Boolean));
@@ -218,7 +231,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
   };
 
   // 반응은 먼저 화면에 그리고, 서버가 돌려준 결과로 맞춘다
-  const react = async (message, emoji) => {
+  const react = async (message: ChatMessage, emoji: string) => {
     const id = visitorId();
     if (!id) return;
     const had = (message.reactions?.[emoji] || []).includes(me);
@@ -239,7 +252,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
     }
   };
   // 관리자가 글을 가린다. 확인을 한 번 받고, 실패하면 알려 준다. 다른 사람 화면은 서버가 보내는 새 목록으로 바뀐다
-  const removeMessage = async message => {
+  const removeMessage = async (message: ChatMessage) => {
     const token = account()?.token;
     if (!token || removing) return;
     if (!window.confirm(`${message.nickname}님의 메시지를 지울까요? 모든 사람의 화면에서 내용이 가려지고 되돌릴 수 없어요.`)) return;
@@ -251,11 +264,11 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
       setError(err.response?.data?.error || '메시지를 지우지 못했어요. 잠시 후 다시 시도해 주세요.');
     } finally { setRemoving(0); }
   };
-  const addEmoji = e => { setText(t => (t + e).slice(0, TEXT_MAX)); inputRef.current?.focus(); };
+  const addEmoji = (e: string) => { setText(t => (t + e).slice(0, TEXT_MAX)); inputRef.current?.focus(); };
 
   const openNaming = () => { setDraftName(displayName); setNaming(true); };
 
-  const saveName = async (e) => {
+  const saveName = async (e: SyntheticEvent) => {
     e.preventDefault();
     const name = cleanNickname(draftName);
     if (!name) return;
@@ -266,7 +279,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
     } catch (error) { setError(error.response?.data?.error || '닉네임을 변경하지 못했습니다.'); }
   };
 
-  const deliver = async message => {
+  const deliver = async (message: PendingMessage) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setSending(true);
@@ -289,7 +302,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
     }
   };
 
-  const send = e => {
+  const send = (e: SyntheticEvent) => {
     e.preventDefault();
     const body = text.trim(), id = visitorId();
     if (!body || inFlight.current || !id) return;
@@ -303,7 +316,7 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
     deliver(message);
   };
 
-  const challenge = async person => {
+  const challenge = async (person: Participant) => {
     if (challenging || sending) return;
     setChallenging(true); setError('');
     try {

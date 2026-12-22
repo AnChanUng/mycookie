@@ -53,7 +53,7 @@ export interface QuestionEdit {
 /** 카드의 수정, 삭제 단추가 쓰는 편집 저장소 */
 export interface QuestionEdits {
   rows: QuestionEdit[];
-  save: (row: QuestionEdit) => Promise<boolean>;
+  save: (row: QuestionEdit) => boolean | Promise<boolean>;
   saving?: boolean;
   error?: string;
   /** 수정만 하고 삭제 단추는 두지 않는다 */
