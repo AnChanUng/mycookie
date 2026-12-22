@@ -63,7 +63,7 @@ const RULES: [RegExp, number, string, RegExp?][] = [
   [/JVM/, 41, 'JVM 구조'],
 ];
 
-export function theoryFor(q) {
+export function theoryFor(q?: { topic?: string } | null): { id: number; title: string } | null {
   const topic = q?.topic;
   if (!topic) return null;
   const hit = RULES.find(([re, , , not]) => re.test(topic) && !not?.test(topic));

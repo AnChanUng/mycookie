@@ -11,17 +11,30 @@ export interface QuestionStat {
   w?: number;
   last?: string;
   at?: number;
+  // 학습 메일 문제는 본문이 서버에 있어 화면에 보일 주제와 제목을 같이 적는다
+  theme?: string;
+  title?: string;
   [key: string]: unknown;
 }
 
+export type Stats = Record<string, QuestionStat>;
+// 북마크. 해제한 것도 시각(at)과 함께 남긴다
+export type Marks = Record<string, { on?: boolean; at?: number }>;
+
+// 끝까지 푼 기록 한 줄
+export interface HistoryRow { at: number; mode: string; sec?: string; score: number; total: number; sections?: Record<string, number> }
+
 // 문제집 하나의 풀이 기록. 서버에는 글자로 바꿔 저장한다
 export interface ProgressRecord {
-  stats?: Record<string, QuestionStat>;
-  marks?: Record<string, unknown>;
-  history?: unknown[];
+  stats?: Stats;
+  marks?: Marks;
+  history?: HistoryRow[];
   updatedAt?: number;
   [key: string]: unknown;
 }
+
+// 문제집 화면이 쓰는 기록. 비어 있어도 칸은 모두 있다
+export interface ProgressData extends ProgressRecord { stats: Stats; marks: Marks; history: HistoryRow[] }
 
 export type TierKey = 'BRONZE' | 'SILVER' | 'GOLD' | 'DIAMOND' | 'RUBY';
 
@@ -35,6 +48,7 @@ export interface Membership {
   division?: number;
   nickname?: string;
   remaining?: number;
+  nextTier?: TierKey;
   nextTierName?: string;
   [key: string]: unknown;
 }

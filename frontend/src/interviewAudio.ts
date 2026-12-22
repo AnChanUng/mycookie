@@ -1,17 +1,17 @@
 export const MAX_RECORD_SECONDS = 180;
-export function encodeWav(samples, rate = 16000) {
+export function encodeWav(samples: Float32Array | number[], rate = 16000) {
   const buffer = new ArrayBuffer(44 + samples.length * 2);
   const view = new DataView(buffer);
-  const text = (at, value) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
   text(0, 'RIFF'); view.setUint32(4, buffer.byteLength - 8, true); text(8, 'WAVE'); text(12, 'fmt ');
   view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
   view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
   text(36, 'data'); view.setUint32(40, samples.length * 2, true);
-  samples.forEach((value, i) => { const s = Math.max(-1, Math.min(1, value)); view.setInt16(44 + i * 2, Math.round(s < 0 ? s * 32768 : s * 32767), true); });
+  samples.forEach((value: number, i: number) => { const s = Math.max(-1, Math.min(1, value)); view.setInt16(44 + i * 2, Math.round(s < 0 ? s * 32768 : s * 32767), true); });
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
-export async function toWav(blob) {
+export async function toWav(blob: Blob) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Audio || !Offline) throw new Error('이 브라우저는 음성 변환을 지원하지 않습니다. Chrome 또는 Safari 최신 버전을 사용해 주세요.');
@@ -58,7 +58,7 @@ export class InterviewRecorder {
     try {
       const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type));
       this.recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      const chunks = []; let bytes = 0;
+      const chunks: Blob[] = []; let bytes = 0;
       this.recorder.ondataavailable = event => { if (event.data.size) { chunks.push(event.data); bytes += event.data.size; if (bytes > 10 * 1024 * 1024) this.stop(); } };
       this.recorder.onstop = () => {
         this.release();

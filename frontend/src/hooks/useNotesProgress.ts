@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Account } from '../types/account';
 import api from '../api';
 import { migrateNotesCompletion } from '../data/csNotes';
 
 const endpoint = '/exam/progress/cs-notes-v1';
-const keyFor = user => `cs-notes:v1:${user.nickname}`;
-function read(user) {
+const keyFor = (user: Account) => `cs-notes:v1:${user.nickname}`;
+function read(user: Account): NoteMarks {
   try { return migrateNotesCompletion(JSON.parse(localStorage.getItem(keyFor(user))) || {}); } catch { return {}; }
 }
-function cache(user, data) {
+function cache(user: Account, data: NoteMarks) {
   try { localStorage.setItem(keyFor(user), JSON.stringify(data)); } catch { /* Server remains the durable store. */ }
 }
-type NoteMarks = Record<string, { done: boolean; at: number }>;
+// 전공노트 항목 번호 → 읽음 표시
+export type NoteMarks = Record<string, { done: boolean; at: number }>;
 export function mergeNotes(a: NoteMarks = {}, b: NoteMarks = {}) {
   const result = { ...a };
   for (const [id, value] of Object.entries<NoteMarks[string]>(b)) {
@@ -22,12 +24,12 @@ export function mergeNotes(a: NoteMarks = {}, b: NoteMarks = {}) {
 
 // The parent remounts this hook on account changes. Every request captures that
 // account's token, so an in-flight save can never be reassigned to the next user.
-export default function useNotesProgress(user) {
-  const [data, setData] = useState(() => user ? read(user) : {});
+export default function useNotesProgress(user: Account | null) {
+  const [data, setData] = useState<NoteMarks>(() => user ? read(user) : {});
   const [status, setStatus] = useState(user ? 'loading' : 'guest');
   const busy = useRef(false);
   const alive = useRef(true);
-  async function sync(id?) {
+  async function sync(id?: string) {
     if (!user || busy.current) return;
     busy.current = true;
     setStatus('saving');
