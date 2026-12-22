@@ -1,5 +1,6 @@
 package com.csstudy.backend.chatbot;
 
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
@@ -98,7 +99,7 @@ public class ChatbotIndex {
             float[] vector;
             try {
                 vector=gemini.embed(c.text(),false);
-            } catch (GeminiClient.HttpFailure failure) {
+            } catch (GeminiHttp.StatusException failure) {
                 log.warn("Chatbot indexing stopped during document embedding (Gemini HTTP {}), using keyword search", failure.status());
                 return;
             } catch (GeminiClient.EmbeddingFailure failure) {

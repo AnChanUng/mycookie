@@ -1,9 +1,8 @@
 package com.csstudy.backend.chatbot;
 
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.csstudy.backend.search.SearchService.StudyQuestion;
 import com.fasterxml.jackson.databind.*;
-import java.net.URI;
-import java.net.http.*;
 import java.time.Duration;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,25 +10,17 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class GeminiClient {
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
+    private static final Duration TIMEOUT = Duration.ofSeconds(15);
+    private final GeminiHttp http;
     private final ObjectMapper json;
     private final String key, chatModel;
     final String embedModel;
     public GeminiClient(ObjectMapper json,@Value("${gemini.api-key:}") String key,
             @Value("${CHATBOT_MODEL:gemini-flash-lite-latest}") String chatModel,
             @Value("${CHATBOT_EMBED_MODEL:gemini-embedding-001}") String embedModel) {
-        this.json=json; this.key=key; this.chatModel=chatModel; this.embedModel=embedModel;
+        this.json=json; this.http=new GeminiHttp(json,Duration.ofSeconds(4)); this.key=key; this.chatModel=chatModel; this.embedModel=embedModel;
     }
     boolean configured() { return !key.isBlank(); }
-    static final class HttpFailure extends IllegalStateException {
-        private final int status;
-        HttpFailure(int status) {
-            super("Gemini HTTP " + status);
-            this.status = status;
-        }
-        int status() { return status; }
-    }
-
     enum EmbeddingFailureReason { UNEXPECTED_SIZE, EMPTY_OR_INVALID_VECTOR }
 
     static final class EmbeddingFailure extends IllegalStateException {
@@ -39,16 +30,11 @@ public class GeminiClient {
             this.reason = reason;
         }
     }
-    private JsonNode call(String action,Object body) throws Exception {
-        var req = HttpRequest.newBuilder(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"+action))
-            .timeout(Duration.ofSeconds(15)).header("Content-Type","application/json").header("x-goog-api-key",key)
-            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-        var res = http.send(req,HttpResponse.BodyHandlers.ofString());
-        if(res.statusCode()!=200) throw new HttpFailure(res.statusCode());
-        return json.readTree(res.body());
+    private JsonNode call(String model,String action,Object body) throws Exception {
+        return http.post(GeminiHttp.endpoint(model,action),key,body,TIMEOUT);
     }
     JsonNode gradeDesign(String instruction, Object input, JsonNode schema) throws Exception {
-        JsonNode response = call("gemini-flash-lite-latest:generateContent", Map.of(
+        JsonNode response = call("gemini-flash-lite-latest", "generateContent", Map.of(
                 "systemInstruction", content(instruction),
                 "contents", List.of(content(json.writeValueAsString(input))),
                 "generationConfig", Map.of("temperature", 0, "maxOutputTokens", 1800,
@@ -62,7 +48,7 @@ public class GeminiClient {
 
     private Object content(String text) { return Map.of("parts",List.of(Map.of("text",text))); }
     float[] embed(String text,boolean query) throws Exception {
-        JsonNode values=call(embedModel+":embedContent",Map.of("model","models/"+embedModel,"content",content(text),
+        JsonNode values=call(embedModel,"embedContent",Map.of("model","models/"+embedModel,"content",content(text),
             "taskType",query?"RETRIEVAL_QUERY":"RETRIEVAL_DOCUMENT","outputDimensionality",768)).path("embedding").path("values");
         if(values.size()!=768) throw new EmbeddingFailure(EmbeddingFailureReason.UNEXPECTED_SIZE);
         float[] result=new float[768]; double norm=0;
@@ -88,7 +74,7 @@ public class GeminiClient {
         var schema=Map.of("type","OBJECT","properties",Map.of(
             "intent",Map.of("type","STRING","enum",Arrays.stream(Intent.values()).map(Enum::name).toList()),
             "answer",Map.of("type","STRING")), "required",List.of("intent","answer"));
-        String answer=call(chatModel+":generateContent",Map.of("systemInstruction",content(prompt.instruction()),
+        String answer=call(chatModel,"generateContent",Map.of("systemInstruction",content(prompt.instruction()),
             "contents",List.of(content(json.writeValueAsString(prompt.input()))),
             "generationConfig",Map.of("temperature",0.2,"maxOutputTokens",800,
                 "responseMimeType","application/json","responseSchema",schema))).path("candidates").path(0)
@@ -147,7 +133,7 @@ public class GeminiClient {
             "scores",Map.of("type","ARRAY","items",Map.of("type","INTEGER"))),"required",List.of("scores"));
         var passages=new ArrayList<String>();
         for(var c:chunks) passages.add("["+(passages.size()+1)+"] "+(c.text().length()>700?c.text().substring(0,700):c.text()));
-        JsonNode reply=call(chatModel+":generateContent",Map.of("systemInstruction",content(instruction),
+        JsonNode reply=call(chatModel,"generateContent",Map.of("systemInstruction",content(instruction),
             "contents",List.of(content(json.writeValueAsString(Map.of("question",question,"passages",passages)))),
             "generationConfig",Map.of("temperature",0,"maxOutputTokens",512,
                 "responseMimeType","application/json","responseSchema",schema))).path("candidates").path(0);

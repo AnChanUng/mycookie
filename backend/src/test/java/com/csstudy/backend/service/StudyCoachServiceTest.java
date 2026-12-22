@@ -1,14 +1,16 @@
 package com.csstudy.backend.service;
 
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import com.csstudy.backend.exception.CookieException;
-import org.springframework.web.client.RestTemplate;
+import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.http.MediaType;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+import java.net.URI;
+import java.time.Duration;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StudyCoachServiceTest {
@@ -32,15 +34,16 @@ class StudyCoachServiceTest {
     }
     @Test void providerRoundTripAndQuota() throws Exception {
         var service = new StudyCoachService(json, "test-key", "test-model");
-        var server = MockRestServiceServer.createServer((RestTemplate) ReflectionTestUtils.getField(service, "http"));
+        var http = mock(GeminiHttp.class);
+        ReflectionTestUtils.setField(service, "http", http);
         String text = "{\"subjects\":[\"db\",\"net\",\"os\",\"pl\",\"ds\"],\"summary\":\"기초를 복습하세요.\"}";
-        String response = json.writeValueAsString(java.util.Map.of("candidates", java.util.List.of(java.util.Map.of("finishReason", "STOP", "content", java.util.Map.of("parts", java.util.List.of(java.util.Map.of("text", text)))))));
-        server.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent"))
-            .andExpect(header("x-goog-api-key", "test-key"))
-            .andExpect(jsonPath("$.contents[0].parts[0].text").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("999999"))))
-            .andRespond(withSuccess(response, MediaType.APPLICATION_JSON));
+        com.fasterxml.jackson.databind.JsonNode response = json.valueToTree(java.util.Map.of("candidates", java.util.List.of(java.util.Map.of("finishReason", "STOP", "content", java.util.Map.of("parts", java.util.List.of(java.util.Map.of("text", text)))))));
+        when(http.post(any(), any(), any(), any())).thenReturn(response);
         assertEquals(5, service.plan(999999, goal).subjects().size());
         assertEquals(429, assertThrows(CookieException.class, () -> service.plan(999999, goal)).getErrorCode().status().value());
-        server.verify();
+        var body = ArgumentCaptor.forClass(Object.class);
+        verify(http).post(eq(URI.create("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent")),
+            eq("test-key"), body.capture(), eq(Duration.ofSeconds(30)));
+        assertFalse(json.writeValueAsString(body.getValue()).contains("999999"));
     }
 }

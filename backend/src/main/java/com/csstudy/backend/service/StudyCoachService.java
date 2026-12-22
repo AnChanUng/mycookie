@@ -3,13 +3,12 @@ package com.csstudy.backend.service;
 
 import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Semaphore;
 
@@ -25,16 +24,14 @@ public class StudyCoachService {
         "data", List.of("db", "bd", "pl", "ds"));
     private final ObjectMapper json;
     private final String key, model;
-    private final RestTemplate http;
+    private final GeminiHttp http;
     private final Semaphore slots = new Semaphore(2);
     private final Map<Long, Deque<Long>> requests = new HashMap<>();
 
     public StudyCoachService(ObjectMapper json, @Value("${gemini.api-key:}") String key,
             @Value("${STUDY_COACH_MODEL:gemini-flash-lite-latest}") String model) {
         this.json = json; this.key = key; this.model = model;
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000); factory.setReadTimeout(30000);
-        this.http = new RestTemplate(factory);
+        this.http = new GeminiHttp(json, Duration.ofSeconds(5));
     }
     public static void validate(Goal goal) {
         if (goal == null || goal.exam() == null || !SCOPES.containsKey(goal.exam()) || goal.days() < 0 || goal.days() > 730 || goal.minutes() < 15 || goal.minutes() > 180)
@@ -68,14 +65,13 @@ public class StudyCoachService {
                 + "실제 문제 선택과 시간 배분은 서버 및 화면이 처리하므로 문제 번호, URL, 시간 배분은 생성하지 않는다."))),
                 "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", input)))),
                 "generationConfig", Map.of("temperature", 0.2, "maxOutputTokens", 2048, "responseMimeType", "application/json", "responseSchema", schema));
-            var headers = new HttpHeaders(); headers.setContentType(MediaType.APPLICATION_JSON); headers.set("x-goog-api-key", key);
-            String raw = http.postForObject("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", new HttpEntity<>(body, headers), String.class, model);
-            JsonNode candidate = json.readTree(raw).path("candidates").path(0);
+            JsonNode candidate = http.post(GeminiHttp.endpoint(model, "generateContent"), key, body, Duration.ofSeconds(30)).path("candidates").path(0);
             if (!"STOP".equals(candidate.path("finishReason").asText())) throw new IllegalArgumentException();
             var text = new StringBuilder();
             for (JsonNode part : candidate.path("content").path("parts")) if (!part.path("thought").asBoolean()) text.append(part.path("text").asText(""));
             return validatedPlan(json.readTree(text.toString()), goal);
         } catch (Exception ex) {
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
             // Do not log requests, credentials or provider responses.
             throw new CookieException(CookieErrorCode.BAD_GATEWAY, "AI 응답을 확인하지 못했어요. 다시 시도하거나 기본 계획으로 시작해 주세요.");
         } finally { slots.release(); }

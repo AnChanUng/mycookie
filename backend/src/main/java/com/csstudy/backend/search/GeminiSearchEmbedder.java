@@ -1,14 +1,11 @@
 package com.csstudy.backend.search;
 
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,14 +17,13 @@ import java.util.Map;
 @Component
 public class GeminiSearchEmbedder implements SearchEmbedder {
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
-    private final ObjectMapper json;
+    private final GeminiHttp http;
     private final String key;
     private final String model;
 
     public GeminiSearchEmbedder(ObjectMapper json, @Value("${gemini.api-key:}") String key,
                                 @Value("${CHATBOT_EMBED_MODEL:gemini-embedding-001}") String model) {
-        this.json = json;
+        this.http = new GeminiHttp(json, Duration.ofSeconds(4));
         this.key = key;
         this.model = model;
     }
@@ -39,7 +35,7 @@ public class GeminiSearchEmbedder implements SearchEmbedder {
 
     @Override
     public float[] embedQuery(String text) throws Exception {
-        JsonNode values = call(":embedContent", request(text, "RETRIEVAL_QUERY"), Duration.ofSeconds(3))
+        JsonNode values = call("embedContent", request(text, "RETRIEVAL_QUERY"), Duration.ofSeconds(3))
                 .path("embedding").path("values");
         return normalize(values);
     }
@@ -48,7 +44,7 @@ public class GeminiSearchEmbedder implements SearchEmbedder {
     public List<float[]> embedDocuments(List<String> texts) throws Exception {
         List<Object> requests = new ArrayList<>();
         for (String t : texts) requests.add(request(t, "RETRIEVAL_DOCUMENT"));
-        JsonNode list = call(":batchEmbedContents", Map.of("requests", requests), Duration.ofSeconds(30)).path("embeddings");
+        JsonNode list = call("batchEmbedContents", Map.of("requests", requests), Duration.ofSeconds(30)).path("embeddings");
         if (list.size() != texts.size()) throw new IllegalStateException("임베딩 수가 맞지 않음: " + list.size());
         List<float[]> out = new ArrayList<>();
         for (JsonNode e : list) out.add(normalize(e.path("values")));
@@ -61,12 +57,11 @@ public class GeminiSearchEmbedder implements SearchEmbedder {
     }
 
     private JsonNode call(String action, Object body, Duration timeout) throws Exception {
-        HttpRequest req = HttpRequest.newBuilder(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + action))
-                .timeout(timeout).header("Content-Type", "application/json").header("x-goog-api-key", key)
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-        HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-        if (res.statusCode() != 200) throw new IllegalStateException("Gemini 임베딩 HTTP " + res.statusCode());
-        return json.readTree(res.body());
+        try {
+            return http.post(GeminiHttp.endpoint(model, action), key, body, timeout);
+        } catch (GeminiHttp.StatusException e) {
+            throw new IllegalStateException("Gemini 임베딩 HTTP " + e.status());
+        }
     }
 
     static float[] normalize(JsonNode values) {
