@@ -32,7 +32,7 @@ import { store } from '/arcade/common.js';
         memory: [['memory-6', '6×6 ', (n) => `${n}회`], ['memory-4', '4×4 ', (n) => `${n}회`]],
         reaction: [['reaction', '', (n) => `${n}ms`]],
       };
-      fetch('https://cs-study-backend-i0ln.onrender.com/api/v1/arcade/scores')
+      fetch('/api/v1/arcade/scores')
         .then(r => (r.ok ? r.json() : Promise.reject()))
         .then(boards => {
           for (const card of document.querySelectorAll('.game')) {

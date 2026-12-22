@@ -1,6 +1,6 @@
 // 게임 화면 오른쪽 위의 TOP 3 순위판. 3등 안에 드는 기록이 나오면 닉네임을 받아 서버에 올린다.
 // 서버가 잠들어 있거나 응답하지 않아도 게임은 그대로 되도록, 실패는 전부 조용히 넘긴다
-const API = 'https://cs-study-backend-i0ln.onrender.com/api/v1/arcade/scores';
+const API = '/api/v1/arcade/scores';
 const NICK_KEY = 'arcade:nickname';
 const MEDALS = ['🥇', '🥈', '🥉'];
 

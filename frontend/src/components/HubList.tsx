@@ -69,5 +69,3 @@ export function HubLinks({ title, note, links }: { title?; note?; links? }) {
     </section>
   );
 }
-
-export const HubNote = ({ children }: { children? }) => <p className="eh-note">{children}</p>;

@@ -68,7 +68,7 @@ jobs:
                 bump high "\`$f\` 서버 시작 때 DB 제약을 고침(스키마)" ;;
               backend/src/main/resources/application*.yml|backend/build.gradle.kts|backend/Dockerfile|backend/entrypoint.sh)
                 bump high "\`$f\` 백엔드 설정, 의존성, 이미지" ;;
-              deploy/*|docker-compose.yml|frontend/Dockerfile|frontend/nginx/*|frontend/vercel.json|render.yaml)
+              deploy/*|docker-compose.yml|frontend/Dockerfile|frontend/nginx/*|frontend/vercel.json)
                 bump high "\`$f\` 배포, 서버 설정" ;;
               .github/*)
                 bump high "\`$f\` CI, 저장소 규칙" ;;
