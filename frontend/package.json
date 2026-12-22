@@ -73,7 +73,6 @@
     "check:woorifis": "node scripts/check-woorifis.mjs",
     "check:study-glossary": "node scripts/check-study-glossary.mjs",
     "check:practice-entry": "node scripts/check-practice-entry.mjs",
-    "check:rank-cache": "node scripts/check-rank-cache.mjs",
     "check:rank": "node scripts/check-rank.mjs",
     "check:web-menu": "node scripts/check-web-menu.mjs",
     "check:chanung-versions": "node scripts/check-chanung-versions.mjs",
