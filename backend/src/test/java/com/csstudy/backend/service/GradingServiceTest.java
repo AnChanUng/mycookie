@@ -37,7 +37,8 @@ class GradingServiceTest {
             **코드 내부** Kafka
             ```
             """;
-        assertIterableEquals(List.of("상호 배제", "비선점", "교착 상태", "Redis"), service.extractKeywords(model));
+        assertIterableEquals(List.of("상호 배제", "비선점"), service.extractKeywords(model));
+        assertIterableEquals(List.of("교착 상태", "Redis"), service.extractKeywords(model.replace("## 핵심 키워드", "## 참고").replace("**비선점**", "비선점")));
         assertTrue(service.extractKeywords(null).isEmpty());
         assertTrue(service.extractKeywords(" ").isEmpty());
     }

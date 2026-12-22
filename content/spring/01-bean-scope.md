@@ -9,8 +9,8 @@ tags: "Spring Bean, 스코프, 싱글톤, 프로토타입, 라이프사이클"
 Spring Bean의 스코프(Scope)에 대해 설명해주세요.
 
 ## 핵심 키워드
-- Singleton Scope
-- Prototype Scope
+- Singleton Scope | 싱글톤 스코프 | Singleton
+- Prototype Scope | 프로토타입 스코프 | Prototype
 - Request/Session/Application Scope
 - Bean 라이프사이클
 - @Scope 어노테이션

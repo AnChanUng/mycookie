@@ -9,6 +9,13 @@ tags: Component, Annotation, Bean
 
 @Component, @Service, @Repository, @Controller 어노테이션의 차이점은 무엇인가요?
 
+## 핵심 키워드
+
+- Component
+- Service
+- Repository
+- Controller
+
 ## 답변
 
 4개 모두 스프링 빈으로 등록하는 어노테이션이며, @Component를 기반으로 한 파생 어노테이션입니다.

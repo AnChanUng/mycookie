@@ -9,6 +9,13 @@ tags: PSA, 추상화, Spring
 
 스프링의 PSA(Portable Service Abstraction)란 무엇인가요?
 
+## 핵심 키워드
+
+- 서비스 추상화 (PSA)
+- 추상화 계층
+- Transactional
+- Cacheable
+
 ## 답변
 
 PSA(서비스 추상화)는 특정 기술에 종속되지 않도록 추상화 계층을 제공하여, 기술이 바뀌어도 코드를 수정하지 않아도 되게 하는 스프링의 핵심 원칙입니다.

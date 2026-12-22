@@ -10,6 +10,14 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.11', date: '', status: 'dev',
+    title: 'CS 서술형 핵심 개념 채점',
+    summary: '학습 자료의 핵심 키워드를 기준으로 답안을 채점합니다.',
+    items: [
+      { type: 'improve', text: '장점이나 단점 같은 제목 대신 답안에서 설명한 개념을 채점 결과에 표시합니다.' },
+    ],
+  },
+  {
     version: '2.1.10', date: '2026-12-21', status: 'released',
     title: 'Spring 서술형 제출 이력에서 AI 재검토',
     summary: '답안을 다시 제출하지 않고 보류 항목을 검토할 수 있습니다.',

@@ -18,10 +18,10 @@ final class GradingEvidence {
     private static final Pattern REVERSAL = Pattern.compile(
             "^(?:이|그|위|앞의|방금)\\s*(?:설명|주장|말|내용|문장|것|답변|생각)");
     private static final Pattern NEGATIVE = Pattern.compile(
-            "지\\s*(?:않|못)|아니(?:다|라|었)|아닙|필요(?:가)?\\s*없|(?:^|\\s)안\\s+");
+            "지\\s*(?:않|못)(?!으면\\s)|아니(?:다|라|었)|아닙|필요(?:가)?\\s*없|(?:^|\\s)안\\s+");
     private static final Pattern PREDICATE = Pattern.compile(
             "[가-힣](?:다|요|함|됨|음|하며|지만|하는|되는|한다면|않고|해야|하여|되어|한다는)$"
-            + "|(?i:\\b(?:is|are|does|allows|ensures|provides|uses|prevents|requires)\\b)");
+            + "|(?i:\\b(?:is|are|does|allows|ensures|provides|uses|prevents|requires|compares?|swaps?|exchanges?)\\b)");
     private static final Pattern FILLER = Pattern.compile(
             "(?:^|\\s)(?:장점|단점|이점|예시|비교|차이|먼저|첫째|반면|예를 들어|장단점)(?=\\s|$)");
     private static final Pattern SEPARATORS = Pattern.compile("[\\p{P}\\p{S}\\d\\s]+");
@@ -61,7 +61,9 @@ final class GradingEvidence {
                 .filter(form -> !form.isEmpty()).distinct()
                 .sorted(Comparator.comparingInt(String::length).reversed()).toList();
         reference = parse(model, forms);
-        claims = parse(answer, forms);
+        String remainder = SEPARATORS.matcher(answer.toLowerCase(Locale.ROOT)).replaceAll("");
+        for (String form : forms) remainder = remainder.replace(form, "");
+        claims = remainder.isBlank() ? List.of() : parse(answer, forms);
     }
 
     boolean supports(GradingKeyword keyword) {
@@ -150,7 +152,7 @@ final class GradingEvidence {
                     var denial = DENIAL.matcher(clause);
                     boolean rebuttal = denial.find();
                     String assertion = rebuttal ? clause.substring(0, denial.start()) : clause;
-                    boolean negative = NEGATED_END.matcher(assertion).find()
+                    boolean negative = clause.matches(".*\\b(?:not|never|without)\\b.*") || NEGATED_END.matcher(assertion).find()
                             || DISAVOWAL.matcher(assertion).find() || NEGATIVE.matcher(assertion).find();
                     String compact = clause.replaceAll("\\s+", "");
                     result.add(new Claim(clause, compact, negative != rebuttal, context(clause, forms), label));
