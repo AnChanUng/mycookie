@@ -9,33 +9,42 @@ for (const entry of CHANGELOG) {
   MONTHS.at(-1)!.entries.push(entry);
 }
 
-// 공개 패치노트. 월별 묶음 안에 버전, 배포일, 바뀐 내용을 보여 준다
+// 공개 패치노트. 넓은 화면에서는 왼쪽 월 목록으로 이동하고, 오른쪽에서 버전, 제목, 바뀐 내용을 나란히 본다
 export default function ChangelogPage() {
   return (
-    <article className="info-page">
+    <article className="info-page changelog-page">
       <header className="info-hero">
         <h1>패치노트</h1>
         <p>마이쿠키의 새 기능과 변경 사항을 안내합니다.</p>
       </header>
-      {MONTHS.map(m => (
-        <section key={m.key} className="changelog-group" aria-labelledby={`month-${m.key}`}>
-          <h2 id={`month-${m.key}`}>{m.label}</h2>
-          <ol className="changelog-list">
-            {m.entries.map(e => (
-              <li key={e.version || e.date} className="changelog-entry">
-                <div className="changelog-meta">
-                  {e.version && <span className="changelog-version">v{e.version}</span>}
-                  <time dateTime={e.date}>{e.date.replaceAll('-', '.')}</time>
-                </div>
-                <div className="changelog-body">
-                  <h3>{e.title}</h3>
-                  <ul>{e.items.map(text => <li key={text}>{text}</li>)}</ul>
-                </div>
-              </li>
+      <div className="changelog-layout">
+        <nav className="changelog-months" aria-label="월별 바로가기">
+          <ul>
+            {MONTHS.map(m => (
+              <li key={m.key}><a href={`#month-${m.key}`}>{m.label}<small>{m.entries.length}</small></a></li>
             ))}
-          </ol>
-        </section>
-      ))}
+          </ul>
+        </nav>
+        <div>
+          {MONTHS.map(m => (
+            <section key={m.key} className="changelog-group" aria-labelledby={`month-${m.key}`}>
+              <h2 id={`month-${m.key}`}>{m.label}</h2>
+              <ol className="changelog-list">
+                {m.entries.map(e => (
+                  <li key={e.version || e.date} className="changelog-entry">
+                    <div className="changelog-meta">
+                      {e.version && <span className="changelog-version">v{e.version}</span>}
+                      <time dateTime={e.date}>{e.date.replaceAll('-', '.')}</time>
+                    </div>
+                    <h3>{e.title}</h3>
+                    <ul>{e.items.map(text => <li key={text}>{text}</li>)}</ul>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </div>
     </article>
   );
 }
