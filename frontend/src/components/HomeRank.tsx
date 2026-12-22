@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
 import { visitorId } from '../track';
+import { reportSolved } from '../rankReport';
 import TierBadge from './TierBadge';
 import ProfileAvatar from './ProfileAvatar';
 import { usePublicLooks } from '../profileStore';
@@ -13,7 +14,7 @@ import './HomeRank.css';
 import { holdSplash } from '../splash';
 
 // 첫 화면 맨 위 "실시간 순위" 카드. 1~3위 시상대만 보여 주고, 내가 4위 아래면 내 순위 한 줄을 아래에 고정한다.
-// 읽기만 한다(문제 수 보고 · 기기 동기화는 전체 순위 화면의 SolveRank가 맡는다).
+// 푼 문제 수가 바뀌었으면 서버에 먼저 알리고 순위를 받는다(rankReport.ts). 기기 동기화는 공통 틀(Layout)이 맡는다.
 // 서버가 잠들어 있어도 첫 화면이 늦어지지 않게, 마지막으로 받은 순위를 먼저 보여 주고 새 순위로 바꾼다
 const CACHE = 'home-rank:v1';
 const LIST = 5;
@@ -33,7 +34,7 @@ export default function HomeRank() {
   useEffect(() => {
     const controller = new AbortController();
     const headers = { 'X-Visitor-Id': visitorId(), ...(account() ? { Authorization: `Bearer ${account().token}` } : {}) };
-    const request = api.get('/rank/solved', { headers, signal: controller.signal, timeout: 90000 });
+    const request = reportSolved().then(() => api.get('/rank/solved', { headers, signal: controller.signal, timeout: 90000 }));
     // 저장해 둔 순위가 없으면 첫 로딩 대기 화면이 이 응답을 기다린다(순위 칸이 나중에 끼어들며 화면이 밀리지 않게)
     if (!readCache()) holdSplash(request);
     request
