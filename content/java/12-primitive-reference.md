@@ -10,7 +10,8 @@ Java의 기본 타입(Primitive type)과 참조 타입(Reference type)의 차이
 
 ## 핵심 키워드
 - 8가지 기본 타입
-- 스택 vs 힙 저장
+- 스택 (Stack)
+- 힙 저장 | 힙 메모리 | Heap
 - null 가능 여부
 - 성능 차이
 - 래퍼 클래스

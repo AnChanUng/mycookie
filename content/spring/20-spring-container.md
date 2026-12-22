@@ -9,6 +9,14 @@ tags: Container, Bean, Lifecycle
 
 스프링 컨테이너란 무엇이며, 빈의 생명주기는 어떻게 되나요?
 
+## 핵심 키워드
+
+- 스프링 컨테이너
+- BeanFactory
+- ApplicationContext
+- 의존성 주입
+- 소멸
+
 ## 답변
 
 스프링 컨테이너는 빈(Bean)의 생성, 의존성 주입, 관리, 소멸까지 전체 생명주기를 담당하는 핵심 모듈입니다.
