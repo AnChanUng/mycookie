@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { COMPANIES, allQuestions, companyPath } from '../data/examQuestions';
-import { ReviewCard } from './ExamCompanyPage';
+import ReviewCard from './exam/ReviewCard';
 import './SearchPage.css';
 
 const LIMIT = 50;

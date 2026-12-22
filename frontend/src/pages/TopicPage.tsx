@@ -1,5 +1,5 @@
 import { TOPICS } from '../data/topicBank';
-import { CompanyExam } from './ExamCompanyPage';
+import { CompanyExam } from './exam/CompanyExam';
 
 const BACK = { to: '/exam', label: '← 기업별 기출문제' };
 

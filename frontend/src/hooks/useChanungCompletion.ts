@@ -91,8 +91,7 @@ export default function useChanungCompletion(user, ids, version = '', options: {
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', storage);
     };
-    // Parent remounts on login/session change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 로그인이 바뀌면 부모가 새로 그린다. sync를 넣으면 그릴 때마다 서버와 다시 맞춘다
   }, []);
   return { completed: Object.keys(data).filter(id => data[id].done), status, toggle, retry: sync };
 }

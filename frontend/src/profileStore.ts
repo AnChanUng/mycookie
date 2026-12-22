@@ -81,5 +81,6 @@ export function usePublicLooks(nicknames?: (string | null | undefined)[] | null)
     const out: Record<string, PublicLook> = {};
     if (key) for (const n of key.split('\n')) { const look = looks.get(n)?.look; if (look) out[n] = look; }
     return out;
-  }, [key, version]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- looks는 화면 밖 저장소라, 내용이 바뀐 횟수(version)로 다시 읽는다
+  }, [key, version]);
 }
