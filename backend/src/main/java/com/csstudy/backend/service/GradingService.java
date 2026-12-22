@@ -59,7 +59,7 @@ public class GradingService {
         // 피드백 생성
         String feedback = generateFeedback(totalScore, matched, missed);
 
-        // Answer 엔티티 저장
+        // 비로그인 답안은 응답을 만드는 데만 사용한다.
         Answer answer = Answer.builder()
                 .question(question)
                 .user(user)
@@ -70,7 +70,9 @@ public class GradingService {
                 .missedKeywords(String.join(",", missed))
                 .build();
 
-        answer = answerRepository.save(answer);
+        if (user != null) {
+            answer = answerRepository.save(answer);
+        }
 
         return GradeResponse.from(answer, modelAnswer);
     }
