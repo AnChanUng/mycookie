@@ -6,9 +6,11 @@
 
 전공필기, 웹 개발, AI, 기술면접까지 한곳에서 공부해요
 
+🎓 **삼성청년SW·AI아카데미(SSAFY) 16기** 교육생들이 함께 만든 프로젝트입니다
+
 [사이트](https://mycookie.dev)
 
-[![마이쿠키 첫 화면, Shorts, 검색, 웹 개발, 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
+[![마이쿠키 문제 풀이, 서술형 채점, AI 챗봇, 면접 연습, 통합 검색, 기업 기술블로그 화면](docs/images/site-demo.gif)](https://mycookie.dev)
 
 </div>
 
