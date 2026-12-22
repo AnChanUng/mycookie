@@ -1,0 +1,24 @@
+04-stack-queue.md	LIFO	스택에는 LIFO 순서를 적용한다.	큐에는 LIFO 순서를 적용한다.
+04-stack-queue.md	FIFO	큐에서 FIFO 방식으로 꺼낸다.	스택에서 FIFO 방식으로 꺼낸다.
+04-stack-queue.md	FIFO	Queue는 FIFO 규칙을 따른다.	Stack은 FIFO 규칙을 따른다.
+04-stack-queue.md	LIFO	LIFO 방식으로 동작하는 자료구조는 스택이다.	LIFO 방식으로 동작하는 자료구조는 큐다.
+04-stack-queue.md	LIFO	스택에서는 후입선출 방식으로 꺼낸다.	큐에서는 후입선출 방식으로 꺼낸다.
+04-stack-queue.md	FIFO	큐의 처리 방식은 선입선출이다.	스택의 처리 방식은 선입선출이다.
+04-stack-queue.md	LIFO	큐는 FIFO이고 스택은 LIFO를 따른다.	큐는 LIFO이고 스택은 FIFO를 따른다.
+04-stack-queue.md	FIFO	스택은 LIFO를 쓰고 큐는 FIFO로 처리한다.	스택은 FIFO를 쓰고 큐는 LIFO로 처리한다.
+04-stack-queue.md	FIFO	큐는 FIFO를 지킨다. 스택은 LIFO를 지킨다.	큐는 FIFO를 지키지 않는다.
+04-stack-queue.md	LIFO	스택에 LIFO를 사용한다.	스택에 LIFO를 사용한다. 큐에도 LIFO를 사용한다.
+04-stack-queue.md	FIFO	큐는 FIFO로 동작하지만 스택은 LIFO로 동작한다.	스택은 FIFO로 동작하지만 큐는 LIFO로 동작한다.
+04-stack-queue.md	LIFO	스택은 Last In First Out으로 동작한다.	큐는 Last In First Out으로 동작한다.
+11-dfs-bfs.md	스택	DFS는 스택으로 구현한다.	BFS는 스택으로 구현한다.
+11-dfs-bfs.md	큐	너비 우선 탐색은 큐를 사용한다.	깊이 우선 탐색은 큐를 사용한다.
+11-dfs-bfs.md	스택	깊이 우선 탐색에서 스택을 활용한다.	너비 우선 탐색에서 스택을 활용한다.
+11-dfs-bfs.md	큐	DFS는 스택을 쓰며 BFS는 큐를 쓴다.	DFS는 큐를 쓰며 BFS는 스택을 쓴다.
+15-dijkstra.md	그리디 알고리즘	확정하지 않은 노드 중 최소 거리의 노드를 고른다.	확정하지 않은 노드 중 최소 거리의 노드를 고르지 않는다.
+15-dijkstra.md	그리디 알고리즘	아직 처리하지 못한 정점 가운데 거리가 가장 짧은 정점을 선택한다.	처리하지 못한 정점 가운데 거리가 가장 짧은 정점을 선택하지 않는다.
+15-dijkstra.md	그리디 알고리즘	선택되지 않은 후보 중에서 거리가 최소인 후보를 뽑는다.	선택되지 않은 후보 중에서 거리가 최소인 후보를 뽑지 않는다.
+15-dijkstra.md	그리디 알고리즘	방문하지 않은 노드 중 가장 짧은 거리의 정점을 선택한다.	방문하지 않은 노드 중 가장 짧은 거리의 정점을 선택하는 것은 아니다.
+15-dijkstra.md	우선순위 큐	처리되지 않은 작업 중 하나를 우선순위 큐에 넣는다.	처리되지 않은 작업 중 하나를 우선순위 큐에 넣지 않는다.
+09-binary-search.md	중간값 비교	제외하지 않은 값 중 중앙 원소를 목표값과 비교한다.	제외하지 않은 값 중 중앙 원소를 목표값과 비교하지 않는다.
+08-transaction.md	원자성	완료되지 않은 요청 중 일부는 원자성을 보장한다.	완료되지 않은 요청 중 일부는 원자성을 보장하지 않는다.
+08-transaction.md	격리성	종료되지 않은 거래 가운데 하나가 격리성을 제공한다.	격리성을 제공하지 않는 거래 중 하나를 조사한다.

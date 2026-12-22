@@ -60,10 +60,17 @@ final class GradingEvidence {
         }
     }
 
+    // "처리하지 않은 항목 중 X를 선택한다"에서 앞의 부정은 후보 집합에만 걸린다.
+    // 뒤 절의 부정·철회·모순 검사는 그대로 적용한다.
+    private static final Pattern NEGATED_SET = Pattern.compile(
+            "지\\s*(?:않|못)(?:은|는|한)\\s+[가-힣A-Za-z]{1,16}\\s+(?:중|가운데)(?:에서|에)?\\s+");
+
+    private final List<GradingRelation> relations;
     private final List<Claim> claims;
     private final List<Claim> reference;
 
     GradingEvidence(List<GradingKeyword> keywords, String model, String answer) {
+        relations = GradingRelation.forRubric(keywords);
         var forms = keywords.stream().flatMap(keyword -> keyword.forms().stream())
                 .map(form -> SEPARATORS.matcher(form.toLowerCase(Locale.ROOT)).replaceAll(""))
                 .filter(form -> !form.isEmpty()).distinct()
@@ -79,10 +86,19 @@ final class GradingEvidence {
         var order = GradingReplacementOrder.from(relevant.stream().filter(ref -> ref.introducedBy(keyword))
                 .map(Claim::compact).toList());
         boolean supported = false;
+        evidence:
         for (Claim claim : claims) {
             boolean direct = claim.mentions(keyword);
             if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()
                     || (claim.text.contains(",") && GENERIC_CONTEXT.matcher(claim.context).matches())) continue;
+            if (direct) {
+                for (var rule : relations) {
+                    var result = rule.check(keyword, claim.text);
+                    if (result == GradingRelation.Result.NONE) continue;
+                    if (claim.negative || result == GradingRelation.Result.UNSUPPORTED_SUBJECT) continue evidence;
+                    return false;
+                }
+            }
             if (direct && order != null) {
                 var decision = order.check(claim.compact);
                 if (decision == GradingReplacementOrder.Decision.CONTRADICTED) return false;
@@ -180,6 +196,20 @@ final class GradingEvidence {
         return context.replaceFirst("하지않는다$", "한다").replaceFirst("아니다$", "이다");
     }
 
+    private static List<String> clauses(String sentence) {
+        var parts = new ArrayList<String>();
+        for (String part : CONTRAST.split(sentence)) {
+            var candidates = NEGATED_SET.matcher(part);
+            int start = 0;
+            while (candidates.find()) {
+                parts.add(part.substring(start, candidates.end()));
+                start = candidates.end();
+            }
+            parts.add(part.substring(start));
+        }
+        return parts;
+    }
+
     private static List<Claim> parse(String text, List<String> forms) {
         var result = new ArrayList<Claim>();
         String heading = "";
@@ -241,7 +271,7 @@ final class GradingEvidence {
                     continue;
                 }
                 previous = result.size();
-                for (String part : CONTRAST.split(sentence)) {
+                for (String part : clauses(sentence)) {
                     String clause = part.strip();
                     if (clause.isEmpty() || MENTION_ONLY.matcher(clause).find()
                             || (isTermList(clause) && !clause.contains(":"))) continue;
