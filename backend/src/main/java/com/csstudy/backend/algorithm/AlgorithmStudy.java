@@ -275,6 +275,9 @@ public class AlgorithmStudy {
 
     long version() { requireEnabled(); return version.get(); }
 
+    /** 노션 밖의 내용이 바뀌었을 때도 열어 둔 화면이 새로 받게 한다 */
+    void touch() { version.incrementAndGet(); }
+
     Overview overview() {
         requireEnabled();
         long at = version.get();

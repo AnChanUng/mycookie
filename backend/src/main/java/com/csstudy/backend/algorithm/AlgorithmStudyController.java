@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 // 코딩테스트 스터디 화면. 주소를 아는 사람은 볼 수 있고, 고치려면 스터디 편집 코드가 있어야 한다
@@ -16,6 +17,7 @@ class AlgorithmStudyController {
 
     private final AlgorithmStudy study;
     private final StudyEditors editors;
+    private final StudyReviews reviews;
     private final AuthService auth;
 
     @GetMapping
@@ -36,6 +38,31 @@ class AlgorithmStudyController {
     AlgorithmStudy.Detail save(@PathVariable String id, @RequestHeader(value = "X-Study-Code", required = false) String code, @RequestBody AlgorithmStudy.Edit edit,
                                HttpServletRequest request) {
         return editors.save(userId(request), code, id, edit);
+    }
+
+    // 문제마다 달린 리뷰 수
+    @GetMapping("/reviews")
+    Map<String, Long> reviewCounts() { return reviews.counts(); }
+
+    @GetMapping("/problems/{id}/reviews")
+    List<StudyReviews.View> reviews(@PathVariable String id, HttpServletRequest request) { return reviews.list(userId(request), id); }
+
+    @PostMapping("/problems/{id}/reviews")
+    List<StudyReviews.View> addReview(@PathVariable String id, @RequestHeader(value = "X-Study-Code", required = false) String code,
+                                      @RequestBody StudyReviews.Draft draft, HttpServletRequest request) {
+        return reviews.add(userId(request), code, id, draft);
+    }
+
+    @PostMapping("/problems/{id}/reviews/ai")
+    List<StudyReviews.View> askReview(@PathVariable String id, @RequestHeader(value = "X-Study-Code", required = false) String code,
+                                      @RequestBody StudyReviews.Draft draft, HttpServletRequest request) {
+        return reviews.ask(userId(request), code, id, draft);
+    }
+
+    @DeleteMapping("/problems/{id}/reviews/{reviewId}")
+    List<StudyReviews.View> removeReview(@PathVariable String id, @PathVariable Long reviewId,
+                                         @RequestHeader(value = "X-Study-Code", required = false) String code, HttpServletRequest request) {
+        return reviews.remove(userId(request), code, id, reviewId);
     }
 
     private Long userId(HttpServletRequest request) { return auth.currentUser(request).map(User::getId).orElse(null); }

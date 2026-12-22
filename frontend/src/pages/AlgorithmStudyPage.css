@@ -19,7 +19,7 @@
 .as-filters :is(select, input):focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
 .as-total { margin-left: auto; font-size: .84rem; font-weight: 700; color: var(--text-secondary); }
 .as-table { border: 1px solid var(--ds-line-strong); border-radius: 18px; background: var(--bg-primary); box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px rgb(15 23 42 / .05); overflow: hidden; }
-.as-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 100px 324px 52px; align-items: center; gap: 14px; min-height: 60px; padding: 8px 18px; }
+.as-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 100px 280px 50px 34px; align-items: center; gap: 14px; min-height: 60px; padding: 8px 18px; }
 .as-row + .as-row { border-top: 1px solid var(--border-color); }
 .as-row:not(.head):hover { background: var(--accent-blue-light); }
 .as-row.head { min-height: 44px; background: var(--bg-tertiary); font-size: .76rem; font-weight: 700; color: var(--text-secondary); }
@@ -27,6 +27,7 @@
 .as-title:hover { color: var(--accent-blue); }
 .as-page code { padding: 4px 9px; border: 1px solid var(--ds-line-strong); border-radius: 8px; background: var(--bg-tertiary); color: var(--text-primary); font-size: .76rem; }
 .as-weeks { font-size: .88rem; color: var(--text-secondary); }
+.as-reviews { font-size: .88rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .as-count { font-size: .92rem; font-variant-numeric: tabular-nums; }
 .as-faces { display: flex; flex-wrap: wrap; gap: 4px; }
 .as-face { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 9px; border: 1px dashed var(--ds-line-strong); border-radius: 999px; color: var(--text-secondary); font-size: .76rem; font-weight: 700; text-decoration: none; }
@@ -61,8 +62,6 @@
 .as-head span { font-size: .86rem; color: var(--text-tertiary); }
 .as-head a, .as-page .algo-sol-head a { font-size: .82rem; font-weight: 700; color: var(--accent-blue); text-decoration: none; }
 .as-codes { display: grid; gap: 14px; margin-top: 16px; align-items: start; }
-.as-codes .algo-code { max-height: 640px; }
-.as-codes.n1 .algo-code { max-height: none; }
 .as-codes > [hidden] { display: none; }
 .as-code-head { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: .78rem; }
 .as-code-head b { min-width: 0; overflow-wrap: anywhere; }
@@ -70,6 +69,28 @@
 /* 줄 번호가 글 흐름에 끼면 탭 간격이 줄어들어서, 번호를 왼쪽 여백에 따로 둔다 */
 .as-code .algo-code > span { position: relative; padding-left: 52px; }
 .as-code .algo-code > span::before { position: absolute; left: 0; margin: 0; }
+.as-code .pick > span::before { cursor: pointer; }
+.as-code .pick > span:hover::before { color: #fff; }
+.as-code .algo-code > .has::before { color: #a5b4fc; font-weight: 800; }
+.as-code .algo-code > .has { box-shadow: inset 3px 0 #818cf8; }
+.as-code .algo-code > .on { background: rgb(129 140 248 / .28); }
+.as-review { border-top: 1px solid var(--border-color); }
+.as-review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; }
+.as-review-head h3 { flex: 1; margin: 0; font-size: .88rem; font-weight: 800; }
+.as-review > ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0 14px 14px; list-style: none; }
+.as-review > ul > li { padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 12px; }
+.as-review > ul > li.ai { border-color: transparent; background: var(--accent-blue-light); }
+.as-review > ul > li > p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; font-size: .84rem; }
+.as-review > ul > li > p span { color: var(--text-secondary); font-size: .78rem; }
+.as-review > ul > li > p button { margin-left: auto; min-height: 28px; padding: 0 6px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: .78rem; cursor: pointer; }
+.as-review > ul > li > p button:hover { color: var(--accent-red); }
+.as-review > ul > li > code { display: block; margin-bottom: 8px; overflow-wrap: anywhere; }
+.as-review .notes-markdown { font-size: .88rem; line-height: 1.65; overflow-wrap: anywhere; }
+.as-review .notes-markdown p { margin: 0 0 8px; }
+.as-review .notes-markdown ul { margin: 0 0 8px; padding: 0 0 0 18px; list-style: disc; }
+.as-review .notes-markdown > :last-child { margin-bottom: 0; }
+.as-review > .as-error { padding: 0 14px 14px; }
+.as-pair { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
 .as-none { margin: 0; padding: 22px 14px; font-size: .9rem; color: var(--text-secondary); }
 .as-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 10px 12px 4px; }
 .as-tags span { padding: 3px 9px; border-radius: 7px; background: var(--accent-blue-light); color: var(--accent-blue-hover); font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -114,7 +135,9 @@
   .as-count { grid-area: 1 / 2; }
   .as-where { grid-column: 1; }
   .as-weeks { grid-column: 2; text-align: right; font-size: .8rem; }
-  .as-faces { grid-column: 1 / -1; }
+  .as-faces { grid-column: 1; }
+  .as-reviews { text-align: right; font-size: .8rem; }
+  .as-reviews .sr-only { position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; }
   .as-filters :is(select, input) { flex: 1 1 130px; font-size: 16px; }
   .as-field :is(select, input, textarea), .as-field .as-code-input { font-size: 16px; }
 }

@@ -13,6 +13,12 @@ export interface StudyDetail { version: number; id: string; title: string; url: 
 // 저장할 때 보내는 내용. base는 고치기 시작한 내용의 표시라, 그사이 노션이 바뀌었으면 서버가 알려 준다
 export interface StudyEdit { member: string; codeId: string | null; code: string; language: string; retro: string | null; base: string | null }
 
+// 코드에 달린 리뷰. line과 quote는 고른 줄과 그때의 내용이고, stale은 AI가 본 뒤 코드가 바뀌었다는 뜻
+export interface StudyReview {
+  id: number; member: string; codeId: string; line: number | null; quote: string | null; author: string | null; ai: boolean; stale: boolean;
+  removable: boolean; body: string; createdAt: string;
+}
+
 export const NO_WEEK = '기타';
 export const LANGUAGES = ['java', 'python', 'javascript', 'typescript', 'c++', 'c', 'c#', 'kotlin', 'sql', 'plain text'];
 
