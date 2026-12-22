@@ -1,27 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { HubHead } from '../components/HubList';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { PLATFORMS, VERDICTS, groupByWeek, loadStudy, safeUrl, sourceUrl, weekLabel } from '../algorithmStudy';
+import { PLATFORMS, VERDICTS, fromCode, groupByWeek, loadStudy, safeUrl, sourceUrl, studyLink, weekLabel } from '../algorithmStudy';
 import type { Study, StudyEntry, StudyProblem } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
 // 알고리즘 스터디 풀이. 목록은 주차별, 문제를 누르면 사람별 코드를 나란히 본다.
-// 고른 주차와 사람은 주소(?week=&who=)에 둬서 링크로 그대로 나눌 수 있다
-const query = (values: Record<string, string>) => {
-  const text = new URLSearchParams(Object.entries(values).filter(([, v]) => v)).toString();
-  return text && `?${text}`;
-};
-const problemPath = (problem: StudyProblem, values: Record<string, string>) => `/algorithm/${problem.key}${query(values)}`;
+// 고른 문제, 주차, 사람은 짧은 코드로 주소 쿼리에 둬서, 이름은 드러나지 않으면서 링크로 나눌 수 있다
+const problemPath = (problem: StudyProblem, values: { week?: string; who?: string }) => studyLink({ ...values, problem: problem.key });
+function useChoice(study: Study) {
+  const [params] = useSearchParams();
+  return {
+    week: fromCode(params.get('w'), groupByWeek(study).map(g => g.week)),
+    who: fromCode(params.get('m'), study.authors.map(a => a.id)),
+  };
+}
 
 export default function AlgorithmStudyPage() {
   const [study, setStudy] = useState<Study | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const { platform, id } = useParams();
+  const code = useSearchParams()[0].get('p');
 
   useEffect(() => {
     let alive = true;
@@ -31,18 +34,18 @@ export default function AlgorithmStudyPage() {
 
   if (failed) return <div className="empty"><p>풀이를 불러오지 못했어요.</p><button type="button" className="as-btn" onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>다시 불러오기</button></div>;
   if (!study) return <div className="loading"><div className="loading-spinner" />불러오는 중...</div>;
-  if (!platform) return <WeekList study={study} />;
-  const problem = study.problems.find(p => p.key === `${platform}/${id}`);
-  if (!problem) return <div className="empty"><p>이 문제를 찾지 못했어요.</p><Link className="as-btn" to="/algorithm">목록으로</Link></div>;
+  if (!code) return <WeekList study={study} />;
+  const problem = study.problems.find(p => p.key === fromCode(code, study.problems.map(x => x.key)));
+  if (!problem) return <div className="empty"><p>이 문제를 찾지 못했어요.</p><Link className="as-btn" to={studyLink({})}>목록으로</Link></div>;
   return <ProblemView key={problem.key} study={study} problem={problem} />;
 }
 
 function WeekList({ study }: { study: Study }) {
-  const [params, setParams] = useSearchParams();
-  const who = study.authors.some(a => a.id === params.get('who')) ? params.get('who') : '';
+  const navigate = useNavigate();
+  const { week: chosen, who } = useChoice(study);
   const groups = groupByWeek(study, who);
-  const week = groups.some(g => g.week === params.get('week')) ? params.get('week') : '';
-  const change = (next: Record<string, string>) => setParams(query({ week, who, ...next }), { replace: true });
+  const week = groups.some(g => g.week === chosen) ? chosen : '';
+  const change = (next: { week?: string; who?: string }) => navigate(studyLink({ week, who, ...next }), { replace: true });
   const solved = study.problems.flatMap(p => p.entries).filter(e => !who || e.author === who).length;
 
   return <div className="as-page fade-in">
@@ -74,17 +77,17 @@ function WeekList({ study }: { study: Study }) {
 }
 
 function ProblemView({ study, problem }: { study: Study; problem: StudyProblem }) {
-  const [params, setParams] = useSearchParams();
-  const week = params.get('week') || '', who = params.get('who') || '';
+  const navigate = useNavigate();
+  const { week, who } = useChoice(study);
   const shown = problem.entries.some(e => e.author === who) ? problem.entries.filter(e => e.author === who) : problem.entries;
   const single = shown.length === 1 && problem.entries.length > 1;
   const list = groupByWeek(study).find(g => g.week === week)?.problems || [];
   const at = list.findIndex(p => p.key === problem.key);
   const url = safeUrl(problem.url);
-  const pick = (author: string) => setParams(query({ week, who: author }), { replace: true });
+  const pick = (author: string) => navigate(problemPath(problem, { week, who: author }), { replace: true });
 
   return <div className="as-page fade-in">
-    <Link to={`/algorithm${query({ week })}`} className="back-link">← {week ? weekLabel(week) : '알고리즘 스터디'}</Link>
+    <Link to={studyLink({ week })} className="back-link">← {week ? weekLabel(week) : '알고리즘 스터디'}</Link>
     <header className="as-head">
       <h1>{problem.title}</h1>
       <span>{PLATFORMS[problem.platform] || problem.platform} {problem.problemId}</span>

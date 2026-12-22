@@ -217,8 +217,9 @@ function App() {
           <Route path="private/chanung/:id" element={<PrivateRedirect />} />
           <Route path="topics" element={<TopicPage />} />
           <Route path="algo" element={<AlgoPage />} />
-          <Route path="algorithm" element={<AlgorithmStudyPage />} />
-          <Route path="algorithm/:platform/:id" element={<AlgorithmStudyPage />} />
+          {/* 스터디 비밀 페이지: /algorithm으로 들어오면 주소창에는 알아보기 어려운 주소만 남긴다 */}
+          <Route path="algorithm" element={<Navigate to="/x/a83d5e07c1" replace />} />
+          <Route path="x/a83d5e07c1" element={<AlgorithmStudyPage />} />
           <Route path="calc" element={<CalcPage />} />
           <Route path="promotion-exam" element={<PromotionExamPage />} />
           <Route path="bug-hunt" element={<BugHuntPage />} />

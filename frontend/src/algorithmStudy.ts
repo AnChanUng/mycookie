@@ -66,3 +66,19 @@ export function groupByWeek(study: Study, who = '') {
 
 export const safeUrl = (url?: string | null) => (url && /^https:\/\//.test(url) ? url : null);
 export const sourceUrl = (source: string) => `${STUDY_REPO}/blob/main/${source.split('/').map(encodeURIComponent).join('/')}`;
+
+// 주소창에 문제 이름, 회원 이름이 드러나지 않게 짧은 코드로 바꿔 쿼리에 넣는다(숨기는 용도일 뿐 접근을 막지는 않는다)
+export const STUDY_PATH = '/x/a83d5e07c1';
+export function shortCode(value: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+export function studyLink({ week = '', who = '', problem = '' }: { week?: string; who?: string; problem?: string }) {
+  const q = new URLSearchParams();
+  if (problem) q.set('p', shortCode(problem));
+  if (week) q.set('w', shortCode(week));
+  if (who) q.set('m', shortCode(who));
+  return q.size ? `${STUDY_PATH}?${q}` : STUDY_PATH;
+}
+export const fromCode = (code: string | null, values: string[]) => (code && values.find(v => shortCode(v) === code)) || '';

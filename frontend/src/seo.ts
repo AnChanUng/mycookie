@@ -22,7 +22,6 @@ export const PAGES = [
   ['/bug-hunt', '버그 찾기', '코드를 읽고 버그의 원인을 찾는 개발자 실전 연습.'],
   ['/duel', '실시간 CS 대결', '같은 10문제로 겨루는 1:1 대결과 단체전. 친구와 함께 CS를 공부하세요.'],
   ['/algo', '알고리즘', '코딩테스트 대비 알고리즘 유형과 풀이를 정리했습니다.'],
-  ['/algorithm', '알고리즘 스터디', '주차별로 푼 코딩테스트 문제와 사람별 풀이.'],
   ['/web', '웹 개발 문제집', 'Java, Spring, JPA, 웹 필수지식까지 웹 개발 문제집과 모의고사.'],
   ['/certifications', '추천 자격증', '개발, 데이터, AI, 클라우드 추천 자격증과 공식 접수 사이트 모음.'],
   ['/concepts', '개념 정리', '학습 메일 문제에 나온 개념의 한 줄 정리, 자세한 설명, 심화 학습 질문과 근거가 되는 공식 문서.'],
@@ -38,9 +37,9 @@ export const PAGES = [
 export const NO_SITEMAP = new Set(['/concepts']);
 // 검색에 나오지 않아야 하는 화면(계정, 개인 페이지, 메일 링크 등)
 // 비밀번호로 보호하는 개인 페이지와 1회용 메일 링크만 막는다(주소가 노출되면 안 되는 곳)
-const PRIVATE = /^\/(auth|newsletter|daily|private|p|admin|chanung|x)(\/|$)/;
-// 공개 주소지만 사람마다 내용이 달라 검색 결과로 쓸모없거나, 참여한 사람의 이름이 나와 검색에 내지 않는 화면(내 계정, 오답노트, 결제 결과, 알고리즘 스터디 등)
-const PERSONAL = /^\/(account|weak|search|payments|shop|points|quests|stats|algorithm)(\/|$)/;
+const PRIVATE = /^\/(auth|newsletter|daily|private|p|admin|chanung|x|algorithm)(\/|$)/;
+// 공개 주소지만 사람마다 내용이 달라 검색 결과로 쓸모없는 화면(내 계정, 오답노트, 결제 결과, 검색 결과 등)
+const PERSONAL = /^\/(account|weak|search|payments|shop|points|quests|stats)(\/|$)/;
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
 export function seoFor(pathname: string) {
