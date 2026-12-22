@@ -1,5 +1,19 @@
 /* 알고리즘 스터디(/algorithm). 코드 칸은 exam.css의 .algo-sol, .algo-code를 같이 쓴다 */
-.as-page { padding-bottom: 48px; }
+/* 마이쿠키 본문 틀 밖에서 여는 화면이라 바탕과 폭을 직접 잡는다 */
+.as-site {
+  min-height: 100vh; color: var(--text-primary);
+  background: radial-gradient(1000px 520px at 8% -80px, rgb(99 102 241 / .13), transparent 62%), radial-gradient(900px 480px at 92% -60px, rgb(236 72 153 / .09), transparent 62%), var(--bg-secondary);
+}
+.as-wrap { max-width: 1400px; margin: 0 auto; padding: 26px clamp(14px, 2.6vw, 32px) 64px; }
+.as-c0 { --who: #4f46e5; } .as-c1 { --who: #7c3aed; } .as-c2 { --who: #047857; }
+.as-c3 { --who: #be123c; } .as-c4 { --who: #b45309; } .as-c5 { --who: #0369a1; }
+.as-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 24px; }
+.as-top h1 { margin: 0; font-size: 1.45rem; font-weight: 800; letter-spacing: -.035em; }
+.as-top > span { font-size: .86rem; font-weight: 600; color: var(--text-secondary); }
+.as-seg { display: flex; margin-left: auto; padding: 3px; border-radius: 999px; background: var(--bg-tertiary); }
+.as-seg a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 18px; border-radius: 999px; color: var(--text-secondary); font-size: .88rem; font-weight: 700; text-decoration: none; }
+.as-seg a:hover { color: var(--accent-blue-hover); }
+.as-seg a.on { background: var(--bg-primary); color: var(--text-primary); box-shadow: 0 1px 3px rgb(15 23 42 / .14); }
 .as-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .as-tabs button, .as-btn {
   min-height: 36px; padding: 0 14px; border: 1px solid var(--ds-line-strong); border-radius: 999px;
@@ -8,18 +22,18 @@
 .as-tabs button:hover, .as-btn:hover:not(:disabled, .main) { border-color: var(--accent-blue); color: var(--accent-blue); }
 .as-tabs button.on { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; }
 .as-btn { display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; font-size: .78rem; }
-
-.as-tabs a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: 1px solid var(--ds-line-strong); border-radius: 999px; background: var(--bg-primary); color: var(--text-secondary); font-size: .86rem; font-weight: 600; text-decoration: none; }
-.as-tabs a:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
-.as-tabs a.on { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; }
-.as-nav { margin: 4px 0 16px; }
+/* 색이 찬 점은 푼 사람, 빈 점은 아직 */
+.as-tabs i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border: 2px solid var(--ds-line-strong); border-radius: 50%; box-sizing: border-box; }
+.as-tabs i.ok { border-color: var(--who); background: var(--who); }
+.as-tabs button.on i { border-color: #fff; }
+.as-tabs button.on i.ok { background: #fff; }
 .as-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
 .as-filters :is(select, input) { min-height: 42px; padding: 0 12px; border: 1px solid var(--ds-line-strong); border-radius: 12px; background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: .88rem; }
 .as-filters input { flex: 0 1 250px; min-width: 0; }
 .as-filters :is(select, input):focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
 .as-total { margin-left: auto; font-size: .84rem; font-weight: 700; color: var(--text-secondary); }
 .as-table { border: 1px solid var(--ds-line-strong); border-radius: 18px; background: var(--bg-primary); box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px rgb(15 23 42 / .05); overflow: hidden; }
-.as-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 100px 280px 50px 34px; align-items: center; gap: 14px; min-height: 60px; padding: 8px 18px; }
+.as-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px 110px 236px 56px 40px; align-items: center; gap: 14px; min-height: 60px; padding: 8px 18px; }
 .as-row + .as-row { border-top: 1px solid var(--border-color); }
 .as-row:not(.head):hover { background: var(--accent-blue-light); }
 .as-row.head { min-height: 44px; background: var(--bg-tertiary); font-size: .76rem; font-weight: 700; color: var(--text-secondary); }
@@ -29,26 +43,27 @@
 .as-weeks { font-size: .88rem; color: var(--text-secondary); }
 .as-reviews { font-size: .88rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .as-count { font-size: .92rem; font-variant-numeric: tabular-nums; }
-.as-faces { display: flex; flex-wrap: wrap; gap: 4px; }
-.as-face { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 9px; border: 1px dashed var(--ds-line-strong); border-radius: 999px; color: var(--text-secondary); font-size: .76rem; font-weight: 700; text-decoration: none; }
-.as-face.ok { border: 1px solid var(--accent-blue); background: var(--accent-blue); color: #fff; }
-.as-face:is(a):hover, .as-face:focus-visible { z-index: 1; outline: 2px solid var(--accent-blue); outline-offset: 0; }
+.as-faces { display: flex; }
+.as-face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 38px; height: 38px; box-sizing: border-box; border: 2px solid var(--bg-primary); border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary); font-size: .7rem; font-weight: 700; text-decoration: none; }
+.as-face + .as-face { margin-left: -5px; }
+.as-face.ok { background: var(--who); color: #fff; }
+.as-face:hover, .as-face:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--accent-blue); outline-offset: 0; }
 .as-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; }
 .as-card { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 22px; border: 1px solid var(--ds-line-strong); border-radius: 18px; background: var(--bg-primary); box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 8px 24px rgb(15 23 42 / .05); }
 .as-card header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .as-card h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
-.as-card header p { display: inline-block; margin: 0; padding: 4px 10px; border-radius: 999px; background: var(--accent-blue-light); color: var(--accent-blue-hover); font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.as-card header p.done { background: var(--accent-blue); color: #fff; }
-.as-ring { flex: none; display: grid; place-content: center; width: 84px; height: 84px; border-radius: 50%; text-align: center; background: radial-gradient(closest-side, var(--bg-primary) 82%, transparent 84%), conic-gradient(var(--accent-blue) var(--rate), var(--bg-tertiary) 0); }
+.as-card header p { display: inline-block; margin: 0; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--who) 10%, transparent); color: var(--who); font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.as-card header p.done { background: var(--who); color: #fff; }
+.as-ring { flex: none; display: grid; place-content: center; width: 84px; height: 84px; border-radius: 50%; text-align: center; background: radial-gradient(closest-side, var(--bg-primary) 82%, transparent 84%), conic-gradient(var(--who) var(--rate), var(--bg-tertiary) 0); }
 .as-ring b { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
 .as-ring small { font-size: .72rem; font-weight: 600; color: var(--text-secondary); }
 /* 한 칸이 한 문제, 한 줄이 한 주차 */
 .as-grid { display: flex; align-items: flex-end; gap: 3px; }
 .as-grid a { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; min-height: 124px; border-radius: 5px; color: var(--text-secondary); text-align: center; text-decoration: none; }
 .as-grid i { height: 13px; border-radius: 4px; background: var(--bg-tertiary); }
-.as-grid i.ok { background: var(--accent-blue); }
-.as-grid a:hover { color: var(--accent-blue); }
-.as-grid a:hover i { outline: 1px solid var(--accent-blue); }
+.as-grid i.ok { background: var(--who); }
+.as-grid a:hover { color: var(--who); }
+.as-grid a:hover i { outline: 1px solid var(--who); }
 .as-grid span { font-size: .68rem; font-variant-numeric: tabular-nums; }
 .as-card ul { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--border-color); list-style: none; }
 .as-card li a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; color: var(--text-primary); font-size: .87rem; text-decoration: none; }

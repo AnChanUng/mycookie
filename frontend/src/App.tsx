@@ -1,5 +1,5 @@
 import RoleGate from './components/RoleGate';
-import { lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import api from './api';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import PracticeEntry from './components/PracticeEntry';
@@ -127,6 +127,9 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
+        {/* 스터디 비밀 페이지: 머리말, 메뉴, 챗봇 없이 따로 떨어진 사이트처럼 연다. /algorithm으로 들어오면 주소창에는 알아보기 어려운 주소만 남긴다 */}
+        <Route path="algorithm" element={<Navigate to="/x/a83d5e07c1" replace />} />
+        <Route path="x/a83d5e07c1" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
           {/* AI 학습 코치는 내렸다. 예전 주소는 첫 화면으로 보낸다 */}
@@ -217,9 +220,6 @@ function App() {
           <Route path="private/chanung/:id" element={<PrivateRedirect />} />
           <Route path="topics" element={<TopicPage />} />
           <Route path="algo" element={<AlgoPage />} />
-          {/* 스터디 비밀 페이지: /algorithm으로 들어오면 주소창에는 알아보기 어려운 주소만 남긴다 */}
-          <Route path="algorithm" element={<Navigate to="/x/a83d5e07c1" replace />} />
-          <Route path="x/a83d5e07c1" element={<AlgorithmStudyPage />} />
           <Route path="calc" element={<CalcPage />} />
           <Route path="promotion-exam" element={<PromotionExamPage />} />
           <Route path="bug-hunt" element={<BugHuntPage />} />
