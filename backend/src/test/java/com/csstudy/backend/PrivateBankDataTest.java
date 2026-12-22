@@ -21,7 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// 비공개 문제집의 문항은 서버에만 두고, 소유자와 문제집이 열린 계정에만 내려 준다. 저장은 소유자만 한다
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

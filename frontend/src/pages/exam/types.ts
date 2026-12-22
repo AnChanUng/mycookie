@@ -38,7 +38,7 @@ export type ExamView = {
   name: string; mode?: string; sec?: string; ids?: string[]; resume?: Partial<QuizState>; result?: ExamResult;
 };
 
-/** 풀이 화면이 읽는 문제집. 회사별 문제은행, 주제별 통합, 비공개 문제집이 같은 모양을 쓴다 */
+/** 풀이 화면이 읽는 문제집. 회사별 문제은행과 주제별 통합이 같은 모양을 쓴다 */
 export type ExamCompany = {
   key: string; name: string; abbr?: string; sections: Sections; questions: ExamQuestion[];
   extra?: ExamQuestion[]; recall?: { title: string; questions: ExamQuestion[] }; units?: { title: string; questions: ExamQuestion[] };

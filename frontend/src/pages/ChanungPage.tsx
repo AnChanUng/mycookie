@@ -16,7 +16,6 @@ const PortfolioPractice = lazy(() => import('./TechInterviewPage'));
 
 const isConcept = q => q.id === 'cu-rag' || q.id.endsWith('-concept');
 
-// 질문과 답변은 소유자 전용 자료라 화면 코드에 두지 않고 서버 문서에서 권한으로 받는다.
 // 보관본과 핵심어 문서는 없어도 화면을 연다(보관본 보기와 굵은 표시만 빠진다)
 const DOCS = ['interview-answers', 'portfolio-followups', 'interview-snapshots', 'answer-cores'];
 const OPTIONAL = ['interview-snapshots', 'answer-cores'];

@@ -1,4 +1,3 @@
-// 비공개 문제집 목록(서버에서 받은 묶음 배열)에서 문제집을 찾는 도우미. 자료 내용은 두지 않는다
 // 주소의 문제집 번호는 같은 키를 쓰는 문제집이 있을 수 있어 묶음 키와 함께 쓴다
 export const privateBankId = (group, bank) => `${group.key}-${bank.key}`;
 

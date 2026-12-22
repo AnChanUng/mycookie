@@ -26,6 +26,4 @@ export default function useRoles({ enabled = true }: { enabled?: boolean } = {})
   return { signedIn, loading, nickname: signedIn && !loading ? state.nickname : null, roles: signedIn && !loading ? state.roles : [], privateBank: signedIn && !loading && state.privateBank, error: signedIn && !loading && state.error };
 }
 
-// 비공개 문제집(/private/banks)을 볼 수 있는 계정인지는 서버가 정해서 알려 준다(찬웅 또는 서버 환경변수에 적은 계정).
-// 닉네임을 화면 코드에 두지 않아 저장소와 배포 파일에 남지 않는다
 export const canOpenPrivateBanks = ({ privateBank }: { privateBank?: boolean } = {}): boolean => !!privateBank;

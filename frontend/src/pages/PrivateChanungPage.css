@@ -1,4 +1,3 @@
-/* 찬웅 전용 페이지: 오른쪽 빈 곳의 블로그 바로가기 */
 .private-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: var(--ds-s8); align-items: start; }
 .private-main { min-width: 0; }
 .private-blog {

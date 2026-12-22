@@ -23,13 +23,10 @@ const interviewDepthNames = Object.fromEntries(Object.keys(DEPTHS).map(depth => 
 const InterviewHub = lazy(() => import('./InterviewHubPage'));
 const WooriFisPrepPage = lazy(() => import('./WooriFisPrepPage'));
 const CompanyInterviews = lazy(() => import('./CompanyInterviewsPage'));
-// 자료 관리: 면접 준비 자료와 비공개 문제집을 서버에 올리고 내려받는다
 const PrivateData = lazy(() => import('./PrivateDataPage'));
 const StudyGlossary = lazy(() => import('./StudyGlossaryPage'));
 const TechStudy = lazy(() => import('./TechStudyPage'));
 
-// 찬웅 전용 페이지(/private/chanung). 서버가 OWNER 권한을 확인한 계정으로 로그인해야 열린다.
-// 문제 데이터는 화면 코드에 두지 않고, 서버가 권한을 확인한 뒤에만 내려 준다(/private/bank-data)
 // 화면 안 링크는 알아보기 어려운 주소로 만든다(privatePath.js)
 const BASE = privatePath();
 
@@ -91,11 +88,9 @@ function PrivateChanung({ id }: { id? }) {
   if (interviews) return <Suspense fallback={<p role="status">면접 자료를 불러오는 중…</p>}><OthersInterviews back={{ to: privatePath('company-interviews'), label: '← 기업별 면접 (지인 후기)' }} /></Suspense>;
   // 관리자 모니터링은 /admin(관리자 계정)으로 옮겼다
   if (admin) return <Navigate to="/admin" replace />;
-  // 남은 주소는 비공개 문제집이다. 이때만 서버에서 문제집을 받는다
   return <PrivateBankRoutes id={id} list={banks} />;
 }
 
-// 비공개 문제집 목록 또는 문제집 하나(list가 참이면 목록)
 function PrivateBankRoutes({ id, list }: { id?; list? }) {
   const banks = usePrivateDoc(PRIVATE_BANKS.key);
   if (banks.status !== 'ready') return <div className="fade-in"><PrivateDocStatus state={{ ...banks, missing: [PRIVATE_BANKS.key] }} what="문제집을" /></div>;
@@ -106,7 +101,6 @@ function PrivateBankRoutes({ id, list }: { id?; list? }) {
   return <CompanyExam company={found.bank} back={{ to: privatePath('banks'), label: '← 비공개 문제집' }} />;
 }
 
-// 비공개 문제집 목록(첫 화면의 카드 한 칸에서 들어온다)
 function PrivateBanks({ groups }: { groups? }) {
   return (
     <div className="fade-in">
