@@ -10,9 +10,42 @@ record GradingRelation(GradingKeyword left, GradingKeyword right, Pattern leftSu
     private record Rule(String left, String right, Pattern leftSubject, Pattern rightSubject) {}
     private static final List<Rule> RULES = List.of(
             new Rule("LIFO", "FIFO", subject("스택|stack"), subject("큐|queue")),
+            new Rule("스택 활용", "큐 활용", subject("스택|stack"), subject("큐|queue")),
             new Rule("스택", "큐", subject("깊이\\s*우선(?:\\s*탐색)?|dfs"),
                     subject("너비\\s*우선(?:\\s*탐색)?|bfs"))
     );
+
+    // '각각'이 명시된 두 대상만 순서대로 연결한다. 부정이나 예외가 붙은 문장은 그대로 둔다.
+    private static Pattern parallel(String subjects, String properties) {
+        return Pattern.compile("(?im)(^|[.!?;])\\h*(" + subjects + ")(?:과|와)\\h*(" + subjects + ")"
+                + "(?:은|는|이|가)\\h*각각\\h*(" + properties + ")(?:과|와)\\h*(" + properties + ")"
+                + "(?:\\h*방식)?(?:으로\\h*동작한다|이다|입니다|[을를]\\h*(?:사용|이용)(?:한다|합니다)|[을를]\\h*쓴다)"
+                + "\\h*(?=[.!?;]|$)");
+    }
+    private static final Pattern STACK_PAIR = parallel("스택|stack|큐|queue", "lifo|fifo|후입선출|선입선출");
+    private static final Pattern SEARCH_PAIR = parallel("dfs|bfs", "스택|큐|stack|queue|재귀");
+    private static final Pattern NEXT_SUBJECT = Pattern.compile(
+            "(나오|나가|빠지|꺼내)고\\h+(?=(?:스택|큐|stack|queue)(?:은|는|에서))", Pattern.CASE_INSENSITIVE);
+    private static final Pattern REMOVAL = Pattern.compile(
+            "(?:가장\\h*)?(먼저|처음에?|마지막에?|나중에?|최근에?)\\h*(?:넣은|들어간|삽입한|들어온|저장한)"
+            + "\\h*(?:것|거|값|데이터|원소|항목|요소)[이가을를]?\\h*(?:가장\\h*)?먼저\\h*"
+            + "(?:나온다|나옵니다|꺼낸다|꺼냅니다|빠진다|처리된다|제거된다)(?=[.!?;,\\s]|$)");
+
+    static String expand(String answer, List<GradingKeyword> keywords) {
+        var names = keywords.stream().map(GradingKeyword::name).toList();
+        if (names.contains("스택") && names.contains("큐")) {
+            answer = SEARCH_PAIR.matcher(answer).replaceAll("$1$2는 $4를 사용한다. $3는 $5를 사용한다");
+        }
+        if (!names.contains("LIFO") || !names.contains("FIFO")) return answer;
+        answer = STACK_PAIR.matcher(answer).replaceAll("$1$2은 $4 방식이다. $3는 $5 방식이다");
+        answer = NEXT_SUBJECT.matcher(answer).replaceAll(m -> switch (m.group(1)) {
+            case "나오", "나가" -> "나온다. ";
+            case "빠지" -> "빠진다. ";
+            default -> "꺼낸다. ";
+        });
+        return REMOVAL.matcher(answer).replaceAll(m -> m.group()
+                + (m.group(1).matches("먼저|처음에?") ? " (FIFO)이다" : " (LIFO)이다"));
+    }
 
     private static Pattern subject(String noun) {
         return Pattern.compile("(?<![\\p{L}\\d_])(?:" + noun + ")"

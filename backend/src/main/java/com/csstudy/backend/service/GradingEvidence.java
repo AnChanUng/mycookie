@@ -39,6 +39,14 @@ final class GradingEvidence {
             "(?:라는|이라는|란)\\s*(?:용어|단어|이름|말|키워드)(?:만|를|을|가|이|이다|입니다|뿐)?\\s*"
             + "(?:들어|들었|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르"
             + "|(?:모르겠|모른다|모릅니다|몰라요?|모르지만|모르$|설명할\\s*수\\s*없)");
+    // 학습 사실은 개념의 동작을 설명하지 않는다. 다른 문장의 근거는 유지한다.
+    private static final Pattern STUDY_ONLY = Pattern.compile(
+            "(?:공부|복습|암기|나열|언급|외우기|(?:에\\s*대해(?:서)?|관련해서)\\s*(?:정리|조사|검색|학습))"
+            + "(?:를?\\s*(?:했다|했습니다|했어요|한다|합니다|함|완료|중이다))$"
+            + "|(?:배웠|외웠|들어봤|들어보았|알아봤|읽었)(?:다|습니다|어요)$");
+    private static final Pattern EMPTY_DESCRIPTION = Pattern.compile(
+            "(?:은|는|이|가|을|를|과|와|도|및|모두|다|정말|매우|서로|중요한|필수적인|기본적인|핵심|기술|용어|개념|키워드|에대해|에대해서){0,24}"
+            + "(?:중요하다|중요합니다|필요하다|필수다|이다|입니다|알고있다|알고있습니다|학습했다|학습했습니다)");
     private static final Pattern NO_INTERFERENCE = Pattern.compile(
             "(?:영향을?미치|간섭하)지않(?:아야|게|도록|는다|습니다)");
 
@@ -78,7 +86,7 @@ final class GradingEvidence {
         reference = parse(model, forms);
         String remainder = SEPARATORS.matcher(answer.toLowerCase(Locale.ROOT)).replaceAll("");
         for (String form : forms) remainder = remainder.replace(form, "");
-        claims = remainder.isBlank() ? List.of() : parse(answer, forms);
+        claims = remainder.isBlank() ? List.of() : parse(GradingRelation.expand(answer, keywords), forms);
     }
 
     boolean supports(GradingKeyword keyword) {
@@ -90,6 +98,7 @@ final class GradingEvidence {
         for (Claim claim : claims) {
             boolean direct = claim.mentions(keyword);
             if ((!direct && !claim.introducedBy(keyword)) || COPULA.matcher(claim.context).matches()
+                    || (direct && EMPTY_DESCRIPTION.matcher(claim.context).matches())
                     || (claim.text.contains(",") && GENERIC_CONTEXT.matcher(claim.context).matches())) continue;
             if (direct) {
                 for (var rule : relations) {
@@ -273,7 +282,7 @@ final class GradingEvidence {
                 previous = result.size();
                 for (String part : clauses(sentence)) {
                     String clause = part.strip();
-                    if (clause.isEmpty() || MENTION_ONLY.matcher(clause).find()
+                    if (clause.isEmpty() || MENTION_ONLY.matcher(clause).find() || STUDY_ONLY.matcher(clause).find()
                             || (isTermList(clause) && !clause.contains(":"))) continue;
                     var denial = DENIAL.matcher(clause);
                     boolean rebuttal = denial.find();

@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../api';
-import { account } from '../sync';
+import { account, onAccountChange } from '../sync';
 import { hardcodedQuestions } from '../hardcodedData';
 
 const MAX_ANSWER_LENGTH = 5000;
@@ -12,8 +12,48 @@ const difficultyLabel = {
   ADVANCED: '심화',
 };
 
+function AnswerHistory({ id, token }: { id: string; token: string }) {
+  const [entries, setEntries] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get(`/questions/${id}/answers`, {
+      headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+    }).then(({ data }) => setEntries(data))
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [id, token]);
+  if (failed) return <p role="alert">이력을 불러오지 못했어요. 로그인 상태를 확인하고 다시 열어 주세요.</p>;
+  if (!entries) return <p role="status">제출 이력을 불러오는 중…</p>;
+  if (!entries.length) return <p>이 문제에 저장된 채점 기록이 없어요.</p>;
+  return (
+    <ol className="cs-grade-history" aria-label="내 제출 이력">
+      {entries.map(entry => (
+        <li key={entry.answerId}>
+          <details>
+            <summary>
+              <strong>{entry.score}점</strong>{' '}
+              <time dateTime={entry.createdAt}>{entry.createdAt?.replace('T', ' ').slice(0, 16)}</time>
+            </summary>
+            <p>{entry.feedback}</p>
+          </details>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const currentToken = () => account()?.token ?? '';
+
 export default function QuestionPage() {
   const { id } = useParams();
+  const token = useSyncExternalStore(onAccountChange, currentToken);
+  return <QuestionDetail key={id} id={id} token={token} />;
+}
+
+function QuestionDetail({ id, token }) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [lastSaved, setLastSaved] = useState(null);
   const [question, setQuestion] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const [userAnswer, setUserAnswer] = useState('');
@@ -21,6 +61,14 @@ export default function QuestionPage() {
   const [grading, setGrading] = useState(false);
   const [gradeError, setGradeError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setHistoryOpen(false);
+    setLastSaved(null);
+    setGradeResult(null);
+    setGradeError('');
+    setUserAnswer('');
+  }, [token]);
 
   useEffect(() => {
     setLoading(true);
@@ -39,16 +87,18 @@ export default function QuestionPage() {
   }, [id]);
 
   const handleGrade = async () => {
-    if (!userAnswer.trim() || userAnswer.length > MAX_ANSWER_LENGTH || grading) return;
+    if (!userAnswer.trim() || userAnswer.length > MAX_ANSWER_LENGTH || grading || gradeResult?.answerId != null) return;
     setGradeError('');
     setGradeResult(null);
     setGrading(true);
     try {
-      const token = account()?.token;
+      const token = currentToken();
       const res = await api.post(`/questions/${id}/grade`, { userAnswer },
         token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+      if (token !== currentToken()) return;
       setGradeResult(res.data);
-      if (token && res.data.answerId == null) {
+      if (res.data.answerId != null) setLastSaved(res.data.answerId);
+      if (token && res.data.score != null && res.data.answerId == null) {
         setGradeError('채점은 완료됐지만 답안이 저장되지 않았어요. 로그인 상태를 확인해 주세요.');
       }
       if (res.data.score == null) setShowAnswer(true);
@@ -109,23 +159,26 @@ export default function QuestionPage() {
           aria-label="서술형 답안"
           aria-describedby="answer-limit"
           maxLength={MAX_ANSWER_LENGTH}
+          readOnly={grading}
           placeholder="여기에 답변을 작성하세요..."
           value={userAnswer}
           onChange={e => {
             setUserAnswer(e.target.value);
             setGradeError('');
+            setGradeResult(null);
           }}
         />
         <p id="answer-limit">
-          {userAnswer.length.toLocaleString('ko-KR')} / {MAX_ANSWER_LENGTH.toLocaleString('ko-KR')}자 · 비로그인 답안은 저장되지 않아요.
+          {userAnswer.length.toLocaleString('ko-KR')} / {MAX_ANSWER_LENGTH.toLocaleString('ko-KR')}자
+          {!token && ' · 비로그인 답안은 저장되지 않아요.'}
         </p>
         {gradeError && <p role="alert">{gradeError}</p>}
         <button
           className="submit-btn"
           onClick={handleGrade}
-          disabled={grading || !userAnswer.trim() || userAnswer.length > MAX_ANSWER_LENGTH}
+          disabled={grading || !userAnswer.trim() || userAnswer.length > MAX_ANSWER_LENGTH || gradeResult?.answerId != null}
         >
-          {grading ? '채점 중...' : '채점하기'}
+          {grading ? '채점 중...' : gradeResult?.answerId != null ? '저장 완료' : '채점하기'}
         </button>
 
         {gradeResult && (
@@ -136,7 +189,7 @@ export default function QuestionPage() {
                 <div className="grade-points">{gradeResult.score}점</div>
               </div>
             )}
-            <div className="grade-feedback">{gradeResult.feedback}</div>
+            <div className="grade-feedback" role="status">{gradeResult.feedback}</div>
 
             {gradeResult.matchedKeywords?.length > 0 && (
               <div className="keywords-section">
@@ -159,6 +212,15 @@ export default function QuestionPage() {
               </div>
             )}
           </div>
+        )}
+        {token && (
+          <>
+            <button type="button" className="toggle-btn" aria-expanded={historyOpen}
+              onClick={() => setHistoryOpen(!historyOpen)}>
+              {historyOpen ? '내 제출 이력 닫기' : '내 제출 이력 보기'}
+            </button>
+            {historyOpen && <AnswerHistory key={lastSaved ?? 'history'} id={id} token={token} />}
+          </>
         )}
       </div>
 

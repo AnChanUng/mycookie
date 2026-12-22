@@ -15,6 +15,8 @@ final class GradingRubrics {
     private record Key(String title, String question) {}
     private static final Pattern TITLE = Pattern.compile("(?m)^title:\\h*(.+)$");
     private static final Pattern ITEM = Pattern.compile("(?m)^\\h*[-*+]\\h+(.+)$");
+    private static final Pattern LIST_SUFFIX = Pattern.compile(
+            "(?:은|는|이|가)?\\h*(?:모두|전부|매우|정말)?\\h*(?:중요하다|중요합니다|필요하다|필수다|핵심이다)[.!?]*$");
     private static final Pattern FENCE = Pattern.compile("(?ms)^\\h*(\u0060\u0060\u0060|~~~).*?^\\h*\\1\\h*$");
     private static final Map<String, List<String>> ALIASES = loadAliases();
     private record Note(List<GradingKeyword> terms, Set<String> labels) {}
@@ -43,8 +45,12 @@ final class GradingRubrics {
     // Exclude copied lines from concept credit. Store the original answer unchanged.
     static String explanation(Question question, String answer) {
         Note note = lookup(question);
-        if (note != null && answer.contains(",") && Arrays.stream(answer.split(","))
-                .map(GradingRubrics::lineKey).allMatch(note.labels()::contains)) return "";
+        if (note != null && answer.contains(",")) {
+            var labels = new HashSet<>(note.labels());
+            note.terms().forEach(term -> labels.add(lineKey(term.name())));
+            String list = LIST_SUFFIX.matcher(answer.strip()).replaceFirst("");
+            if (Arrays.stream(list.split(",")).map(GradingRubrics::lineKey).allMatch(labels::contains)) return "";
+        }
         Set<String> copied = new HashSet<>();
         if (question.getTitle() != null) copied.add(lineKey(question.getTitle()));
         if (question.getContent() != null) question.getContent().lines().map(GradingRubrics::lineKey)
