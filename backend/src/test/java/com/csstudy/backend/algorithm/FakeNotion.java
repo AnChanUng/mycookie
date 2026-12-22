@@ -34,11 +34,13 @@ class FakeNotion implements AutoCloseable {
     String url() { return "http://127.0.0.1:" + server.getAddress().getPort(); }
     @Override public void close() { server.stop(0); }
 
-    String problem(String title, String week) {
+    String problem(String title, String week) { return problem(title, week, "https://example.test/p" + next); }
+
+    String problem(String title, String week, String url) {
         String id = "p" + next++;
         ObjectNode row = row(id), props = (ObjectNode) row.get("properties");
         text(props.putObject("문제이름").put("type", "title"), "title", title);
-        props.putObject("url").put("type", "url").put("url", "https://example.test/" + id);
+        props.putObject("url").put("type", "url").put("url", url);
         props.putObject("주차").put("type", "multi_select").putArray("multi_select").addObject().put("name", week);
         problems.put(id, row);
         return id;
