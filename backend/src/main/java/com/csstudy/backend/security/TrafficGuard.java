@@ -35,7 +35,7 @@ public class TrafficGuard {
 
     static String group(String method, String path) {
         return (path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/newsletter/")) && "POST".equals(method) ? "auth"
-                : path.equals("/api/v1/code/java") ? "code"
+                : path.equals("/api/v1/code/java") || path.startsWith("/api/v1/algorithm/") && "PUT".equals(method) ? "code"
                 : path.startsWith("/api/v1/questions") && Set.of("GET","HEAD").contains(method) ? "content"
                 : path.equals("/api/v1/search") ? "search"
                 : (path.equals("/api/v1/chatbot/ask") || path.equals("/api/v1/chat")) && "POST".equals(method) ? "chat" : "general";

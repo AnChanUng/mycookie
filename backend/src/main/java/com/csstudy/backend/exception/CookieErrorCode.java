@@ -39,6 +39,11 @@ public enum CookieErrorCode {
     // CS 서술형
     CS_ANSWER_TOO_LONG(HttpStatus.BAD_REQUEST, "답안은 5,000자까지 입력할 수 있어요."),
 
+    // 코딩테스트 스터디
+    ALGORITHM_EDIT_CODE_WRONG(HttpStatus.FORBIDDEN, "편집 코드가 맞지 않아요. 다시 확인해 주세요."),
+    ALGORITHM_EDIT_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "편집 코드를 너무 여러 번 틀려서 고치기를 막았어요. 내일 다시 시도하거나 노션에서 고쳐 주세요."),
+    ALGORITHM_EDIT_CONFLICT(HttpStatus.CONFLICT, "노션에서 먼저 바뀌었어요. 내 글을 복사해 두고 새로 연 내용에 다시 넣어 주세요."),
+
     // 검색
     SEARCH_QUERY_INVALID(HttpStatus.BAD_REQUEST, "검색어를 1자 이상 100자 이하로 입력해 주세요."),
 

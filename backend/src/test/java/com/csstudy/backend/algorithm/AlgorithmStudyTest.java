@@ -1,0 +1,297 @@
+package com.csstudy.backend.algorithm;
+
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.*;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class AlgorithmStudyTest {
+
+    @Autowired AlgorithmProblemRepository problems;
+    @Autowired AlgorithmSolutionRepository solutions;
+    @Autowired MockMvc app;
+    private final StudyNotifier notifier = mock(StudyNotifier.class);
+    private FakeNotion notion;
+    private AlgorithmStudy study;
+    private String problem;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        solutions.deleteAll();
+        problems.deleteAll();
+        notion = new FakeNotion();
+        Clock clock = new Clock() {
+            @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() { return notion.now; }
+        };
+        study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", "solutions", "edit-code-1", clock);
+        problem = notion.problem("빙산", "week2");
+    }
+
+    @AfterEach
+    void close() { study.stop(); notion.close(); }
+
+    private String page(String member, String code) {
+        return notion.solution(problem, member, notion.block("heading_3", "코드"), notion.block("code", code), notion.block("heading_3", "회고"), notion.block("paragraph", ""));
+    }
+    private AlgorithmStudy.Solution of(String member) {
+        return study.detail(problem).solutions().stream().filter(s -> s.member().equals(member)).findFirst().orElseThrow();
+    }
+    private AlgorithmStudy.Edit edit(String member, String code, String retro) {
+        AlgorithmStudy.Solution now = of(member);
+        return new AlgorithmStudy.Edit(member, now.codes().isEmpty() ? null : now.codes().get(0).id(), code, "java", retro, now.base());
+    }
+
+    @Test
+    void 코드_칸에_코드가_있어야_푼_것이고_전략과_회고의_코드는_세지_않는다() {
+        notion.solution(problem, "가", notion.block("heading_3", "✅\n\n전략"), notion.block("code", "// 생각"), notion.block("heading_3", "코드"), notion.block("code", " \n"),
+                notion.block("heading_3", "회고"), notion.block("code", "int x;"));
+        notion.solution(problem, "나", notion.block("heading_3", "코드"), notion.block("toggle", "다른 풀이", notion.block("code", "int y;")));
+        notion.solution(problem, "다", notion.block("code", "제목 없이 붙인 코드"));
+        study.sync();
+        var row = study.overview().problems().get(0);
+        assertThat(row.solved()).containsExactly("나", "다");
+        assertThat(row.written()).containsExactly("가", "나", "다");
+        assertThat(of("가").strategy()).contains("// 생각");
+        assertThat(of("가").retro()).isEqualTo("```javascript\nint x;\n```");
+        assertThat(of("나").codes().get(0).label()).isEqualTo("다른 풀이");
+    }
+
+    @Test
+    void 노션에서_고치면_바뀐_페이지만_다시_읽고_처음_풀었을_때_한_번_알린다() {
+        String page = page("가", ""), other = page("나", "done");
+        page("다", "");
+        notion.now = notion.now.plus(Duration.ofHours(2));
+        study.sync();
+        verifyNoInteractions(notifier); // 처음 옮길 때는 조용히
+        notion.now = notion.now.plusSeconds(300);
+        long before = study.version();
+        notion.calls.clear();
+        study.sync();
+        assertThat(study.version()).isEqualTo(before);
+        assertThat(notion.calls).noneMatch(c -> c.contains("/blocks/"));
+
+        notion.children.get(page).set(1, code(page, "class Main {}"));
+        notion.edit(page);
+        notion.calls.clear();
+        study.sync();
+        assertThat(study.version()).isGreaterThan(before);
+        assertThat(notion.calls).noneMatch(c -> c.contains(other));
+        assertThat(study.overview().problems().get(0).solved()).containsExactly("가", "나");
+        verify(notifier).solved("가", "빙산", 2, 3);
+
+        // 같은 분 안에 또 고쳐도 가져온다. 알림은 다시 보내지 않는다
+        notion.children.get(page).set(1, code(page, ""));
+        study.sync();
+        assertThat(of("가").solved()).isFalse();
+        notion.children.get(page).set(1, code(page, "again"));
+        study.sync();
+        assertThat(of("가").solved()).isTrue();
+        verifyNoMoreInteractions(notifier);
+    }
+
+    private com.fasterxml.jackson.databind.node.ObjectNode code(String page, String text) {
+        var block = notion.block("code", text);
+        return block.put("id", notion.children.get(page).get(1).get("id").asText()).put("has_children", false);
+    }
+
+    @Test
+    void 웹에서_올린_코드와_회고가_노션에_들어간다() {
+        String page = page("가", "");
+        page("나", "");
+        study.sync();
+        String code = "a".repeat(1999) + "😀" + "b".repeat(2500);
+        var saved = study.save(problem, edit("가", code, "- 첫 줄\n둘째 줄\n- [x] 끝"));
+        assertThat(notion.shape(page)).containsExactly("heading_3:코드", "code:" + code, "heading_3:회고",
+                "bulleted_list_item:첫 줄", "paragraph:둘째 줄", "to_do:끝", "paragraph:");
+        assertThat(saved.solutions().get(0).codes().get(0).language()).isEqualTo("java");
+        assertThat(saved.solutions().get(0).retro()).isEqualTo("- 첫 줄\n둘째 줄\n- [x] 끝");
+        verify(notifier).solved("가", "빙산", 1, 2);
+
+        // 가운데 줄만 고치면 앞뒤 블록은 그대로 둔다
+        String first = notion.children.get(page).get(3).get("id").asText(), last = notion.children.get(page).get(5).get("id").asText();
+        study.save(problem, edit("가", code, "- 첫 줄\n고친 줄\n새 줄\n- [x] 끝"));
+        assertThat(notion.shape(page)).endsWith("bulleted_list_item:첫 줄", "paragraph:고친 줄", "paragraph:새 줄", "to_do:끝", "paragraph:");
+        assertThat(notion.children.get(page).get(3).get("id").asText()).isEqualTo(first);
+        assertThat(notion.children.get(page).get(6).get("id").asText()).isEqualTo(last);
+        verifyNoMoreInteractions(notifier);
+    }
+
+    @Test
+    void 노션에서_먼저_바뀌었으면_덮어쓰지_않는다() {
+        String page = page("가", "old");
+        study.sync();
+        var mine = edit("가", "from web", null);
+        notion.children.get(page).set(1, code(page, "from notion"));
+        assertThatThrownBy(() -> study.save(problem, mine)).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CONFLICT));
+        assertThat(notion.shape(page)).contains("code:from notion");
+    }
+
+    @Test
+    void 다시_만들_수_없는_회고는_웹에서_고치지_못하고_코드만_고친다() {
+        String page = notion.solution(problem, "가", notion.block("heading_3", "코드"), notion.block("code", "old"), notion.block("heading_3", "회고"), notion.block("image", ""));
+        study.sync();
+        assertThat(of("가").retroEditable()).isFalse();
+        assertThatThrownBy(() -> study.save(problem, edit("가", "new", "지움"))).isInstanceOf(CookieException.class);
+        study.save(problem, edit("가", "new", null));
+        assertThat(notion.shape(page)).containsExactly("heading_3:코드", "code:new", "heading_3:회고", "image:");
+    }
+
+    @Test
+    void 처음_옮기다_끊겨도_예전_풀이를_알리지_않고_이어서_옮긴다() {
+        for (String member : List.of("가", "나", "다")) page(member, "old");
+        notion.now = notion.now.plus(Duration.ofHours(2));
+        notion.failAfter = 4;
+        assertThatThrownBy(study::sync).isInstanceOf(NotionClient.NotionException.class);
+        assertThat(solutions.count()).isBetween(1L, 2L);
+        notion.failAfter = 0;
+        study.sync();
+        assertThat(solutions.count()).isEqualTo(3);
+        verifyNoInteractions(notifier);
+    }
+
+    @Test
+    void 읽은_뒤_같은_분에_또_고친_것은_한참_뒤에라도_가져온다() {
+        String page = page("가", "one");
+        study.sync();
+        notion.children.get(page).set(1, code(page, "two"));
+        notion.now = notion.now.plus(Duration.ofHours(1)); // 그사이 서버가 멈춰 있었다
+        study.sync();
+        assertThat(of("가").codes().get(0).text()).isEqualTo("two");
+    }
+
+    @Test
+    void 링크나_굵은_글씨가_있는_회고와_접는_제목은_보여_주기만_한다() {
+        var linked = notion.block("paragraph", "참고");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) linked.at("/paragraph/rich_text/0")).put("type", "text").put("href", "https://example.test/a").putObject("annotations").put("bold", true).put("color", "default");
+        notion.solution(problem, "가", notion.block("heading_3", "코드"), notion.block("code", "x"), notion.block("heading_3", "회고"), linked);
+        notion.solution(problem, "나", notion.block("heading_3", "코드"), notion.block("code", "x"), notion.block("heading_3", "회고", notion.block("paragraph", "접은 글")));
+        study.sync();
+        assertThat(of("가").retro()).isEqualTo("[**참고**](https://example.test/a)");
+        assertThat(of("가").retroEditable()).isFalse();
+        assertThat(of("나").retro()).isEqualTo("접은 글");
+        assertThat(of("나").retroEditable()).isFalse();
+    }
+
+    @Test
+    void 한_사람의_페이지가_두_장이어도_한_번만_알리고_문제를_늦게_연결하면_그때_알린다() {
+        page("가", "x");
+        page("가", "y");
+        String late = page("나", "z");
+        var relation = (com.fasterxml.jackson.databind.node.ArrayNode) notion.solutions.get(late).at("/properties/문제/relation");
+        relation.removeAll();
+        study.sync();
+        verify(notifier).solved("가", "빙산", 1, 1);
+        verifyNoMoreInteractions(notifier);
+        relation.addObject().put("id", problem);
+        notion.now = notion.now.plusSeconds(60);
+        notion.edit(late);
+        study.sync();
+        verify(notifier).solved("나", "빙산", 2, 2);
+    }
+
+    @Test
+    void 편집_코드를_여러_번_틀리면_맞는_코드도_하루_동안_막는다() {
+        for (int i = 0; i < 20; i++) assertThatThrownBy(() -> study.requireEditor("0000")).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
+        assertThatThrownBy(() -> study.requireEditor("edit-code-1")).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_LOCKED));
+        notion.now = notion.now.plus(Duration.ofDays(1));
+        study.requireEditor("edit-code-1");
+    }
+
+    @Test
+    void 풀이_페이지가_없는_사람은_새로_만들고_모르는_이름은_막는다() {
+        page("가", "x");
+        problem = notion.problem("토마토", "week2");
+        study.sync();
+        study.save(problem, new AlgorithmStudy.Edit("가", null, "new", "java", "좋았다", null));
+        assertThat(of("가").codes().get(0).text()).isEqualTo("new");
+        assertThat(of("가").retro()).isEqualTo("좋았다");
+        assertThatThrownBy(() -> study.save(problem, new AlgorithmStudy.Edit("모르는 사람", null, "x", "java", null, null))).isInstanceOf(CookieException.class);
+    }
+
+    @Test
+    void 최근_두_주차에_없는_사람은_인원수에서_빠지고_지운_페이지는_사라진다() {
+        page("그만둔 사람", "x");
+        String gone = null;
+        for (String week : List.of("Week9", "week10")) {
+            problem = notion.problem(week, week);
+            gone = page("가", "x");
+            page("나", "");
+        }
+        study.sync();
+        assertThat(study.overview().members()).containsExactly("가", "나");
+        notion.solutions.remove(gone);
+        notion.now = notion.now.plusSeconds(601);
+        study.sync();
+        assertThat(study.detail(problem).solutions()).extracting(AlgorithmStudy.Solution::member).containsExactly("나");
+        notion.solutions.clear(); // 연결이 풀려 목록이 비어도 저장한 것은 지우지 않는다
+        notion.now = notion.now.plusSeconds(601);
+        study.sync();
+        assertThat(study.detail(problem).solutions()).hasSize(1);
+    }
+
+    @Test
+    void 아침_알림에는_가장_최근_주차의_문제만_푼_사람_수와_함께_보낸다() {
+        page("그만둔 사람", "x");
+        problem = notion.problem("지난주", "Week9");
+        page("가", "x");
+        problem = notion.problem("이번 주", "week10");
+        page("가", "x");
+        page("나", "");
+        study.sync();
+        study.remind();
+        verify(notifier).daily("10주차", List.of(new StudyNotifier.Progress("이번 주", "https://example.test/" + problem, 1, 2)));
+    }
+
+    @Test
+    void 한도에_걸리면_다시_보내고_노션이_멈추면_쓰지_못했다고_알린다() {
+        page("가", "x");
+        notion.failNext = 429;
+        study.sync();
+        var mine = edit("가", "y", null);
+        notion.down = true;
+        assertThatThrownBy(() -> study.save(problem, mine)).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.BAD_GATEWAY));
+    }
+
+    @Test
+    void 편집_코드가_맞아야_쓸_수_있고_설정이_없으면_꺼져_있다() throws Exception {
+        String page = page("가", "");
+        study.sync();
+        assertThatThrownBy(() -> study.requireEditor("wrong")).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
+        assertThatThrownBy(() -> study.requireEditor(null)).isInstanceOf(CookieException.class);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study)).build();
+        var edit = edit("가", "web", "");
+        mvc.perform(put("/api/v1/algorithm/problems/" + problem).header("X-Study-Code", "edit-code-1").contentType(MediaType.APPLICATION_JSON)
+                .content(notion.json.writeValueAsString(edit))).andExpect(status().isOk()).andExpect(jsonPath("$.solutions[0].codes[0].text").value("web"));
+        mvc.perform(get("/api/v1/algorithm")).andExpect(jsonPath("$.problems[0].solved[0]").value("가")).andExpect(jsonPath("$.editable").value(true));
+        assertThat(notion.shape(page)).contains("code:web");
+
+        app.perform(get("/api/v1/algorithm")).andExpect(status().isServiceUnavailable());
+        app.perform(put("/api/v1/algorithm/problems/x").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isServiceUnavailable());
+    }
+}

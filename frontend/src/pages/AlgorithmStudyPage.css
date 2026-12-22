@@ -1,0 +1,86 @@
+/* 알고리즘 스터디(/algorithm). 코드 칸은 exam.css의 .algo-sol, .algo-code를 같이 쓴다 */
+.as-page { padding-bottom: 48px; }
+.as-filters { display: grid; gap: 10px; margin: 4px 0 26px; }
+.as-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.as-tabs button, .as-btn {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--ds-line-strong); border-radius: 999px;
+  background: var(--bg-primary); color: var(--text-secondary); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+}
+.as-tabs button:hover, .as-btn:hover:not(:disabled, .main) { border-color: var(--accent-blue); color: var(--accent-blue); }
+.as-tabs button.on { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; }
+.as-btn { display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; font-size: .78rem; }
+
+.as-week { margin-bottom: 28px; }
+.as-week h2 { margin: 0 0 10px; font-size: 1.12rem; font-weight: 800; }
+.as-week h2 small { margin-left: 4px; font-size: .82rem; font-weight: 500; color: var(--text-tertiary); }
+.as-week ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-line-strong); border-radius: 14px; background: var(--bg-primary); overflow: hidden; }
+.as-week li { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 13px 18px; }
+.as-week li + li { border-top: 1px solid var(--border-color); }
+.as-title { min-width: 0; color: var(--text-primary); text-decoration: none; }
+.as-title b { display: block; font-size: .96rem; overflow-wrap: anywhere; }
+.as-title:hover b { color: var(--accent-blue); }
+.as-title small { font-size: .78rem; color: var(--text-tertiary); }
+.as-people { display: flex; align-items: center; justify-content: flex-end; max-width: 62%; flex-wrap: wrap; gap: 6px; }
+.as-count { min-width: 42px; font-size: .84rem; font-weight: 700; color: var(--text-primary); }
+.as-people a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 1px dashed var(--ds-line-strong); border-radius: 999px; color: var(--text-secondary); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: pre; }
+.as-people a.ok { border: 1px solid transparent; background: var(--accent-blue-light); color: var(--accent-blue-hover); font-weight: 700; }
+.as-people a:hover { border: 1px solid var(--accent-blue); color: var(--accent-blue); }
+
+.as-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 8px 0 16px; }
+.as-head h1 { margin: 0; font-size: 1.6rem; font-weight: 800; overflow-wrap: anywhere; }
+.as-head span { font-size: .86rem; color: var(--text-tertiary); }
+.as-head a, .as-page .algo-sol-head a { font-size: .82rem; font-weight: 700; color: var(--accent-blue); text-decoration: none; }
+.as-codes { display: grid; gap: 14px; margin-top: 16px; align-items: start; }
+.as-codes .algo-code { max-height: 640px; }
+.as-codes.n1 .algo-code { max-height: none; }
+.as-codes > [hidden] { display: none; }
+.as-code-head { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: .78rem; }
+.as-code-head b { min-width: 0; overflow-wrap: anywhere; }
+.as-code-head span { flex: 1; color: var(--text-tertiary); }
+/* 줄 번호가 글 흐름에 끼면 탭 간격이 줄어들어서, 번호를 왼쪽 여백에 따로 둔다 */
+.as-code .algo-code > span { position: relative; padding-left: 52px; }
+.as-code .algo-code > span::before { position: absolute; left: 0; margin: 0; }
+.as-none { margin: 0; padding: 22px 14px; font-size: .9rem; color: var(--text-secondary); }
+.as-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 10px 12px 4px; }
+.as-tags span { padding: 3px 9px; border-radius: 7px; background: var(--accent-blue-light); color: var(--accent-blue-hover); font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; }
+.as-note { padding: 12px 14px; border-top: 1px solid var(--border-color); }
+.as-note h3 { margin: 0 0 6px; font-size: .84rem; font-weight: 800; }
+.as-note .notes-markdown { font-size: .88rem; line-height: 1.7; overflow-wrap: anywhere; }
+.as-note .notes-markdown p { margin: 0 0 8px; }
+.as-note .notes-markdown :is(ul, ol) { margin: 0 0 8px; padding-left: 22px; }
+.as-note .notes-markdown .contains-task-list { padding-left: 0; list-style: none; }
+.as-note .notes-markdown table { display: block; max-width: 100%; overflow-x: auto; }
+.as-note .notes-markdown > :last-child { margin-bottom: 0; }
+.as-note .notes-markdown pre { max-width: 100%; overflow-x: auto; white-space: pre; }
+
+.as-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+.as-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.as-field label { font-size: .8rem; font-weight: 700; }
+.as-field select, .as-field input, .as-field textarea {
+  width: 100%; min-height: 40px; padding: 8px 11px; box-sizing: border-box; border: 1px solid var(--ds-line-strong); border-radius: 10px;
+  background: var(--bg-primary); color: var(--text-primary); font: inherit; font-size: .88rem;
+}
+.as-field textarea { resize: vertical; line-height: 1.6; }
+.as-field .as-code-input { overflow: auto; white-space: pre; font-family: ui-monospace, Consolas, "D2Coding", monospace; font-size: .8rem; tab-size: 4; }
+.as-field :is(select, input, textarea):focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.as-line, .as-error { margin: 0; font-size: .86rem; }
+.as-error { font-weight: 600; color: var(--accent-red); }
+.as-actions { display: flex; gap: 8px; }
+.as-actions .as-btn { min-height: 38px; padding: 0 18px; font-size: .86rem; }
+.as-btn.main { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; }
+.as-btn:disabled { opacity: .5; cursor: default; }
+.as-move { display: flex; justify-content: space-between; gap: 16px; margin-top: 26px; }
+.as-move a { font-size: .88rem; font-weight: 700; color: var(--text-secondary); text-decoration: none; }
+.as-move a:hover { color: var(--accent-blue); }
+
+/* 코드를 나란히 보려면 폭이 필요해서 본문 폭을 벗어나 넓게 쓴다 */
+@media (min-width: 900px) {
+  .as-codes.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .as-codes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .as-people { max-width: none; justify-content: flex-start; }
+  .as-week li { flex-direction: column; align-items: flex-start; padding: 13px 14px; }
+  .as-people a { min-height: 36px; }
+  .as-field :is(select, input, textarea), .as-field .as-code-input { font-size: 16px; }
+}
