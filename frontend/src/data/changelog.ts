@@ -6,6 +6,14 @@ export type ChangelogEntry = { version?: string; date: string; title: string; it
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.1.10', date: '2026-12-21', title: '포인트 상점 새 아이템과 서술형 채점 개선',
+    items: [
+      '포인트 상점에 신화 등급을 비롯한 최상위 아이템 7개를 추가했습니다. 사기 전에 내 프로필에 입어 보고, 갖고 싶은 아이템을 목표로 정할 수 있습니다.',
+      '포인트 내역을 별도 화면에서 날짜별로 보고, 받은 것과 쓴 것을 나눠 봅니다.',
+      'CS 서술형 채점이 제목 아래 설명과 표의 값, 큐나 힙 같은 짧은 용어도 반영합니다.',
+    ],
+  },
+  {
     version: '2.1.9', date: '2026-12-20', title: '면접 Shorts 모아 보기',
     items: [
       '취업 준비 메뉴에서 면접 Shorts를 모아 봅니다. 조회수 상위 3편을 먼저 보여 주고, 나머지는 최신순이나 조회수순으로 고를 수 있습니다.',

@@ -19,8 +19,14 @@ const REPORTED = 'rank:reported:v1';
 
 // 순위와 등급에 쓰는 문제 수를 서버에 알린다. 로그인하지 않은 방문자는 이 값이 유일한 기준이라 순위를 받기 전에 부른다.
 // 로그인한 기기는 계정을 함께 알려, 같은 계정의 다른 기기와 순위에서 한 줄로 합쳐지게 한다.
+// 서버가 느리면 WAIT까지만 기다리고 순위를 먼저 받게 한다(알리는 요청은 뒤에서 마저 끝난다)
+const WAIT = 2000;
+export function reportSolved() {
+  return Promise.race([sendSolved(), new Promise<void>(done => { setTimeout(done, WAIT); })]);
+}
+
 // 실패해도 순위는 보여 줘야 하므로 오류를 던지지 않는다. 알린 값을 남기지 않아 다음에 다시 보낸다
-export async function reportSolved() {
+async function sendSolved() {
   const id = visitorId();
   const count = solvedCount();
   if (!id || !count) return;

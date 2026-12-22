@@ -45,6 +45,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          # 판정 규칙은 병합된 것을 쓴다. PR이 고친 규칙으로 그 PR을 판정하지 않는다(규칙 테스트는 ci.yml이 PR 코드로 돌린다)
+          ref: dev
           persist-credentials: false
           sparse-checkout: .github/scripts
       - name: 위험도 분류

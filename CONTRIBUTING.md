@@ -110,6 +110,10 @@ feat: 버그 제보 양식을 세 칸으로 나눔
 
 PR에서는 관련 파일이 바뀐 쪽만 돌리고, `dev`와 `master`에서는 항상 전체를 돌립니다. 워크플로 전체 목록과 고치는 방법은 [GitHub Actions 구성](.github/workflows/README.md)에 있습니다.
 
+### 로컬 Java 버전
+
+백엔드는 운영과 같은 Java 17로 컴파일하고 테스트합니다. Gradle을 실행할 JDK는 17 이상이면 되고, 17이 없으면 첫 빌드 때 Gradle이 내려받습니다. `java -version`으로 설치된 버전을, `backend/`에서 `./gradlew javaToolchains`로 Gradle이 찾은 JDK를 확인합니다.
+
 ### TypeScript
 
 화면 코드는 JavaScript에서 TypeScript로 조금씩 옮기는 중입니다. 새 파일은 `.ts`, `.tsx`로 만들고, 기존 파일은 고치는 김에 옮깁니다. 타입은 `npm run typecheck`로 검사합니다. Node로 바로 읽는 검사 스크립트(`frontend/scripts`)가 불러오는 파일을 옮길 때는 그 스크립트가 여전히 도는지 함께 확인합니다.

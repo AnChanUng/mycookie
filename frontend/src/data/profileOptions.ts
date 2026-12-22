@@ -3,12 +3,12 @@
 export const PROFILE_AVATARS = ['🍪', '🐱', '🐶', '🦊', '🐼', '🐧', '🦉', '🐻', '🐰', '🚀'];
 // 포인트 상점에서 사야 쓸 수 있는 아이콘(가격은 서버 PointService.SHOP이 정한다)
 // 상점 아이콘 이름(상점 카드에 "아이콘 🦄" 대신 보여 준다)
-export const SHOP_AVATAR_NAMES = { '🦄': '유니콘', '🐲': '용', '👑': '왕관', '🍩': '도넛', '🧠': '두뇌', '💎': '다이아몬드', '🎀': '리본', '🌸': '벚꽃', '🦋': '나비', '🍓': '딸기', '🧸': '곰인형', '🐹': '햄스터', '🌷': '튤립', '🔮': '수정구슬', '🐉': '황룡', '🌌': '은하', '👽': '외계인', '🪐': '토성' };
+export const SHOP_AVATAR_NAMES = { '🦄': '유니콘', '🐲': '용', '👑': '왕관', '🍩': '도넛', '🧠': '두뇌', '💎': '다이아몬드', '🎀': '리본', '🌸': '벚꽃', '🦋': '나비', '🍓': '딸기', '🧸': '곰인형', '🐹': '햄스터', '🌷': '튤립', '🔮': '수정구슬', '🐉': '황룡', '🌌': '은하', '👽': '외계인', '🪐': '토성', '🍒': '체리', '🧁': '컵케이크', '🐚': '소라', '🌈': '무지개', '🦢': '백조', '🦚': '공작' };
 // 🧠 🐲 💎 🐉은 상점에서 내렸다(서버 PointService.RETIRED). 이미 산 사람은 꾸미기 화면에서 계속 고를 수 있다
 // 로그인 전 미리 보기와 꾸미기 화면이 이 순서를 쓴다. 테마와 테두리의 상점 품목도 싼 것부터 적는다
-export const SHOP_AVATARS = ['🌷', '🍩', '🍓', '🧸', '🐹', '🌸', '🎀', '🦋', '🦄', '👑', '🔮', '👽', '🌌', '🪐', '🧠', '🐲', '💎', '🐉'];
+export const SHOP_AVATARS = ['🌷', '🍩', '🍓', '🍒', '🧁', '🧸', '🐹', '🌸', '🎀', '🐚', '🦋', '🌈', '🦄', '🦢', '👑', '🔮', '🦚', '👽', '🌌', '🪐', '🧠', '🐲', '💎', '🐉'];
 // 레어, 전설, 신화 아이콘. 프로필 카드에서 아이콘 뒤에 빛이 돈다
-export const SHOP_AVATAR_RARITY = { '🔮': '레어', '👽': '레어', '🌌': '전설', '🐉': '전설', '🪐': '신화' };
+export const SHOP_AVATAR_RARITY = { '🔮': '레어', '🦚': '레어', '👽': '레어', '🌌': '전설', '🐉': '전설', '🪐': '신화' };
 // 등급 이름을 화면 클래스(rare, legend, mythic)로 바꾼다
 export const rarityClass = rarity => (rarity === '신화' ? 'mythic' : rarity === '전설' ? 'legend' : rarity ? 'rare' : '');
 
@@ -54,7 +54,11 @@ export const PROFILE_THEMES = [
   { key: 'rose', label: '로즈골드', color: '#c47a7f', shop: true },
   // 레어, 전설 테마는 배너가 여러 색으로 흐른다(gradient). color는 글자, 버튼 강조 색
   { key: 'opal', label: '오팔', color: '#7c6cf0', shop: true, rarity: '레어', gradient: 'linear-gradient(120deg, #7bf1d6, #8fb8ff 35%, #c3a1ff 65%, #ffb3de)' },
+  { key: 'dawn', label: '새벽빛', color: '#d9628b', shop: true, rarity: '레어', gradient: 'linear-gradient(120deg, #6b7fd7, #b79ced 32%, #f7a8b8 62%, #ffd9a0 92%)' },
   { key: 'nebula', label: '성운', color: '#6d4aff', shop: true, rarity: '전설', gradient: 'linear-gradient(120deg, #0b1033, #3b1f7a 30%, #b0308f 60%, #f6a33b 90%)' },
+  { key: 'moonlight', label: '달밤', color: '#5b74d6', shop: true, rarity: '전설',
+    gradient: 'radial-gradient(circle at 66% 42%, #fffbe6 0 17px, rgba(255, 244, 200, .55) 19px, rgba(190, 205, 255, .28) 40px, transparent 84px), radial-gradient(circle at 22% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 40% 66%, #dfe6ff 0 1.2px, transparent 2.2px), radial-gradient(circle at 84% 72%, #fff 0 1px, transparent 2px), linear-gradient(120deg, #0f1b46, #33499a 55%, #8fa3e6)',
+    swatch: 'radial-gradient(circle at 62% 38%, #fffbe6 0 20%, rgba(255, 244, 200, .5) 26%, transparent 52%), linear-gradient(140deg, #0f1b46, #33499a 60%, #8fa3e6)' },
   { key: 'hologram', label: '홀로그램', color: '#c026d3', shop: true, rarity: '전설', gradient: 'linear-gradient(115deg, #ff9de2, #a5b4fc 18%, #67e8f9 34%, #bbf7d0 50%, #fde68a 64%, #fda4af 80%, #c4b5fd)' },
   // 신화 테마: 검은 해 둘레로 빛이 번진다. 작은 견본은 가운데에 해가 오는 swatch를 쓴다
   { key: 'eclipse', label: '개기일식', color: '#d97706', shop: true, rarity: '신화',
@@ -75,7 +79,10 @@ export const PROFILE_FRAMES = [
   { key: 'rainbow', label: '무지개 고리', shop: true },
   { key: 'heart', label: '하트 반짝', shop: true },
   { key: 'aurora', label: '오로라', shop: true, rarity: '레어' },
+  { key: 'petal', label: '꽃잎', shop: true, rarity: '레어' },
+  { key: 'snow', label: '눈꽃', shop: true, rarity: '레어' },
   { key: 'galaxy', label: '은하수', shop: true, rarity: '전설' },
+  { key: 'moon', label: '달빛', shop: true, rarity: '전설' },
   { key: 'thunder', label: '번개', shop: true, rarity: '전설' },
   { key: 'blackhole', label: '블랙홀', shop: true, rarity: '신화' },
   { key: 'phoenix', label: '불사조', shop: true, rarity: '신화' },

@@ -9,8 +9,8 @@ export function Health({ sys }: { sys: SystemData | null }) {
     ['cloud', `서버 가동 ${fmtUptime(sys.server.uptimeSeconds)}`],
     [sys.database.up ? 'cloud' : 'error', sys.database.up ? `DB 정상, ${sys.database.pingMs}ms` : 'DB 연결 실패'],
     [mem > 0.85 ? 'error' : 'cloud', `메모리 ${Math.round(mem * 100)}%`],
-    [!sys.chat.geminiConfigured ? '' : sys.chat.geminiErrors ? 'error' : 'cloud',
-      !sys.chat.geminiConfigured ? 'Gemini 키 없음 (챗봇은 검색 답변만)' : sys.chat.geminiErrors ? `Gemini 오류 ${sys.chat.geminiErrors}회` : 'Gemini 정상'],
+    [!sys.chat.geminiConfigured ? '' : sys.chat.failures ? 'error' : 'cloud',
+      !sys.chat.geminiConfigured ? 'Gemini 키 없음 (챗봇은 저장된 답변만)' : sys.chat.failures ? `챗봇 생성 실패 ${sys.chat.failures}회 (${sys.chat.lastError})` : 'Gemini 정상'],
     [sys.slackEnabled ? 'cloud' : 'off', sys.slackEnabled ? 'Slack 알림 켜짐' : 'Slack 알림 꺼짐'],
   ];
   return (
