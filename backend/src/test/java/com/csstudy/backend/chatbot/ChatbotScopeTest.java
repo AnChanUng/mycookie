@@ -20,7 +20,7 @@ class ChatbotScopeTest {
     private final ChatbotQuota quota = mock(ChatbotQuota.class);
     private final ClientAddress address = mock(ClientAddress.class);
     private final ChatbotController controller = new ChatbotController(index, quota, model,
-        mock(AuthService.class), address, mock(ChatbotStats.class), search);
+        mock(AuthService.class), address, mock(ChatbotStats.class), search, mock(EscalationClient.class));
     private final List<HybridIndex.Chunk> hits = List.of(new HybridIndex.Chunk("cs", "DB", "/db", "인덱스"),
         new HybridIndex.Chunk("guide", "전공노트", "/notes", "전공노트\n질문을 고르고 답 보기를 누르세요."));
 
