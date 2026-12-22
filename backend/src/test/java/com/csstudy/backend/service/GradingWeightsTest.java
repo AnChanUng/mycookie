@@ -44,7 +44,12 @@ class GradingWeightsTest {
     }
 
     @Test void pairedAnswersOnlyCreditTheTargetConceptWhenExplained() throws IOException {
-        var rows = new ClassPathResource("grading-concept-pairs.tsv")
+        checkPairs("grading-concept-pairs.tsv");
+        checkPairs("grading-relation-pairs.tsv");
+    }
+
+    private void checkPairs(String file) throws IOException {
+        var rows = new ClassPathResource(file)
                 .getContentAsString(StandardCharsets.UTF_8).lines().toList();
         var notes = loadNotes();
         assertEquals(24, rows.size());
@@ -91,6 +96,15 @@ class GradingWeightsTest {
                 new Example("14-solid.md", 0, "단일 책임 원칙, 개방-폐쇄 원칙, 리스코프 치환 원칙, 인터페이스 분리 원칙, 의존 역전 원칙"),
                 new Example("18-component-annotation.md", 25, "@Controller는 웹 요청을 처리한다."),
                 new Example("18-component-annotation.md", 0, "@Component, @Service, @Repository, @Controller"),
+                new Example("04-stack-queue.md", 0, "스택은 FIFO로 동작하며 큐는 LIFO로 동작한다."),
+                new Example("04-stack-queue.md", 0, "스택은 FIFO로 동작한다."),
+                new Example("04-stack-queue.md", 0, "큐는 LIFO로 동작한다."),
+                new Example("04-stack-queue.md", 30, "스택은 LIFO로 동작한다."),
+                new Example("04-stack-queue.md", 30, "큐는 FIFO로 동작한다."),
+                new Example("11-dfs-bfs.md", 0, "BFS는 스택으로 구현한다."),
+                new Example("11-dfs-bfs.md", 0, "DFS는 큐를 쓰며 BFS는 스택을 쓴다."),
+                new Example("15-dijkstra.md", 20, "방문하지 않은 정점 중 거리가 최소인 정점을 뽑는다."),
+                new Example("15-dijkstra.md", 0, "방문하지 않은 정점 중 거리가 최소인 정점을 뽑지 않는다."),
                 new Example("10-observer-pattern.md", 0, "상태를 변경한다."),
                 new Example("10-observer-pattern.md", 25, "상태 변화가 생기면 관찰자에게 알림을 보낸다.")
         );

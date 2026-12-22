@@ -64,6 +64,7 @@
     "check:chanung-completion": "node scripts/check-chanung-completion.mjs",
     "check:onboarding-calendar": "node --import ./scripts/extensionless-loader.mjs scripts/check-onboarding-calendar.mjs",
     "check:account-forms": "node --import ./scripts/extensionless-loader.mjs scripts/check-account-forms.mjs",
+    "check:cs-grade": "node scripts/check-cs-grade.mjs",
     "check:header-subscribe": "node --import ./scripts/extensionless-loader.mjs scripts/check-header-subscribe.mjs",
     "check:chanung-hidden-reload": "node scripts/check-chanung-hidden-reload.mjs",
     "check:company-prep": "node scripts/check-company-prep.mjs",

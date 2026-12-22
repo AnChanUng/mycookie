@@ -7,12 +7,56 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GradingRubricsTest {
+    private final QuestionService questions = mock(QuestionService.class);
+    private final GradingService grader = new GradingService(mock(AnswerRepository.class), questions);
+
+    private Question note(org.springframework.core.io.Resource file) throws IOException {
+        String text = file.getContentAsString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+        return Question.builder().id(1L)
+                .title(text.split("title: ", 2)[1].split("\n")[0].replace("\"", "").strip())
+                .content(text.split("\n## 질문", 2)[1].split("\n## ", 2)[0].strip())
+                .answer(text.split("\n## 답변", 2)[1].split("\n## ", 2)[0].strip()).build();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "data-structure/04-stack-queue.md|스택은 마지막에 넣은 것이 먼저 나오고 큐는 먼저 넣은 것이 먼저 나온다.|60",
+        "data-structure/04-stack-queue.md|스택은 먼저 넣은 것이 먼저 나오고 큐는 마지막에 넣은 것이 먼저 나온다.|0",
+        "data-structure/04-stack-queue.md|스택과 큐는 각각 LIFO와 FIFO 방식으로 동작한다.|60",
+        "data-structure/04-stack-queue.md|스택과 큐는 각각 FIFO와 LIFO 방식으로 동작한다.|0",
+        "data-structure/04-stack-queue.md|스택은 실행 취소에 쓰고 큐는 프린터 대기열에 쓴다.|40",
+        "data-structure/04-stack-queue.md|큐는 실행 취소에 쓰고 스택은 프린터 대기열에 쓴다.|0",
+        "algorithm/11-dfs-bfs.md|DFS와 BFS는 각각 스택과 큐를 사용한다.|80",
+        "algorithm/11-dfs-bfs.md|DFS와 BFS는 각각 큐와 스택을 사용한다.|0",
+        "data-structure/04-stack-queue.md|FIFO를 공부했다. 스택은 후입선출 방식이다.|30",
+        "data-structure/04-stack-queue.md|스택은 마지막에 넣은 원소를 먼저 꺼내지 않는다.|0"
+    })
+    void compareRelatedClaims(String path, String answer, int expected) throws IOException {
+        when(questions.findById(1L)).thenReturn(note(new org.springframework.core.io.ClassPathResource("content/" + path)));
+        assertEquals(expected, grader.gradeAnswer(1L, answer, null).getScore());
+    }
+
+    @Test void packagedExamplesExplainTheConceptsButListsDoNot() throws IOException {
+        var files = new PathMatchingResourcePatternResolver().getResources("classpath*:content/**/*.md");
+        for (var file : files) {
+            var question = note(file);
+            doReturn(question).when(questions).findById(1L);
+            String list = String.join(", ", GradingRubrics.find(question).stream().map(GradingKeyword::name).toList());
+            assertEquals(100, grader.gradeAnswer(1L, question.getAnswer(), null).getScore(), file.getFilename());
+            for (String suffix : List.of("", "에 대해 공부했다.", "는 모두 중요하다.")) {
+                assertEquals(0, grader.gradeAnswer(1L, list + suffix, null).getScore(), file.getFilename() + suffix);
+            }
+        }
+    }
+
     @Test void ignoreCopiedTitleAndPromptWithoutDiscardingTheExplanation() {
         var question = Question.builder().title("AOP란 무엇인가요?")
                 .content("AOP의 동작 방식을 설명해주세요.").build();

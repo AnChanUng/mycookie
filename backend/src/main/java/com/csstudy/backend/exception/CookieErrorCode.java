@@ -36,6 +36,9 @@ public enum CookieErrorCode {
     // 개발 일지
     DEVLOG_EDIT_CONFLICT(HttpStatus.CONFLICT, "다른 사람이 먼저 고쳤어요. 새로고침한 뒤 다시 저장해 주세요."),
 
+    // CS 서술형
+    CS_ANSWER_TOO_LONG(HttpStatus.BAD_REQUEST, "답안은 5,000자까지 입력할 수 있어요."),
+
     // 검색
     SEARCH_QUERY_INVALID(HttpStatus.BAD_REQUEST, "검색어를 1자 이상 100자 이하로 입력해 주세요."),
 

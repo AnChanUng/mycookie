@@ -40,6 +40,9 @@ list.remove(0);   // O(n) - 중간 삭제
 - 객체(참조 타입)만 저장 가능
 
 ### LinkedList
+
+연결 리스트에서 인덱스로 원소를 찾으려면 노드의 연결을 따라가는 순차 접근이 필요합니다. Java의 LinkedList는 양 끝 중 가까운 쪽에서 시작해도 최악의 경우 O(n)이 걸립니다.
+
 ```java
 LinkedList<Integer> list = new LinkedList<>();
 list.addFirst(10);  // O(1) - 맨 앞 추가
