@@ -18,27 +18,51 @@
   font-size: 17px;
   color: var(--text-secondary);
 }
-/* 패치노트: 월마다 카드 하나, 그 안에서 버전을 얇은 선으로 나눈다 */
+/* 패치노트: 화면 폭을 다 쓰고, 왼쪽에 월 목록을 붙여 둔다. 월마다 카드 하나, 그 안에서 버전을 얇은 선으로 나눈다 */
+.changelog-page { max-width: none; }
+.changelog-layout {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.changelog-months { position: sticky; top: 96px; }
+.changelog-months ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.changelog-months a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ds-text-2);
+  text-decoration: none;
+}
+.changelog-months a:hover, .changelog-months a:focus-visible { background: var(--ds-surface); color: var(--ds-text); }
+.changelog-months small { font-size: 13px; font-weight: 500; color: var(--ds-text-3); font-variant-numeric: tabular-nums; }
 .changelog-group + .changelog-group { margin-top: 40px; }
 .changelog-group > h2 {
   margin: 0 0 12px;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  scroll-margin-top: 96px;
 }
 .changelog-list {
   list-style: none;
   margin: 0;
-  padding: 0 28px;
+  padding: 0 32px;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-r-card);
   background: var(--ds-surface);
 }
 .changelog-entry {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 28px;
-  padding: 24px 0;
+  grid-template-columns: 92px minmax(180px, 260px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 28px 0;
+  overflow-wrap: anywhere;
 }
 .changelog-entry + .changelog-entry { border-top: 1px solid var(--ds-line); }
 .changelog-meta {
@@ -54,26 +78,32 @@
   color: var(--ds-brand);
 }
 .changelog-meta time { font-size: 14px; line-height: 1.6; color: var(--ds-text-3); }
-.changelog-body { overflow-wrap: anywhere; }
-.changelog-body h3 {
-  margin: 0 0 8px;
+.changelog-entry h3 {
+  margin: 0;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: -0.02em;
+  word-break: keep-all;
 }
-.changelog-body ul {
+.changelog-entry ul {
   margin: 0;
   padding-left: 18px;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   list-style: disc;
   font-size: 15px;
   color: var(--ds-text-2);
   line-height: 1.65;
   word-break: keep-all;
 }
-.changelog-body li::marker { color: var(--ds-text-disabled); }
+.changelog-entry ul li::marker { color: var(--ds-text-disabled); }
+@media (max-width: 1080px) {
+  .changelog-layout { grid-template-columns: minmax(0, 1fr); }
+  .changelog-months { display: none; }
+  .changelog-entry { grid-template-columns: 92px minmax(0, 1fr); gap: 8px 28px; }
+  .changelog-entry ul { grid-column: 2; }
+}
 .legal-body section { padding: 20px 0; border-top: 1px solid var(--border-color); }
 .legal-body h2 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
 .legal-body p {
@@ -86,6 +116,7 @@
 @media (max-width: 640px) {
   .changelog-list { padding: 0 20px; border-radius: 20px; }
   .changelog-entry { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 20px 0; }
+  .changelog-entry ul { grid-column: 1; margin-top: 4px; }
   .changelog-meta { flex-direction: row; align-items: baseline; gap: 8px; }
   .changelog-version { font-size: 15px; }
 }

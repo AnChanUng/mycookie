@@ -52,7 +52,7 @@ jobs:
       RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
       RUN_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
 
@@ -64,6 +64,4 @@ jobs:
       - name: 운영 배포 PR 담당자, 리뷰어 지정
         env:
           OWNER: ${{ github.repository_owner }}
-          # 리뷰어 목록은 auto-assign.yml과 같이 맞춘다
-          REVIEWERS: AnChanUng hiu001045
         run: bash .github/scripts/release_pr_reviewers.sh

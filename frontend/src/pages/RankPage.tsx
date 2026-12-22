@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
 import { visitorId } from '../track';
+import { reportSolved } from '../rankReport';
 import TierBadge from '../components/TierBadge';
 import ProfileAvatar from '../components/ProfileAvatar';
 import { usePublicLooks } from '../profileStore';
@@ -30,7 +31,8 @@ export default function RankPage() {
   useEffect(() => {
     const controller = new AbortController();
     const headers = { 'X-Visitor-Id': visitorId(), ...(account() ? { Authorization: `Bearer ${account().token}` } : {}) };
-    api.get('/rank/solved', { params: { all: true }, headers, signal: controller.signal, timeout: 90000 })
+    reportSolved()
+      .then(() => api.get('/rank/solved', { params: { all: true }, headers, signal: controller.signal, timeout: 90000 }))
       .then(({ data }) => setState({ loading: false, error: false, data }))
       .catch(() => { if (!controller.signal.aborted) setState(s => ({ loading: false, error: true, data: s.data })); });
     return () => controller.abort();

@@ -4,7 +4,7 @@ import { account, onAccountChange, pushRemoteNow } from '../sync';
 import type { ProgressRecord } from '../types/account';
 import { loadAccountRecords } from '../accountRecords';
 import { buildAccountRetry, updateRetryRecords } from '../accountRetry';
-import { CompanyExamWithProgress } from './ExamCompanyPage';
+import { CompanyExamWithProgress } from './exam/CompanyExam';
 
 const snapshot = () => account()?.token || '';
 export default function AccountRetryPage() {

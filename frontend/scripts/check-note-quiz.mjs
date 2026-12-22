@@ -7,7 +7,7 @@ import { CS_NOTES } from '../src/data/csNotes.ts';
 import { CS_NOTE_QUESTIONS } from '../src/data/csNoteQuestions.ts';
 
 const problems = [];
-// 화면의 단답형 채점(ExamCompanyPage normAns)과 같은 정규화
+// 화면의 단답형 채점(pages/exam/quizHelpers normAns)과 같은 정규화
 const norm = (s) => s.replace(/[\s()[\]{}.,·'"`_-]/g, '').toLowerCase();
 const banks = [
   { name: '웹노트', notes: WEB_ESSENTIALS.items, questions: WEB_NOTE_QUESTIONS },

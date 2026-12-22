@@ -10,6 +10,17 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
+    version: '2.1.11', date: '', status: 'dev',
+    title: '포인트 상점 새 아이템 11개',
+    summary: '꽃잎, 눈꽃, 달빛 테두리와 새벽빛, 달밤 테마를 포인트 상점에서 고를 수 있습니다.',
+    items: [
+      { type: 'feature', text: '포인트 상점에 아이콘 6개(체리, 컵케이크, 소라, 무지개, 백조, 공작), 테마 2개(새벽빛, 달밤), 테두리 3개(꽃잎, 눈꽃, 달빛)를 추가했습니다.' },
+      { type: 'improve', text: '로그인하지 않은 방문자가 문제를 더 풀어도 순위와 등급의 문제 수가 늘지 않던 문제를 고쳤습니다.' },
+      { type: 'improve', text: '패치노트를 넓은 화면에 맞추고, 월 목록에서 원하는 달로 바로 이동합니다.' },
+      { type: 'improve', text: '오답노트의 문제은행별 진도에서 종료한 NCS 문제집을 뺐습니다. 풀었던 기록과 오답은 그대로 남습니다.' },
+    ],
+  },
+  {
     version: '2.1.10', date: '2026-12-21', status: 'released',
     title: 'Spring 서술형 제출 이력에서 AI 재검토',
     summary: '답안을 다시 제출하지 않고 보류 항목을 검토할 수 있습니다.',

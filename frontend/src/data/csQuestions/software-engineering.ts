@@ -1,0 +1,107 @@
+// generate-data.js가 content/ 자료로 만든다. 직접 고치지 않는다
+export const softwareEngineeringQuestions = [
+  {
+    "id": 82,
+    "title": "클린코드 & 리팩토링",
+    "content": "클린 코드란 무엇이며, 리팩토링의 목적과 기법에 대해 설명해주세요.",
+    "answer": "클린 코드(Clean Code)는 다른 개발자가 쉽게 이해하고 유지보수할 수 있는 코드를 말합니다. 로버트 마틴(Uncle Bob)의 저서에서 정의한 개념으로, \"읽기 쉬운 코드\"가 핵심입니다.\r\n\r\n### 클린 코드 원칙\r\n\r\n**1. 의미 있는 이름**\r\n```java\r\n// Bad\r\nint d; // 경과 시간 (일)\r\n\r\n// Good\r\nint elapsedTimeInDays;\r\n```\r\n\r\n**2. 함수는 하나의 일만**\r\n```java\r\n// Bad: 여러 일을 하는 함수\r\nvoid processOrder(Order order) {\r\n    validateOrder(order);\r\n    calculatePrice(order);\r\n    sendEmail(order);\r\n    saveToDatabase(order);\r\n}\r\n\r\n// Good: 단일 책임\r\nvoid validateOrder(Order order) { ... }\r\nvoid calculatePrice(Order order) { ... }\r\n```\r\n\r\n**3. 주석보다 코드로 표현**\r\n```java\r\n// Bad\r\n// 직원에게 복지 혜택을 받을 자격이 있는지 검사\r\nif ((employee.flags & HOURLY_FLAG) && (employee.age > 65))\r\n\r\n// Good\r\nif (employee.isEligibleForBenefits())\r\n```\r\n\r\n**4. 오류 처리**\r\n- null 반환보다 예외를 사용\r\n- checked exception보다 unchecked exception 선호\r\n- Try-Catch 블록을 별도 함수로 분리\r\n\r\n### 리팩토링 (Refactoring)\r\n\r\n리팩토링은 외부 동작을 변경하지 않으면서 코드의 내부 구조를 개선하는 것입니다.\r\n\r\n**코드 스멜 (리팩토링이 필요한 신호):**\r\n- 중복 코드 (Duplicated Code)\r\n- 긴 메서드 (Long Method)\r\n- 거대한 클래스 (Large Class)\r\n- 긴 매개변수 목록 (Long Parameter List)\r\n- 주석이 많은 코드 (코드가 불명확하다는 신호)\r\n\r\n**주요 리팩토링 기법:**\r\n- **메서드 추출 (Extract Method)**: 긴 메서드를 작은 메서드로 분리\r\n- **변수 인라인 (Inline Variable)**: 불필요한 임시 변수 제거\r\n- **조건부 로직 다형성으로 변환**: if-else를 다형성으로 대체\r\n- **매개변수 객체 도입**: 관련 매개변수를 하나의 객체로 묶기\r\n\r\n```java\r\n// Before: 매개변수가 많음\r\nvoid createUser(String name, String email, String phone, String address) { ... }\r\n\r\n// After: 매개변수 객체 도입\r\nvoid createUser(UserCreateRequest request) { ... }\r\n```\r\n\r\n### 면접 팁\r\n클린 코드는 \"주관적인 좋은 코드\"가 아니라 구체적인 원칙이 있습니다. 실무에서 리팩토링한 경험을 예시로 들면 좋습니다. 테스트 코드 없이 리팩토링하면 위험하다는 점도 언급하세요.",
+    "difficulty": "BASIC",
+    "tags": "클린코드, 리팩토링, 가독성, 코드 품질, 네이밍",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 83,
+    "title": "TDD (Test-Driven Development)",
+    "content": "TDD(테스트 주도 개발)란 무엇이며, 장단점에 대해 설명해주세요.",
+    "answer": "TDD(Test-Driven Development)는 테스트 코드를 먼저 작성한 후 그 테스트를 통과하는 구현 코드를 작성하는 개발 방법론입니다.\r\n\r\n### Red-Green-Refactor 사이클\r\n\r\n```\r\n1. Red   : 실패하는 테스트 작성\r\n2. Green : 테스트를 통과하는 최소한의 코드 작성\r\n3. Refactor : 코드를 깔끔하게 리팩토링 (테스트는 계속 통과)\r\n→ 반복\r\n```\r\n\r\n### TDD 예시: 계산기 구현\r\n\r\n```java\r\n// Step 1: Red - 실패하는 테스트 작성\r\n@Test\r\nvoid 두_수를_더한다() {\r\n    Calculator calc = new Calculator();\r\n    assertEquals(5, calc.add(2, 3));\r\n}\r\n// → 컴파일 에러 (Calculator 클래스 없음)\r\n\r\n// Step 2: Green - 최소한의 구현\r\npublic class Calculator {\r\n    public int add(int a, int b) {\r\n        return a + b;\r\n    }\r\n}\r\n// → 테스트 통과\r\n\r\n// Step 3: Refactor - 필요한 경우 리팩토링\r\n// (이 경우 리팩토링할 부분 없음)\r\n\r\n// Step 4: 다음 테스트\r\n@Test\r\nvoid 음수를_더한다() {\r\n    Calculator calc = new Calculator();\r\n    assertEquals(-1, calc.add(2, -3));\r\n}\r\n```\r\n\r\n### TDD의 장점\r\n\r\n1. **높은 코드 품질**: 테스트가 코드의 안전망 역할\r\n2. **설계 개선**: 테스트하기 쉬운 코드 = 잘 설계된 코드 (느슨한 결합, 높은 응집)\r\n3. **리팩토링 안정성**: 테스트가 있으므로 안심하고 리팩토링 가능\r\n4. **문서화 효과**: 테스트 코드가 사용 방법의 문서 역할\r\n5. **디버깅 시간 감소**: 버그를 조기에 발견\r\n\r\n### TDD의 단점\r\n\r\n1. **초기 개발 속도 저하**: 테스트 작성에 추가 시간 소요\r\n2. **학습 곡선**: 테스트 작성 기술과 마인드셋 전환 필요\r\n3. **설계 변경 시 테스트도 수정**: 변경 비용 증가\r\n4. **모든 상황에 적합하지 않음**: UI, 외부 시스템 연동 등\r\n\r\n### 테스트 작성 원칙: F.I.R.S.T\r\n\r\n- **Fast**: 빠르게 실행되어야 함\r\n- **Independent**: 테스트 간 독립적이어야 함\r\n- **Repeatable**: 어떤 환경에서도 동일한 결과\r\n- **Self-validating**: 자동으로 성공/실패 판단\r\n- **Timely**: 적시에 작성 (구현 전에)\r\n\r\n### 면접 팁\r\nTDD의 핵심은 \"테스트를 먼저 작성하는 것\"이 아니라 \"짧은 사이클로 피드백을 받으며 점진적으로 개발하는 것\"입니다. 실무에서 100% TDD가 어려운 이유와 함께, 어떤 부분에 적용하면 효과적인지 설명하세요.",
+    "difficulty": "INTERMEDIATE",
+    "tags": "TDD, 테스트 주도 개발, Red-Green-Refactor, 단위 테스트, JUnit",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 84,
+    "title": "애자일(Agile)",
+    "content": "애자일(Agile) 방법론이란 무엇이며, 전통적인 워터폴 방법론과의 차이점을 설명해주세요.",
+    "answer": "애자일(Agile)은 소프트웨어 개발에서 변화에 빠르게 대응하고, 고객과의 지속적인 소통을 통해 점진적으로 소프트웨어를 개발하는 방법론입니다.\r\n\r\n### 애자일 선언문 (4가지 가치)\r\n\r\n1. 프로세스와 도구보다 **개인과 상호작용**을\r\n2. 포괄적인 문서보다 **작동하는 소프트웨어**를\r\n3. 계약 협상보다 **고객과의 협력**을\r\n4. 계획을 따르기보다 **변화에 대응**하기를\r\n\r\n### 워터폴 vs 애자일\r\n\r\n| 구분 | 워터폴 | 애자일 |\r\n|------|--------|--------|\r\n| 개발 방식 | 순차적 | 반복적, 점진적 |\r\n| 요구사항 | 초기 확정 | 지속적 변경 가능 |\r\n| 고객 참여 | 초기/최종 | 전 과정 |\r\n| 산출물 | 각 단계별 문서 | 작동하는 소프트웨어 |\r\n| 변경 대응 | 어려움 | 유연 |\r\n| 릴리즈 | 전체 완료 후 | 주기적 (2~4주) |\r\n\r\n### 스크럼 (Scrum)\r\n\r\n가장 널리 사용되는 애자일 프레임워크입니다.\r\n\r\n**역할:**\r\n- **Product Owner**: 제품 백로그 관리, 우선순위 결정\r\n- **Scrum Master**: 프로세스 지원, 장애물 제거\r\n- **Development Team**: 개발 수행 (5~9명)\r\n\r\n**이벤트:**\r\n- **스프린트 (Sprint)**: 1~4주의 개발 주기\r\n- **스프린트 플래닝**: 스프린트 목표와 작업 계획\r\n- **데일리 스크럼**: 매일 15분 회의 (어제/오늘/장애물)\r\n- **스프린트 리뷰**: 결과물 시연\r\n- **스프린트 회고**: 프로세스 개선점 논의\r\n\r\n**산출물:**\r\n- 제품 백로그 (Product Backlog)\r\n- 스프린트 백로그 (Sprint Backlog)\r\n- 인크리먼트 (Increment)\r\n\r\n### 칸반 (Kanban)\r\n\r\n시각적 보드를 통해 작업 흐름을 관리합니다.\r\n```\r\n| To Do | In Progress | Review | Done |\r\n|-------|-------------|--------|------|\r\n| 기능A  | 기능B       | 기능C   | 기능D |\r\n| 기능E  |             |        |      |\r\n\r\nWIP(Work In Progress) 제한으로 과부하 방지\r\n```\r\n\r\n### 면접 팁\r\n실무에서 애자일을 적용한 경험을 구체적으로 설명할 수 있으면 좋습니다. 애자일은 \"프레임워크\"가 아니라 \"마인드셋\"이라는 점을 강조하세요. 또한 애자일의 한계(대규모 프로젝트, 고정 요구사항)도 함께 언급하면 균형 잡힌 답변이 됩니다.",
+    "difficulty": "BASIC",
+    "tags": "애자일, 스크럼, 칸반, 스프린트, 워터폴",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 85,
+    "title": "객체 지향 프로그래밍(OOP)",
+    "content": "객체 지향 프로그래밍의 4가지 특징에 대해 설명해주세요.",
+    "answer": "객체 지향 프로그래밍(OOP, Object-Oriented Programming)은 프로그램을 객체(Object)들의 모임으로 바라보는 프로그래밍 패러다임입니다. 각 객체는 데이터(속성)와 기능(메서드)을 가지며, 객체 간 상호작용으로 프로그램이 동작합니다.\r\n\r\n### 4대 특성\r\n\r\n**1. 캡슐화 (Encapsulation)**\r\n데이터와 메서드를 하나의 단위로 묶고, 외부에서 내부 구현을 숨기는 것입니다.\r\n\r\n```java\r\npublic class Account {\r\n    private int balance; // 외부 접근 차단\r\n\r\n    public void deposit(int amount) {\r\n        if (amount > 0) {\r\n            this.balance += amount;\r\n        }\r\n    }\r\n\r\n    public int getBalance() {\r\n        return this.balance;\r\n    }\r\n}\r\n```\r\n\r\n- 정보 은닉으로 데이터를 보호\r\n- 접근 제어자(public, private, protected)로 제어\r\n- 변경의 영향 범위를 최소화\r\n\r\n**2. 상속 (Inheritance)**\r\n기존 클래스의 속성과 메서드를 새로운 클래스가 물려받는 것입니다.\r\n\r\n```java\r\npublic class Animal {\r\n    protected String name;\r\n    public void eat() { System.out.println(\"먹는다\"); }\r\n}\r\n\r\npublic class Dog extends Animal {\r\n    public void bark() { System.out.println(\"멍멍\"); }\r\n}\r\n```\r\n\r\n- 코드 재사용성 향상\r\n- 계층적 관계 표현\r\n- 주의: 과도한 상속은 결합도를 높임 → \"상속보다 조합(Composition)을 선호하라\"\r\n\r\n**3. 다형성 (Polymorphism)**\r\n같은 인터페이스로 다른 동작을 수행하는 것입니다.\r\n\r\n```java\r\n// 오버라이딩 (런타임 다형성)\r\nAnimal dog = new Dog();\r\nAnimal cat = new Cat();\r\ndog.speak(); // \"멍멍\"\r\ncat.speak(); // \"야옹\"\r\n\r\n// 오버로딩 (컴파일타임 다형성)\r\nint add(int a, int b) { return a + b; }\r\ndouble add(double a, double b) { return a + b; }\r\n```\r\n\r\n- 유연하고 확장 가능한 코드 작성\r\n- 인터페이스 기반 프로그래밍의 핵심\r\n\r\n**4. 추상화 (Abstraction)**\r\n복잡한 시스템에서 핵심적인 부분만 모델링하는 것입니다.\r\n\r\n```java\r\npublic interface Vehicle {\r\n    void start();\r\n    void stop();\r\n    void accelerate(int speed);\r\n}\r\n// 내부 구현은 숨기고 필요한 기능만 정의\r\n```\r\n\r\n- 불필요한 세부사항을 숨김\r\n- 인터페이스와 추상 클래스로 구현\r\n\r\n### OOP의 장점\r\n- 코드 재사용성 향상\r\n- 유지보수 용이\r\n- 대규모 소프트웨어 개발에 적합\r\n- 현실 세계의 모델링이 자연스러움\r\n\r\n### 면접 팁\r\n4가지 특성을 단순 암기가 아닌 코드 예시와 함께 설명하세요. \"상속보다 조합을 선호하라\"는 원칙과 SOLID 원칙까지 연결하면 깊이 있는 답변이 됩니다.",
+    "difficulty": "BASIC",
+    "tags": "OOP, 캡슐화, 상속, 다형성, 추상화",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 86,
+    "title": "함수형 프로그래밍",
+    "content": "함수형 프로그래밍이란 무엇이며, 객체 지향 프로그래밍과의 차이점을 설명해주세요.",
+    "answer": "함수형 프로그래밍(Functional Programming)은 순수 함수를 조합하여 프로그램을 구성하는 프로그래밍 패러다임입니다. 상태 변경과 부수 효과를 최소화하여 코드의 예측 가능성을 높입니다.\r\n\r\n### 핵심 개념\r\n\r\n**1. 순수 함수 (Pure Function)**\r\n같은 입력에 항상 같은 출력을 반환하며, 부수 효과가 없는 함수입니다.\r\n\r\n```java\r\n// 순수 함수\r\nint add(int a, int b) {\r\n    return a + b; // 항상 같은 결과, 외부 상태 변경 없음\r\n}\r\n\r\n// 비순수 함수\r\nint count = 0;\r\nint addAndCount(int a, int b) {\r\n    count++; // 외부 상태 변경 (부수 효과)\r\n    return a + b;\r\n}\r\n```\r\n\r\n**2. 불변성 (Immutability)**\r\n데이터를 변경하지 않고, 새로운 데이터를 생성합니다.\r\n\r\n```java\r\n// 가변 (OOP 스타일)\r\nList<Integer> list = new ArrayList<>();\r\nlist.add(1); // 기존 리스트 수정\r\n\r\n// 불변 (FP 스타일)\r\nList<Integer> newList = List.of(1, 2, 3);\r\nList<Integer> result = Stream.concat(newList.stream(), Stream.of(4))\r\n    .collect(Collectors.toList()); // 새 리스트 생성\r\n```\r\n\r\n**3. 고차 함수 (Higher-order Function)**\r\n함수를 인자로 받거나 함수를 반환하는 함수입니다.\r\n\r\n```java\r\n// 함수를 인자로 받음\r\nList<Integer> numbers = Arrays.asList(1, 2, 3, 4, 5);\r\nList<Integer> evens = numbers.stream()\r\n    .filter(n -> n % 2 == 0) // 함수(람다)를 인자로 전달\r\n    .collect(Collectors.toList());\r\n\r\n// 함수를 반환\r\nFunction<Integer, Function<Integer, Integer>> adder = a -> b -> a + b;\r\nFunction<Integer, Integer> add5 = adder.apply(5);\r\nadd5.apply(3); // 8\r\n```\r\n\r\n**4. 일급 시민 (First-class Citizen)**\r\n함수를 변수에 할당하고, 인자로 전달하고, 반환값으로 사용할 수 있습니다.\r\n\r\n```java\r\nFunction<Integer, Integer> square = x -> x * x;\r\nFunction<Integer, Integer> doubleIt = x -> x * 2;\r\n\r\n// 함수 합성\r\nFunction<Integer, Integer> squareThenDouble = square.andThen(doubleIt);\r\nsquareThenDouble.apply(3); // 18 (3^2 = 9, 9*2 = 18)\r\n```\r\n\r\n### OOP vs FP\r\n\r\n| 구분 | OOP | FP |\r\n|------|-----|-----|\r\n| 중심 | 객체 | 함수 |\r\n| 상태 | 가변 상태 | 불변 상태 |\r\n| 부수 효과 | 허용 | 최소화 |\r\n| 추상화 | 데이터 추상화 | 행위 추상화 |\r\n| 동시성 | 동기화 필요 | 자연스러운 동시성 |\r\n\r\n### Java에서의 함수형 프로그래밍\r\n\r\n```java\r\n// Stream API + Lambda\r\nList<String> names = users.stream()\r\n    .filter(u -> u.getAge() > 20)\r\n    .map(User::getName)\r\n    .sorted()\r\n    .collect(Collectors.toList());\r\n\r\n// Optional: null 안전한 체이닝\r\nOptional.ofNullable(user)\r\n    .map(User::getAddress)\r\n    .map(Address::getCity)\r\n    .orElse(\"Unknown\");\r\n```\r\n\r\n### 면접 팁\r\n현대 프로그래밍에서는 OOP와 FP를 함께 사용하는 멀티 패러다임이 일반적입니다. Java 8+ Stream API, Optional, Lambda 등을 활용한 경험을 구체적으로 설명하세요.",
+    "difficulty": "INTERMEDIATE",
+    "tags": "함수형 프로그래밍, 순수 함수, 불변성, 고차 함수, 람다",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 87,
+    "title": "데브옵스(DevOps)",
+    "content": "DevOps란 무엇이며, 왜 중요한가요?",
+    "answer": "DevOps는 소프트웨어 개발(Development)과 IT 운영(Operations)을 통합하여, 소프트웨어의 개발, 배포, 운영 전 과정을 자동화하고 효율화하는 문화, 방법론, 도구의 집합입니다.\r\n\r\n### DevOps의 핵심 원칙\r\n\r\n**1. 지속적 통합 (CI - Continuous Integration)**\r\n개발자가 코드를 자주 메인 브랜치에 병합하고, 자동으로 빌드와 테스트를 수행합니다.\r\n\r\n```yaml\r\n# GitHub Actions CI 예시\r\nname: CI\r\non: push\r\njobs:\r\n  build:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: actions/checkout@v3\r\n      - name: Build\r\n        run: ./gradlew build\r\n      - name: Test\r\n        run: ./gradlew test\r\n```\r\n\r\n**2. 지속적 배포 (CD - Continuous Delivery/Deployment)**\r\n- Continuous Delivery: 배포 가능한 상태를 항상 유지\r\n- Continuous Deployment: 자동으로 프로덕션 배포\r\n\r\n**3. 인프라 as 코드 (IaC - Infrastructure as Code)**\r\n인프라를 코드로 관리하여 버전 관리, 재현성, 자동화를 달성합니다.\r\n```\r\nTerraform, Ansible, CloudFormation 등\r\n```\r\n\r\n**4. 마이크로서비스 아키텍처**\r\n작은 독립적인 서비스로 분리하여 독립적인 배포와 확장을 가능하게 합니다.\r\n\r\n**5. 모니터링 & 로깅**\r\n시스템의 상태를 실시간으로 모니터링하고 문제를 빠르게 감지합니다.\r\n```\r\nPrometheus, Grafana, ELK Stack 등\r\n```\r\n\r\n### DevOps 파이프라인\r\n\r\n```\r\nPlan → Code → Build → Test → Release → Deploy → Operate → Monitor\r\n  ↑                                                            ↓\r\n  └────────────────── 피드백 루프 ─────────────────────────────┘\r\n```\r\n\r\n### DevOps 도구 체인\r\n\r\n| 단계 | 도구 |\r\n|------|------|\r\n| 소스 관리 | Git, GitHub, GitLab |\r\n| CI/CD | Jenkins, GitHub Actions, GitLab CI |\r\n| 컨테이너 | Docker, Kubernetes |\r\n| IaC | Terraform, Ansible |\r\n| 모니터링 | Prometheus, Grafana, Datadog |\r\n| 로깅 | ELK Stack (Elasticsearch, Logstash, Kibana) |\r\n\r\n### DevOps의 장점\r\n- 배포 빈도 증가, 배포 시간 단축\r\n- 장애 복구 시간 단축 (MTTR)\r\n- 변경 실패율 감소\r\n- 개발과 운영 간의 협업 향상\r\n\r\n### 면접 팁\r\nDevOps는 단순히 도구가 아니라 \"문화\"라는 점을 강조하세요. 실무에서 CI/CD 파이프라인을 구축한 경험이나, Docker/Kubernetes를 사용한 경험을 구체적으로 설명하면 좋습니다.",
+    "difficulty": "INTERMEDIATE",
+    "tags": "DevOps, CI/CD, 자동화, 인프라, 문화",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 88,
+    "title": "서드 파티(Third Party)",
+    "content": "서드 파티(Third Party)란 무엇이며, 사용 시 고려사항은 무엇인가요?",
+    "answer": "서드 파티(Third Party)란 프로그래밍에서 제3자, 즉 개발자나 플랫폼 제공자가 아닌 외부 업체나 개인이 제공하는 소프트웨어 구성요소를 말합니다.\r\n\r\n### 서드 파티의 종류\r\n\r\n**1. 서드 파티 라이브러리**\r\n특정 기능을 제공하는 코드 모음입니다.\r\n```gradle\r\n// Java/Gradle 예시\r\ndependencies {\r\n    implementation 'com.google.guava:guava:31.1-jre'\r\n    implementation 'org.apache.commons:commons-lang3:3.12.0'\r\n    implementation 'com.fasterxml.jackson.core:jackson-databind:2.14.0'\r\n}\r\n```\r\n\r\n**2. 서드 파티 API**\r\n외부 서비스의 기능을 호출할 수 있는 인터페이스입니다.\r\n- 결제 API (Stripe, Toss Payments)\r\n- 지도 API (Google Maps, Kakao Maps)\r\n- 소셜 로그인 (Google, Kakao, Naver)\r\n\r\n**3. 서드 파티 SDK**\r\n특정 플랫폼이나 서비스와 연동하기 위한 개발 도구 모음입니다.\r\n- Firebase SDK, AWS SDK\r\n\r\n### 서드 파티 사용의 장점\r\n- **개발 시간 단축**: 이미 검증된 기능을 즉시 사용\r\n- **높은 품질**: 전문 팀이 유지보수하는 코드\r\n- **커뮤니티 지원**: 문서, 예제, 질의응답\r\n- **비용 절감**: 직접 개발하는 것보다 경제적\r\n\r\n### 서드 파티 사용 시 고려사항\r\n\r\n**1. 라이선스 확인**\r\n- MIT, Apache 2.0: 상업적 사용 가능\r\n- GPL: 소스 코드 공개 의무 (주의!)\r\n- 라이선스 위반 시 법적 문제 발생 가능\r\n\r\n**2. 보안 취약점**\r\n```\r\nLog4j 취약점(2021년)처럼 서드 파티의 보안 문제가\r\n사용하는 모든 시스템에 영향을 줄 수 있음\r\n→ 정기적인 의존성 업데이트와 취약점 스캔 필요\r\n```\r\n\r\n**3. 벤더 종속성 (Vendor Lock-in)**\r\n특정 서드 파티에 과도하게 의존하면 변경이 어려워집니다.\r\n→ 추상화 계층을 두어 교체 가능하게 설계\r\n\r\n```java\r\n// Bad: 직접 의존\r\nPayPalClient client = new PayPalClient();\r\nclient.pay(amount);\r\n\r\n// Good: 추상화를 통한 의존\r\ninterface PaymentGateway { void pay(int amount); }\r\nclass PayPalGateway implements PaymentGateway { ... }\r\nclass StripeGateway implements PaymentGateway { ... }\r\n```\r\n\r\n**4. 유지보수 상태**\r\n- 마지막 업데이트 시점\r\n- 이슈 처리 속도\r\n- 커뮤니티 활성도\r\n- 메이저 버전 업데이트 시 호환성\r\n\r\n### 의존성 관리\r\n```gradle\r\n// 버전 관리\r\nimplementation 'org.springframework.boot:spring-boot-starter:3.0.0'\r\n\r\n// 의존성 충돌 확인\r\n./gradlew dependencies\r\n```\r\n\r\n### 면접 팁\r\n서드 파티를 \"무조건 사용해야 한다\" 또는 \"사용하면 안 된다\"가 아니라, 트레이드오프를 고려하여 결정한다는 관점이 중요합니다. 보안, 라이선스, 유지보수 측면을 고려한 의사결정 과정을 설명하세요.",
+    "difficulty": "BASIC",
+    "tags": "서드 파티, 라이브러리, API, SDK, 의존성",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  },
+  {
+    "id": 89,
+    "title": "마이크로서비스 아키텍처(MSA)",
+    "content": "마이크로서비스 아키텍처(MSA)란 무엇이며, 모놀리식 아키텍처와의 차이점은 무엇인가요?",
+    "answer": "마이크로서비스 아키텍처(MSA)는 하나의 애플리케이션을 여러 개의 작고 독립적인 서비스로 분리하여 개발하고 배포하는 아키텍처 스타일입니다.\r\n\r\n### 모놀리식 vs 마이크로서비스\r\n\r\n```\r\n모놀리식:                마이크로서비스:\r\n┌─────────────┐         ┌────┐ ┌────┐ ┌────┐\r\n│  사용자 관리  │         │사용자│ │주문 │ │결제 │\r\n│  주문 관리   │         │서비스│ │서비스│ │서비스│\r\n│  결제 관리   │         └──┬─┘ └──┬─┘ └──┬─┘\r\n│  알림 관리   │            │      │      │\r\n│  단일 DB    │         ┌──┴─┐ ┌──┴─┐ ┌──┴─┐\r\n└─────────────┘         │DB  │ │DB  │ │DB  │\r\n                        └────┘ └────┘ └────┘\r\n```\r\n\r\n| 구분 | 모놀리식 | MSA |\r\n|------|---------|-----|\r\n| 배포 | 전체 배포 | 서비스별 독립 배포 |\r\n| 확장 | 전체 확장 | 서비스별 독립 확장 |\r\n| 기술 스택 | 단일 | 서비스별 선택 가능 |\r\n| 데이터베이스 | 공유 DB | 서비스별 독립 DB |\r\n| 장애 영향 | 전체 장애 | 해당 서비스만 |\r\n| 복잡도 | 낮음 | 높음 (분산 시스템) |\r\n\r\n### MSA 핵심 구성요소\r\n\r\n**1. API Gateway**\r\n클라이언트 요청을 적절한 서비스로 라우팅합니다.\r\n- 인증/인가\r\n- 로드 밸런싱\r\n- 요청/응답 변환\r\n- 속도 제한 (Rate Limiting)\r\n\r\n**2. 서비스 간 통신**\r\n- **동기 통신**: REST API, gRPC\r\n- **비동기 통신**: 메시지 큐 (Kafka, RabbitMQ)\r\n\r\n```java\r\n// REST 동기 호출\r\n@FeignClient(name = \"order-service\")\r\npublic interface OrderClient {\r\n    @GetMapping(\"/orders/{userId}\")\r\n    List<Order> getOrders(@PathVariable Long userId);\r\n}\r\n\r\n// Kafka 비동기 메시지\r\n@KafkaListener(topics = \"order-created\")\r\npublic void handleOrderCreated(OrderEvent event) {\r\n    paymentService.processPayment(event);\r\n}\r\n```\r\n\r\n**3. 서비스 디스커버리**\r\n서비스의 위치(IP, 포트)를 동적으로 관리합니다. (Eureka, Consul)\r\n\r\n**4. 서킷 브레이커**\r\n장애가 발생한 서비스로의 호출을 차단하여 장애 전파를 방지합니다. (Resilience4j)\r\n\r\n### MSA의 장점\r\n- 서비스별 독립적 개발, 배포, 확장\r\n- 기술 스택의 자유도\r\n- 장애 격리\r\n- 팀별 자율적 개발\r\n\r\n### MSA의 단점\r\n- 분산 시스템의 복잡성 (네트워크 지연, 장애)\r\n- 분산 트랜잭션 처리의 어려움\r\n- 서비스 간 통신 오버헤드\r\n- 운영 복잡도 증가 (모니터링, 로깅)\r\n- 데이터 일관성 유지 어려움\r\n\r\n### 면접 팁\r\nMSA를 무조건 좋다고 하지 말고, 트레이드오프를 명확히 설명하세요. 작은 팀이나 초기 프로젝트에서는 모놀리식이 더 적합할 수 있습니다. \"모놀리식 먼저, 필요에 따라 MSA로 전환\"이 일반적인 접근법입니다.",
+    "difficulty": "INTERMEDIATE",
+    "tags": "MSA, 마이크로서비스, 모놀리식, API Gateway, 서비스 디스커버리",
+    "categorySlug": "software-engineering",
+    "categoryName": "소프트웨어공학",
+    "categoryId": 6,
+    "studyCount": 0,
+    "bookmarked": false
+  }
+];

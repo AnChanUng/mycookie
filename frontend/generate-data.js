@@ -103,12 +103,34 @@ for (const dir of dirs.sort()) {
   }
 }
 
+// 분류마다 한 파일씩 쓰고, hardcodedData.ts가 번호(id) 순서대로 이어 붙인다
+const HEAD = '// generate-data.js가 content/ 자료로 만든다. 직접 고치지 않는다\n';
+const outDir = path.join(__dirname, 'src', 'data', 'csQuestions');
+const exportName = slug => `${slug.replace(/-(\w)/g, (_, c) => c.toUpperCase())}Questions`;
+const groups = new Map();
+for (const q of questions) groups.set(q.categorySlug, [...(groups.get(q.categorySlug) || []), q]);
+if (JSON.stringify([...groups.values()].flat()) !== JSON.stringify(questions)) {
+  throw new Error('같은 분류의 자료가 여러 폴더에 흩어져 있어 나눠 쓰면 번호 순서가 바뀝니다. content 폴더를 확인하세요.');
+}
+const slugs = [...groups.keys()];
+
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, 'categories.ts'), `${HEAD}export const categories = ${JSON.stringify(categories, null, 2)};\n`, 'utf-8');
+for (const [slug, rows] of groups) {
+  fs.writeFileSync(path.join(outDir, `${slug}.ts`), `${HEAD}export const ${exportName(slug)} = ${JSON.stringify(rows, null, 2)};\n`, 'utf-8');
+}
+
 const output = `// Auto-generated hardcoded data from content/ markdown files
 // Generated: ${new Date().toISOString()}
+// 분류마다 data/csQuestions/에 한 파일씩 둔다. 번호(id) 순서대로 이어 붙인다
+import { categories } from './data/csQuestions/categories';
+${slugs.map(slug => `import { ${exportName(slug)} } from './data/csQuestions/${slug}';`).join('\n')}
 
-export const hardcodedCategories = ${JSON.stringify(categories, null, 2)};
+export const hardcodedCategories = categories;
 
-export const hardcodedQuestions = ${JSON.stringify(questions, null, 2)};
+export const hardcodedQuestions = [
+${slugs.map(slug => `  ...${exportName(slug)},`).join('\n')}
+];
 `;
 
 fs.writeFileSync(path.join(__dirname, 'src', 'hardcodedData.ts'), output, 'utf-8');

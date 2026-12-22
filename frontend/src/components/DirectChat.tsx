@@ -161,7 +161,8 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
     if (!openWith?.nickname || openedFor.current === openWith || !account() || openWith.nickname === account()?.nickname) return;
     openedFor.current = openWith;
     talk({ nickname: openWith.nickname });
-  }, [openWith]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- talk은 그릴 때마다 새로 만들어져 넣으면 매번 다시 돈다. 새 요청(openWith)이 왔을 때만 연다
+  }, [openWith]);
 
   if (!account()) return (
     <div className="direct-panel direct-login">

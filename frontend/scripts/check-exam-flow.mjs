@@ -26,7 +26,8 @@ try {
  const {default:api}=await server.ssrLoadModule('/src/api.ts');
  const requests=[];
  api.defaults.adapter=async config=>{requests.push(config.url);return {data:{},status:200,statusText:'OK',headers:{},config};};
- const {CompanyExam,ReviewCard}=await server.ssrLoadModule('/src/pages/ExamCompanyPage.tsx');
+ const {CompanyExam}=await server.ssrLoadModule('/src/pages/exam/CompanyExam.tsx');
+ const {default:ReviewCard}=await server.ssrLoadModule('/src/pages/exam/ReviewCard.tsx');
  const {MemoryRouter}=await import('react-router-dom');
  const bank=BANKS.find(b=>b.key==='pearl');
  const mount=async()=>{await act(()=>{view=TestRenderer.create(React.createElement(MemoryRouter,null,React.createElement(CompanyExam,{company:bank})));});};

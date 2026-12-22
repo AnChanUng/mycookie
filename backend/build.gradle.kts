@@ -8,11 +8,11 @@ group = "com.csstudy"
 version = "0.0.1-SNAPSHOT"
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    // Gradle을 어떤 JDK로 실행해도 컴파일과 테스트는 운영과 같은 Java 17로 한다. 17이 없으면 Gradle이 내려받는다(settings.gradle.kts)
+    toolchain { languageVersion = JavaLanguageVersion.of(17) }
 }
 
-// 운영 이미지(eclipse-temurin:17)는 JDK 17로 빌드한다. CI가 JDK 21로 돌아도 17에 없는 API(가상 스레드 등)를 쓰면 여기서 막는다
+// 17에 없는 API(가상 스레드 등)를 쓰면 여기서 막는다
 tasks.withType<JavaCompile> { options.release.set(17) }
 
 configurations {

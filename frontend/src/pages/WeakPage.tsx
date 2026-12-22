@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { allQuestions } from '../data/examQuestions';
-import { ACCOUNT_BANKS, bankPath } from '../accountRecords';
+import { ACCOUNT_BANKS, RETIRED_BANKS, bankPath } from '../accountRecords';
 import { useRecordsVersion } from '../hooks/useExamProgress';
 import { dailyWrongRows } from '../dailyPracticeRecords';
-import { ReviewCard } from './ExamCompanyPage';
+import ReviewCard from './exam/ReviewCard';
 import { areaName } from '../accountRetry';
 import './DailyPracticePage.css';
 import ScoreRing from '../components/ScoreRing';
@@ -36,12 +36,14 @@ function collect() {
     const saved = readStats(bank.key);
     const stats = saved.stats || {};
     const questions = allQuestions(bank);
+    const retired = RETIRED_BANKS.has(bank.key);
     let bankSeen = 0, bankC = 0, bankW = 0, bankOpen = 0, bankEver = 0;
 
     for (const q of questions) {
-      total++;
       const s = stats[q.id];
-      if (!s || !(s.c || s.w)) continue;
+      const solved = Boolean(s && (s.c || s.w));
+      if (solved || !retired) total++; // 내린 문제집은 이미 푼 문제만 센다
+      if (!solved) continue;
       seen++;
       bankSeen++;
       correct += s.c;
@@ -74,7 +76,7 @@ function collect() {
       banks.push({
         key: bank.key, name: bank.name, seen: bankSeen, total: questions.length,
         percent: rate(bankC, bankW), open: bankOpen, ever: bankEver,
-        to: bankPath(bank),
+        to: bankPath(bank), retired,
       });
     }
   }
@@ -103,7 +105,7 @@ export default function WeakPage() {
   const records = useRecordsVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 기록은 저장소에 있어 바뀐 횟수로만 다시 읽는다
   const s = useMemo(() => collect(), [records]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 위와 같다
   const daily = useMemo(() => dailyWrongRows(), [records]);
 
   if (!s.seen && !daily.length) {
@@ -159,7 +161,7 @@ export default function WeakPage() {
 
       <div className="section-title">문제은행별 진도</div>
       <ul className="weak-banks">
-        {s.banks.map(b => (
+        {s.banks.filter(b => !b.retired).map(b => (
           <li key={b.key}>
             <Link to={b.to}>
               <span className="weak-bank-name">{b.name}<small>{b.seen} / {b.total}문제{b.seen ? `, 정답률 ${b.percent}%` : ''}</small></span>

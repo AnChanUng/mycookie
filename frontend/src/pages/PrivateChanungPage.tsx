@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { DEPTHS, depthName } from '../data/interviewHub';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { decodePrivateId, privatePath } from '../privatePath';
-import { CompanyExam } from './ExamCompanyPage';
+import { CompanyExam } from './exam/CompanyExam';
 import RoleGate from '../components/RoleGate';
 import { GlossaryProvider } from '../components/StudyGlossary';
 import usePrivateDoc from '../hooks/usePrivateDoc';

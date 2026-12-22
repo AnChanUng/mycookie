@@ -1,16 +1,13 @@
 package com.csstudy.backend.service.alert;
 
+import com.csstudy.backend.gemini.GeminiHttp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,19 +29,14 @@ public class GeminiSummarizer {
             - 바로 할 조치:
             """;
 
-    private final ObjectMapper json;
     private final String key, model;
-    private final RestTemplate http;
+    private final GeminiHttp http;
 
     public GeminiSummarizer(ObjectMapper json, @Value("${gemini.api-key:}") String key,
                             @Value("${app.alert.gemini-model:gemini-flash-lite-latest}") String model) {
-        this.json = json;
         this.key = key == null ? "" : key.trim();
         this.model = model;
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(5000);
-        factory.setReadTimeout(20000);
-        this.http = new RestTemplate(factory);
+        this.http = new GeminiHttp(json, Duration.ofSeconds(5));
     }
 
     public boolean enabled() { return !key.isEmpty(); }
@@ -52,24 +44,21 @@ public class GeminiSummarizer {
     public Optional<String> summarize(String maskedEvidence) {
         if (!enabled()) return Optional.empty();
         try {
-            var headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("x-goog-api-key", key);
             var body = Map.of(
                     "systemInstruction", Map.of("parts", List.of(Map.of("text", PROMPT))),
                     "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", maskedEvidence)))),
                     "generationConfig", Map.of("temperature", 0.2, "maxOutputTokens", 1024));
-            String raw = http.postForObject("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    new HttpEntity<>(body, headers), String.class, model);
-            JsonNode candidate = json.readTree(raw).path("candidates").path(0);
+            JsonNode candidate = http.post(GeminiHttp.endpoint(model, "generateContent"), key, body, Duration.ofSeconds(20)).path("candidates").path(0);
             var text = new StringBuilder();
             for (JsonNode part : candidate.path("content").path("parts"))
                 if (!part.path("thought").asBoolean()) text.append(part.path("text").asText(""));
             String out = text.toString().trim();
             return out.isEmpty() ? Optional.empty() : Optional.of(out.length() > 1500 ? out.substring(0, 1500) + "…" : out);
         } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             // 응답 본문과 키는 남기지 않는다. 오류 알림이 다시 오류 알림을 부르지 않게 WARN으로만 남긴다
-            log.warn("Gemini 요약 실패({}), 원본 증거만 보냅니다", e.getClass().getSimpleName());
+            log.warn("Gemini 요약 실패({}), 원본 증거만 보냅니다",
+                    e instanceof GeminiHttp.StatusException s ? "HTTP " + s.status() : e.getClass().getSimpleName());
             return Optional.empty();
         }
     }

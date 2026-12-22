@@ -1,10 +1,10 @@
 /* 프로필 아이콘 테두리(등급 보상). 프로필 카드 · 채팅 · 순위 · 헤더가 함께 쓴다.
    게임 프로필처럼 금속 결(은 · 금)과 도는 빛(다이아 · 루비)으로 그린다.
    아이콘 바깥에 고리를 하나 덧그린다: --pf-ring(아이콘과 고리 사이 + 고리 두께), --pf-w(고리 두께) */
-.frame-silver, .frame-gold, .frame-diamond, .frame-ruby, .frame-flame, .frame-rainbow, .frame-pastel, .frame-ribbon, .frame-heart, .frame-aurora, .frame-galaxy, .frame-thunder, .frame-blackhole, .frame-phoenix { --pf-ring: 5px; --pf-w: 3px; position: relative; isolation: isolate; }
-.pf-small.frame-silver, .pf-small.frame-gold, .pf-small.frame-diamond, .pf-small.frame-ruby, .pf-small.frame-flame, .pf-small.frame-rainbow, .pf-small.frame-pastel, .pf-small.frame-ribbon, .pf-small.frame-heart, .pf-small.frame-aurora, .pf-small.frame-galaxy, .pf-small.frame-thunder, .pf-small.frame-blackhole, .pf-small.frame-phoenix { --pf-ring: 3px; --pf-w: 2px; }
+.frame-silver, .frame-gold, .frame-diamond, .frame-ruby, .frame-flame, .frame-rainbow, .frame-pastel, .frame-ribbon, .frame-heart, .frame-aurora, .frame-galaxy, .frame-thunder, .frame-blackhole, .frame-phoenix, .frame-petal, .frame-snow, .frame-moon { --pf-ring: 5px; --pf-w: 3px; position: relative; isolation: isolate; }
+.pf-small.frame-silver, .pf-small.frame-gold, .pf-small.frame-diamond, .pf-small.frame-ruby, .pf-small.frame-flame, .pf-small.frame-rainbow, .pf-small.frame-pastel, .pf-small.frame-ribbon, .pf-small.frame-heart, .pf-small.frame-aurora, .pf-small.frame-galaxy, .pf-small.frame-thunder, .pf-small.frame-blackhole, .pf-small.frame-phoenix, .pf-small.frame-petal, .pf-small.frame-snow, .pf-small.frame-moon { --pf-ring: 3px; --pf-w: 2px; }
 
-.frame-silver::after, .frame-gold::after, .frame-diamond::after, .frame-ruby::after, .frame-flame::after, .frame-rainbow::after, .frame-pastel::after, .frame-ribbon::after, .frame-heart::after, .frame-aurora::after, .frame-galaxy::after, .frame-thunder::after, .frame-blackhole::after, .frame-phoenix::after {
+.frame-silver::after, .frame-gold::after, .frame-diamond::after, .frame-ruby::after, .frame-flame::after, .frame-rainbow::after, .frame-pastel::after, .frame-ribbon::after, .frame-heart::after, .frame-aurora::after, .frame-galaxy::after, .frame-thunder::after, .frame-blackhole::after, .frame-phoenix::after, .frame-petal::after, .frame-snow::after, .frame-moon::after {
   content: ''; position: absolute; inset: calc(var(--pf-ring) * -1); z-index: 1;
   border-radius: 50%; pointer-events: none;
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--pf-w)), #000 calc(100% - var(--pf-w) + .5px));
@@ -45,8 +45,8 @@
 }
 
 /* 레어 · 전설 테두리는 고리를 더 굵게 */
-.frame-aurora, .frame-galaxy, .frame-thunder, .frame-blackhole, .frame-phoenix { --pf-ring: 7px; --pf-w: 5px; }
-.pf-small.frame-aurora, .pf-small.frame-galaxy, .pf-small.frame-thunder, .pf-small.frame-blackhole, .pf-small.frame-phoenix { --pf-ring: 4px; --pf-w: 3px; }
+.frame-aurora, .frame-galaxy, .frame-thunder, .frame-blackhole, .frame-phoenix, .frame-petal, .frame-snow, .frame-moon { --pf-ring: 7px; --pf-w: 5px; }
+.pf-small.frame-aurora, .pf-small.frame-galaxy, .pf-small.frame-thunder, .pf-small.frame-blackhole, .pf-small.frame-phoenix, .pf-small.frame-petal, .pf-small.frame-snow, .pf-small.frame-moon { --pf-ring: 4px; --pf-w: 3px; }
 /* 레어(5,000P): 오로라. 민트 · 보라 · 분홍 빛이 색을 바꾸며 돌고, 부드럽게 번진다 */
 .frame-aurora::after { background: conic-gradient(#7bf1d6, #6ea8ff, #b98cff, #ff8fd8, #ffd38a, #7bf1d6); animation: pf-spin 4s linear infinite, pf-hue 6s linear infinite; }
 .frame-aurora { animation: pf-aurora 3s ease-in-out infinite; }
@@ -145,5 +145,35 @@
 .avatar-mythic { box-shadow: 0 0 0 2px #ffb04d, 0 0 20px 5px rgba(255, 138, 0, .6), 0 0 44px 12px rgba(255, 61, 0, .28); animation: avatar-mythic 2.8s ease-in-out infinite; }
 @keyframes avatar-mythic { 50% { box-shadow: 0 0 0 3px #ffe2ae, 0 0 30px 9px rgba(255, 176, 77, .75), 0 0 60px 18px rgba(255, 61, 0, .36); } }
 @media (prefers-reduced-motion: reduce) {
-  .avatar-mythic, .frame-thunder, .frame-thunder::before, .frame-thunder::after, .frame-blackhole::before, .frame-blackhole::after, .frame-phoenix, .frame-phoenix::before, .frame-phoenix::after { animation: none; }
+  .avatar-mythic, .frame-thunder, .frame-thunder::before, .frame-thunder::after, .frame-blackhole::before, .frame-blackhole::after, .frame-phoenix, .frame-phoenix::before, .frame-phoenix::after, .frame-petal::after, .frame-snow::after, .frame-moon::after { animation: none; }
+}
+/* 레어(6,000P): 꽃잎. 연분홍 고리 둘레로 벚꽃 네 송이가 천천히 돈다 */
+.frame-petal::after { background: conic-gradient(#ffe4ef, #ffb3d1, #fff5f9, #f79ac0, #ffd3e4, #ffe4ef); animation: pf-spin 8s linear infinite; }
+.frame-petal { box-shadow: 0 0 14px 3px rgba(247, 154, 192, .45); }
+/* 레어(7,000P): 눈꽃. 얼음빛 고리 둘레로 눈 결정이 돈다 */
+.frame-snow::after { background: conic-gradient(#f4fbff, #a9dcf7, #ffffff, #79bdea, #d9f1ff, #f4fbff); animation: pf-spin 7s linear infinite; }
+.frame-snow { box-shadow: 0 0 16px 3px rgba(121, 189, 234, .5); }
+/* 고리 위 네 곳에 무늬를 놓고 통째로 돌린다 */
+.frame-petal::before, .frame-snow::before {
+  content: ''; position: absolute; z-index: 2; inset: calc(var(--pf-ring) * -1 - 5px); pointer-events: none;
+  background: var(--pf-mark) 50% 0 / var(--pf-mark-size) no-repeat, var(--pf-mark) 100% 50% / var(--pf-mark-size) no-repeat, var(--pf-mark) 50% 100% / var(--pf-mark-size) no-repeat, var(--pf-mark) 0 50% / var(--pf-mark-size) no-repeat;
+  animation: pf-spin 14s linear infinite;
+}
+.frame-petal, .frame-snow { --pf-mark-size: calc(var(--pf-ring) * 2 + 4px); }
+.frame-petal { --pf-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg fill='%23ff9cc2' stroke='%23fff' stroke-width='.8'%3E%3Cpath id='p' d='M0 0C-5-3-5-9-1.6-11L0-9.4 1.6-11C5-9 5-3 0 0Z'/%3E%3Cuse href='%23p' transform='rotate(72)'/%3E%3Cuse href='%23p' transform='rotate(144)'/%3E%3Cuse href='%23p' transform='rotate(216)'/%3E%3Cuse href='%23p' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2' fill='%23ffe08a'/%3E%3C/svg%3E"); }
+.frame-snow { --pf-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Ccircle r='11' fill='%23eaf7ff'/%3E%3Cg stroke='%233d9bd8' stroke-width='1.8' stroke-linecap='round' fill='none'%3E%3Cpath id='s' d='M0 0V-9M-2.6-7.4 0-5 2.6-7.4'/%3E%3Cuse href='%23s' transform='rotate(60)'/%3E%3Cuse href='%23s' transform='rotate(120)'/%3E%3Cuse href='%23s' transform='rotate(180)'/%3E%3Cuse href='%23s' transform='rotate(240)'/%3E%3Cuse href='%23s' transform='rotate(300)'/%3E%3C/g%3E%3C/svg%3E"); }
+/* 전설(12,000P): 달빛. 푸른 밤 고리에 초승달이 걸려 천천히 돌고, 은빛이 숨 쉬듯 번진다 */
+.frame-moon::after { background: conic-gradient(#1c2b66, #5f7be0, #e9eeff, #8fa5f2, #24357c, #b9c7ff, #1c2b66); animation: pf-spin 7s linear infinite; }
+.frame-moon { animation: pf-moon 3.4s ease-in-out infinite; }
+.frame-moon::before {
+  content: ''; position: absolute; z-index: 2; inset: calc(var(--pf-ring) * -1 - 6px); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M4-10A10.5 10.5 0 1 0 10 5 8.6 8.6 0 0 1 4-10Z' fill='%23fff3b8' stroke='%23e2b93b' stroke-width='1'/%3E%3C/svg%3E") 50% 0 / calc(var(--pf-ring) * 2.4 + 4px) no-repeat;
+  filter: drop-shadow(0 0 4px rgba(255, 236, 160, .9)); animation: pf-spin 10s linear infinite;
+}
+@keyframes pf-moon {
+  0%, 100% { box-shadow: 0 0 14px 3px rgba(95, 123, 224, .5), 0 0 28px 6px rgba(185, 199, 255, .25); }
+  50% { box-shadow: 0 0 22px 6px rgba(185, 199, 255, .6), 0 0 40px 10px rgba(95, 123, 224, .35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame-petal::before, .frame-petal::after, .frame-snow::before, .frame-snow::after, .frame-moon, .frame-moon::before, .frame-moon::after { animation: none; }
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { CompanyExam } from './ExamCompanyPage';
+import { CompanyExam } from './exam/CompanyExam';
 import RoleGate from '../components/RoleGate';
 import { canOpenPrivateBanks } from '../useRoles';
 import { decodePrivateId, freshKey, privateBanksPath } from '../privatePath';

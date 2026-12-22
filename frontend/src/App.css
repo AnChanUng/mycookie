@@ -139,183 +139,6 @@
   background: var(--accent-red);
 }
 
-/* 닉네임 입력 줄(문제 순위) */
-.solve-rank-nick button {
-  flex: none;
-  padding: 4px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  background: var(--bg-primary);
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.solve-rank-nick button:hover {
-  border-color: var(--accent-blue);
-  color: var(--accent-blue);
-}
-
-.solve-rank-nick input {
-  padding: 8px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-primary);
-  font-family: inherit;
-  font-size: 0.86rem;
-  color: var(--text-primary);
-  outline: none;
-}
-
-.solve-rank-nick input:focus {
-  border-color: var(--accent-blue);
-}
-
-/* ===== 첫 화면 오른쪽 위의 문제 많이 푼 사람 순위 ===== */
-.solve-rank {
-  position: relative;
-  flex: none;
-  width: 330px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--card-shadow);
-}
-
-.solve-rank-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.solve-rank-head h2 {
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
-}
-.solve-rank-toggle { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; text-align: left; }
-.solve-rank-toggle small { font-size: .65rem; font-weight: 500; color: var(--accent-blue); white-space: nowrap; }
-.solve-rank-toggle:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 4px; }
-.solve-rank-total { margin: 0; flex-shrink: 0; white-space: nowrap; font-size: .75rem; color: var(--text-secondary); }
-.solve-rank-total strong { color: var(--accent-blue); }
-.solve-rank-total small { display: block; margin-top: 4px; font-size: .66rem; color: var(--text-secondary); }
-.solve-rank-expanded { max-height: min(60dvh, 560px); overflow-y: auto; }
-
-.solve-rank-head > span {
-  flex: none;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-tertiary);
-}
-
-.solve-rank-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 3px;
-  list-style: none;
-}
-
-.solve-rank-list li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-secondary);
-  font-size: 0.84rem;
-}
-
-.solve-rank-list li.me {
-  background: var(--accent-blue-light);
-  box-shadow: inset 0 0 0 1px var(--accent-blue-glow);
-}
-
-.solve-rank-icon { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
-.solve-rank-icon svg { width: 100%; height: 100%; overflow: visible; }
-.solve-rank-no {
-  flex: none;
-  width: 30px;
-  text-align: center;
-  font-weight: 800;
-  color: var(--text-tertiary);
-}
-
-.solve-rank-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.solve-rank-name em {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-  background: var(--accent-blue);
-  font-size: 0.66rem;
-  font-style: normal;
-  font-weight: 800;
-  color: #fff;
-}
-
-.solve-rank-count {
-  flex: none;
-  font-weight: 800;
-  color: var(--accent-orange);
-  font-variant-numeric: tabular-nums;
-}
-
-.solve-rank-empty {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  word-break: keep-all;
-}
-
-.solve-rank-empty a {
-  font-weight: 700;
-  color: var(--accent-blue);
-}
-
-.solve-rank-nick {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-
-.solve-rank-nick > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.solve-rank-nick b {
-  color: var(--text-primary);
-}
-
-.solve-rank-nick input {
-  flex: 1;
-  min-width: 0;
-}
-
-.solve-rank-error {
-  flex-basis: 100%;
-  font-weight: 600;
-  color: var(--accent-red);
-}
-
 /* 헤더 맨 오른쪽의 코드 타자 연습 버튼. 따로 배포된 외부 사이트로 나간다 */
 .user-info {
   display: flex;
@@ -2886,10 +2709,6 @@ a.goal-exam:hover { border-color: var(--accent-blue); }
   .home-top {
     gap: 28px;
   }
-
-  .solve-rank {
-    width: 290px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -2931,11 +2750,6 @@ a.goal-exam:hover { border-color: var(--accent-blue); }
     justify-content: center;
   }
 
-  .solve-rank {
-    width: auto;
-    padding: 12px 14px;
-  }
-
   /* 메뉴가 늘어난 헤더: 로고 아래 줄에서 가로로 넘겨 본다 */
   .header-inner {
     position: relative;
@@ -2974,24 +2788,6 @@ a.goal-exam:hover { border-color: var(--accent-blue); }
     padding: 7px 12px;
     font-size: 0.82rem;
   }
-}
-
-/* ===== 첫 화면 왼쪽 아래의 작은 오락실 입구. 눈에 잘 안 띄게 둔다 ===== */
-.arcade-door {
-  position: fixed;
-  left: 12px;
-  bottom: 10px;
-  z-index: 20;
-  font-size: 0.66rem;
-  font-weight: 600;
-  color: var(--text-tertiary);
-  opacity: 0.5;
-  transition: var(--transition);
-}
-
-.arcade-door:hover {
-  opacity: 1;
-  color: var(--accent-blue);
 }
 
 /* 첫 화면 메뉴 카드 머리: 번호와 분류 칩을 한 줄에 */
@@ -3069,27 +2865,8 @@ a.goal-exam:hover { border-color: var(--accent-blue); }
   .home-menu-go { display: none; }
 }
 
-.arcade-door span { display: none; }
-
 /* 좁은 화면에서는 화면 위에 떠서 내용을 가리지 않게, 첫 화면 맨 아래에 알약 버튼 세 개로 나란히 놓는다 */
 @media (max-width: 640px) {
-  .arcade-door {
-    position: static;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 7px 10px;
-    font-size: 0.74rem;
-    white-space: nowrap;
-    font-weight: 700;
-    color: var(--text-secondary);
-    background: var(--glass-bg);
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: var(--radius-full);
-    box-shadow: var(--card-shadow);
-    opacity: 1;
-  }
-  .arcade-door span { display: inline; font-size: 0.9rem; line-height: 1; }
   /* 팝업은 화면 아래에서 올라오는 창으로 연다 */
 }
 
@@ -3140,11 +2917,6 @@ button.member-menu:hover { background: var(--ds-surface-2); }
 }
 #settings { scroll-margin-top: 90px; }
 #settings form { margin-top: 12px; }
-.solve-rank-title { display: flex; align-items: center; gap: 8px; }
-.solve-rank-name { display: flex; align-items: center; overflow: visible; }
-.solve-rank-nickname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.solve-rank-name .tier-badge, .solve-rank-name em { flex-shrink: 0; }
-.solve-rank-name .tier-badge { width: 14px; height: 18px; padding: 0; }
 /* 순위 옆 "등급 안내" 버튼과 가운데 큰 설명 창(웹 화면 기준) */
 .tier-guide { position: static; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
 .tier-guide-shop { display: inline-flex; align-items: center; text-decoration: none; }

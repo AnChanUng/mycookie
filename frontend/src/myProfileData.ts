@@ -11,17 +11,18 @@ export const EMPTY_PROFILE: Profile = { avatar: null, bio: null, goal: null, int
 const normalize = (data?: Partial<Profile> | null): Profile => ({ ...EMPTY_PROFILE, ...data, interests: Array.isArray(data?.interests) ? data.interests : [], owned: Array.isArray(data?.owned) ? data.owned : [] });
 
 export function useProfileData(user?: Account | null) {
+  const signedIn = !!user;
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    if (!user) return;
+    if (!signedIn) return;
     const controller = new AbortController();
     api.get('/me/profile', { headers: membershipHeaders(), signal: controller.signal })
       .then(({ data }) => { if (!controller.signal.aborted && data) { setProfile(normalize(data)); setMyProfile(data); } })
       .catch(() => { /* 프로필을 못 불러와도 기본 모양은 보여 준다 */ })
       .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
-  }, [user?.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [signedIn, user?.token]);
 
   const save = async ({ avatar, bio, goal, interests, theme, frame }: ProfileEdit): Promise<void> => {
     const { data } = await api.put('/me/profile', { avatar, bio, goal, interests, theme, frame }, { headers: membershipHeaders(), timeout: 15000 });

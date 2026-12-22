@@ -29,115 +29,6 @@
 
 [![마이쿠키 전체 아키텍처](docs/architecture/architecture.png)](docs/architecture/architecture.png)
 
-<details>
-<summary>핵심 ERD</summary>
-
-JPA 엔티티(`backend/.../entity`)의 `@Table`, `@JoinColumn`, 유일 제약 기준입니다. 엔티티를 고치면 이 글도 같이 고칩니다.
-
-```mermaid
-erDiagram
-    users ||--o{ social_accounts : "소셜 로그인"
-    users ||--o{ exam_progress : "문제집 풀이 기록"
-    users ||--o| user_profiles : "프로필"
-    users ||--o{ user_question_progress : "문항별 학습"
-    users |o--o{ answers : "서술형 답안"
-    questions ||--o{ user_question_progress : ""
-    questions |o--o{ answers : ""
-    categories |o--o{ questions : "분류"
-
-    users {
-        bigint id PK
-        varchar nickname UK
-        varchar email UK "null 허용"
-        varchar password
-        varchar base_tier
-        timestamp created_at
-    }
-    social_accounts {
-        bigint id PK
-        bigint user_id FK
-        varchar provider "provider + provider_user_id 유일, user_id + provider 유일"
-        varchar provider_user_id
-        varchar email
-        timestamp created_at
-    }
-    exam_progress {
-        bigint id PK
-        bigint user_id FK "user_id + company 유일"
-        varchar company
-        text data "문항별 풀이 JSON"
-        int solved_count
-        timestamp updated_at
-    }
-    user_profiles {
-        bigint id PK
-        bigint user_id UK "users.id, 외래 키 제약 없음"
-        varchar avatar
-        varchar bio
-        varchar theme
-    }
-    user_question_progress {
-        bigint id PK
-        bigint user_id FK "user_id + question_id 유일"
-        bigint question_id FK
-        int study_count
-        boolean bookmarked
-        timestamp last_studied_at
-    }
-    answers {
-        bigint id PK
-        bigint user_id FK "null 허용"
-        bigint question_id FK "null 허용"
-        text user_answer
-        int score
-        text feedback
-        timestamp created_at
-    }
-    questions {
-        bigint id PK
-        bigint category_id FK "null 허용"
-        varchar title
-        text content
-        varchar difficulty
-        timestamp created_at
-    }
-    categories {
-        bigint id PK
-        varchar name
-        varchar slug UK
-        int display_order
-    }
-```
-
-검색과 RAG 색인은 엔티티 관계 없이 자기 키로 관리합니다. `search_vectors`는 pgvector 확장이 있을 때만 만듭니다.
-
-```mermaid
-erDiagram
-    search_documents {
-        bigint id PK
-        varchar bank
-        varchar ref_id
-        varchar title
-        text body
-        text search_text
-    }
-    search_vectors {
-        varchar kind PK
-        varchar ref PK
-        varchar content_hash
-        vector embedding "vector(768)"
-    }
-    chatbot_chunks {
-        varchar hash PK
-        text source
-        text title
-        text body
-        vector embedding "real[] 또는 vector(768)"
-    }
-```
-
-</details>
-
 ## 📁 프로젝트 구조
 
 ```text
@@ -149,3 +40,5 @@ mycookie/
 ├── load-tests/   k6 부하 테스트
 └── docs/         기술 문서, 구조도
 ```
+
+문서는 [문서 목차](docs/README.md)에서 찾을 수 있습니다.

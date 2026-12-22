@@ -2,8 +2,8 @@
 
 설정 파일: `backend/src/main/resources/logback-spring.xml`
 
-## 켜는 법
-콘솔 출력은 항상 그대로입니다. 파일 저장은 `file-log` 프로필을 켰을 때만 합니다(홈서버용).
+## 홈서버와 켜는 법
+홈서버는 파일 저장을 켜지 않습니다. 콘솔 출력을 Docker가 컨테이너마다 20MB 파일 5개까지 보관하고, Alloy가 Loki로 모아 Grafana에서 봅니다([모니터링](monitoring.md)). 아래 파일 저장은 Docker 없이 직접 띄울 때 레벨별 파일이 필요하면 `file-log` 프로필로 켭니다. 콘솔 출력은 그대로 유지됩니다.
 
 ```bash
 SPRING_PROFILES_ACTIVE=file-log java -jar app.jar
@@ -37,4 +37,4 @@ tail -f logs/error.log                 # 에러만 실시간으로
 zgrep "Exception" logs/archive/error.* # 지난 에러 찾기
 ```
 
-Docker로 띄울 때는 로그 폴더를 볼륨으로 연결하세요(`-v /srv/devcookie/logs:/app/logs`).
+컨테이너에서 켤 때는 로그 폴더를 볼륨으로 연결해야 다시 띄워도 파일이 남습니다. 지금 홈서버 Compose에는 이 볼륨이 없습니다.

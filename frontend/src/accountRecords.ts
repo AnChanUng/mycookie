@@ -5,8 +5,10 @@ import { BUG_HUNT } from './data/bugHunt';
 import api from './api';
 
 export const ACCOUNT_BANKS = [...BANKS, TOPICS, BUG_HUNT];
+// 화면을 내린 문제집. 푼 기록과 오답은 그대로 두고, 풀러 가는 링크만 오답노트로 돌린다
+export const RETIRED_BANKS = new Set(['ncs']);
 // 문제집을 푸는 화면 주소
-export const bankPath = bank => (bank.key === 'bug-hunt' ? '/bug-hunt' : bank.key === 'topics' ? '/topics' : bank.key === 'ncs' ? '/ncs' : companyPath(bank));
+export const bankPath = bank => (bank.key === 'bug-hunt' ? '/bug-hunt' : bank.key === 'topics' ? '/topics' : RETIRED_BANKS.has(bank.key) ? '/weak' : companyPath(bank));
 export async function loadAccountRecords(user, signal) {
   const records = {};
   const failed = [];

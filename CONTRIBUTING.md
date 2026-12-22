@@ -103,10 +103,16 @@ feat: 버그 제보 양식을 세 칸으로 나눔
 
 | 검사 | 하는 일 |
 | --- | --- |
-| 백엔드 테스트 | `./gradlew test` |
-| 화면 린트, 빌드, 데이터 검사 | `npm run lint`, `npm run typecheck`, `npm run build`, `check:*` 전부 |
+| 백엔드 테스트 | `./gradlew test`(운영과 같은 Java 17) |
+| 화면 린트, 빌드, 데이터 검사 | `npm run lint`, `npm run typecheck`, `npm run build`, `check:*` 전부. Semgrep, 워크플로 문법, 홈서버 스크립트 검사 |
 | 위험도 검사 | 바뀐 파일로 위험도를 정하고 승인 조건 확인(기존 DB 엔티티를 고치거나 지우면 🔴 높음, 새 엔티티 추가는 🟡 중간) |
 | PR 규칙 검사 | 제목 형식, 브랜치 이름, 병합 방향 |
+
+PR에서는 관련 파일이 바뀐 쪽만 돌리고, `dev`와 `master`에서는 항상 전체를 돌립니다. 워크플로 전체 목록과 고치는 방법은 [GitHub Actions 구성](.github/workflows/README.md)에 있습니다.
+
+### 로컬 Java 버전
+
+백엔드는 운영과 같은 Java 17로 컴파일하고 테스트합니다. Gradle을 실행할 JDK는 17 이상이면 되고, 17이 없으면 첫 빌드 때 Gradle이 내려받습니다. `java -version`으로 설치된 버전을, `backend/`에서 `./gradlew javaToolchains`로 Gradle이 찾은 JDK를 확인합니다.
 
 ### TypeScript
 

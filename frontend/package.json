@@ -10,7 +10,6 @@
     "check:usage-insights": "node scripts/check-usage-insights.mjs",
     "check:interview-practice": "node --import ./scripts/extensionless-loader.mjs scripts/check-interview-practice.mjs",
     "check:chatbot-corpus": "node --import ./scripts/extensionless-loader.mjs scripts/export-chatbot.mjs --check",
-    "check:study-coach": "node --import ./scripts/extensionless-loader.mjs scripts/check-study-coach.mjs",
     "check:daily-practice": "node scripts/check-daily-practice.mjs",
     "check:question-details": "node scripts/check-question-details.mjs",
     "check:spring-review": "node --import ./scripts/extensionless-loader.mjs scripts/check-spring-review.mjs",
@@ -73,14 +72,14 @@
     "check:woorifis": "node scripts/check-woorifis.mjs",
     "check:study-glossary": "node scripts/check-study-glossary.mjs",
     "check:practice-entry": "node scripts/check-practice-entry.mjs",
-    "check:rank-cache": "node scripts/check-rank-cache.mjs",
     "check:rank": "node scripts/check-rank.mjs",
     "check:web-menu": "node scripts/check-web-menu.mjs",
     "check:chanung-versions": "node scripts/check-chanung-versions.mjs",
     "check:direct-chat": "node scripts/check-direct-chat.mjs",
     "check:search-page": "node --import ./scripts/extensionless-loader.mjs scripts/check-search-page.mjs",
     "check:reels": "node scripts/check-reels.mjs",
-    "check:progress-pull": "node scripts/check-progress-pull.mjs"
+    "check:progress-pull": "node scripts/check-progress-pull.mjs",
+    "check:weak-links": "node scripts/check-weak-links.mjs"
   },
   "dependencies": {
     "axios": "^1.14.0",

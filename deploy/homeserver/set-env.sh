@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Render(운영 백엔드)의 설정값을 그램 .env로 옮긴다. 이름을 하나씩 물어보고, 붙여 넣은 값은 화면에 보이지 않는다.
-# Render에 없는 값은 그냥 Enter로 건너뛴다(이미 들어 있는 값은 그대로 둔다).
+# 홈서버 .env에 운영 설정값을 넣는다. 이름을 하나씩 물어보고, 붙여 넣은 값은 화면에 보이지 않는다.
+# 바꾸지 않을 값은 그냥 Enter로 건너뛴다(이미 들어 있는 값은 그대로 둔다).
 #   sudo -u devcookie /srv/devcookie/app/deploy/homeserver/set-env.sh
 set -euo pipefail
 ENV=/srv/devcookie/.env
 [ -w "$ENV" ] || { echo "$ENV을 쓸 수 없습니다. sudo -u devcookie로 실행하세요"; exit 1; }
 
-# "Render에서 보이는 이름|그램 .env의 이름"
+# "물어볼 때 보이는 이름|.env에 저장하는 이름"
 PAIRS=(
   "ADMIN_KEY|PROD_ADMIN_KEY"
   "OAUTH_STATE_SECRET|OAUTH_STATE_SECRET"
@@ -42,7 +42,7 @@ set_key() {
   cat "$tmp" > "$ENV"; rm -f "$tmp"
 }
 
-echo "Render → cs-study-backend → Environment에서 값을 복사해 붙여 넣고 Enter. 없으면 그냥 Enter."
+echo "저장할 값을 붙여 넣고 Enter. 바꾸지 않으려면 그냥 Enter."
 echo "(붙여 넣은 값은 화면에 보이지 않는 게 정상입니다)"
 echo
 saved=0

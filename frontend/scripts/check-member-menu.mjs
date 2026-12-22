@@ -8,7 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.localStorage = memory(); globalThis.sessionStorage = memory();
 globalThis.window = new EventTarget();
 // 계정 메뉴가 열려 있는 동안 바깥 클릭, Esc를 듣는다
-globalThis.document = new EventTarget();
+globalThis.document = Object.assign(new EventTarget(), { getElementById: () => null });
 window.location = { href: 'http://localhost/', origin: 'http://localhost', hostname: 'localhost', pathname: '/' };
 const originalError = console.error, errors = [];
 console.error = (...a) => { if (!String(a[0]).startsWith('react-test-renderer is deprecated')) errors.push(a.join(' ')); };
@@ -22,7 +22,8 @@ try {
   const { saveNickname } = await server.ssrLoadModule('/src/nickname.ts');
   const { changeNickname } = await server.ssrLoadModule('/src/sync.ts');
   const { default: Menu } = await server.ssrLoadModule('/src/components/MemberMenu.tsx');
-  const { default: Rank } = await server.ssrLoadModule('/src/components/SolveRank.tsx');
+  const { default: RankPage } = await server.ssrLoadModule('/src/pages/RankPage.tsx');
+  const { default: HomeRank } = await server.ssrLoadModule('/src/components/HomeRank.tsx');
   const { default: AccountPage } = await server.ssrLoadModule('/src/pages/AccountPage.tsx');
   let guestName = '기존방문자', fail = false, checkingAccount = false, resetRequest;
   const tiers = ['BRONZE','SILVER','GOLD','DIAMOND','RUBY'];
@@ -71,15 +72,15 @@ try {
   await act(() => { localStorage.removeItem('sync:account'); window.dispatchEvent(new Event('sync:change')); });
   assert.equal(menuButtons().length, 0, '로그아웃하면 계정 메뉴가 사라진다'); assert.equal(view.root.findAllByProps({ 'aria-label': '등급 금 쿠키 Ⅴ' }).length, 0);
   await unmount(); fail = false;
-  await mount(Rank);
+  await mount(RankPage);
   assert.equal(view.root.findAll(n => n.type === 'span' && String(n.props.className || '').startsWith('tier-badge')).length, 5);
-  // 쿠키 그림은 등급 배지 5개 + 제목 쿠키 1개. 1~3위는 금, 은, 동 색 숫자 배지(이모지 없음)
-  assert.equal(view.root.findAllByType('svg').length, 6);
+  // 1~3위는 금, 은, 동 색 숫자 배지(이모지 없음)
   assert.deepEqual(view.root.findAllByProps({ className: 'rank-medal m1 ' }).concat(view.root.findAllByProps({ className: 'rank-medal m2 ' }), view.root.findAllByProps({ className: 'rank-medal m3 ' })).map(n => n.props['aria-label']), ['1위', '2위', '3위']);
   assert.ok(!text(view.toJSON()).match(/[🥇🥈🥉🏆]/u), 'no medal emoji in rank');
   assert.deepEqual(view.root.findAllByProps({ className: 'cookie-division' }).map(n => n.children.join('')), ['5','4','3','2','1']);
-  for (const tier of ['동 쿠키','은 쿠키','금 쿠키','다이아 쿠키','루비 쿠키']) assert.ok(!text(view.toJSON()).includes(tier), 'rank displays icons instead of tier names');
   assert.ok(!text(view.toJSON()).includes('대전 4반'));
+  await unmount();
+  await mount(HomeRank);
   const info = () => view.root.findByProps({ 'aria-label': '티어 기준 보기' });
   assert.equal(info().props['aria-expanded'], false);
   await act(() => info().props.onClick());

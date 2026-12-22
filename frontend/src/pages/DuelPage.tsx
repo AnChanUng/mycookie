@@ -410,7 +410,7 @@ function Room({ code }: { code? }) {
   const reportBusy = useRef(false);
   const [reportError, setReportError] = useState(false);
   const link = `${window.location.origin}/duel/${code}`;
-  const headers = { 'X-Visitor-Id': me.visitorId };
+  const headers = useMemo(() => ({ 'X-Visitor-Id': me.visitorId }), [me]);
 
   useEffect(() => {
     let alive = true;
@@ -436,8 +436,7 @@ function Room({ code }: { code? }) {
       })
       .catch(err => { if (alive) setStatus(err?.response?.status === 404 ? 'missing' : 'error'); });
     return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
+  }, [code, me, headers]); // me와 headers는 이 화면이 떠 있는 동안 바뀌지 않는다
 
   // 상대의 진행 상황을 몇 초마다 다시 받아 온다
   useEffect(() => {
@@ -455,8 +454,8 @@ function Room({ code }: { code? }) {
       if(!document.hidden) api.post(`/duels/${code}/join`, me, {timeout:10000}).catch(() => {});
     }, 15000);
     return () => { alive = false; clearInterval(timer); clearInterval(heartbeat); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, code]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- flushReport는 그릴 때마다 새로 만들어져, 넣으면 1.5초 타이머가 계속 다시 시작된다
+  }, [status, code, me, headers]);
 
   // 나와 상대가 모두 끝냈으면 이 방의 승패를 한 번 적어 둔다. 점수판 순서(맞힌 수 → 걸린 시간)가 곧 순위다
   useEffect(() => {
