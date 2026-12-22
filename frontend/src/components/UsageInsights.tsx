@@ -1,8 +1,9 @@
 import { usageInsights, USAGE_PAGES, clickName } from '../usageInsights';
+import type { UsageRow } from '../usageInsights';
 import { Kpi } from './AdminDashboard';
 import './UsageInsights.css';
 
-const count = value => Number(value || 0).toLocaleString('ko-KR');
+const count = (value: number | null | undefined) => Number(value || 0).toLocaleString('ko-KR');
 const criteria = [
   ['인기 기능','선택 기간의 클릭 이벤트 수','자주 쓰는 진입점을 더 찾기 쉽게 배치','클릭 수는 사람 수, 만족도가 아닙니다.'],
   ['관심 페이지','선택 기간의 조회수와 고유 브라우저 수','이용이 많은 화면부터 사용성 점검','페이지 순위는 상위 20개 집계입니다.'],
@@ -12,7 +13,13 @@ const criteria = [
   ['아직 측정하지 않는 것','세션 이탈률, 체류 시간, 버튼 노출 대비 클릭률','세션, 노출 측정이 갖춰진 뒤 계산','현재 로그만으로 이탈 이유나 만족도를 단정하지 않습니다.'],
 ];
 
-export default function UsageInsights({ data, reports, onReports }: { data?; reports?; onReports? }) {
+type UsageInsightsProps = {
+  data: { days?: number; range?: { views: number; exams: number }; clicks?: UsageRow[]; pages?: UsageRow[] };
+  /** 제보 현황. 불러오지 못했으면 null */
+  reports: { open: number } | null;
+  onReports: () => void;
+};
+export default function UsageInsights({ data, reports, onReports }: UsageInsightsProps) {
   const {clicks,pages,candidates,clickTotal} = usageInsights(data);
   const top = clicks.slice(0,8), max = Math.max(1,...top.map(row=>row.count));
   return <section className="usage-insights ad" aria-label="이용 분석">

@@ -5,10 +5,12 @@ import { readPrivate, writePrivate } from '../privateDocs';
 // 준비 상태는 복기·질문 문서와 분리해 보관한다. 완료 처리해도 질문을 옮기거나 지우지 않는다.
 const KEY = 'company-prep-state';
 const EVENT = 'company-prep-state-change';
-export const isArchived = (data, id) => !!data?.archived?.[id];
+// 보관한 회사 번호 → 보관한 시각
+interface CompanyPrepState { archived?: Record<string, string> }
+export const isArchived = (data: CompanyPrepState | null, id: string) => !!data?.archived?.[id];
 export function useCompanyPrepState(enabled = true) {
   const token = account()?.token || '';
-  const [state, setState] = useState({ status: 'loading', data: null });
+  const [state, setState] = useState<{ status: string; data: CompanyPrepState | null }>({ status: 'loading', data: null });
   const reload = useCallback(async () => {
     if (!enabled || !token) return;
     try {
@@ -22,7 +24,7 @@ export function useCompanyPrepState(enabled = true) {
     window.addEventListener(EVENT, reload);
     return () => window.removeEventListener(EVENT, reload);
   }, [enabled, reload]);
-  const setArchived = async (id, archived) => {
+  const setArchived = async (id: string, archived: boolean) => {
     if (!enabled || state.status !== 'ready') return false;
     try {
       const { data } = await readPrivate(KEY, token);
@@ -37,5 +39,5 @@ export function useCompanyPrepState(enabled = true) {
       return true;
     } catch { return false; }
   };
-  return { ...state, archived: id => isArchived(state.data, id), setArchived };
+  return { ...state, archived: (id: string) => isArchived(state.data, id), setArchived };
 }

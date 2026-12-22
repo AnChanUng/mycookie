@@ -1,8 +1,8 @@
-let loading;
+let loading: Promise<KakaoSdk> | undefined;
 
-export function loadKakaoShare(key) {
+export function loadKakaoShare(key: string): Promise<KakaoSdk> {
   if (!loading) {
-    loading = new Promise((resolve, reject) => {
+    loading = new Promise<KakaoSdk>((resolve, reject) => {
       const ready = () => {
         try {
           const kakao = window.Kakao;

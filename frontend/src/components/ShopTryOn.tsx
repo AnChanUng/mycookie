@@ -4,21 +4,37 @@ import { account } from '../sync';
 import { membershipHeaders, useMembership } from '../membership';
 import { setMyProfile, useMyProfile } from '../profileStore';
 import { describeItem } from '../data/profileOptions';
+import type { Profile } from '../types/account';
 import ProfileCard from './ProfileCard';
 import ProfileAvatar from './ProfileAvatar';
 import './ShopTryOn.css';
 
-const KIND_NAMES = { avatar: '아이콘', theme: '테마', frame: '테두리' };
-const EMPTY = { avatar: null, theme: null, frame: null, bio: '', goal: '', interests: [] };
+const KIND_NAMES: Record<string, string> = { avatar: '아이콘', theme: '테마', frame: '테두리' };
+const EMPTY: Omit<Profile, 'owned'> = { avatar: null, theme: null, frame: null, bio: '', goal: '', interests: [] };
+
+type Note = { ok: boolean; text: string };
+type ShopItem = { key: string; price: number };
+type ShopTryOnProps = {
+  tried: Record<string, string>;
+  shop: ShopItem[];
+  owned: string[];
+  balance: number;
+  /** 사는 중인 품목 키. 비어 있으면 쉬는 중 */
+  busy: string;
+  message: Note | null;
+  buy: (item: ShopItem) => void;
+  takeOff: (kind: string) => void;
+  onClose: () => void;
+};
 
 // 상점 입어보기. 사기 전에 내 프로필에 씌운 모습을 보여 준다. 종류별로 하나씩 함께 입을 수 있다.
 // tried: { avatar: 'avatar:🪐', theme: 'theme:eclipse' }처럼 종류마다 입어 본 품목 키
-export default function ShopTryOn({ tried, shop, owned, balance, busy, message, buy, takeOff, onClose }: { tried: Record<string, string>; shop; owned; balance; busy; message; buy; takeOff; onClose }) {
-  const ref = useRef(null);
+export default function ShopTryOn({ tried, shop, owned, balance, busy, message, buy, takeOff, onClose }: ShopTryOnProps) {
+  const ref = useRef<HTMLDialogElement>(null);
   const profile = useMyProfile();
   const tier = useMembership(0);
   const [saving, setSaving] = useState(false);
-  const [note, setNote] = useState(null);
+  const [note, setNote] = useState<Note | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;

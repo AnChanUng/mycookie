@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import type { DiskSim, FramesSim, GanttSim, QuestionSim } from '../types/question';
 
 // 계산 문제 해설을 그림으로 한 단계씩 보여 준다. 재료(sim)는 문제를 만들 때 함께 계산해 둔 것이다.
 // type: gantt(스케줄링 간트 차트) · frames(페이지 교체 프레임 표) · disk(디스크 헤드 이동)
 const COLORS = ['#6366F1', '#10B981', '#F59E0B', '#EF4444', '#06B6D4', '#8B5CF6'];
 
-export default function Simulator({ sim }: { sim? }) {
+export default function Simulator({ sim }: { sim: QuestionSim }) {
   const total = sim.type === 'gantt' ? sim.segs.length : sim.type === 'frames' ? sim.steps.length : sim.path.length - 1;
   const [step, setStep] = useState(0); // 지금까지 보여 준 단계 수
   const [playing, setPlaying] = useState(false);
@@ -35,7 +36,7 @@ export default function Simulator({ sim }: { sim? }) {
 }
 
 // 간트 차트: 실행 조각이 시간 순서대로 하나씩 채워지고, 끝난 프로세스의 대기 시간이 아래에 적힌다
-function Gantt({ sim, step }: { sim?; step? }) {
+function Gantt({ sim, step }: { sim: GanttSim; step: number }) {
   const end = sim.segs[sim.segs.length - 1].e;
   const shown = sim.segs.slice(0, step);
   const now = shown.length ? shown[shown.length - 1].e : 0;
@@ -71,7 +72,7 @@ function Gantt({ sim, step }: { sim?; step? }) {
 }
 
 // 프레임 표: 참조할 때마다 한 열씩 생기고, 부재가 난 열은 붉게 표시된다
-function Frames({ sim, step }: { sim?; step? }) {
+function Frames({ sim, step }: { sim: FramesSim; step: number }) {
   const shown = sim.steps.slice(0, step);
   const faults = shown.filter(s => s.fault).length;
   return (
@@ -108,12 +109,12 @@ function Frames({ sim, step }: { sim?; step? }) {
 }
 
 // 디스크: 가로는 트랙 번호, 세로는 시간. 헤드가 움직인 자취를 꺾은선으로 그린다
-function Disk({ sim, step }: { sim?; step? }) {
+function Disk({ sim, step }: { sim: DiskSim; step: number }) {
   const W = 600;
   const rowH = 26;
   const H = sim.path.length * rowH + 14;
-  const x = (track) => 16 + track / sim.max * (W - 32);
-  const y = (i) => 14 + i * rowH;
+  const x = (track: number) => 16 + track / sim.max * (W - 32);
+  const y = (i: number) => 14 + i * rowH;
   const shown = sim.path.slice(0, step + 1);
   const moved = shown.slice(1).reduce((n, t, i) => n + Math.abs(t - shown[i]), 0);
   return (

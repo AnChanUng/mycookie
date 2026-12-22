@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
 import { TOPICS } from '../data/topicBank';
 import { theoryFor } from '../theory';
+import type { ExamQuestion } from '../types/question';
 import Code from './Code';
 import QuestionExplanation from './QuestionExplanation';
 
 const CIRC = ['①', '②', '③', '④', '⑤'];
 // 통합 문제집 문항은 원래 주제(base)에 출처가 붙어 있어 원래 주제로 같은 주제를 묶는다
-const baseTopic = (q) => q.base || q.topic || '';
+const baseTopic = (q: ExamQuestion) => q.base || q.topic || '';
 
 // 같은 이론 글에 걸리거나 주제 이름이 같은 문제를 다른 문제집에서 찾는다
-function candidatesFor(q) {
+function candidatesFor(q: ExamQuestion): ExamQuestion[] {
   const theory = theoryFor(q)?.id;
   const topic = baseTopic(q);
   return TOPICS.questions.filter(x =>
@@ -17,11 +18,11 @@ function candidatesFor(q) {
 }
 
 // 틀린 직후 같은 주제의 다른 문제를 그 자리에서 한 번 더 푼다. 연습용이라 풀이 기록에는 남기지 않는다
-export default function SimilarQuestion({ q }: { q? }) {
+export default function SimilarQuestion({ q }: { q: ExamQuestion }) {
   const pool = useMemo(() => candidatesFor(q), [q]);
-  const [order, setOrder] = useState(null); // 섞어 둔 후보 순서
+  const [order, setOrder] = useState<number[] | null>(null); // 섞어 둔 후보 순서
   const [at, setAt] = useState(0);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState<number | null>(null);
   if (!pool.length) return null;
 
   const open = () => setOrder(pool.map((_, i) => i).sort(() => Math.random() - 0.5));

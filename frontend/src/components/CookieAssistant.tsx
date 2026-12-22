@@ -1,10 +1,12 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { ReactNode, Ref } from 'react';
+import type { ChatTurn, CookieReply, StudyReference } from '../types/chat';
 import CookieAnswer from './CookieAnswer';
 import api from '../api';
 import { useLocation } from 'react-router-dom';
 import './CookieAssistant.css';
 
-function RobotIcon({ size }: { size? }) {
+function RobotIcon({ size }: { size: number }) {
   return <svg className="cookie-help-robot" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" focusable="false">
     <path d="M20 12V7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     <circle cx="20" cy="6" r="2.7" className="cookie-help-robot-accent" />
@@ -19,15 +21,15 @@ function RobotIcon({ size }: { size? }) {
 }
 
 // 말풍선 옆 시간: "오전 10:02"
-const clock = (time) => new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' }).format(time);
+const clock = (time: Date) => new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' }).format(time);
 // 날짜 구분선: 오늘 물은 것은 "오늘", 창을 열어 둔 채 날이 바뀌었으면 그 날짜("12월 15일 월요일")
-const dayLabel = (time) => time.toDateString() === new Date().toDateString() ? '오늘'
+const dayLabel = (time: Date) => time.toDateString() === new Date().toDateString() ? '오늘'
   : new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(time);
 const SUGGESTIONS = ['트랜잭션 격리 수준이 뭐예요?', '등급은 어떻게 올라가요?', '대결은 어떻게 해요?', '전공노트 사용법을 알려주세요.'];
 const Chevron = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 // 도우미 말풍선: 왼쪽 프로필, 위에 이름, 옆에 시간
-function BotSays({ children, time }: { children; time? }) {
+function BotSays({ children, time }: { children: ReactNode; time?: Date }) {
   return <div className="cookie-bot">
     <span className="cookie-avatar" aria-hidden="true"><RobotIcon size={22} /></span>
     <div className="cookie-bot-body">
@@ -37,15 +39,18 @@ function BotSays({ children, time }: { children; time? }) {
   </div>;
 }
 
-export default function CookieAssistant({ ref, token }: { ref?; token? }) {
+// 다른 화면이 부르는 기능: 문제를 연결한 채로 도우미를 연다. 닫으면 opener로 초점을 돌려준다
+export interface CookieAssistantHandle { openQuestion: (question: StudyReference, opener: HTMLElement) => void }
+
+export default function CookieAssistant({ ref, token }: { ref?: Ref<CookieAssistantHandle>; token?: string }) {
   const { key: pageKey } = useLocation();
-  const [selection, setSelection] = useState(null);
+  const [selection, setSelection] = useState<{ question: StudyReference; pageKey: string } | null>(null);
   const study = selection?.pageKey === pageKey ? selection.question : null;
   const [open,setOpen] = useState(false);
   const [message,setMessage] = useState('');
-  const [turns,setTurns] = useState([]);
+  const [turns,setTurns] = useState<ChatTurn[]>([]);
   const [busy,setBusy] = useState(false);
-  const [remaining,setRemaining] = useState(null);
+  const [remaining,setRemaining] = useState<number | null>(null);
   const input = useRef(null);
   const toggle = useRef(null);
   const latestTurn = useRef(null);
@@ -69,7 +74,7 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
     opener.current = null;
     (trigger?.isConnected ? trigger : toggle.current)?.focus();
   }
-  async function send(text){
+  async function send(text: string){
     const question=text.trim();
     if(!question || busy) return;
     setBusy(true); setMessage('');
@@ -77,7 +82,7 @@ export default function CookieAssistant({ ref, token }: { ref?; token? }) {
     const studyTitle = study?.title;
     const askedAt = new Date();
     setTurns(old=>[...old,{question,studyTitle,askedAt}]);
-    const finish = reply => setTurns(old=>[...old.slice(0,-1),{question,studyTitle,askedAt,answeredAt:new Date(),...reply}]);
+    const finish = (reply: CookieReply) => setTurns(old=>[...old.slice(0,-1),{question,studyTitle,askedAt,answeredAt:new Date(),...reply}]);
     try {
       const studyReference = study ? { bank: study.bank, id: study.id } : undefined;
       const {data}=await api.post('/chatbot/ask',{message:question, studyReference},{timeout:32000,headers:token?{Authorization:'Bearer '+token}:{}});

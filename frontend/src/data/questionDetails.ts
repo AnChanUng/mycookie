@@ -15,6 +15,7 @@ import { WEB_NOTE_DETAILS } from './webNoteDetails';
 import { CS_NOTE_QUESTIONS } from './csNoteQuestions';
 import { CS_NOTE_DETAILS } from './csNoteDetails';
 import { AI_CORE_QUESTIONS, AI_CORE_DETAILS } from './aiCoreQuestions';
+import { AI_OFFICIAL_QUESTIONS, AI_OFFICIAL_DETAILS } from './aiOfficialQuestions';
 
 // 문제집 key, 문항 목록, 해설 묶음
 export const DETAIL_SOURCES = [
@@ -26,6 +27,7 @@ export const DETAIL_SOURCES = [
   ['webnote', WEB_NOTE_QUESTIONS, WEB_NOTE_DETAILS],
   ['csnote', CS_NOTE_QUESTIONS, CS_NOTE_DETAILS],
   ['ai', AI_CORE_QUESTIONS, AI_CORE_DETAILS],
+  ['ai-official', AI_OFFICIAL_QUESTIONS, AI_OFFICIAL_DETAILS],
 ];
 
 // 문장만으로는 겹친다("다음 코드가 출력하는 값은?" 등). 코드와 보기까지 합쳐 문항을 구분한다

@@ -1,17 +1,21 @@
 import { createContext, useContext, useId, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
+import type { ChatTurn, CookieSource } from '../types/chat';
+
+// 마크다운을 바꾼 HTML 나무의 마디. 여기서 읽고 만드는 칸만 적는다
+interface MarkupNode { type: string; tagName?: string; value?: string; properties?: Record<string, string>; children?: MarkupNode[] }
 
 // Only a verified, line-final citation is presentation markup. Code and links are literal.
-function citationMarkers(sources) {
+function citationMarkers(sources: CookieSource[]) {
   const numbers = new Set(sources.map(source => source.n));
-  function visit(parent) {
+  function visit(parent: MarkupNode) {
     if (!parent.children || ['pre', 'code', 'a'].includes(parent.tagName)) return;
     parent.children = parent.children.flatMap((child, index, siblings) => {
       if (child.type !== 'text') {
         visit(child);
         return [child];
       }
-      const parts = [];
+      const parts: MarkupNode[] = [];
       let start = 0;
       for (const match of child.value.matchAll(/[ \t]+\[([1-9]\d?)\](\.?)(?=\n|$)/g)) {
         const end = match.index + match[0].length;
@@ -30,11 +34,11 @@ function citationMarkers(sources) {
   return visit;
 }
 
-const Citations = createContext(null);
+const Citations = createContext<{ sources: CookieSource[]; expanded: number | null; setExpanded: (n: number | null) => void; id: string } | null>(null);
 const markdownComponents = {
   a: ({children}) => <span>{children}</span>,
   img: () => null,
-  'cookie-citation': function Citation({number}) {
+  'cookie-citation': function Citation({number}: { number: string }) {
     const { sources, expanded, setExpanded, id } = useContext(Citations);
     const source = sources.find(item => item.n === Number(number));
     const label = sources.indexOf(source)+1;
@@ -44,8 +48,8 @@ const markdownComponents = {
   },
 } as Components;
 
-export default function CookieAnswer({ turn }: { turn? }) {
-  const [expanded, setExpanded] = useState(null);
+export default function CookieAnswer({ turn }: { turn: ChatTurn }) {
+  const [expanded, setExpanded] = useState<number | null>(null);
   const id = useId();
   const sources = turn.grounded ? turn.sources ?? [] : [];
   const selected = sources.find(source => source.n === expanded);

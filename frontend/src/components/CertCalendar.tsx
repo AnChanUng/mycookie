@@ -4,21 +4,22 @@ import { dayLabel, koreanDay } from '../data/todayCs';
 import './CertCalendar.css';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const pad = n => String(n).padStart(2, '0');
+type CertEvent = Record<'cert' | 'title' | 'start' | 'end' | 'href', string> & { kind: keyof typeof KINDS };
+const pad = (n: number) => String(n).padStart(2, '0');
 
-function addMonth(month, step) {
+function addMonth(month: string, step: number) {
   const [y, m] = month.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 1 + step, 1));
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
 }
 
-const short = day => {
+const short = (day: string) => {
   const d = new Date(`${day}T00:00:00Z`);
   return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${WEEKDAYS[d.getUTCDay()]})`;
 };
 
 // 달력 칸에 적을 말. 접수 기간은 시작일과 마감일에만 적어 칸이 가득 차지 않게 한다
-function labelOn(event, day) {
+function labelOn(event: CertEvent, day: string) {
   if (event.kind === 'apply') {
     if (day === event.start) return '접수 시작';
     return day === event.end ? '접수 마감' : null;
@@ -37,7 +38,7 @@ export default function CertCalendar() {
   const blank = new Date(Date.UTC(year, mon - 1, 1)).getUTCDay();
   const length = new Date(Date.UTC(year, mon, 0)).getUTCDate();
   const days = Array.from({ length }, (_, i) => `${month}-${pad(i + 1)}`);
-  const list = EVENTS.filter(e => e.start.slice(0, 7) <= month && e.end.slice(0, 7) >= month)
+  const list = (EVENTS as CertEvent[]).filter(e => e.start.slice(0, 7) <= month && e.end.slice(0, 7) >= month)
     .sort((a, b) => a.start.localeCompare(b.start));
 
   return <section className="cert-cal" aria-labelledby="cert-cal-title">

@@ -18,10 +18,10 @@ final class GradingEvidence {
     private static final Pattern REVERSAL = Pattern.compile(
             "^(?:이|그|위|앞의|방금)\\s*(?:설명|주장|말|내용|문장|것|답변|생각)");
     private static final Pattern NEGATIVE = Pattern.compile(
-            "지\\s*(?:않|못)|아니(?:다|라|었)|아닙|필요(?:가)?\\s*없|(?:^|\\s)안\\s+");
+            "지\\s*(?:않|못)(?!으면\\s)|아니(?:다|라|었)|아닙|필요(?:가)?\\s*없|(?:^|\\s)안\\s+");
     private static final Pattern PREDICATE = Pattern.compile(
             "[가-힣](?:다|요|함|됨|음|하며|지만|하는|되는|한다면|않고|해야|하여|되어|한다는)$"
-            + "|(?i:\\b(?:is|are|does|allows|ensures|provides|uses|prevents|requires)\\b)");
+            + "|(?i:\\b(?:is|are|does|allows|ensures|provides|uses|prevents|requires|compares?|swaps?|exchanges?)\\b)");
     private static final Pattern FILLER = Pattern.compile(
             "(?:^|\\s)(?:장점|단점|이점|예시|비교|차이|먼저|첫째|반면|예를 들어|장단점)(?=\\s|$)");
     private static final Pattern SEPARATORS = Pattern.compile("[\\p{P}\\p{S}\\d\\s]+");
@@ -33,6 +33,9 @@ final class GradingEvidence {
             "반대|반전|역순|아닌|제외|무관|다른|모든|항상|절대|전혀|일부|오직|결코|반드시|경우|조건"
             + "|(?:만|거나|지만|않는|못하는|없는|대신|외에|까지|뿐)(?:\\s|$)");
     private static final Pattern COPULA = Pattern.compile("^(?:이다|입니다|다|임|이에요|예요|이야)?$");
+    private static final Pattern MENTION_ONLY = Pattern.compile(
+            "(?:라는|이라는|란)\\s*(?:용어|단어|이름|말|키워드)(?:만|를|을|가|이|이다|입니다|뿐)?\\s*"
+            + "(?:들어|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르");
 
     private record Claim(String text, String compact, boolean negative, String context, String heading) {
         boolean mentions(GradingKeyword keyword) {
@@ -61,7 +64,9 @@ final class GradingEvidence {
                 .filter(form -> !form.isEmpty()).distinct()
                 .sorted(Comparator.comparingInt(String::length).reversed()).toList();
         reference = parse(model, forms);
-        claims = parse(answer, forms);
+        String remainder = SEPARATORS.matcher(answer.toLowerCase(Locale.ROOT)).replaceAll("");
+        for (String form : forms) remainder = remainder.replace(form, "");
+        claims = remainder.isBlank() ? List.of() : parse(answer, forms);
     }
 
     boolean supports(GradingKeyword keyword) {
@@ -100,7 +105,33 @@ final class GradingEvidence {
                     && positiveForm(ref.context).equals(claim.context))) return false;
             else if (PREDICATE.matcher(claim.text).find()) supported = true;
         }
-        return supported;
+        return supported || explainsPair(keyword);
+    }
+
+    private boolean explainsPair(GradingKeyword keyword) {
+        var parts = GradingPhrase.components(keyword.name());
+        if (parts.size() != 2) return false;
+        // Bind only adjacent explanations. A later denial invalidates the pair.
+        GradingKeyword previous = null;
+        boolean pair = false;
+        for (var claim : claims) {
+            GradingKeyword current = null;
+            for (var component : parts) {
+                boolean direct = claim.mentions(component);
+                if (!direct && !claim.introducedBy(component)) continue;
+                if (claim.negative) return false;
+                String term = component.name().replace(" ", "").toLowerCase(Locale.ROOT);
+                boolean explained = direct && PREDICATE.matcher(claim.text).find()
+                        && !COPULA.matcher(context(claim.text, List.of(term))).matches();
+                boolean grounded = claim.structured() && claim.context.length() >= 3 && reference.stream()
+                        .anyMatch(ref -> (ref.mentions(component) || ref.introducedBy(component)) && claim.sameValue(ref));
+                if (!explained && !grounded) continue;
+                if (previous != null && !previous.equals(component)) pair = true;
+                current = component;
+            }
+            previous = current;
+        }
+        return pair;
     }
 
     private static boolean sameRelation(Claim reference, Claim answer) {
@@ -121,12 +152,47 @@ final class GradingEvidence {
     private static List<Claim> parse(String text, List<String> forms) {
         var result = new ArrayList<Claim>();
         String heading = "";
+        boolean section = false;
+        StringBuilder snippet = null;
+        String codeLabel = "";
         int previous = 0;
         var lines = text.lines().iterator();
         while (lines.hasNext()) {
             String line = lines.next();
             String plain = line.replace("*", "").replace("`", "").strip().toLowerCase(Locale.ROOT);
-            if (plain.isEmpty() || line.strip().startsWith("```") || DIVIDER.matcher(plain).matches()) continue;
+            if (line.strip().startsWith("```")) {
+                // Preserve normal claim parsing within blocks (including diagrams).
+                // A heading can additionally be supported by the same literal code example.
+                if (snippet == null) {
+                    snippet = new StringBuilder();
+                    codeLabel = heading;
+                } else {
+                    if (!codeLabel.isBlank() && snippet.length() >= 12
+                            && context(snippet.toString().toLowerCase(Locale.ROOT), forms).length() >= 3) {
+                        result.add(new Claim("", "", false, snippet.toString(), codeLabel));
+                    }
+                    snippet = null;
+                }
+                heading = "";
+                section = false;
+                continue;
+            }
+            if (plain.isEmpty() || DIVIDER.matcher(plain).matches()) continue;
+            if (snippet != null) {
+                if (plain.startsWith("//") || plain.startsWith("#")) {
+                    if (snippet.isEmpty() && !codeLabel.isBlank()) codeLabel += "\n" + plain;
+                } else snippet.append(line.strip()).append('\n');
+            } else if (plain.matches("^#{1,6}\\s+.*")) {
+                heading = plain.replaceFirst("^#{1,6}\\s+", "");
+                section = true;
+                continue;
+            }
+            if (line.strip().matches("\\*\\*[^*]+\\*\\*")) {
+                heading = (section ? heading + "\n" : "") + LIST_MARKER.matcher(plain).replaceFirst("");
+                section = false;
+                continue;
+            }
+            section = false;
             plain = LIST_MARKER.matcher(plain).replaceFirst("");
             if (plain.contains("|")) plain = DECIMAL.matcher(plain).replaceAll(" ");
             String prefix = heading;
@@ -146,18 +212,19 @@ final class GradingEvidence {
                 previous = result.size();
                 for (String part : CONTRAST.split(sentence)) {
                     String clause = part.strip();
-                    if (clause.isEmpty() || (isTermList(clause) && !clause.contains(":"))) continue;
+                    if (clause.isEmpty() || MENTION_ONLY.matcher(clause).find()
+                            || (isTermList(clause) && !clause.contains(":"))) continue;
                     var denial = DENIAL.matcher(clause);
                     boolean rebuttal = denial.find();
                     String assertion = rebuttal ? clause.substring(0, denial.start()) : clause;
-                    boolean negative = NEGATED_END.matcher(assertion).find()
+                    boolean negative = clause.matches(".*\\b(?:not|never|without)\\b.*") || NEGATED_END.matcher(assertion).find()
                             || DISAVOWAL.matcher(assertion).find() || NEGATIVE.matcher(assertion).find();
                     String compact = clause.replaceAll("\\s+", "");
                     result.add(new Claim(clause, compact, negative != rebuttal, context(clause, forms), label));
                     label = "";
                 }
             }
-            if (plain.endsWith(":") || plain.endsWith("?") || line.strip().matches("\\*\\*[^*]+\\*\\*")
+            if (plain.endsWith(":") || plain.endsWith("?")
                     || forms.contains(SEPARATORS.matcher(plain).replaceAll(""))) {
                 heading = plain;
             }

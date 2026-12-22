@@ -1,5 +1,6 @@
 package com.csstudy.backend.service;
 
+import com.csstudy.backend.entity.Notification;
 import com.csstudy.backend.entity.PointAccount;
 import com.csstudy.backend.entity.PointHistory;
 import com.csstudy.backend.entity.User;
@@ -118,6 +119,7 @@ public class PointService {
     private final PointHistoryRepository history;
     private final UserItemRepository items;
     private final MembershipService memberships;
+    private final NotificationService notifications;
 
     // 등급 단계 0(동 쿠키 Ⅴ) ~ 24(루비 쿠키 Ⅰ)
     static int level(MembershipService.Membership m) { return m.tier().ordinal() * 5 + 5 - m.division(); }
@@ -240,6 +242,7 @@ public class PointService {
             claimed |= 1 << i;
             account.setQuestClaimed(claimed);
             credit(account, QUESTS[i][1], PointHistory.Reason.QUEST, "오늘의 퀘스트, " + QUESTS[i][0] + "문제 풀기");
+            notifications.send(user.getId(), Notification.Kind.QUEST, "quest:" + today, null, QUESTS[i][0] + ":" + QUESTS[i][1]);
         }
         return new Settled(account, todaySolved, Math.max(0, solved - account.getSolvedCredited()));
     }
@@ -265,10 +268,15 @@ public class PointService {
 
     private void credit(PointAccount account, long amount, PointHistory.Reason reason, String memo) {
         if (amount == 0) return;
-        account.setBalance(account.getBalance() + amount);
+        long before = account.getBalance();
+        account.setBalance(before + amount);
         account.setUpdatedAt(Instant.now());
         accounts.save(account);
         history.save(PointHistory.builder().userId(account.getUserId()).amount(amount).reason(reason).memo(memo).createdAt(Instant.now()).build());
+        // 목표 아이템 값에 막 닿았을 때 한 번 알린다
+        Long goal = account.getGoalItem() == null ? null : SHOP.get(account.getGoalItem());
+        if (goal != null && before < goal && account.getBalance() >= goal)
+            notifications.sendOnce(account.getUserId(), Notification.Kind.GOAL_READY, "goal:" + account.getGoalItem(), account.getGoalItem());
     }
 
     static long todaySolved(PointAccount account, long solved) {

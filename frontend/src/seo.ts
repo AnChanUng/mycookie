@@ -42,7 +42,7 @@ const PRIVATE = /^\/(auth|newsletter|daily|private|p|admin|chanung|x)(\/|$)/;
 const PERSONAL = /^\/(account|weak|search|payments|shop|points|quests|stats)(\/|$)/;
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
 
-export function seoFor(pathname) {
+export function seoFor(pathname: string) {
   if (pathname === '/') return { ...DEFAULT, index: true };
   const hit = PAGES.find(([path]) => pathname === path || pathname.startsWith(`${path}/`));
   return {
@@ -60,13 +60,13 @@ export function sitemapPaths() {
 // 테스트처럼 head가 없는 환경에서는 아무것도 하지 않는다
 const hasHead = () => typeof document !== 'undefined' && !!document.head;
 
-function setMeta(attr, key, value) {
+function setMeta(attr: 'property' | 'name', key: string, value: string) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
   if (!el) { el = document.createElement('meta'); el.setAttribute(attr, key); document.head.appendChild(el); }
   el.setAttribute('content', value);
 }
 
-function setCanonical(url) {
+function setCanonical(url: string) {
   let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!el) { el = document.createElement('link'); el.rel = 'canonical'; document.head.appendChild(el); }
   el.href = url;
@@ -99,7 +99,7 @@ export function writeHead({ title, description, path, index, image }: { title?: 
 
 // 화면을 옮길 때마다 경로에 맞는 기본값으로 되돌린다(검색 로봇은 자바스크립트를 실행한 뒤 읽는다).
 // Layout이 useLayoutEffect로 부르므로, 화면 안의 usePageMeta(useEffect)가 항상 그 뒤에 덮어쓴다
-export function applySeo(pathname) {
+export function applySeo(pathname: string) {
   const { title, description, index } = seoFor(pathname);
   writeHead({ title, description, path: pathname, index, image: DEFAULT_IMAGE });
   if (hasHead()) setMeta('name', 'keywords', DEFAULT.keywords);

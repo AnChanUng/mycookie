@@ -11,7 +11,6 @@ import './InterviewHub.css';
 import './CompanyInterviews.css';
 
 // 기업별 면접 질문(소유자 전용). 내가 본 곳과 지인이 본 곳을 나눠, 기업을 누르면 그곳에서 나온 질문을 모아 보여 준다.
-// 후기는 외부에 공개하지 않는 자료라 화면 코드에 두지 않고 서버 문서(company-interviews)에서 권한으로 받는다.
 export default function CompanyInterviewsPage() {
   const prep = useCompanyPrepState();
   const [state, setState] = useState<{ status: string; data; others? }>({ status: 'loading', data: null, others: null });

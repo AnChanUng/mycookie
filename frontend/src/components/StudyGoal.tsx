@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { daysLeft, loadExams, saveExams } from '../schedule';
+import type { ExamSchedule } from '../schedule';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -9,10 +10,10 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export default function StudyGoal() {
   const [exams, setExams] = useState(loadExams);
   const [editing, setEditing] = useState(false);
-  const [banks, setBanks] = useState(null); // 편집을 열 때만 문제은행 목록을 불러온다
+  const [banks, setBanks] = useState<{ name: string; to: string }[] | null>(null); // 편집을 열 때만 문제은행 목록을 불러온다
 
-  const update = (next) => { setExams(next); saveExams(next); };
-  const change = (i, patch) => update(exams.map((e, n) => (n === i ? { ...e, ...patch } : e)));
+  const update = (next: ExamSchedule[]) => { setExams(next); saveExams(next); };
+  const change = (i: number, patch: Partial<ExamSchedule>) => update(exams.map((e, n) => (n === i ? { ...e, ...patch } : e)));
 
   const openEditor = () => {
     setEditing(true);
@@ -23,7 +24,7 @@ export default function StudyGoal() {
   };
 
   // 문제은행을 고르면 주소를 걸고, 이름이 비어 있으면 그 은행 이름으로 채운다
-  const linkBank = (i, to) => {
+  const linkBank = (i: number, to: string) => {
     const bank = banks?.find(b => b.to === to);
     change(i, { to: to || undefined, ...(bank && !exams[i].name.trim() ? { name: bank.name } : {}) });
   };

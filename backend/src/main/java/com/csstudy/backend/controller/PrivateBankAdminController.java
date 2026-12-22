@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-// 비공개 문제집 열람 권한 주기 · 빼기. 관리자 페이지(ADMIN 계정 로그인) 또는 관리자 키로 부른다.
-// 관리자 · 주인 권한 부여(AccountAdminController)는 계속 홈서버 키로만 하고, 여기서는 문제집 열람 하나만 연다
 @RestController
 @RequestMapping("/api/v1/admin/private-bank")
 @RequiredArgsConstructor

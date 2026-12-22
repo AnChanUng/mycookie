@@ -10,7 +10,18 @@
 // status: 'released' 배포됨(master) | 'dev' 개발 브랜치에만 있음(release PR을 머지하면 released로 바꾼다)
 export const PATCH_NOTES = [
   {
-    version: '2.1.11', date: '', status: 'dev',
+    version: '2.2.0', date: '', status: 'dev',
+    title: '알림과 AI 새 문제 42개',
+    summary: '메시지, 친구 요청, 승급 소식을 머리말의 종에서 바로 확인합니다.',
+    items: [
+      { type: 'feature', text: '머리말의 종에서 새 메시지, 친구 요청과 수락, 승급, 오늘의 퀘스트, 목표 아이템 알림을 모아 봅니다. 친구 요청은 알림에서 바로 수락하고, 받을 알림은 종류별로 끌 수 있습니다.' },
+      { type: 'improve', text: '기술블로그를 내리면 다음 글이 바로 이어집니다. 더 보기를 누르지 않아도 됩니다.' },
+      { type: 'feature', text: 'AI 문제은행에 공식 문서를 근거로 만든 문제 42개와 AI 애플리케이션 개발 단원을 추가했습니다.' },
+      { type: 'improve', text: 'CS 서술형에서 제목만 복사하면 가점하지 않고, 같은 개념의 한글·영문 표현이나 두 문장에 걸친 설명도 인식합니다.' },
+    ],
+  },
+  {
+    version: '2.1.11', date: '2026-12-22', status: 'released',
     title: '포인트 상점 새 아이템 11개',
     summary: '꽃잎, 눈꽃, 달빛 테두리와 새벽빛, 달밤 테마를 포인트 상점에서 고를 수 있습니다.',
     items: [

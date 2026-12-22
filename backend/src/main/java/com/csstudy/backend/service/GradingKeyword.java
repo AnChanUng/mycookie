@@ -8,7 +8,28 @@ record GradingKeyword(String name, Set<String> forms) {
     private static final Pattern PAIR = Pattern.compile(
             "^([가-힣A-Za-z0-9 -]{1,30}?)\\s*\\(([A-Za-z0-9][A-Za-z0-9 '-]{0,29})\\)$");
 
+    private static final Pattern BIG_O = Pattern.compile("O\\((?:[^()]|\\([^()]*\\))+\\)");
+    private static final Pattern QUALIFIED = Pattern.compile("^(.{2,})\\s+\\(([^()]*)\\)$");
+
+    private static GradingKeyword parseCriterion(String text) {
+        String[] alternatives = text.split("\\h+\\|\\h+");
+        if (alternatives.length > 1) {
+            var base = parse(alternatives[0]);
+            var forms = new LinkedHashSet<>(base.forms());
+            for (int i = 1; i < alternatives.length; i++) {
+                forms.add(alternatives[i]);
+            }
+            return new GradingKeyword(base.name(), forms);
+        }
+        return parse(text);
+    }
+
     static GradingKeyword parse(String text) {
+        var formula = BIG_O.matcher(text);
+        if (formula.find()) {
+            var forms = new LinkedHashSet<>(List.of(text, formula.group()));
+            return new GradingKeyword(text, forms);
+        }
         var pair = PAIR.matcher(text);
         if (pair.matches()) {
             String name = pair.group(1).trim();
@@ -19,6 +40,15 @@ record GradingKeyword(String name, Set<String> forms) {
                 return new GradingKeyword(name, new LinkedHashSet<>(List.of(name, alias)));
             }
         }
+        var parenthetical = QUALIFIED.matcher(text);
+        if (parenthetical.matches() && !text.contains(" vs ")) {
+            String base = parenthetical.group(1).trim();
+            String detail = parenthetical.group(2);
+            if (detail.contains("·")) return new GradingKeyword(base, Set.of(base));
+            if (base.matches("[A-Z][A-Z0-9]+") && detail.matches("[가-힣 ]+")) {
+                return new GradingKeyword(base, Set.of(base, detail));
+            }
+        }
         return new GradingKeyword(text, Set.of(text));
     }
 
@@ -27,7 +57,7 @@ record GradingKeyword(String name, Set<String> forms) {
     }
 
     static List<GradingKeyword> group(Collection<String> terms, String text) {
-        var entries = new ArrayList<>(terms.stream().map(GradingKeyword::parse).toList());
+        var entries = new ArrayList<>(terms.stream().map(GradingKeyword::parseCriterion).toList());
         // 길이 제한 등으로 빠진 표기는 이미 뽑힌 용어의 별칭으로만 쓴다.
         var selected = new HashSet<String>();
         entries.forEach(entry -> selected.add(key(entry.name)));
@@ -76,6 +106,7 @@ record GradingKeyword(String name, Set<String> forms) {
 
     boolean matches(String answer, String compactAnswer) {
         for (String form : forms) {
+            if ((form.contains("/") || form.contains(" ")) && GradingPhrase.matches(form, answer)) return true;
             if (singleHangul(form)) {
                 if (Pattern.compile("(?<![\\p{L}\\p{N}_])" + form + PARTICLES + "(?![\\p{L}\\p{N}_])")
                         .matcher(answer).find()) return true;
@@ -84,8 +115,13 @@ record GradingKeyword(String name, Set<String> forms) {
                 String words = String.join("\\s*", Arrays.stream(form.split("\\s+")).map(Pattern::quote).toList());
                 if (Pattern.compile("(?<![A-Za-z0-9_])" + words + "(?![A-Za-z0-9_])",
                         Pattern.CASE_INSENSITIVE).matcher(answer).find()) return true;
-            } else if (compactAnswer.contains(key(form))) {
-                return true;
+            } else if (form.startsWith("O(") && BIG_O.matcher(form).matches()) {
+                if (compactAnswer.replace("²", "^2").replace("³", "^3").contains(key(form))) return true;
+            } else {
+                String token = key(form);
+                for (int i = compactAnswer.indexOf(token); i >= 0; i = compactAnswer.indexOf(token, i + 1)) {
+                    if (i == 0 || "불비역".indexOf(compactAnswer.charAt(i - 1)) < 0) return true;
+                }
             }
         }
         return false;

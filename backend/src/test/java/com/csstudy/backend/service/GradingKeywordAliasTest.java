@@ -43,7 +43,7 @@ class GradingKeywordAliasTest {
     }
 
     @Test void countAliasesOnceIncludingRepeatedEnglishAndBoldTerms() {
-        String model = "## 핵심 키워드\n- BST\n- 이진 탐색 트리\n## 답변\n**이진 탐색 트리 (BST)** BST. **깊이(Depth)**";
+        String model = "## 핵심 키워드\n- BST\n- 이진 탐색 트리\n- 깊이\n## 답변\n**이진 탐색 트리 (BST)** BST. **깊이(Depth)**";
         var result = grade(model, "이진탐색트리 BST는 탐색을 지원한다");
         assertEquals(30, result.getScore());
         assertEquals(List.of("이진 탐색 트리"), result.getMatchedKeywords());

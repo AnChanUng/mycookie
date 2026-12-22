@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { SyntheticEvent } from 'react';
 import api from '../api';
 import { visitorId } from '../track';
 
@@ -10,13 +11,13 @@ const KINDS = [
 ];
 
 // 복원 문제라 오타·정답 오류가 섞일 수 있어서, 문제를 보는 자리에서 바로 알릴 수 있게 한다
-export default function ReportButton({ q }: { q? }) {
+export default function ReportButton({ q }: { q: { id: string | number; q?: string } }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState('answer');
   const [message, setMessage] = useState('');
   const [state, setState] = useState('');
 
-  const send = (e) => {
+  const send = (e: SyntheticEvent) => {
     e.preventDefault();
     const id = visitorId();
     if (!id) { setState('done'); return; }

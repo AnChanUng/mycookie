@@ -9,9 +9,10 @@ import ProfileAvatar from './ProfileAvatar';
 import { useMyProfile } from '../profileStore';
 import useRoles, { canOpenPrivateBanks } from '../useRoles';
 import { privateBanksPath } from '../privatePath';
+import type { LearningSummary } from '../learningStats';
 
 const snapshot = () => `${account()?.token || ''}:${account()?.nickname || ''}:${savedNickname()}`;
-const subscribe = listener => {
+const subscribe = (listener: () => void) => {
   const offAccount = onAccountChange(listener), offNickname = onNicknameChange(listener);
   return () => { offAccount(); offNickname(); };
 };
@@ -33,16 +34,15 @@ export default function MemberMenu() {
   const signedIn = !!account()?.token;
   const access = useRoles();
   const showCareer = access.signedIn && !access.loading && access.roles.includes('OWNER');
-  // 비공개 문제집을 볼 수 있는 계정에게만 바로가기를 보여 준다(찬웅은 [취업] 안찬웅 안에서 들어간다)
   // 관리자 계정(ADMIN 권한)에게만 관리자 페이지 바로가기를 보여 준다
   const showAdmin = access.signedIn && !access.loading && access.roles.includes('ADMIN');
   const showBanks = access.signedIn && !access.loading && !showCareer && canOpenPrivateBanks(access);
   const nickname = membership?.nickname || account()?.nickname || savedNickname() || '방문자';
   const [open, setOpen] = useState(false);
-  const [learning, setLearning] = useState(null);
+  const [learning, setLearning] = useState<LearningSummary | null>(null);
   const [notice, setNotice] = useState('');
   const boxRef = useRef(null);
-  const buttonRef = useRef(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   // 다른 페이지로 가면 닫는다
   const [lastPath, setLastPath] = useState(location.pathname);
@@ -51,8 +51,8 @@ export default function MemberMenu() {
   // 바깥을 누르거나 Esc를 누르면 닫는다
   useEffect(() => {
     if (!open) return undefined;
-    const onDown = e => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
-    const onKey = e => { if (e.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); } };
+    const onDown = (e: PointerEvent) => { if (!boxRef.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); buttonRef.current?.focus(); } };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
@@ -109,7 +109,6 @@ export default function MemberMenu() {
       </div>
 
       <nav className="member-panel-links">
-        {/* 권한을 받은 계정은 목록 맨 위에 문제집 바로가기가 따로 보인다(찬웅의 [취업] 안찬웅 자리) */}
         {showBanks && <Link to={privateBanksPath()} role="menuitem" onClick={() => setOpen(false)}>전공필기 문제집<span aria-hidden="true">›</span></Link>}
         {showCareer && <Link to="/private/chanung" role="menuitem" onClick={() => setOpen(false)}>[취업] 안찬웅<span aria-hidden="true">›</span></Link>}
         {showAdmin && <Link to="/admin" role="menuitem" onClick={() => setOpen(false)}>관리자 페이지<span aria-hidden="true">›</span></Link>}
@@ -127,6 +126,6 @@ export default function MemberMenu() {
   </div>;
 }
 
-function Stat({ label, value }: { label?; value? }) {
+function Stat({ label, value }: { label: string; value: string | number }) {
   return <div className="member-panel-stat"><span>{label}</span><b>{value}</b></div>;
 }

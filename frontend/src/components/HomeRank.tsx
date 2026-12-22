@@ -12,6 +12,7 @@ import RankMedal from './RankMedal';
 import TierGuide from './TierGuide';
 import './HomeRank.css';
 import { holdSplash } from '../splash';
+import type { RankBoard, RankRow } from '../types/rank';
 
 // 첫 화면 맨 위 "실시간 순위" 카드. 1~3위 시상대만 보여 주고, 내가 4위 아래면 내 순위 한 줄을 아래에 고정한다.
 // 푼 문제 수가 바뀌었으면 서버에 먼저 알리고 순위를 받는다(rankReport.ts). 기기 동기화는 공통 틀(Layout)이 맡는다.
@@ -20,7 +21,7 @@ const CACHE = 'home-rank:v1';
 const LIST = 5;
 const PODIUM_ORDER = [1, 0, 2]; // 2위 · 1위 · 3위 순서로 놓아 1위가 가운데 오게 한다
 
-function readCache() {
+function readCache(): RankBoard | null {
   try {
     const v = JSON.parse(localStorage.getItem(CACHE));
     return v && Array.isArray(v.top) ? v : null;
@@ -49,7 +50,7 @@ export default function HomeRank() {
 
   // 로그인한 계정은 순위에 계정 닉네임으로 나오므로, 서버가 '나'를 못 짚어도 닉네임으로 찾아 표시한다
   const myName = account()?.nickname;
-  const mark = r => ({ ...r, me: r.me || (!!myName && r.nickname === myName) });
+  const mark = (r: RankRow): RankRow => ({ ...r, me: r.me || (!!myName && r.nickname === myName) });
   const top = (rank?.top.slice(0, LIST) || []).map(mark);
   const podium = PODIUM_ORDER.map(i => top[i]).filter(Boolean);
   const me = top.find(r => r.me) || (rank?.me ? { ...rank.me, me: true } : null);

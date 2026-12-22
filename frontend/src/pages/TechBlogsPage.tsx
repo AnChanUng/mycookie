@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { daysAgo, formatNewsDate, newsDateGroup, relativeNewsDate } from '../newsFormat';
@@ -207,7 +207,7 @@ export default function TechBlogsPage() {
   const listKey = `${kind}\n${company}\n${q}`;
   const [state, setState] = useState({ key: null, items: [], page: 0, hasMore: false, total: 0, companies: [], error: false });
   const [attempt, setAttempt] = useState(0);
-  const [more, setMore] = useState({ loading: false, error: false });
+  const [more, setMore] = useState({ key: null, loading: false, error: false });
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
@@ -244,16 +244,41 @@ export default function TechBlogsPage() {
   const items = loading ? [] : state.items;
   const { hasMore, total, companies, error } = state;
 
+  // 이어 받기 상태도 목록마다 따로 본다. 회사나 검색어를 바꾼 뒤 늦게 온 응답은 버린다
+  const moreLoading = more.key === listKey && more.loading;
+  const moreError = more.key === listKey && more.error;
   const loadMore = async () => {
-    setMore({ loading: true, error: false });
+    setMore({ key: listKey, loading: true, error: false });
+    const finish = failed => setMore(m => (m.key === listKey ? { key: listKey, loading: false, error: failed } : m));
     try {
       const { data } = await api.get('/news', { params: params(kind, state.page + 1, company, q), timeout: 15000 });
-      setState(s => (s.key !== listKey ? s : { ...s, items: [...s.items, ...(data.items || [])], page: data.page, hasMore: !!data.hasMore, total: data.total || s.total }));
-      setMore({ loading: false, error: false });
+      setState(s => {
+        if (s.key !== listKey) return s;
+        // 보는 사이 새 글이 들어오면 쪽이 밀려 같은 글이 다시 온다
+        const seen = new Set(s.items.map(i => i.url));
+        return { ...s, items: [...s.items, ...(data.items || []).filter(i => !seen.has(i.url))], page: data.page, hasMore: !!data.hasMore, total: data.total || s.total };
+      });
+      finish(false);
     } catch {
-      setMore({ loading: false, error: true });
+      finish(true);
     }
   };
+
+  // 목록 끝에 닿기 전에 다음 글을 미리 받는다. 받은 뒤에도 끝이 가까우면 이어서 받는다
+  const endRef = useRef(null);
+  const canLoadMore = tab === 'new' && !loading && !error && hasMore && !moreLoading && !moreError;
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || !canLoadMore || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      loadMore();
+    }, { rootMargin: '0px 0px 1000px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 쪽이나 목록이 바뀔 때만 다시 지켜본다. loadMore는 그릴 때마다 새로 만들어진다
+  }, [canLoadMore, state.page, listKey]);
   const retry = () => { setState(s => ({ ...s, key: null, error: false })); setAttempt(n => n + 1); };
 
   // 처음 화면(회사 · 검색 없이 새 글)에서는 가장 새 글 하나를 크게, 옆에는 추천(기술블로그만) 또는 다음 새 글 넷을 둔다
@@ -323,9 +348,11 @@ export default function TechBlogsPage() {
         {loading && <p className="sr-only" role="status">글을 불러오는 중…</p>}
         {!loading && error && <p className="tb-empty" role="alert">글을 불러오지 못했어요. <button type="button" className="tb-link" onClick={retry}>다시 시도</button></p>}
         {!loading && !error && items.length === 0 && <p className="tb-empty">{q || company ? '찾는 글이 없어요. 다른 말로 찾아보세요.' : '아직 모인 글이 없어요. 매일 아침에 새 글을 모아요.'}</p>}
-        {more.error && <p className="tb-empty" role="alert">더 불러오지 못했어요. <button type="button" className="tb-link" onClick={loadMore}>다시 시도</button></p>}
-        {!loading && !error && hasMore && !more.error && <div className="tb-more">
-          <button type="button" className="ds-btn ds-btn--ghost" disabled={more.loading} onClick={loadMore}>{more.loading ? '불러오는 중…' : '더 보기'}</button>
+        {moreError && <p className="tb-empty" role="alert">더 불러오지 못했어요. <button type="button" className="tb-link" onClick={loadMore}>다시 시도</button></p>}
+        {!loading && !error && hasMore && !moreError && <div className="tb-more" ref={endRef}>
+          {'IntersectionObserver' in window
+            ? <span role="status">{moreLoading ? '글을 더 불러오는 중…' : ''}</span>
+            : <button type="button" className="ds-btn ds-btn--ghost" disabled={moreLoading} onClick={loadMore}>{moreLoading ? '불러오는 중…' : '더 보기'}</button>}
         </div>}
       </>}
 

@@ -1,0 +1,46 @@
+# 같은 개념의 표기만 한 줄에 묶는다. 첫 칸은 채점표 이름이며 문항별 배점은 바꾸지 않는다.
+순차 접근|순차적 접근|Sequential Access|순서대로 접근|차례대로 접근
+랜덤 접근|임의 접근|Random Access
+정적 배열|고정 크기 배열|Static Array
+리프 노드|말단 노드|단말 노드|Leaf Node
+함수 종속성|함수적 종속성|함수 종속|Functional Dependency
+인덱스 스캔|Index Scan
+풀 스캔|전체 테이블 스캔|테이블 전체 스캔|Full Table Scan|Full Scan
+클래스 로더|Class Loader
+실행 엔진|Execution Engine
+헬스 체크|Health Check|상태 점검
+부하 분산|로드 밸런싱|Load Balancing
+파라미터 바인딩|매개변수 바인딩|Parameter Binding
+단위 테스트|단위 시험|Unit Test
+단일 책임 원칙|SRP|Single Responsibility Principle
+String Pool (String Constant Pool)|String Pool|String Constant Pool|문자열 상수 풀
+고유 락 (Intrinsic Lock / Monitor Lock)|고유 락|Intrinsic Lock|Monitor Lock
+원자적 연산|원자 연산|Atomic Operation
+변경 감지|Dirty Checking|더티 체킹
+스레드 안전|Thread Safety|쓰레드 안전
+프리컴파일|사전 컴파일|Precompilation
+관계형 데이터베이스|관계형 DB|Relational Database
+해시 충돌|해시값 충돌|Hash Collision
+가상 메모리|Virtual Memory
+사용자 인터페이스|User Interface
+벤더 락인|Vendor Lock-in|공급업체 종속
+추상 클래스|Abstract Class
+래퍼|Wrapper
+인메모리 데이터 저장소|인메모리 저장소|In-Memory Data Store
+Key-Value 구조|키-값 구조|키와 값의 쌍
+기아(Starvation) 문제|기아 현상|Starvation
+제자리 정렬|In-place Sort|추가 공간 없이 정렬
+지속적 모니터링|지속적인 모니터링|Continuous Monitoring
+데이터그램|Datagram
+실시간 통신|Real-time Communication
+시스템 자원 관리|시스템 리소스 관리
+인터페이스 기반 설계|인터페이스에 기반한 설계
+공간 복잡도|Space Complexity
+스와핑|Swapping
+카운팅 배열|빈도 배열|계수 배열
+균형 트리|균형 잡힌 트리|Balanced Tree
+OCP 원칙|개방 폐쇄 원칙|개방-폐쇄 원칙|Open Closed Principle
+스래싱|Thrashing
+칸반|Kanban
+상태 변화 알림|상태 변경 알림|상태 변화를 알린|상태 변경을 알린
+스레드 안전성|Thread Safety

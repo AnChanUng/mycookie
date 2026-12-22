@@ -1,10 +1,18 @@
-// 공개 패치노트(/changelog). 누구나 보는 페이지이므로 비공개 문제집, 개인 연습 기록 같은 내용은 적지 않는다.
+// 공개 패치노트(/changelog).
 // 새 소식은 맨 위에 추가한다. 사용자가 체감하는 기능만 버전당 3~4개 이내로 짧게 적고, 자세한 변경은 release PR과 GitHub Release에 남긴다.
 // 운영에 배포된 버전만 적는다. date는 그 버전 태그가 가리키는 배포일(한국 시간)이고, 버전 규칙은 patchNotes.ts 맨 위를 따른다.
 // 버전 번호를 쓰기 전의 기록은 version 없이 date에 연, 월만 적는다.
 export type ChangelogEntry = { version?: string; date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.1.11', date: '2026-12-22', title: '포인트 상점 새 아이템 11개',
+    items: [
+      '포인트 상점에 아이콘 6개(체리, 컵케이크, 소라, 무지개, 백조, 공작), 테마 2개(새벽빛, 달밤), 테두리 3개(꽃잎, 눈꽃, 달빛)를 추가했습니다.',
+      '로그인하지 않은 방문자가 문제를 더 풀어도 순위와 등급의 문제 수가 늘지 않던 문제를 고쳤습니다.',
+      '패치노트를 넓은 화면에 맞추고, 월 목록에서 원하는 달로 바로 이동합니다.',
+    ],
+  },
   {
     version: '2.1.10', date: '2026-12-21', title: '포인트 상점 새 아이템과 서술형 채점 개선',
     items: [

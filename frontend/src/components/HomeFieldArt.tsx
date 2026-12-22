@@ -1,3 +1,4 @@
+import type { ComponentType, ReactNode } from 'react';
 import './HomeFieldArt.css';
 // 첫 화면 "분야별로 골라 풀기" 카드 그림. 보자마자 어떤 분야인지 알 수 있게 분야마다 장면 하나를 그린다
 // (웹 개발은 브라우저 창, 전공필기는 OMR 답안지, 면접은 화상 면접 화면처럼).
@@ -54,7 +55,7 @@ function Interview() {
 
 function Ai() {
   const layers: [number, number[]][] = [[30, [28, 56, 84]], [80, [18, 42, 66, 90]], [130, [40, 72]]];
-  const lines = [];
+  const lines: ReactNode[] = [];
   for (let l = 0; l < layers.length - 1; l++) {
     const [x1, ys1] = layers[l], [x2, ys2] = layers[l + 1];
     ys1.forEach(y1 => ys2.forEach(y2 => lines.push(<line key={`${l}-${y1}-${y2}`} className="fa-wire" x1={x1} y1={y1} x2={x2} y2={y2} />)));
@@ -113,9 +114,9 @@ function News() {
   </>;
 }
 
-const ART = { web: Web, exam: Exam, interview: Interview, ai: Ai, aptitude: Aptitude, cert: Cert, news: News };
+const ART: Record<string, ComponentType> = { web: Web, exam: Exam, interview: Interview, ai: Ai, aptitude: Aptitude, cert: Cert, news: News };
 
-export default function HomeFieldArt({ name }: { name? }) {
+export default function HomeFieldArt({ name }: { name: string }) {
   const Art = ART[name];
   if (!Art) return null;
   return <svg className="fa" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false"><Art /></svg>;

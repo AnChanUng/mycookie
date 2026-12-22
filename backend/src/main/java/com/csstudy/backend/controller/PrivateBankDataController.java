@@ -20,8 +20,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
 import java.util.Map;
 
-// 비공개 문제집의 문항과 해설. 화면 코드에 두면 배포 파일로 누구나 받을 수 있어, DB에 두고 볼 수 있는 계정에만 내려 준다.
-// 읽기: 소유자(OWNER) 또는 비공개 문제집이 열린 계정(PrivateBankAccess). 쓰기: 소유자만
 @RestController
 @RequestMapping("/api/v1/private/bank-data")
 @RequiredArgsConstructor

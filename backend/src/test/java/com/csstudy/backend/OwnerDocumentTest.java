@@ -20,7 +20,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// 소유자 개인 자료(기술면접 질문)는 OWNER 권한 계정만 읽고 쓴다. 다른 계정과 로그인하지 않은 요청은 막힌다
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -75,7 +74,6 @@ class OwnerDocumentTest {
         // 글자나 숫자만 보내면 받지 않는다
         mvc.perform(put("/api/v1/private/docs/experiences").header("Authorization", "Bearer " + owner)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"data\":\"text\"}")).andExpect(status().isBadRequest());
-        // 비공개 문제집 자료는 이 API로 읽을 수 없다(전용 API가 권한을 따로 확인한다)
         mvc.perform(get("/api/v1/private/docs/private-bank-data").header("Authorization", "Bearer " + owner)).andExpect(status().isNotFound());
 
         // 면접준비 방법 슬라이드는 세 자리 번호 이름으로만 한 장씩 오가고, 같은 권한이 필요하다

@@ -277,13 +277,14 @@ export const SPRING_PRACTICE_DETAILS = {
     },
     tips: ['폼 제출 뒤 redirect로 목록 화면에 보내면 새로고침해도 POST가 다시 전송되지 않습니다(PRG 패턴).'],
   },
+  // 근거: https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html
   spq35: {
     wrong: {
       1: 'postHandle이 preHandle보다 먼저일 수 없습니다.',
       2: 'postHandle은 컨트롤러가 끝난 뒤에 호출됩니다.',
       3: 'preHandle은 컨트롤러보다 먼저 호출됩니다.',
     },
-    tips: ['컨트롤러에서 예외가 나면 postHandle은 호출되지 않고, afterCompletion은 예외와 함께 호출됩니다. 그래서 정리 작업은 afterCompletion에 둡니다.'],
+    tips: ['컨트롤러에서 예외가 나면 postHandle은 호출되지 않고, afterCompletion은 호출됩니다. 이때 @ExceptionHandler 등이 처리한 예외는 인자로 넘어오지 않습니다. 그래서 정리 작업은 afterCompletion에 둡니다.'],
   },
   spq36: {
     wrong: {
@@ -366,17 +367,19 @@ export const SPRING_PRACTICE_DETAILS = {
     },
     tips: ['UPDATE에서는 <set>이 같은 역할을 해 마지막에 남는 쉼표를 지워 줍니다.'],
   },
+  // 근거: https://mybatis.org/mybatis-3/dynamic-sql.html (foreach), 빈 리스트 결과는 MyBatis 3.5.19로 실행해 확인
   spq46: {
     wrong: {
       1: '요소마다 본문을 반복하므로 자리표시자가 세 개입니다.',
       2: '요소는 세 개라 자리표시자도 세 개입니다.',
       3: '#{}는 값을 직접 넣지 않고 ?로 바인딩하며, separator인 쉼표도 붙습니다.',
     },
-    tips: ['#{}는 PreparedStatement 바인딩이라 SQL 인젝션에 안전하고, ${}는 문자열을 그대로 붙여 위험합니다. 정렬 컬럼처럼 꼭 필요할 때만 ${}를 씁니다.', '빈 리스트를 넘기면 IN ()가 되어 SQL 오류가 나니, 미리 걸러야 합니다.'],
+    tips: ['#{}는 PreparedStatement 바인딩이라 SQL 인젝션에 안전하고, ${}는 문자열을 그대로 붙여 위험합니다. 정렬 컬럼처럼 꼭 필요할 때만 ${}를 씁니다.', '빈 리스트를 넘기면 괄호도 붙지 않아 IN 뒤가 빈 채로 실행되어 SQL 오류가 나니, 미리 걸러야 합니다.'],
   },
+  // 근거: https://mybatis.org/mybatis-3/sqlmap-xml.html
   spq47: {
     wrong: {
-      0: '<association>은 1:1 관계(주문의 회원 하나 등)를 매핑합니다.',
+      0: '<association>은 객체 하나를 참조하는 관계(주문의 회원 하나 등)를 매핑합니다.',
       1: '<discriminator>는 값에 따라 다른 resultMap을 고르는 기능입니다.',
       2: '<constructor>는 생성자로 값을 넣을 때 씁니다.',
     },

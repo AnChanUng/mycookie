@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EMBED_ORIGIN, REELS_PROFILE, embedHeightFrom, estimateEmbedHeight, mergeReels, nextReelAt, onInstagram, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
+import type { Reel } from '../data/interviewReels';
 import { fetchLive } from '../reelsApi';
+import type { LiveReel } from '../reelsApi';
 import LineIcon from './LineIcon';
 import './HomeReels.css';
 
@@ -10,7 +12,7 @@ import './HomeReels.css';
 // 재생기는 화면 가까이 왔을 때만 불러와(loading="lazy") 첫 화면 무게를 그대로 둔다. 주소가 아직 없는 편은 썸네일 카드로 프로필 릴스 목록을 연다.
 // 서버가 인스타그램에서 10분마다 읽어 둔 새 릴스(GET /reels)를 저장소 목록과 합쳐, 올리기만 하면 주소를 적지 않아도 맨 왼쪽에 뜬다(받는 곳은 reelsApi.ts).
 // 한 번에 보이는 너비를 한 쪽으로 쳐서 전체 쪽 수와 지금 쪽을 센다. 끝까지 넘겼으면 마지막 쪽이다
-function pageOf(list) {
+function pageOf(list: HTMLElement) {
   const view = list.clientWidth || 1;
   const pages = Math.max(1, Math.ceil((list.scrollWidth - 1) / view));
   const atEnd = list.scrollLeft + view >= list.scrollWidth - 1;
@@ -22,7 +24,7 @@ export default function HomeReels() {
   // 서버 목록에서 빠지므로 저장소에 주소가 적혀 있어도 띄우지 않는다(지운 편이 빈 재생기로 보이지도 않는다).
   // 서버가 답하기 전에는 줄을 그리지 않아(items가 null) 숨긴 편이 잠깐 비치지 않게 하고,
   // 서버가 실패하면 마지막으로 받은 목록을 그대로 둔다(한 번도 못 받았으면 줄을 그리지 않는다)
-  const [live, setLive] = useState(() => ({ list: mergeReels(), items: null }));
+  const [live, setLive] = useState<{ list: Reel[]; items: LiveReel[] | null }>(() => ({ list: mergeReels(), items: null }));
   const [now, setNow] = useState(Date.now);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -37,7 +39,7 @@ export default function HomeReels() {
   // 화면을 띄워 둔 채로도 새 편이 나타나게 다시 묻는다: 다음 편 공개 시각이 되면, 그리고 막 공개됐는데
   // 서버가 아직 주소를 못 받은 편이 있으면 5분 뒤에(서버는 10분마다 인스타그램을 읽는다)
   useEffect(() => {
-    const recent = r => !r.url && Date.parse(r.publishAt) <= now && now - Date.parse(r.publishAt) < 3600_000;
+    const recent = (r: Reel) => !r.url && Date.parse(r.publishAt) <= now && now - Date.parse(r.publishAt) < 3600_000;
     const waiting = live.items !== null && live.list.some(recent);
     const at = nextReelAt(now, live.list);
     const delays = [waiting ? 5 * 60_000 : null, at === null ? null : at - now + 1000].filter(v => v !== null);
@@ -68,12 +70,12 @@ export default function HomeReels() {
   }, [reels.length]);
 
   // 점을 누르면 그 쪽으로 간다
-  function goPage(page) {
+  function goPage(page: number) {
     const list = shelf.current;
     list.scrollTo({ left: page * list.clientWidth });
   }
 
-  function moveShelf(direction) {
+  function moveShelf(direction: number) {
     const list = shelf.current;
     const cards = list.children;
     if (cards.length < 2) return;
@@ -117,11 +119,11 @@ export default function HomeReels() {
 // 재생기를 카드보다 넓게 그린 뒤 이 비율로 줄여 보여 준다(재생기가 326px보다 좁으면 잘리기 때문에 카드만 작게 한다)
 const SCALE = 0.72;
 // scale: 모아 보기의 큰 재생기는 줄이지 않고(1) 그린다. eager: 눌러서 연 재생기는 바로 불러온다
-export function ReelEmbed({ reel, scale = SCALE, eager = false }: { reel?; scale?: number; eager?: boolean }) {
+export function ReelEmbed({ reel, scale = SCALE, eager = false }: { reel: Reel; scale?: number; eager?: boolean }) {
   const box = useRef(null);
   const frame = useRef(null);
   const [width, setWidth] = useState(326);
-  const [measured, setMeasured] = useState(null);
+  const [measured, setMeasured] = useState<number | null>(null);
   useEffect(() => {
     const element = box.current;
     if (!element) return undefined;
@@ -130,7 +132,7 @@ export function ReelEmbed({ reel, scale = SCALE, eager = false }: { reel?; scale
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    const onMessage = event => {
+    const onMessage = (event: MessageEvent) => {
       if (event.origin !== EMBED_ORIGIN || event.source !== frame.current?.contentWindow) return;
       const height = embedHeightFrom(event.data);
       if (height) setMeasured(height);
@@ -148,7 +150,7 @@ export function ReelEmbed({ reel, scale = SCALE, eager = false }: { reel?; scale
 }
 
 // 아직 주소가 없는 편: 썸네일과 제목만 보이고 누르면 프로필 릴스 목록이 새 탭으로 열린다
-function ReelCard({ reel }: { reel? }) {
+function ReelCard({ reel }: { reel: Reel }) {
   return <a className="rl-card" href={reel.url || REELS_PROFILE} target="_blank" rel="noopener noreferrer">
     <img className="rl-cover" src={reel.cover} alt="" width="216" height="384" loading="lazy" decoding="async" />
     <span className="rl-label">{reelLabel(reel)}</span>

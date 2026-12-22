@@ -91,7 +91,6 @@ app:
   blog:
     rss-url: ${BLOG_RSS_URL:https://cookie.tistory.com/rss}
     keywords: ${BLOG_KEYWORDS:마이쿠키,홈서버}
-  # 비공개 문제집을 볼 수 있는 닉네임(쉼표로 구분). 찬웅(OWNER)은 항상 열린다. 값은 서버 환경변수로만 넣고 저장소에는 적지 않는다
   private-bank:
     nicknames: ${PRIVATE_BANK_NICKNAMES:}
   # 새 가입은 간편 로그인(소셜)으로만 받는다. 닉네임 · 비밀번호 가입은 닫아 두고, 기존 계정의 로그인은 그대로다
