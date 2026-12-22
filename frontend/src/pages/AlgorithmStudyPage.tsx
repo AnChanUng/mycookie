@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { CSSProperties, FormEvent, KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -7,14 +7,14 @@ import api from '../api';
 import { HubHead } from '../components/HubList';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, everyoneSolved, fromCode, groupByWeek, peopleOf, safeUrl, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
-import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudySolution } from '../algorithmStudy';
+import { LANGUAGES, cleanTitle, everyoneSolved, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
+import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudyReview, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
 // 알고리즘 스터디 풀이. 목록은 주차별로 누가 풀었는지, 문제를 누르면 사람별 코드를 나란히 본다.
 // 고른 문제, 주차, 사람은 짧은 코드로 주소 쿼리에 둬서, 이름은 드러나지 않으면서 링크로 나눌 수 있다
 const POLL_MS = 5000;
-const CODE_KEY = 'study-edit-code';
+const CODE_KEY = 'study-edit-code', NAME_KEY = 'study-name';
 const problemUrl = (id: string) => `/algorithm/problems/${encodeURIComponent(id)}`;
 const problemPath = (problem: StudyProblem, values: { week?: string; who?: string }) => studyLink({ ...values, problem: problem.id });
 
@@ -24,11 +24,13 @@ function storeCode(code: string) {
   try { if (code) localStorage.setItem(CODE_KEY, code); else localStorage.removeItem(CODE_KEY); } catch { /* 저장이 막힌 브라우저에서는 매번 묻는다 */ }
 }
 
+const fromList = (value: string | null, list: string[]) => (value && list.includes(value) ? value : '');
 type Listener = (version: number) => Promise<void>;
 interface Live { listen: (listener: Listener) => () => void; refresh: () => void }
 
 export default function AlgorithmStudyPage() {
   const [study, setStudy] = useState<Study | null>(null);
+  const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({});
   const [failed, setFailed] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const listener = useRef<Listener | null>(null);
@@ -37,7 +39,7 @@ export default function AlgorithmStudyPage() {
     listen: next => { listener.current = next; return () => { if (listener.current === next) listener.current = null; }; },
     refresh: () => poll.current(),
   }));
-  const code = useSearchParams()[0].get('p');
+  const [params] = useSearchParams(), code = params.get('p');
   const navigate = useNavigate(), { pathname, search, hash } = useLocation();
 
   // 스터디원에게 준 링크(주소 뒤 #코드)로 들어오면 코드를 기억하고, 주소창에서는 바로 지운다
@@ -56,6 +58,7 @@ export default function AlgorithmStudyPage() {
       const { data } = await api.get<Study>('/algorithm', { signal });
       version = data.version;
       setStudy(data);
+      api.get<Record<string, number>>('/algorithm/reviews', { signal }).then(r => setReviewCounts(r.data)).catch(() => {});
     };
     const check = async () => {
       if (busy || version === null || document.hidden) return;
@@ -75,7 +78,7 @@ export default function AlgorithmStudyPage() {
 
   if (failed) return <Failed status={failed} retry={() => { setFailed(0); setAttempt(n => n + 1); }} />;
   if (!study) return <Loading />;
-  if (!code) return <WeekList study={study} />;
+  if (!code) return params.get('v') ? <PeopleList study={study} /> : <ProblemList study={study} reviews={reviewCounts} />;
   const problem = study.problems.find(p => p.id === fromCode(code, study.problems.map(x => x.id)));
   if (!problem) return <div className="empty"><p>이 문제를 찾지 못했어요.</p><Link className="as-btn" to={studyLink({})}>목록으로</Link></div>;
   return <ProblemView key={problem.id} study={study} problem={problem} live={live} />;
@@ -86,42 +89,88 @@ function Failed({ status, retry }: { status: number; retry: () => void }) {
   return <div className="empty"><p>{status === 503 ? '아직 준비 중이에요.' : '풀이를 불러오지 못했어요.'}</p><button type="button" className="as-btn" onClick={retry}>다시 불러오기</button></div>;
 }
 
-function WeekList({ study }: { study: Study }) {
+function StudyTabs({ people }: { people: boolean }) {
+  return <nav className="as-tabs as-nav" aria-label="스터디">
+    <Link to={studyLink({})} className={people ? '' : 'on'} aria-current={people ? undefined : 'page'}>문제</Link>
+    <Link to={studyLink({ people: true })} className={people ? 'on' : ''} aria-current={people ? 'page' : undefined}>사람별</Link>
+  </nav>;
+}
+
+function ProblemList({ study, reviews }: { study: Study; reviews: Record<string, number> }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const [platform, setPlatform] = useState('');
+  const [word, setWord] = useState('');
   const { members, problems } = study;
   const groups = groupByWeek(problems);
-  const people = peopleOf(members, problems.flatMap(p => p.solved));
-  const week = fromCode(params.get('w'), groups.map(g => g.week)), who = fromCode(params.get('m'), people);
+  const week = fromCode(params.get('w'), groups.map(g => g.week)), who = fromCode(params.get('m'), members);
   const change = (next: { week?: string; who?: string }) => navigate(studyLink({ week, who, ...next }), { replace: true });
-  const done = (list: StudyProblem[]) => list.filter(p => (who ? p.solved.includes(who) : everyoneSolved(p, members))).length;
+  // 최근 주차부터 한 번씩만. 주차가 둘인 문제는 앞선 주차 자리에 둔다
+  const ordered = [...new Set(groups.flatMap(g => g.problems))];
+  const platforms = [...new Set(problems.map(p => platformOf(p).name).filter(Boolean))].sort();
+  const find = word.trim().toLowerCase();
+  const list = ordered.filter(p => (!week || problemWeeks(p).includes(week)) && (!platform || platformOf(p).name === platform) && (!who || p.solved.includes(who))
+    && (!find || `${p.title} ${cleanTitle(p)} ${platformOf(p).number}`.toLowerCase().includes(find)));
 
   return <div className="as-page fade-in">
     <HubHead title="알고리즘 스터디" lede="SSAFY 16기, 주차별로 푼 문제와 코드" stats={[
-      { label: '문제', value: problems.length }, { label: who ? `${who} 풀이` : '모두 푼 문제', value: done(problems) },
+      { label: '문제', value: problems.length }, { label: '모두 푼 문제', value: problems.filter(p => everyoneSolved(p, members)).length },
     ]} />
+    <StudyTabs people={false} />
     <div className="as-filters">
-      <div className="as-tabs" role="group" aria-label="주차">
-        {['', ...groups.map(g => g.week)].map(w => <button key={w} type="button" className={w === week ? 'on' : ''} aria-pressed={w === week} onClick={() => change({ week: w })}>{w || '전체'}</button>)}
-      </div>
-      <div className="as-tabs" role="group" aria-label="사람">
-        {['', ...people].map(name => <button key={name} type="button" className={name === who ? 'on' : ''} aria-pressed={name === who} onClick={() => change({ who: name })}>{name || '모두'}</button>)}
-      </div>
+      <select aria-label="플랫폼" value={platform} onChange={e => setPlatform(e.target.value)}><option value="">전체 플랫폼</option>{platforms.map(x => <option key={x}>{x}</option>)}</select>
+      <select aria-label="주차" value={week} onChange={e => change({ week: e.target.value })}><option value="">전체 주차</option>{groups.map(g => <option key={g.week}>{g.week}</option>)}</select>
+      <select aria-label="푼 사람" value={who} onChange={e => change({ who: e.target.value })}><option value="">전체 사람</option>{members.map(x => <option key={x}>{x}</option>)}</select>
+      <input type="search" aria-label="문제 찾기" placeholder="문제 제목 / 번호 검색" value={word} onChange={e => setWord(e.target.value)} />
+      <span className="as-total" role="status">{list.length} / {problems.length}문제</span>
     </div>
-    {!problems.length && <div className="empty"><p>아직 문제가 없어요.</p></div>}
-    {groups.filter(g => !week || g.week === week).map(g => <section key={g.week} className="as-week" aria-label={g.week}>
-      <h2>{g.week} <small>{who ? `${who} ${done(g.problems)}/${g.problems.length}문제` : `${g.problems.length}문제, 모두 푼 문제 ${done(g.problems)}개`}</small></h2>
-      <ul>{g.problems.map(p => <li key={p.id}>
-        <Link className="as-title" to={problemPath(p, { week: g.week, who })}><b>{p.title || '제목 없음'}</b>{p.level && <small>{p.level}</small>}</Link>
-        <div className="as-people" role="group" aria-label={`${p.title} 풀이`}>
-          <b className="as-count">{solvedCount(p, members)}/{members.length}명</b>
-          {(who ? [who] : peopleOf(members, p.solved)).map(name => {
-            const ok = p.solved.includes(name);
-            return <Link key={name} className={ok ? 'ok' : ''} to={problemPath(p, { week: g.week, who: name })} aria-label={`${name}, ${ok ? '풀었음' : '아직'}`}>{ok && '✓ '}{name}</Link>;
-          })}
-        </div>
-      </li>)}</ul>
-    </section>)}
+    <div className="as-table">
+      <div className="as-row head" aria-hidden="true"><span>문제</span><span>플랫폼</span><span>주차</span><span>푼 사람</span><span>인원</span><span>리뷰</span></div>
+      {list.map(p => {
+        const { name, number } = platformOf(p);
+        return <div key={p.id} className="as-row">
+          <Link className="as-title" to={problemPath(p, { week, who: '' })}>{cleanTitle(p) || '제목 없음'}</Link>
+          <span className="as-where">{name && <code>{name} {number}</code>}</span>
+          <span className="as-weeks">{problemWeeks(p).join(', ')}</span>
+          <span className="as-faces" role="group" aria-label={`${p.title} 풀이`}>{members.map(person => {
+            const ok = p.solved.includes(person);
+            return <Link key={person} className={ok ? 'as-face ok' : 'as-face'} title={person} to={problemPath(p, { week, who: person })} aria-label={`${person}, ${ok ? '풀었음' : '아직'}`}>{shortName(person)}</Link>;
+          })}</span>
+          <b className="as-count">{solvedCount(p, members)} / {members.length}</b>
+          <span className="as-reviews"><span className="sr-only">리뷰 </span>{reviews[p.id] || 0}</span>
+        </div>;
+      })}
+      {!list.length && <p className="as-none">맞는 문제가 없어요</p>}
+    </div>
+  </div>;
+}
+
+function PeopleList({ study }: { study: Study }) {
+  const { members, problems } = study;
+  const groups = groupByWeek(problems), latest = groups[0];
+  const weeks = groups.filter(g => /^\d+주차$/.test(g.week)).reverse();
+  const newest = [...new Set(groups.flatMap(g => g.problems))];
+  return <div className="as-page fade-in">
+    <HubHead title="알고리즘 스터디" lede="SSAFY 16기, 주차별로 푼 문제와 코드" stats={[{ label: '문제', value: problems.length }, { label: '스터디원', value: members.length }]} />
+    <StudyTabs people />
+    <div className="as-cards">{members.map(name => {
+      const solved = newest.filter(p => p.solved.includes(name)), now = latest?.problems.filter(p => p.solved.includes(name)).length || 0;
+      const rate = problems.length ? Math.round(solved.length / problems.length * 100) : 0;
+      return <section key={name} className="as-card" aria-label={name}>
+        <header>
+          <div><h2>{name}</h2>{latest && <p className={now === latest.problems.length ? 'done' : ''}>{latest.week} {now} / {latest.problems.length}</p>}</div>
+          <div className="as-ring" style={{ '--rate': `${rate}%` } as CSSProperties} role="img" aria-label={`전체 ${problems.length}문제 중 ${solved.length}문제, ${rate}%`}><b>{solved.length}</b><small>{rate}%</small></div>
+        </header>
+        <div className="as-grid" role="group" aria-label={`${name} 주차별 풀이`}>{weeks.map(g => {
+          const count = g.problems.filter(p => p.solved.includes(name)).length, label = `${g.week} ${count} / ${g.problems.length}`;
+          return <Link key={g.week} to={studyLink({ week: g.week })} title={label} aria-label={label}>
+            {g.problems.map(p => <i key={p.id} className={p.solved.includes(name) ? 'ok' : ''} />)}<span>{parseInt(g.week, 10)}</span>
+          </Link>;
+        })}</div>
+        {solved.length > 0 && <ul aria-label="최근 푼 문제">{solved.slice(0, 3).map(p => <li key={p.id}><Link to={problemPath(p, { week: '', who: name })}><b>{cleanTitle(p)}</b><span>{problemWeeks(p)[0]}</span></Link></li>)}</ul>}
+        <Link className="as-more" to={studyLink({ who: name })}>푼 문제 모두 보기 →</Link>
+      </section>;
+    })}</div>
   </div>;
 }
 
@@ -129,6 +178,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [detail, setDetail] = useState<StudyDetail | null>(null);
+  const [reviews, setReviews] = useState<StudyReview[]>([]);
   const [failed, setFailed] = useState(0);
   const [attempt, setAttempt] = useState(0);
   // 저장한 결과보다 먼저 떠난 응답이 늦게 와도 옛 내용으로 되돌리지 않는다
@@ -143,6 +193,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
         const { data } = await api.get<StudyDetail>(problemUrl(problem.id), { signal: stop.signal });
         version = data.version;
         show(data);
+        api.get<StudyReview[]>(`${problemUrl(problem.id)}/reviews`, { signal: stop.signal }).then(r => setReviews(r.data)).catch(() => {});
         setFailed(0);
       } finally { busy = false; }
     };
@@ -153,19 +204,24 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
 
   const groups = groupByWeek(study.problems);
   const week = fromCode(params.get('w'), groups.map(g => g.week));
-  const list = groups.find(g => g.week === week)?.problems || [];
+  // 전체 목록에서 들어왔으면 그 문제의 주차 안에서 앞뒤로 넘긴다
+  const list = groups.find(g => g.week === (week || problemWeeks(problem)[0]))?.problems || [];
   const at = list.findIndex(p => p.id === problem.id);
-  const url = safeUrl(problem.url);
+  const url = safeUrl(problem.url), platform = platformOf(problem);
   const solutions = detail?.solutions || [];
-  const people = peopleOf(study.members, solutions.filter(s => s.solved).map(s => s.member));
+  // 푼 사람을 앞에 둔다. 순서는 문제를 연 때로 정해서, 보는 중에 누가 풀어도 칸이 자리를 바꾸지 않는다
+  const [people] = useState(() => [...study.members].sort((a, b) => +problem.solved.includes(b) - +problem.solved.includes(a)));
   const who = fromCode(params.get('m'), people);
   const pick = (name: string) => navigate(problemPath(problem, { week, who: name }), { replace: true });
 
   return <div className="as-page fade-in">
-    <Link to={studyLink({ week })} className="back-link">← {week || '알고리즘 스터디'}</Link>
+    <Link to={studyLink({ week })} className="back-link">← 문제 목록</Link>
     <header className="as-head">
-      <h1>{problem.title || '제목 없음'}</h1>
+      <h1>{cleanTitle(problem) || '제목 없음'}</h1>
+      {platform.name && <code>{platform.name} {platform.number}</code>}
+      <span>{problemWeeks(problem).join(', ')}</span>
       {problem.level && <span>{problem.level}</span>}
+      <span>{solvedCount(problem, study.members)} / {study.members.length}명 풀었어요</span>
       {url && <a href={url} target="_blank" rel="noopener noreferrer">문제 보기 ↗</a>}
     </header>
     {!detail ? failed ? <Failed status={failed} retry={() => { setFailed(0); setAttempt(n => n + 1); }} /> : <Loading /> : <>
@@ -176,27 +232,32 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
         })}
       </div>
       {/* 고치던 글이 사라지지 않게, 고르지 않은 사람의 칸은 없애지 않고 숨긴다 */}
-      <div className={`as-codes n${who ? 1 : Math.min(people.length, 3)}`}>
+      <div className={`as-codes n${who ? 1 : Math.min(people.length, 2)}`}>
         {people.map(name => <Solution key={name} problemId={problem.id} member={name} hidden={!!who && name !== who}
-          solution={solutions.find(s => s.member === name)} editable={study.editable && study.members.includes(name)}
+          solution={solutions.find(s => s.member === name)} editable={study.editable} onWide={() => pick(who ? '' : name)} wide={!!who}
+          reviews={reviews.filter(r => r.member === name)} members={study.members} onReviews={next => { setReviews(next); live.refresh(); }}
           onSaved={next => { show(next); live.refresh(); }} onStale={live.refresh} />)}
       </div>
     </>}
     {at >= 0 && list.length > 1 && <nav className="as-move" aria-label="같은 주차 문제">
-      {list[at - 1] ? <Link to={problemPath(list[at - 1], { week, who })}>← {list[at - 1].title}</Link> : <span />}
-      {list[at + 1] && <Link to={problemPath(list[at + 1], { week, who })}>{list[at + 1].title} →</Link>}
+      {list[at - 1] ? <Link to={problemPath(list[at - 1], { week, who })}>← {cleanTitle(list[at - 1])}</Link> : <span />}
+      {list[at + 1] && <Link to={problemPath(list[at + 1], { week, who })}>{cleanTitle(list[at + 1])} →</Link>}
     </nav>}
   </div>;
 }
 
-function CodeBlock({ code, member }: { code: StudyCode; member: string }) {
+function CodeBlock({ code, member, marked, picked, onPick }: { code: StudyCode; member: string; marked: Set<number>; picked: number | null; onPick?: (line: number) => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(code.text); setCopied(true); setTimeout(() => setCopied(false), 1200); } catch { setCopied(false); }
   };
   return <div className="as-code">
-    <div className="as-code-head"><b>{code.label}</b><span>{code.language}</span><button type="button" className="as-btn" onClick={copy}>{copied ? '복사됨' : '복사'}</button></div>
-    <pre className="algo-code" tabIndex={0} aria-label={`${member} 코드`}>{tokenLines(code.text).map((line, n) => <span key={n}>{line.length ? <CodeTokens tokens={line} /> : ' '}</span>)}</pre>
+    <div className="as-code-head"><b>{code.label}</b><span>{code.language} {tokenLines(code.text).length}줄</span><button type="button" className="as-btn" onClick={copy}>{copied ? '복사됨' : '복사'}</button></div>
+    <pre className={`algo-code${onPick ? ' pick' : ''}`} tabIndex={0} aria-label={`${member} 코드`} onClick={onPick && (event => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>('.algo-code > span');
+      // 줄 번호를 눌렀을 때만. 코드를 긁어 복사하는 것은 막지 않는다
+      if (row && event.clientX - row.getBoundingClientRect().left < 46) onPick([...row.parentElement.children].indexOf(row) + 1);
+    })}>{tokenLines(code.text).map((line, n) => <span key={n} className={`${marked.has(n + 1) ? 'has' : ''}${picked === n + 1 ? ' on' : ''}`.trim() || undefined}>{line.length ? <CodeTokens tokens={line} /> : ' '}</span>)}</pre>
   </div>;
 }
 
@@ -206,7 +267,9 @@ function Note({ title, text }: { title: string; text?: string }) {
 }
 
 // 한 사람의 풀이. 고치기를 누르면 그때의 내용으로 편집 칸을 열고, 그 뒤에 노션이 바뀌어도 쓰던 글은 건드리지 않는다
-function Solution({ problemId, member, solution, editable, hidden, onSaved, onStale }: {
+function Solution({ problemId, member, solution, editable, hidden, wide, onWide, reviews, members, onReviews, onSaved, onStale }: {
+  reviews: StudyReview[]; members: string[]; onReviews: (reviews: StudyReview[]) => void;
+  wide: boolean; onWide: () => void;
   problemId: string; member: string; solution?: StudySolution; editable: boolean; hidden: boolean;
   onSaved: (detail: StudyDetail) => void; onStale: () => void;
 }) {
@@ -221,17 +284,101 @@ function Solution({ problemId, member, solution, editable, hidden, onSaved, onSt
   return <section className="algo-sol" aria-label={`${member} 풀이`} hidden={hidden}>
     <div className="algo-sol-head">
       <b>{member}</b><span role="status">{saved && !editing && '저장했어요'}</span>
+      {codes.length > 0 && !editing && <button type="button" className="as-btn" aria-label={`${member} ${wide ? '나란히 보기' : '크게 보기'}`} onClick={onWide}>{wide ? '나란히 보기' : '크게 보기'}</button>}
       {editable && !editing && <button ref={opener} type="button" className="as-btn" aria-label={`${member} ${action}`} onClick={() => { setSaved(false); setEditing(true); }}>{action}</button>}
     </div>
     {editing ? <Editor problemId={problemId} member={member} solution={solution} onStale={onStale} onClose={close}
       onSaved={next => { setSaved(true); onSaved(next); close(); }} /> : <>
       {tags.length > 0 && <p className="as-tags">{tags.map(([label, value]) => <span key={label}>{label} {value}</span>)}</p>}
-      {codes.map(c => <CodeBlock key={c.id} code={c} member={member} />)}
+      {codes.map(c => <ReviewedCode key={c.id} code={c} problemId={problemId} member={member} members={members} editable={editable} reviews={reviews.filter(r => r.codeId === c.id)} onReviews={onReviews} />)}
       {!codes.length && <p className="as-none">아직 안 풀었어요</p>}
       <Note title="전략" text={solution?.strategy} />
       <Note title="회고" text={solution?.retro} />
     </>}
   </section>;
+}
+
+// 코드 하나와 그 아래 리뷰. 줄 번호를 누르면 그 줄에 리뷰를 쓴다
+function ReviewedCode({ code, problemId, member, members, editable, reviews, onReviews }: {
+  code: StudyCode; problemId: string; member: string; members: string[]; editable: boolean; reviews: StudyReview[]; onReviews: (reviews: StudyReview[]) => void;
+}) {
+  const id = useId();
+  const [writing, setWriting] = useState(false);
+  const [line, setLine] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const [author, setAuthor] = useState(() => { try { return fromList(localStorage.getItem(NAME_KEY), members); } catch { return ''; } });
+  const [busy, setBusy] = useState<'' | 'ai' | 'save' | 'remove'>('');
+  const [askCode, setAskCode] = useState(false);
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
+  const lines = code.text.split('\n');
+  // 코드가 바뀌어 줄이 밀렸으면 줄 번호 대신 그때 고른 내용만 보여 준다
+  const placed = (r: StudyReview) => r.line !== null && lines[r.line - 1]?.trim() === r.quote;
+  const mine = reviews.find(r => r.ai);
+  const open = (next: number | null) => { setLine(next); setWriting(true); requestAnimationFrame(() => box.current?.focus()); };
+
+  const send = async (kind: 'ai' | 'save' | 'remove', path: string, body?: unknown) => {
+    const secret = pass.trim() || storedCode();
+    if (!/^[\x20-\x7e]*$/.test(secret)) { setError('편집 코드가 맞지 않아요. 다시 확인해 주세요.'); return false; }
+    setBusy(kind);
+    setError('');
+    try {
+      const { data } = await api.request<StudyReview[]>({ method: kind === 'remove' ? 'delete' : 'post', url: `${problemUrl(problemId)}/reviews${path}`, data: body,
+        headers: secret ? { 'X-Study-Code': secret } : {}, timeout: 60000 });
+      if (secret) storeCode(secret);
+      setAskCode(false);
+      onReviews(data);
+      return true;
+    } catch (failure) {
+      const data = failure?.response?.data, first = data?.code === 'ALGORITHM_EDIT_CODE_WRONG' && !secret;
+      if (data?.code === 'ALGORITHM_EDIT_CODE_WRONG') { storeCode(''); setPass(''); setAskCode(true); }
+      setError(first ? '편집 코드를 적고 다시 눌러 주세요.' : data?.error || '리뷰를 처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+      return false;
+    } finally { setBusy(''); }
+  };
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy || !text.trim() || !author) return;
+    if (await send('save', '', { member, codeId: code.id, line, author, body: text })) {
+      try { localStorage.setItem(NAME_KEY, author); } catch { /* 저장이 막힌 브라우저에서는 매번 고른다 */ }
+      setText(''); setLine(null); setWriting(false);
+    }
+  };
+
+  return <>
+    <CodeBlock code={code} member={member} marked={new Set(reviews.filter(placed).map(r => r.line))} picked={writing ? line : null} onPick={editable ? open : undefined} />
+    {(editable || reviews.length > 0) && <div className="as-review" role="group" aria-label={`${member} 코드 리뷰`}>
+      <div className="as-review-head"><h3>리뷰 {reviews.length}</h3>
+        {editable && !writing && <button type="button" className="as-btn" onClick={() => open(null)}>리뷰 쓰기</button>}
+        {editable && (!mine || mine.stale) && <button type="button" className="as-btn main" disabled={!!busy} onClick={() => send('ai', '/ai', { member, codeId: code.id })}>{busy === 'ai' ? 'AI가 보는 중' : mine ? 'AI 리뷰 다시 받기' : 'AI 리뷰 받기'}</button>}
+      </div>
+      {reviews.length > 0 && <ul>{reviews.map(r => <li key={r.id} className={r.ai ? 'ai' : ''}>
+        <p><b>{r.ai ? 'AI 리뷰' : r.author}</b>{r.stale && <span>코드가 바뀌기 전 리뷰</span>}{placed(r) && <span>{r.line}번째 줄</span>}
+          {!r.ai && r.removable && editable && <button type="button" disabled={!!busy} aria-label={`${r.author} 리뷰 지우기`} onClick={() => { if (window.confirm('이 리뷰를 지울까요?')) send('remove', `/${r.id}`); }}>지우기</button>}</p>
+        {r.quote && <code>{r.quote}</code>}
+        <div className="notes-markdown"><Markdown remarkPlugins={[remarkGfm]} disallowedElements={['img', 'a']} unwrapDisallowed>{r.ai ? r.body : studyMarkdown(r.body)}</Markdown></div>
+      </li>)}</ul>}
+      {writing && <form className="as-edit" onSubmit={save} aria-label={`${member} 코드에 리뷰 쓰기`}>
+        <div className="as-pair">
+          <div className="as-field"><label htmlFor={`${id}-author`}>내 이름</label>
+            <select id={`${id}-author`} value={author} onChange={e => setAuthor(e.target.value)}><option value="">고르기</option>{members.map(x => <option key={x}>{x}</option>)}</select></div>
+          <div className="as-field"><label htmlFor={`${id}-line`}>줄</label>
+            <select id={`${id}-line`} value={line ?? ''} onChange={e => setLine(Number(e.target.value) || null)}><option value="">코드 전체</option>
+              {lines.map((x, i) => <option key={i} value={i + 1}>{i + 1} {x.trim().slice(0, 40)}</option>)}</select></div>
+        </div>
+        <div className="as-field"><label htmlFor={`${id}-text`}>리뷰</label>
+          <textarea ref={box} id={`${id}-text`} rows={4} maxLength={4000} value={text} onChange={e => setText(e.target.value)} /></div>
+        <div className="as-actions">
+          <button type="submit" className="as-btn main" disabled={!!busy || !text.trim() || !author}>{busy === 'save' ? '남기는 중' : '리뷰 남기기'}</button>
+          <button type="button" className="as-btn" onClick={() => { if (!text.trim() || window.confirm('쓰던 리뷰를 버릴까요?')) { setWriting(false); setText(''); setLine(null); } }}>취소</button>
+        </div>
+      </form>}
+      {askCode && <div className="as-edit"><div className="as-field"><label htmlFor={`${id}-pass`}>편집 코드</label>
+        <input id={`${id}-pass`} type="password" autoComplete="off" value={pass} onChange={e => setPass(e.target.value)} /></div></div>}
+      {error && <p className="as-error" role="alert">{error}</p>}
+    </div>}
+  </>;
 }
 
 interface Draft { id: string | null; label: string; text: string; language: string; dirty: boolean }

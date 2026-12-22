@@ -53,7 +53,7 @@ class NotionClient {
 
     /** DB의 줄을 끝까지 읽는다. since가 있으면 그 뒤로 고친 것만 */
     List<JsonNode> query(String database, String since) {
-        ObjectNode body = json.createObjectNode().put("page_size", 100);
+        ObjectNode body = json.createObjectNode().put("page_size", 50); // 풀이 DB는 한 번에 100줄을 달라고 하면 답이 늦다
         if (since != null) {
             body.putObject("filter").put("timestamp", "last_edited_time").putObject("last_edited_time").put("on_or_after", since);
         }
@@ -105,7 +105,7 @@ class NotionClient {
             pause();
             try {
                 HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(api + "/v1" + path))
-                        .timeout(Duration.ofSeconds(20))
+                        .timeout(Duration.ofSeconds(60))
                         .header("Authorization", "Bearer " + key).header("Notion-Version", "2022-06-28").header("Content-Type", "application/json")
                         .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                         .build(), HttpResponse.BodyHandlers.ofString());

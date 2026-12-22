@@ -25,13 +25,23 @@ class StudyEditors {
         return userId != null && study.editable() && editors.findById(userId).filter(e -> e.getCodeMark().equals(mark(userId))).isPresent();
     }
 
+    /** 고칠 수 있는지 보고, 코드를 맞게 넣은 계정은 기억해 다음부터 묻지 않는다 */
+    void require(Long userId, String code) {
+        if (allowed(userId)) return;
+        study.requireEditor(code);
+        if (userId == null) return;
+        try {
+            editors.save(new AlgorithmEditor(userId, mark(userId)));
+        } catch (RuntimeException e) {
+            log.warn("코딩테스트 편집 계정을 기억하지 못했습니다: {}", e.getClass().getSimpleName());
+        }
+    }
+
     AlgorithmStudy.Detail save(Long userId, String code, String problemId, AlgorithmStudy.Edit edit) {
-        boolean known = allowed(userId);
-        if (!known) study.requireEditor(code);
+        require(userId, code);
         AlgorithmStudy.Detail saved = study.save(problemId, edit);
         // 노션에는 이미 들어갔으니, 기록을 남기다 실패해도 저장이 안 된 것처럼 알리지 않는다
         try {
-            if (!known && userId != null) editors.save(new AlgorithmEditor(userId, mark(userId)));
             AlgorithmEdit row = new AlgorithmEdit();
             row.setUserId(userId);
             row.setProblemId(problemId);

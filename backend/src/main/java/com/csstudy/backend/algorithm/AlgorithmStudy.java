@@ -36,23 +36,29 @@ import java.util.stream.Collectors;
 /**
  * 코딩테스트 스터디 노션과 화면을 잇는다. 원본은 노션이다.
  * 노션에서 고친 것은 몇 초마다 물어 가져오고, 화면에서 고친 것은 노션에 먼저 쓴 뒤 다시 읽어 저장한다.
+ * 풀이 DB 번호를 비우면 문제 목록만 노션에서 가져오고, 풀이는 화면에서 받아 여기에만 저장한다.
  */
 @Service
 @Slf4j
 public class AlgorithmStudy {
 
     record Overview(long version, boolean editable, List<String> members, List<Problem> problems) {}
+    /** 노션과 맞춘 상태. problem은 마지막 확인이 실패한 까닭이고, 잘 됐으면 비어 있다 */
+    record Status(Instant syncedAt, String problem, int pages, int skipped) {}
     record Problem(String id, String title, String url, String level, List<String> weeks, List<String> solved, List<String> written) {}
     record Detail(long version, String id, String title, String url, List<Solution> solutions) {}
     record Solution(String member, boolean solved, String base, String strategy, List<SolutionBody.Code> codes, String retro,
                     boolean retroEditable, String result, String timeSpent, String complexity) {}
     record Edit(String member, String codeId, String code, String language, String retro, String base) {}
 
+    record Import(String problemId, String member, String strategy, List<SolutionBody.Code> codes, String retro,
+                  String result, String timeSpent, String complexity) {}
+
     private static final Duration FULL_EVERY = Duration.ofMinutes(10);
     // 노션의 고친 시각은 분 단위라, 방금 고친 페이지는 시각이 같아도 다시 읽는다
     private static final Duration SETTLE = Duration.ofMinutes(3);
     private static final Duration QUIET_AGE = Duration.ofHours(1);
-    private static final int CODE_LIMIT = 100_000, RETRO_LIMIT = 20_000, BLOCK_LIMIT = 100;
+    private static final int CODE_LIMIT = 100_000, RETRO_LIMIT = 20_000, BLOCK_LIMIT = 100, IMPORT_LIMIT = 500;
     // 편집 코드가 숫자 4자리여도 하나씩 넣어 맞히지 못하게, 누가 넣었든 하루에 이만큼 틀리면 고치기를 막는다
     private static final int WRONG_LIMIT = 20;
     private static final Duration WRONG_WINDOW = Duration.ofDays(1);
@@ -75,6 +81,9 @@ public class AlgorithmStudy {
     });
     private final ReentrantLock lock = new ReentrantLock();
     private volatile Overview cached;
+    private volatile Status status = new Status(null, "", 0, 0);
+    private int seen, skipped;
+    private String pageProblem = "";
     private Instant lastFull = Instant.EPOCH;
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
@@ -101,7 +110,8 @@ public class AlgorithmStudy {
         this.clock = clock;
     }
 
-    private boolean enabled() { return notion.enabled() && !problemDb.isEmpty() && !solutionDb.isEmpty(); }
+    private boolean enabled() { return notion.enabled() && !problemDb.isEmpty(); }
+    private boolean webOnly() { return solutionDb.isEmpty(); }
     String editCode() { return editCode; }
     boolean editable() { return editCode.length() >= 4; }
 
@@ -118,10 +128,12 @@ public class AlgorithmStudy {
         try {
             sync();
             lastProblem = "";
+            status = new Status(clock.instant(), pageProblem, seen, skipped);
         } catch (RuntimeException e) {
             String problem = e instanceof NotionClient.NotionException n ? "노션 응답 " + n.status : e.getClass().getSimpleName();
             if (!problem.equals(lastProblem)) log.warn("코딩테스트 노션을 읽지 못했습니다: {}", problem);
             lastProblem = problem;
+            status = new Status(status.syncedAt(), problem, seen, skipped);
         }
     }
 
@@ -134,7 +146,8 @@ public class AlgorithmStudy {
         try {
             List<JsonNode> rows = notion.query(problemDb, from);
             for (JsonNode row : rows) if (saveProblem(row)) changed++;
-            List<JsonNode> pages = notion.query(solutionDb, from);
+            List<JsonNode> pages = webOnly() ? List.of() : notion.query(solutionDb, from);
+            if (full) { seen = pages.size(); skipped = 0; pageProblem = ""; }
             for (JsonNode page : pages) {
                 if (!syncPage(page)) continue;
                 // 처음 옮길 때 화면이 한 장마다 새로 받지 않게 묶어서 알린다
@@ -166,13 +179,24 @@ public class AlgorithmStudy {
             changed = saved.changed();
         } catch (NotionClient.NotionException e) {
             if (e.status != 400 && e.status != 404) throw e;
-            return false; // 이 페이지만 읽을 수 없다. 다음 전체 확인 때 다시 본다
+            return skip(page, "노션 응답 " + e.status); // 이 페이지만 읽을 수 없다. 다음 전체 확인 때 다시 본다
+        } catch (RuntimeException e) {
+            return skip(page, e.getClass().getSimpleName()); // 한 장이 잘못돼도 나머지는 옮긴다
         } finally {
             lock.unlock();
         }
         if (fresh) announce(page.path("id").asText());
         return changed;
     }
+
+    private boolean skip(JsonNode page, String problem) {
+        if (!problem.equals(pageProblem)) log.warn("코딩테스트 풀이 한 장을 옮기지 못했습니다: {} ({})", problem, page.path("id").asText());
+        pageProblem = problem;
+        skipped++;
+        return false;
+    }
+
+    Status status() { requireEnabled(); return status; }
 
     private static int removeMissing(List<String> stored, List<JsonNode> rows, java.util.function.Consumer<String> delete) {
         Set<String> alive = rows.stream().map(r -> r.path("id").asText()).collect(Collectors.toSet());
@@ -258,9 +282,11 @@ public class AlgorithmStudy {
     }
 
     // 지금 하는 사람: 가장 최근 두 주차에 풀이 페이지가 있는 사람. 그만둔 사람은 두 주 뒤 저절로 빠진다
+    // 풀이를 여기에만 저장할 때는 풀이가 한 번이라도 있는 사람 모두
     private List<String> members() { return members(problems.findAll(), solutions.rows()); }
 
-    private static List<String> members(List<AlgorithmProblem> problems, List<Row> solutions) {
+    private List<String> members(List<AlgorithmProblem> problems, List<Row> solutions) {
+        if (webOnly()) return solutions.stream().map(Row::member).filter(m -> !m.isBlank()).distinct().sorted().toList();
         Map<String, Integer> week = problems.stream().collect(Collectors.toMap(AlgorithmProblem::getId, p -> weekNumber(p.getWeeks())));
         List<Integer> latest = solutions.stream().map(s -> week.getOrDefault(Objects.toString(s.problemId(), ""), 0)).filter(w -> w > 0)
                 .distinct().sorted(Comparator.reverseOrder()).limit(2).toList();
@@ -274,6 +300,9 @@ public class AlgorithmStudy {
     }
 
     long version() { requireEnabled(); return version.get(); }
+
+    /** 노션 밖의 내용이 바뀌었을 때도 열어 둔 화면이 새로 받게 한다 */
+    void touch() { version.incrementAndGet(); }
 
     Overview overview() {
         requireEnabled();
@@ -341,9 +370,17 @@ public class AlgorithmStudy {
         try {
             AlgorithmSolution mine = best(problemId).get(member);
             if (mine == null && !members().contains(member)) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
-            page = mine == null ? create(problemId, member, code, edit.language(), retro) : mine.getId();
-            if (mine != null) write(page, edit, code, retro);
-            fresh = saveSolution(notion.page(page), solutions.findById(page).orElse(null)).fresh();
+            if (webOnly()) {
+                AlgorithmSolution next = keep(problemId, member, mine, edit, code, retro);
+                page = next.getId();
+                fresh = next.isSolved() && !next.isAnnounced() && !solutions.existsByProblemIdAndMemberAndAnnouncedTrue(problemId, member);
+                if (fresh) next.setAnnounced(true);
+                solutions.save(next);
+            } else {
+                page = mine == null ? create(problemId, member, code, edit.language(), retro) : mine.getId();
+                if (mine != null) write(page, edit, code, retro);
+                fresh = saveSolution(notion.page(page), solutions.findById(page).orElse(null)).fresh();
+            }
             version.incrementAndGet();
         } catch (NotionClient.NotionException e) {
             log.warn("코딩테스트 풀이를 노션에 쓰지 못했습니다: 노션 응답 {}", e.status);
@@ -353,6 +390,75 @@ public class AlgorithmStudy {
         }
         if (fresh) announce(page);
         return detail(problemId);
+    }
+
+    // 노션에 쓰지 않고 여기에만 저장할 내용
+    private AlgorithmSolution keep(String problemId, String member, AlgorithmSolution mine, Edit edit, String code, String retro) {
+        SolutionBody now = mine == null ? new SolutionBody("", List.of(), "", true) : read(mine.getBody());
+        // 그사이 다른 사람이 고쳤으면 덮어쓰지 않는다
+        if (mine != null && !now.version().equals(edit.base())) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
+        String language = SolutionBody.LANGUAGES.contains(edit.language()) ? edit.language() : null;
+        List<SolutionBody.Code> codes = new ArrayList<>(now.codes());
+        int at = -1;
+        for (int i = 0; i < codes.size(); i++) if (codes.get(i).id().equals(edit.codeId())) at = i;
+        if (at < 0 && !codes.isEmpty()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
+        if (at >= 0) {
+            SolutionBody.Code old = codes.get(at);
+            codes.set(at, new SolutionBody.Code(old.id(), language == null ? old.language() : language, code, old.label()));
+        } else if (!code.isBlank()) codes.add(new SolutionBody.Code(UUID.randomUUID().toString(), language == null ? "plain text" : language, code, ""));
+        AlgorithmSolution next = mine;
+        if (next == null) {
+            next = new AlgorithmSolution();
+            next.setId(UUID.randomUUID().toString());
+            next.setProblemId(problemId);
+            next.setMember(member);
+        }
+        fill(next, new SolutionBody(now.strategy(), List.copyOf(codes), retro == null ? now.retro() : retro.strip(), true));
+        return next;
+    }
+
+    private void fill(AlgorithmSolution into, SolutionBody body) {
+        into.setBody(write(body));
+        into.setSolved(body.solved());
+        into.setEditedAt(clock.instant());
+        into.setSyncedAt(clock.instant());
+    }
+
+    /** 노션에서 떠 둔 풀이를 옮겨 넣는다. 이미 풀이가 있는 칸은 그대로 두고, 알림은 보내지 않는다. 넣은 수를 돌려준다 */
+    int importAll(List<Import> rows) {
+        requireEnabled();
+        if (!webOnly() || rows == null || rows.size() > IMPORT_LIMIT) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+        int added = 0;
+        lock();
+        try {
+            for (Import row : rows) {
+                String member = Objects.toString(row.member(), "").strip();
+                List<SolutionBody.Code> codes = Objects.requireNonNullElse(row.codes(), List.<SolutionBody.Code>of()).stream()
+                        .map(c -> new SolutionBody.Code(UUID.randomUUID().toString(), SolutionBody.LANGUAGES.contains(c.language()) ? c.language() : "plain text",
+                                Objects.toString(c.text(), ""), Objects.toString(c.label(), ""))).toList();
+                String strategy = Objects.toString(row.strategy(), ""), retro = Objects.toString(row.retro(), "").strip();
+                if (member.isEmpty() || member.length() > 100 || row.problemId() == null
+                        || codes.stream().anyMatch(c -> c.text().length() > CODE_LIMIT) || strategy.length() > CODE_LIMIT || retro.length() > CODE_LIMIT) {
+                    throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+                }
+                if (!problems.existsById(row.problemId()) || best(row.problemId()).containsKey(member)) continue;
+                AlgorithmSolution next = new AlgorithmSolution();
+                next.setId(UUID.randomUUID().toString());
+                next.setProblemId(row.problemId());
+                next.setMember(member);
+                next.setResult(cut(Objects.toString(row.result(), ""), 200));
+                next.setTimeSpent(cut(Objects.toString(row.timeSpent(), ""), 200));
+                next.setComplexity(cut(Objects.toString(row.complexity(), ""), 200));
+                fill(next, new SolutionBody(strategy, codes, retro, true));
+                next.setAnnounced(next.isSolved());
+                solutions.save(next);
+                added++;
+            }
+        } finally {
+            if (added > 0) version.incrementAndGet();
+            lock.unlock();
+        }
+        return added;
     }
 
     private void lock() {
