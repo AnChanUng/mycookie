@@ -56,7 +56,7 @@ if [ -z "$pr" ]; then
     --title "release: 운영 배포 $(TZ=Asia/Seoul date +%Y-%m-%d)" --body "$body"
 else
   old=$(gh pr view "$pr" --repo "$REPO" --json body --jq .body)
-  if printf '%s' "$old" | grep -q '<!-- release-list:start -->'; then
+  if grep -q '<!-- release-list:start -->' <<< "$old"; then
     new=$(OLD="$old" SECTION="$section" python3 -c 'import os,re; print(re.sub(r"<!-- release-list:start -->.*?<!-- release-list:end -->", lambda m: os.environ["SECTION"], os.environ["OLD"], flags=re.S))')
   else
     new="$old"$'\n\n'"$section"

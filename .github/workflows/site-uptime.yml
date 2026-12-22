@@ -1,9 +1,11 @@
-# 사이트 바깥 감시: 홈서버 밖(GitHub)에서 5분마다 운영 사이트를 확인하고, 내려가거나 살아나면 Mattermost로 알린다.
+# 사이트 바깥 감시: 홈서버 밖(GitHub)에서 운영 사이트를 확인하고, 내려가거나 살아나면 Mattermost로 알린다.
 # 홈서버 안의 긴급 알림(healthcheck.py, 오류 알림)은 노트북이 통째로 멈추면 함께 멈추므로 이 감시가 따로 필요하다.
 #   - 화면(/)과 백엔드(/api/v1/categories)를 확인한다. 순간 끊김에 울리지 않게 20초 간격으로 세 번 실패해야 다운으로 본다
 #   - 다운이면 바로 알리고, 계속 내려가 있으면 30분마다 다시 알린다. 살아나면 내려가 있던 시간과 함께 복구를 알린다
 #   - 직전 상태는 Actions 캐시에 남긴다(캐시가 없으면 정상이었던 것으로 본다)
-# GitHub 예약 실행은 바쁠 때 몇 분 늦어질 수 있다. 웹훅은 MATTERMOST_WEBHOOK_URL 시크릿을 쓰고, 없으면 알리지 않는다
+# 5분마다 예약하지만 GitHub은 예약 실행을 자주 건너뛴다. 2026년 12월 기록에서는 실제로 몇 시간에 한 번만 돌았다.
+# 그래서 다운을 바로 알아채는 용도로 믿으면 안 되고, 늦더라도 알려 주는 보조 감시로 둔다.
+# 웹훅은 MATTERMOST_WEBHOOK_URL 시크릿을 쓰고, 없으면 알리지 않는다
 name: 사이트 감시
 
 on:
@@ -27,6 +29,10 @@ jobs:
       SITE: https://mycookie.dev
       REMIND_SECONDS: "1800"
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - name: 직전 상태 불러오기
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -59,6 +65,7 @@ jobs:
           UP: ${{ steps.probe.outputs.up }}
           PROBLEMS: ${{ steps.probe.outputs.problems }}
           WEBHOOK: ${{ secrets.MATTERMOST_WEBHOOK_URL }}
+          SENDER: 사이트 감시
         run: |
           mkdir -p .uptime
           now=$(date +%s)
@@ -88,14 +95,8 @@ jobs:
           echo "$next"
           if [ -z "$text" ]; then echo "$next" > .uptime/state; exit 0; fi
           echo "$text"
-          if [ -z "$WEBHOOK" ]; then
-            echo "::notice::MATTERMOST_WEBHOOK_URL 시크릿이 없어 보내지 않았습니다"
-            echo "$next" > .uptime/state
-            exit 0
-          fi
           # 전송에 성공한 뒤에만 새 상태를 적는다. 실패하면 직전 상태가 남아 다음 실행이 같은 알림을 다시 보낸다
-          jq -n --arg text "$text" '{username: "사이트 감시", text: $text}' \
-            | curl -sS --fail-with-body --max-time 20 -H 'Content-Type: application/json' -d @- "$WEBHOOK"
+          TEXT="$text" bash .github/scripts/mattermost.sh
           echo "$next" > .uptime/state
 
       - name: 상태 저장
