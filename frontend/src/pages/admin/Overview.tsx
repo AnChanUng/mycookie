@@ -29,7 +29,7 @@ export default function Overview({ data, sys }: { data: UsageData; sys: SystemDa
           <Tile k="계정" v={sys.accounts.total} sub={`최근 24시간 가입 ${sys.accounts.joined24h}, 7일 ${sys.accounts.joined7d}`} />
           <Tile k="면접 답변 채점" v={sys.grading.total} unit="건" sub={`최근 24시간 ${sys.grading.last24h}, 7일 ${sys.grading.last7d}`} />
           <Tile k="채점 평균" v={sys.grading.avgScore ?? '–'} unit="점" sub="전체 채점 기록 기준" />
-          <Tile k="챗봇 응답" v={sys.chat.aiReplies + sys.chat.fallbackReplies} unit="회" sub="서버가 마지막으로 시작한 뒤부터" />
+          <Tile k="챗봇 응답" v={sys.chat.aiReplies + sys.chat.savedReplies} unit="회" sub="AI 답변과 저장된 답변, 서버가 마지막으로 시작한 뒤부터" />
         </div>
       )}
 

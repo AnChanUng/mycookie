@@ -47,7 +47,8 @@ export type SystemData = {
   examSync: { company: string; count: number }[];
   openReports: number;
   chat: {
-    geminiConfigured: boolean; aiReplies: number; fallbackReplies: number; geminiErrors: number;
+    geminiConfigured: boolean; aiReplies: number; savedReplies: number; redirected: number; noEvidence: number;
+    failures: number; failuresByReason: Record<string, number>;
     lastChatAt: string; lastErrorAt: string; lastError: string; escalations: number; escalationsUsed: number;
   };
   slackEnabled: boolean;

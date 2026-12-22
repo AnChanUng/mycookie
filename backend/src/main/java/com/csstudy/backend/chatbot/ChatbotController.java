@@ -65,6 +65,7 @@ public class ChatbotController {
         String actor=user.map(u->"user:"+u.getId()).orElse("guest:"+ChatbotIndex.hash(address.resolve(req)));
         quota.initialize();
         int remaining = quota.reserve(actor, user.isPresent(), !savedExplanation && savedGuide.isEmpty() && cached == null);
+        if (savedExplanation || savedGuide.isPresent() || cached != null) stats.record(ChatbotStats.Kind.SAVED);
         if (cached != null) return cached.response(remaining);
         if (savedExplanation) {
             var source = Map.of("n", 1, "title", "연습 문제 해설", "url",
@@ -82,23 +83,33 @@ public class ChatbotController {
         catch(Exception unavailable){ hits=index.search(query,false); }
         hits=index.withPublicGuides(hits);
         GeminiClient.Reply reply;
-        try { reply=study == null ? gemini.answer(q,hits) : gemini.answer(q,hits,study); stats.record(true); }
+        try { reply=study == null ? gemini.answer(q,hits) : gemini.answer(q,hits,study); }
         catch(Exception unavailable){
-            stats.record(false);
+            stats.recordFailure(unavailable);
             return Map.of("status","UNAVAILABLE","answer","지금은 답변을 생성하기 어려워요. 잠시 뒤 다시 시도해 주세요.",
                 "grounded",false,"sources",List.of(),"remainingToday",remaining);
         }
         Outcome first=judge(reply,hits,remaining,cacheKey);
-        if(!first.weak() || !escalation.configured() || !quota.reserveEscalation()) return first.response();
+        if(!first.weak() || !escalation.configured() || !quota.reserveEscalation()) return counted(first);
         // 약한 답(인용 검증 실패, 근거 부족)일 때만 상위 모델을 한 번 부른다. 그 답도 같은 검증을 통과해야 쓴다.
         try {
             var upper=study == null ? escalation.answer(q,hits,null) : escalation.answer(q,hits,study);
             Outcome second=judge(upper,hits,remaining,cacheKey);
             boolean used=!second.weak() && "ANSWERED".equals(second.response().get("status"));
             stats.recordEscalation(used);
-            if(used) return second.response();
+            if(used) return counted(second);
         } catch(Exception unavailable){ stats.recordEscalation(false); }
-        return first.response();
+        return counted(first);
+    }
+
+    /** 이용자에게 실제로 보내는 답만 센다 */
+    private Map<String,Object> counted(Outcome outcome) {
+        stats.record(switch ((String) outcome.response().get("status")) {
+            case "ANSWERED" -> ChatbotStats.Kind.AI;
+            case "INSUFFICIENT_EVIDENCE" -> ChatbotStats.Kind.NO_EVIDENCE;
+            default -> ChatbotStats.Kind.REDIRECTED;
+        });
+        return outcome.response();
     }
 
     /** 모델의 답을 검증해 만든 응답. weak는 인용 검증에 실패했거나 근거가 부족해 상위 모델로 다시 시도할 만한 답 */
