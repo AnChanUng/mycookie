@@ -149,3 +149,5 @@ mycookie/
 ├── load-tests/   k6 부하 테스트
 └── docs/         기술 문서, 구조도
 ```
+
+문서는 [문서 목차](docs/README.md)에서 찾을 수 있습니다.

@@ -1,8 +1,8 @@
 """라운지 SSE 전송 스레드 실험 결과(raw/*.json)를 표와 그래프로 정리한다.
 
-    py load-tests/reports/lounge-threads/summarize.py
+    py load-tests/tools/summarize-lounge-threads.py
 
-raw/ 아래 JSON 이름 규칙: A-t{스레드}-r{회차}, B-t{스레드}-r{회차}, C-t{스레드}-s{느린 접속자}-r{회차}, D-t{스레드}-stall
+load-tests/results/lounge-threads/raw 아래 JSON 이름 규칙: A-t{스레드}-r{회차}, B-t{스레드}-r{회차}, C-t{스레드}-s{느린 접속자}-r{회차}, D-t{스레드}-stall
 결과: summary.md(조건별 중앙값과 최소~최대), charts/*.png
 """
 import json
@@ -15,7 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1] / "results" / "lounge-threads"
 RAW = HERE / "raw"
 CHARTS = HERE / "charts"
 CHARTS.mkdir(exist_ok=True)
@@ -126,7 +126,7 @@ for t in ("1", "4", "16"):     # 느린 접속자 15명은 실험 A의 같은 �
 d = group(r"^(D-t\d+)-stall$")
 e = group(r"^(E-t\d+)-reconnect$")
 
-md = ["# 라운지 SSE 전송 스레드 실험 원본 요약", "", "`summarize.py`가 `raw/*.json`에서 만든 표다.", ""]
+md = ["# 라운지 SSE 전송 스레드 실험 원본 요약", "", "`summarize-lounge-threads.py`가 `raw/*.json`에서 만든 표다.", ""]
 md += table("실험 A: 접속 300명, 초당 약 10건, 60초, 느린 접속자 15명", a, THREADS, "스레드 ")
 md += table("실험 B: 접속 200명, 보내는 사람 60명(초당 약 35건), 40초, 느린 접속자 15명", b, THREADS, "스레드 ")
 md += table("실험 C: 느린 접속자 수(접속 300명, 초당 약 10건, 60초)", c,

@@ -1,12 +1,12 @@
 # 검색 (PostgreSQL pg_trgm)
 
-문제 검색(`/search`)을 브라우저 안 글자 비교에서 서버 DB 검색으로 옮긴다. 관련 깊은 문제가 먼저 나오고, 글자 그대로 맞는 문제가 없으면 비슷한 말이 들어 있는 문제(오타 보정)를 보여 준다.
+문제 검색(`/search`)은 서버의 PostgreSQL에서 찾는다. 관련 깊은 문제가 먼저 나오고, 글자 그대로 맞는 문제가 없으면 비슷한 말이 들어 있는 문제(오타 보정)를 보여 준다.
 
 ## 왜 PostgreSQL인가
 
 | 방식 | 판단 |
 |---|---|
-| 브라우저 검색(지금) | 서버 비용은 없지만 관련도 순서, 오타 보정이 없다. 서버 장애 때 대신하는 길로 남긴다 |
+| 브라우저 검색(예전) | 서버 비용은 없지만 관련도 순서, 오타 보정이 없다. 서버 장애 때 대신하는 길로 남긴다 |
 | Elasticsearch, OpenSearch | 자바 기반이라 1GB 안팎이 든다. 홈서버 8GB에서 남는 자리(약 1.5GB)를 거의 다 쓴다 |
 | Meilisearch | 200~300MB로 가볍지만 컨테이너와 색인 동기화가 하나 더 생긴다 |
 | **PostgreSQL pg_trgm** | 이미 돌고 있는 DB의 기본 확장이라 메모리 추가가 없다. 문서 수천 개 규모에서 수십 ms 안에 끝난다 |
@@ -124,22 +124,7 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_trgm ON search_documents USING g
 - **합치기(RRF)**: 글자 검색 순위와 의미 검색 순위에서 각각 `1/(60 + 순위)`를 더해 다시 줄 세운다. 양쪽에서 찾은 글이 가장 위로 오고, 의미 검색이 없으면 글자 검색 순서가 그대로다. 항목마다 `match`(keyword, meaning, both)를 붙이고 화면은 meaning에 "뜻이 비슷함" 표시를 단다.
 - **꺼짐**: vector 확장이 없거나(공식 이미지, 시험용 H2), `GEMINI_API_KEY`가 없거나, `SEARCH_SEMANTIC_ENABLED=false`, 하루 상한을 넘거나, 임베딩 요청이 실패하면 글자 검색만 한다. 그래서 DB 이미지를 바꾸기 전에 배포해도 지금과 똑같이 돈다.
 - **시험**: `SearchFusionTest`(RRF 규칙), `SearchSemanticPostgresTest`(pgvector 이미지에서 "데드락"이 교착상태 문제를 meaning으로 찾고, 글자로도 맞으면 both, HNSW 인덱스 확인. CI에서 실행).
-- **홈서버 바꾸는 법**: `docs/homeserver.md` "의미 검색 켜기(pgvector)".
-
-## 진행 상황
-
-- [x] 3단계: 의미 검색 코드, pgvector 이미지, 시험(위 "3단계" 참고)
-- [ ] 홈서버 DB를 pgvector 이미지로 바꾸고 두 DB에 vector 확장 만들기(백업 뒤, 스테이징부터)
-
-- [x] 설계 정리(이 문서)
-- [x] 검색용 문제 JSON 내보내기(`export-search-bank.mjs`, `check:search-bank`)
-- [x] `search_documents` 테이블과 시작 시 적재, pg_trgm GIN 인덱스(`SearchIndexLoader`)
-- [x] 검색 API `GET /api/v1/search`, 오류 코드 `SEARCH_QUERY_INVALID`, 요청 제한 `search` 묶음
-- [x] 환경변수 `SEARCH_ENABLED`(`.env.example`, `docker-compose.yml`)
-- [x] 시험(`SearchTest`, `SearchPostgresTest`)
-- [x] 검색 화면을 서버 검색으로 바꾸고 실패 시 브라우저 검색으로 대신
-- [ ] 스테이징에서 `EXPLAIN ANALYZE` 결과와 응답 시간을 재서 이 문서에 남기기
-- [x] 2단계: 전공노트, 웹노트, 기술블로그 글도 한곳에서 찾기, 종류 탭, 바뀐 때만 다시 넣기(위 "2단계" 참고)
+- **홈서버에서 켜기**: `deploy/homeserver/postgres/Dockerfile`로 만든 이미지 이름을 `.env`의 `POSTGRES_IMAGE`에 적고, 백업한 뒤 스테이징부터 바꾼다. 비우면 `postgres:18-alpine`이라 글자 검색만 한다.
 
 ## 쿠키 도우미와 문제 연결
 
