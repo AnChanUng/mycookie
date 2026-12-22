@@ -52,11 +52,14 @@ public class PointService {
     public static final Map<String, Long> SHOP;
     static {
         Map<String, Long> m = new LinkedHashMap<>();
-        for (String a : List.of("🍩", "🍓", "🧸", "🐹", "🌸")) m.put("avatar:" + a, 300L);
-        for (String a : List.of("🎀", "🦋")) m.put("avatar:" + a, 500L);
+        for (String a : List.of("🍩", "🍓", "🍒", "🧁", "🧸", "🐹", "🌸")) m.put("avatar:" + a, 300L);
+        for (String a : List.of("🎀", "🐚", "🦋")) m.put("avatar:" + a, 500L);
+        m.put("avatar:🌈", 700L);
         m.put("avatar:🦄", 700L);
+        m.put("avatar:🦢", 1000L);
         m.put("avatar:👑", 1000L);
         m.put("avatar:🔮", 5000L);  // 레어
+        m.put("avatar:🦚", 6000L);  // 레어
         m.put("avatar:🌌", 10000L); // 전설
         m.put("avatar:👽", 7000L);  // 레어
         m.put("avatar:🪐", 20000L); // 신화
@@ -70,7 +73,9 @@ public class PointService {
         m.put("theme:lavender", 800L);
         m.put("theme:rose", 1200L);
         m.put("theme:opal", 5000L);    // 레어
+        m.put("theme:dawn", 6000L);    // 레어
         m.put("theme:nebula", 10000L); // 전설
+        m.put("theme:moonlight", 12000L); // 전설
         m.put("theme:hologram", 15000L); // 전설
         m.put("theme:eclipse", 30000L);  // 신화
         m.put("frame:flame", 1800L);
@@ -79,7 +84,10 @@ public class PointService {
         m.put("frame:ribbon", 2000L);
         m.put("frame:heart", 2500L);
         m.put("frame:aurora", 5000L);   // 레어
+        m.put("frame:petal", 6000L);    // 레어
+        m.put("frame:snow", 7000L);     // 레어
         m.put("frame:galaxy", 10000L);  // 전설
+        m.put("frame:moon", 12000L);    // 전설
         m.put("frame:thunder", 15000L);   // 전설
         m.put("frame:blackhole", 20000L); // 신화
         m.put("frame:phoenix", 30000L);   // 신화

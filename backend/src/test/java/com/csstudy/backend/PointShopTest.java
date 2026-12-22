@@ -194,6 +194,25 @@ class PointShopTest {
                 .andExpect(jsonPath("$.entries[0].memo").value("frame:blackhole")).andExpect(jsonPath("$.entries[0].amount").value(-20000));
     }
 
+    // 새 아이템도 사면 바로 프로필에 쓸 수 있고, 사지 않은 것은 막힌다
+    @Test
+    void newItemsAreBoughtAndUsed() throws Exception {
+        String t = register("새상품테스터");
+        mvc.perform(get("/api/v1/points").header("Authorization", t)).andExpect(status().isOk());
+        var account = accounts.findById(users.findByNickname("새상품테스터").orElseThrow().getId()).orElseThrow();
+        account.setBalance(60_000);
+        accounts.save(account);
+        for (String item : java.util.List.of("avatar:🍒", "avatar:🧁", "avatar:🐚", "avatar:🌈", "avatar:🦢", "avatar:🦚", "theme:dawn", "theme:moonlight", "frame:petal", "frame:moon")) {
+            buy(t, item).andExpect(status().isOk()).andExpect(jsonPath("$.owned", hasItem(item)));
+        }
+        var profile = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/me/profile").header("Authorization", t)
+                .contentType(MediaType.APPLICATION_JSON);
+        mvc.perform(profile.content(json.writeValueAsString(Map.of("avatar", "🦚", "theme", "moonlight", "frame", "moon")))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").value("🦚")).andExpect(jsonPath("$.theme").value("moonlight")).andExpect(jsonPath("$.frame").value("moon"));
+        mvc.perform(profile.content(json.writeValueAsString(Map.of("frame", "snow")))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PROFILE_ITEM_LOCKED"));
+    }
+
     // 목표 아이템: 파는 것만, 아직 없는 것만 정할 수 있고, 최근에 모은 속도로 남은 날을 알려 주며, 사면 비워진다
     @Test
     void goalItemShowsPaceAndClearsWhenBought() throws Exception {
