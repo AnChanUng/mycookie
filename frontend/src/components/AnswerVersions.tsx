@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { account } from '../sync';
 
-export default function AnswerVersions({ snapshot }: { snapshot? }) {
+// 저장해 둔 답변 보관본(서버 문서 interview-snapshots) 하나
+interface SnapshotQuestion { id: string; question: string; answer?: string; hint?: string }
+interface AnswerSnapshot { id: string; savedOn: string; description: string; questions: SnapshotQuestion[]; portfolioGroups: { questions: SnapshotQuestion[] }[] }
+
+export default function AnswerVersions({ snapshot }: { snapshot: AnswerSnapshot }) {
   const [error, setError] = useState('');
   const questions = [...snapshot.questions, ...snapshot.portfolioGroups.flatMap(g => g.questions)];
-  function download(includeDrafts) {
+  function download(includeDrafts: boolean) {
     setError('');
     try {
       const user = account();

@@ -5,7 +5,7 @@ import type { TroubleLevel } from '../data/troubleLevels';
 import './TroubleLog.css';
 
 type Trouble = { id: string; category: string; date: string; area: string; title: string; status: string; symptom: string; cause: string; fix: string; result?: string; env?: string; lesson?: string; links?: { label: string; url: string }[]; level: TroubleLevel; study: string };
-const STATUS = { solved: '해결', open: '진행 중', note: '관찰' };
+const STATUS: Record<string, string> = { solved: '해결', open: '진행 중', note: '관찰' };
 const CATEGORIES = ['AI', 'Infra', 'DB', 'Backend', 'Frontend', 'CI/CD', 'Security', 'Test'];
 const LEVELS: [TroubleLevel, string, string][] = [
   [5, '가장 먼저', '면접에서 깊게 파고드는 핵심'],

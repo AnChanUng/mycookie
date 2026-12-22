@@ -3,14 +3,30 @@ import api from '../api';
 import { account } from '../sync';
 import { InterviewRecorder, toWav } from '../interviewAudio';
 
-export default function InterviewAudio({ questionId, recording, saveRecording, gradingDisabled = false, gradingHint = '', onBusyChange, studio = false }: { questionId?; recording?; saveRecording?; gradingDisabled?; gradingHint?; onBusyChange?; studio? }) {
-  const [phase, setPhase] = useState('idle');
+type Phase = 'idle' | 'permission' | 'recording' | 'stopping' | 'transcribing' | 'grading';
+// AI 채점 결과(POST /interview-ai/grade)
+type GradeNote = 'feedback' | 'strengths' | 'improvements' | 'example';
+type GradeResult = Record<'total' | 'relevance' | 'accuracy' | 'structure' | 'clarity', number> & Record<GradeNote, string>;
+// 질문 하나의 녹음과 받아쓴 글
+export interface InterviewRecording { blob?: Blob; transcript?: string; transcribed?: boolean; result?: GradeResult | null }
+type Props = {
+  questionId: string;
+  recording?: InterviewRecording;
+  saveRecording: (questionId: string, recording: InterviewRecording) => void;
+  gradingDisabled?: boolean;
+  gradingHint?: string;
+  onBusyChange?: (busy: boolean) => void;
+  studio?: boolean;
+};
+
+export default function InterviewAudio({ questionId, recording, saveRecording, gradingDisabled = false, gradingHint = '', onBusyChange, studio = false }: Props) {
+  const [phase, setPhase] = useState<Phase>('idle');
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState('');
   const [availability, setAvailability] = useState('checking');
   const [url, setUrl] = useState('');
-  const recorder = useRef(null);
-  const controller = useRef(null);
+  const recorder = useRef<InterviewRecorder | null>(null);
+  const controller = useRef<AbortController | null>(null);
   const live = useRef(true);
   const busy = phase !== 'idle';
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
@@ -27,7 +43,7 @@ export default function InterviewAudio({ questionId, recording, saveRecording, g
     const objectUrl = URL.createObjectURL(recording.blob); setUrl(objectUrl);
     return () => URL.revokeObjectURL(objectUrl);
   }, [recording?.blob]);
-  const update = patch => saveRecording(questionId, { ...recording, ...patch });
+  const update = (patch: InterviewRecording) => saveRecording(questionId, { ...recording, ...patch });
   const start = async () => {
     if (busy) return;
     setError(''); setSeconds(0); setPhase('permission');
@@ -46,7 +62,7 @@ export default function InterviewAudio({ questionId, recording, saveRecording, g
     try { await session.start(); }
     catch (e) { if (live.current && recorder.current === session && !session.disposed) { setError(e.name === 'NotAllowedError' ? '마이크 권한이 거부되었습니다. 브라우저 사이트 설정에서 마이크를 허용해 주세요.' : e.name === 'NotFoundError' ? '마이크를 찾지 못했습니다.' : e.message); setPhase('idle'); } }
   };
-  const request = async mode => {
+  const request = async (mode: 'transcribing' | 'grading') => {
     if (busy || (mode === 'grading' && gradingDisabled)) return;
     const user = account();
     if (!user) { setError('AI 음성 인식과 채점은 로그인 후 사용할 수 있습니다.'); return; }
@@ -92,7 +108,7 @@ export default function InterviewAudio({ questionId, recording, saveRecording, g
     {error && <p role="alert" className="audio-error">{error}</p>}
     {result && <section className="audio-result" aria-label="음성 답변 채점 결과"><h3>연습 점수 {result.total} / 100</h3>
       <ul><li>핵심 내용 {result.relevance}/40</li><li>정확성 {result.accuracy}/30</li><li>구성 {result.structure}/20</li><li>명료성 {result.clarity}/10</li></ul>
-      {[['점수 근거', 'feedback'], ['잘한 점', 'strengths'], ['보완할 점', 'improvements'], ['개선 답변 예시', 'example']].map(([label, key]) => <div key={key}><h4>{label}</h4><p>{result[key]}</p></div>)}
+      {([['점수 근거', 'feedback'], ['잘한 점', 'strengths'], ['보완할 점', 'improvements'], ['개선 답변 예시', 'example']] as [string, GradeNote][]).map(([label, key]) => <div key={key}><h4>{label}</h4><p>{result[key]}</p></div>)}
     </section>}
   </section>;
 }

@@ -2,8 +2,8 @@ import { useEffect, useId, useRef } from 'react';
 import FriendUpdate from './FriendUpdate';
 import './FriendUpdateDialog.css';
 
-export default function FriendUpdateDialog({ onClose }: { onClose? }) {
-  const ref = useRef(null);
+export default function FriendUpdateDialog({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
   useEffect(() => {

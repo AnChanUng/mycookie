@@ -33,23 +33,23 @@ export const PRIVATE_BANKS = { key: 'private-banks', label: '비공개 문제집
 export const DOC_MAX_CHARS = 300_000;
 export const BANKS_MAX_CHARS = 4_000_000;
 
-const options = token => ({ headers: { Authorization: `Bearer ${token}` }, timeout: 30000 });
-const docUrl = key => (key === PRIVATE_BANKS.key ? '/private/bank-data' : `/private/docs/${key}`);
+const options = (token: string) => ({ headers: { Authorization: `Bearer ${token}` }, timeout: 30000 });
+const docUrl = (key: string) => (key === PRIVATE_BANKS.key ? '/private/bank-data' : `/private/docs/${key}`);
 
 /** 서버에 저장된 자료와 저장 시각. 아직 없으면 data가 null */
-export async function readPrivate(key, token) {
+export async function readPrivate(key: string, token: string) {
   const { data } = await api.get(docUrl(key), options(token));
   return { data: data?.data ?? null, updatedAt: data?.updatedAt || null };
 }
 
 /** 자료를 통째로 덮어쓴다(소유자만) */
-export async function writePrivate(key, value, token) {
+export async function writePrivate(key: string, value: unknown, token: string) {
   const { data } = await api.put(docUrl(key), { data: value }, options(token));
   return { updatedAt: data?.updatedAt || null };
 }
 
 // 올리기 전에 모양과 크기를 본다. 문제가 있으면 이유를 돌려준다
-export function privateProblem(key, value) {
+export function privateProblem(key: string, value: unknown): string {
   const banks = key === PRIVATE_BANKS.key;
   if (banks ? !Array.isArray(value) || !value.length || value.some(g => typeof g?.key !== 'string' || !Array.isArray(g?.banks))
     : !value || typeof value !== 'object' || (!Array.isArray(value) && !Object.keys(value).length)) return '자료 모양이 맞지 않아요.';

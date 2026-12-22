@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { loadKakaoShare } from './kakaoUpdateShare';
 
 const kakaoKey = import.meta.env.VITE_KAKAO_JS_KEY;
@@ -7,7 +8,7 @@ const providers = [
   { name: 'ChatGPT', url: 'https://chatgpt.com/' },
   { name: 'Gemini', url: 'https://gemini.google.com/' },
 ];
-const tones = {
+const tones: Record<string, string> = {
   light: '가볍게, 근황과 요즘 한 일 위주로',
   candid: '조금 솔직하게, 요즘 한 일과 내 고민을 함께',
   deep: '깊고 진솔하게, 내가 직접 표현한 감정과 고민을 담아',
@@ -18,9 +19,9 @@ export default function FriendUpdate() {
   const [tone, setTone] = useState('light');
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
-  const [kakao, setKakao] = useState(null);
-  const promptField = useRef(null);
-  const draftField = useRef(null);
+  const [kakao, setKakao] = useState<KakaoSdk | null>(null);
+  const promptField = useRef<HTMLTextAreaElement>(null);
+  const draftField = useRef<HTMLTextAreaElement>(null);
   const message = draft.trim();
   const canShare = typeof navigator.share === 'function';
   const prompt = [
@@ -40,7 +41,7 @@ export default function FriendUpdate() {
     return () => { active = false; };
   }, []);
 
-  async function copy(value, field, feedback) {
+  async function copy(value: string, field: RefObject<HTMLTextAreaElement | null>, feedback: string) {
     try {
       await navigator.clipboard.writeText(value);
       setNotice(feedback);

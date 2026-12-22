@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { REACTIONS, dayLabel } from './chatFormat';
+import type { PublicLook } from '../types/account';
+import type { ReactionItem } from '../types/chat';
 import '../styles/profile-frames.css';
 
 // 채팅 창 두 곳(전체 채팅 · 1:1 대화)이 함께 쓰는 작은 부품들
@@ -14,7 +16,7 @@ function hue(name = '') {
 }
 
 // look: 프로필 꾸미기에서 고른 { avatar, frame }. 없으면 지금처럼 닉네임 첫 글자
-export function Avatar({ name, online, small, look }: { name: string; online?: boolean; small?: boolean; look? }) {
+export function Avatar({ name, online, small, look }: { name: string; online?: boolean; small?: boolean; look?: PublicLook | null }) {
   const initial = [...(name || '?').trim()][0] || '?';
   const frame = look?.frame && look.frame !== 'none' ? ` frame-${look.frame}${small ? ' pf-small' : ''}` : '';
   return (
@@ -25,12 +27,12 @@ export function Avatar({ name, online, small, look }: { name: string; online?: b
   );
 }
 
-export function DayDivider({ at }: { at? }) {
+export function DayDivider({ at }: { at: string }) {
   return <div className="chat-day" role="separator"><span>{dayLabel(at)}</span></div>;
 }
 
 // 말풍선 아래 반응. 내가 누른 반응은 색으로 표시한다
-export function ReactionChips({ items, onToggle }: { items?; onToggle? }) {
+export function ReactionChips({ items, onToggle }: { items?: ReactionItem[]; onToggle: (emoji: string) => void }) {
   if (!items?.length) return null;
   return (
     <div className="chat-reactions">
@@ -45,7 +47,7 @@ export function ReactionChips({ items, onToggle }: { items?; onToggle? }) {
 }
 
 // 말풍선에 마우스를 올리면 뜨는 반응 고르기
-export function ReactionPicker({ onPick }: { onPick? }) {
+export function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
   return (
     <div className="chat-picker" role="toolbar" aria-label="반응 달기">
       {REACTIONS.map(e => <button type="button" key={e} onClick={() => onPick(e)} aria-label={`${e} 반응`}>{e}</button>)}
@@ -59,7 +61,7 @@ export function EmojiButton({ onPick, disabled }: { onPick: (emoji: string) => v
   const box = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
-    const close = e => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const close = (e: MouseEvent) => { if (!box.current?.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
@@ -77,7 +79,7 @@ export function EmojiButton({ onPick, disabled }: { onPick: (emoji: string) => v
 }
 
 // 관리 권한 계정에만 보이는 글 삭제 단추. 늘 그려 두어 키보드와 터치로도 닿는다
-export function DeleteMessageButton({ nickname, busy, onDelete }: { nickname?; busy?; onDelete? }) {
+export function DeleteMessageButton({ nickname, busy, onDelete }: { nickname: string; busy?: boolean; onDelete: () => void }) {
   return (
     <button type="button" className="chat-delete" disabled={busy} onClick={onDelete}
       aria-label={`${nickname}님의 메시지 삭제`} title="메시지 삭제">

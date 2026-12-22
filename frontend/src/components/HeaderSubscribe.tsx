@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import type { SyntheticEvent } from 'react';
 import { confirmUnsubscribe, loadNewsletterEnabled, requestUnsubscribe, subscribeNewsletter, verifyNewsletter } from '../newsletterStatus';
+import { inBody } from './inBody';
 import './HeaderSubscribe.css';
 
 // 상단 오른쪽 [구독하기] 버튼. 누르면 화면 가운데 창이 뜨고, 위쪽 탭으로 구독과 구독 해지를 고른다.
@@ -10,8 +11,6 @@ import './HeaderSubscribe.css';
 export const RESEND_SECONDS = 60;
 // 다른 화면(푸터 등)에서 이 이름의 이벤트를 보내면 구독 창을 연다
 export const OPEN_SUBSCRIBE_EVENT = 'mycookie:open-subscribe';
-
-const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
 
 // 받는 메일의 세 칸. 발송되는 메일의 차례, 제목과 같게 둔다
 const PREVIEW = [
@@ -41,6 +40,8 @@ const FLOWS = {
   },
 };
 
+type FlowKind = keyof typeof FLOWS;
+
 function CloseIcon() {
   return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>;
 }
@@ -49,9 +50,9 @@ function CheckIcon() {
 }
 
 // 한 흐름(구독 또는 해지): email → code → done
-function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
+function Flow({ kind, onClose, onSwitch }: { kind: FlowKind; onClose: () => void; onSwitch: () => void }) {
   const flow = FLOWS[kind];
-  const input = useRef(null);
+  const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState('email');
   const [email, setEmail] = useState('');
   const [agree, setAgree] = useState(false);
@@ -68,7 +69,7 @@ function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
   }, [wait]);
   useEffect(() => { input.current?.focus?.(); }, [step]);
 
-  async function sendCode(event) {
+  async function sendCode(event?: SyntheticEvent) {
     event?.preventDefault();
     if (busy || wait > 0) return;
     setBusy(true); setError('');
@@ -80,7 +81,7 @@ function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
     } finally { setBusy(false); }
   }
 
-  async function confirm(event) {
+  async function confirm(event: SyntheticEvent) {
     event.preventDefault();
     if (busy || !/^\d{6}$/.test(code)) return;
     setBusy(true); setError('');
@@ -149,11 +150,11 @@ function Flow({ kind, onClose, onSwitch }: { kind?; onClose?; onSwitch? }) {
 export default function HeaderSubscribe() {
   const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState('subscribe'); // subscribe, cancel
+  const [mode, setMode] = useState<FlowKind>('subscribe'); // subscribe, cancel
   const [round, setRound] = useState(0); // 창을 다시 열거나 탭을 바꾸면 처음부터
-  const trigger = useRef(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
-  const start = useCallback(next => { setMode(next); setRound(r => r + 1); setOpen(true); }, []);
+  const start = useCallback((next: FlowKind) => { setMode(next); setRound(r => r + 1); setOpen(true); }, []);
   const close = useCallback(() => { setOpen(false); trigger.current?.focus?.(); }, []);
 
   useEffect(() => {
@@ -181,7 +182,7 @@ export default function HeaderSubscribe() {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = event => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { close(); return; }
       if (event.key !== 'Tab') return;
       // 열린 창 안에서만 Tab 초점이 돌게 한다(aria-modal만으로는 배경으로 빠져나간다)
@@ -201,7 +202,7 @@ export default function HeaderSubscribe() {
 
   if (!enabled) return null;
 
-  const pick = next => { if (next !== mode) start(next); };
+  const pick = (next: FlowKind) => { if (next !== mode) start(next); };
 
   return <div className="hs">
     <button ref={trigger} type="button" className="hs-trigger" aria-haspopup="dialog" aria-expanded={open} aria-controls="hs-panel"

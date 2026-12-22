@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { CHANGELOG } from '../data/changelog';
 import { addToShelf, loadShelf, toggleShelf } from '../techBlogShelf';
+import type { NewsArticle } from '../types/news';
 import LineIcon from './LineIcon';
 import './HomeReads.css';
 
@@ -11,23 +12,23 @@ import './HomeReads.css';
 // 이번 주 읽을거리는 매주 LLM이 지난 일주일 글에서 골라 둔 추천(GET /news/picks)을 한 줄 이유와 함께 먼저 쓰고, 추천이 없으면 최신 글을 쓴다.
 // 글을 열면 "읽은 글", 책갈피를 누르면 "나중에 읽기"에 담겨 기술블로그 화면과 같은 기록을 쓴다
 const TONES = ['var(--tone-web)', 'var(--tone-exam)', 'var(--tone-interview)', 'var(--tone-ai)', 'var(--tone-aptitude)', 'var(--tone-cert)', 'var(--tone-news)'];
-const toneOf = name => TONES[[...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES.length];
-const isDevPost = item => item?.url && item?.title && !/뉴스룸|newsroom/i.test(item.source || '');
-const shortDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-const dotDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+const toneOf = (name: string) => TONES[[...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % TONES.length];
+const isDevPost = (item?: NewsArticle | null) => item?.url && item?.title && !/뉴스룸|newsroom/i.test(item.source || '');
+const shortDate = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const dotDate = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
 
-let shared = null; // 띠와 읽을거리가 한 번만 불러오게 같은 요청을 나눠 쓴다
+let shared: Promise<NewsArticle[]> | null = null; // 띠와 읽을거리가 한 번만 불러오게 같은 요청을 나눠 쓴다
 function loadPosts() {
   if (!shared) {
-    shared = api.get('/news', { params: { page: 0, kind: 'tech' }, timeout: 15000 })
+    shared = api.get<{ items?: NewsArticle[] }>('/news', { params: { page: 0, kind: 'tech' }, timeout: 15000 })
       .then(({ data }) => (data?.items || []).filter(isDevPost))
-      .catch(() => []);
+      .catch((): NewsArticle[] => []);
   }
   return shared;
 }
 
 function usePosts() {
-  const [posts, setPosts] = useState(null);
+  const [posts, setPosts] = useState<NewsArticle[] | null>(null);
   useEffect(() => {
     let alive = true;
     loadPosts().then(list => { if (alive) setPosts(list); });
@@ -43,18 +44,18 @@ const weekKey = () => {
   kst.setUTCDate(kst.getUTCDate() - ((kst.getUTCDay() + 6) % 7));
   return kst.toISOString().slice(0, 10);
 };
-let sharedPicks = null;
+let sharedPicks: Promise<NewsArticle[] | null> | null = null;
 let sharedWeek = '';
 function usePicks() {
-  const [picks, setPicks] = useState(undefined);
+  const [picks, setPicks] = useState<NewsArticle[] | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     const week = weekKey();
     if (!sharedPicks || sharedWeek !== week) {
       sharedWeek = week;
-      sharedPicks = api.get('/news/picks', { timeout: 15000 })
+      sharedPicks = api.get<{ items?: NewsArticle[] }>('/news/picks', { timeout: 15000 })
         .then(({ data }) => { const items = (data?.items || []).filter(isDevPost); return items.length >= 3 ? items : null; })
-        .catch(() => null);
+        .catch((): null => null);
     }
     sharedPicks.then(list => { if (alive) setPicks(list); });
     return () => { alive = false; };
@@ -62,17 +63,20 @@ function usePicks() {
   return picks;
 }
 
+// 띠의 한 칸. 사이트 안 소식은 to, 바깥 글은 href와 post가 있다
+interface TickerEntry { key: string; label: string; text: string; to?: string; href?: string; post?: NewsArticle }
+
 /** 히어로 아래 흐르는 소식 띠: 새 기술블로그 글과 최근 패치노트. 마우스를 올리면 멈춘다 */
 export function HomeTicker() {
   const posts = usePosts();
   if (!posts) return <div className="rd-ticker rd-ticker--empty" aria-hidden="true" />;
   const latest = CHANGELOG[0];
-  const entries = [
+  const entries: TickerEntry[] = [
     ...(latest ? [{ key: 'patch', label: '소식', text: `${latest.version} ${latest.title}`, to: '/changelog' }] : []),
     ...posts.slice(0, 7).map(p => ({ key: p.url, label: dotDate(p.publishedAt), text: `${p.company}, ${p.title}`, href: p.url, post: p })),
   ];
   if (entries.length < 2) return null;
-  const row = (copy) => entries.map(e => e.to
+  const row = (copy: string) => entries.map(e => e.to
     ? <Link key={`${copy}${e.key}`} to={e.to} className="rd-tick" tabIndex={copy ? -1 : undefined}><em>{e.label}</em>{e.text}</Link>
     : <a key={`${copy}${e.key}`} href={e.href} target="_blank" rel="noopener noreferrer" className="rd-tick" tabIndex={copy ? -1 : undefined} onClick={() => addToShelf('read', e.post)}><em>{e.label}</em>{e.text}</a>);
   return <div className="rd-ticker" role="region" aria-label="새 소식">
@@ -82,7 +86,7 @@ export function HomeTicker() {
 
 // 회사 이름과 색으로 만든 타일을 먼저 깔고, 대표 이미지가 다 불러와지면 그 위에 서서히 띄운다.
 // 이미지 서버가 응답하지 않거나 늦어도 빈 회색 칸 대신 타일이 보인다. 불러오기에 실패하면 이미지를 뺀다
-function Thumb({ post, big }: { post; big?: boolean }) {
+function Thumb({ post, big }: { post: NewsArticle; big?: boolean }) {
   const [state, setState] = useState('wait'); // wait, ready, broken
   const tone = { '--tone': toneOf(post.company) };
   const photo = post.imageUrl && state !== 'broken';
@@ -100,7 +104,7 @@ function Thumb({ post, big }: { post; big?: boolean }) {
 // 이번 주 읽을거리에 보이는 글 수(크게 하나와 목록 넷)
 const READS = 5;
 // 추천 뒤에 아직 없는 최신 글을 붙여 READS개를 채운다
-const fillReads = (picks, posts) => {
+const fillReads = (picks: NewsArticle[], posts: NewsArticle[] | null) => {
   const seen = new Set(picks.map(p => p.url));
   return [...picks, ...(posts || []).filter(p => !seen.has(p.url))].slice(0, READS);
 };
@@ -116,8 +120,8 @@ export default function HomeReads() {
   const list = picks ? fillReads(picks, posts) : posts;
   if (!list || list.length < 3) return null;
   const [first, ...rest] = list.slice(0, READS);
-  const toggle = post => setSaved(new Set(toggleShelf('saved', post).map(a => a.url)));
-  const open = post => addToShelf('read', post);
+  const toggle = (post: NewsArticle) => setSaved(new Set(toggleShelf('saved', post).map(a => a.url)));
+  const open = (post: NewsArticle) => addToShelf('read', post);
 
   return <section className="mn-section rd" aria-labelledby="rd-title">
     <div className="mn-section-head">

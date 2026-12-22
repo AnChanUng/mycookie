@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import type { FocusEvent as ReactFocusEvent } from 'react';
 import HomeRank from './HomeRank';
 import { buildNotes } from '../heroNotes';
+import type { FeatureNote } from '../heroNotes';
 import './HeroShowcase.css';
 
 // 첫 화면 히어로 오른쪽: 실시간 순위와 "휴대폰 잠금화면 알림"을 10초마다 번갈아 보여 준다.
@@ -13,7 +15,7 @@ export default function HeroShowcase() {
   const [view, setView] = useState('rank');
   // 휴대폰 화면이 나온 횟수. 나올 때마다 소개할 기능 세 가지를 바꾼다
   const [round, setRound] = useState(0);
-  const show = next => { setView(next); if (next === 'phone') setRound(r => r + 1); };
+  const show = (next: string) => { setView(next); if (next === 'phone') setRound(r => r + 1); };
   const notes = buildNotes(round);
   const [hold, setHold] = useState(false);
   const [calm] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -27,7 +29,7 @@ export default function HeroShowcase() {
   const stop = () => setHold(true);
   const go = () => setHold(false);
   // 키보드로 들어온 초점일 때만 멈춘다(마우스로 버튼을 누른 뒤에는 다시 자동으로 넘어간다)
-  const focusIn = e => { if (e.target.matches?.(':focus-visible')) stop(); };
+  const focusIn = (e: ReactFocusEvent<HTMLElement>) => { if (e.target.matches?.(':focus-visible')) stop(); };
 
   return <div className={`hsc${hold ? ' hold' : ''}`} onMouseEnter={stop} onMouseLeave={go} onFocus={focusIn} onBlur={go}>
     <div className="hsc-tabs" role="group" aria-label="오른쪽 화면 고르기">
@@ -59,7 +61,7 @@ function useNow() {
   return now;
 }
 
-function Phone({ notes }: { notes? }) {
+function Phone({ notes }: { notes: FeatureNote[] }) {
   const now = useNow();
   const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
   return <div className="hph" aria-label={`마이쿠키 기능 소개: ${notes.map(n => `${n.app}, ${n.text}`).join(' ')}`} role="img">

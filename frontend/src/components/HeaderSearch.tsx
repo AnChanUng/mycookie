@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
+import { inBody } from './inBody';
 import './HeaderSearch.css';
 
 // 머리말 오른쪽 돋보기. 누르거나 '/', Ctrl+K(맥은 Cmd+K)를 누르면 화면 위에 검색창이 뜨고,
@@ -16,20 +17,23 @@ const GROUPS = [
 ];
 // 기업 기술블로그 글은 검색에 넣지 않는다(기술블로그 화면에서만 원문 링크로 소개한다)
 
-const isTyping = el => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
-const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
+// 검색 결과 하나와 종류별 개수(GET /search)
+interface SearchHit { kind?: string; bank?: string; id: string; title: string; snippet?: string; match?: string; url?: string }
+interface SearchState { query: string; items: SearchHit[] | null; counts: Record<string, number> | null; failed: boolean }
 
-function SearchIcon({ size = 18 }: { size? }) {
+const isTyping = (el: HTMLElement | null) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+
+function SearchIcon({ size = 18 }: { size?: number }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" />
   </svg>;
 }
 
-function SearchPanel({ onClose }: { onClose? }) {
+function SearchPanel({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [input, setInput] = useState('');
-  const [state, setState] = useState({ query: '', items: null, counts: null, failed: false });
+  const [state, setState] = useState<SearchState>({ query: '', items: null, counts: null, failed: false });
   const [active, setActive] = useState(0);
   const query = input.trim().replace(/\s+/g, ' ');
 
@@ -59,13 +63,13 @@ function SearchPanel({ onClose }: { onClose? }) {
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const fullPath = `/search?q=${encodeURIComponent(query)}`;
 
-  const open = useCallback(item => {
+  const open = useCallback((item: SearchHit | null) => {
     onClose();
     if (!item) { navigate(fullPath); return; }
     navigate(item.kind && item.kind !== 'question' && item.url ? item.url : fullPath);
   }, [navigate, fullPath, onClose]);
 
-  const onKeyDown = e => {
+  const onKeyDown = (e: ReactKeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); onClose(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => Math.min(i + 1, flat.length)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
@@ -122,16 +126,16 @@ function SearchPanel({ onClose }: { onClose? }) {
 
 export default function HeaderSearch() {
   const [open, setOpen] = useState(false);
-  const buttonRef = useRef(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
     setOpen(false);
     buttonRef.current?.focus();
   }, []);
 
   useEffect(() => {
-    const onKey = e => {
+    const onKey = (e: KeyboardEvent) => {
       const combo = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
-      if (combo || (e.key === '/' && !isTyping(e.target))) {
+      if (combo || (e.key === '/' && !isTyping(e.target as HTMLElement | null))) {
         e.preventDefault();
         setOpen(true);
       }

@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import TierBadge from './TierBadge';
 import { TIER_NAMES } from '../membership';
 import type { TierKey } from '../types/account';
+import { inBody } from './inBody';
 
 // 순위 제목 옆 "등급 안내" 버튼과 포인트 상점 바로가기. 누르면 순위 올리는 법과 등급별 기준표를 가운데 큰 창으로 보여 준다(웹 화면 기준)
 // 숫자는 지금까지 푼 "서로 다른 문제"의 누적 개수. 기준은 백엔드 등급 계산과 같아야 한다
@@ -21,9 +21,6 @@ const STEPS = [
   ['시험으로 한 번에', '승급 시험에서 95점 이상이면 바로 한 단계 올라가고, 시험으로 얻은 등급은 유지돼요.'],
 ];
 
-// 화면 없이 그리는 검사(react-test-renderer)에는 body가 없어 그 자리에 그린다
-const inBody = node => (typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node);
-
 export default function TierGuide() {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -31,7 +28,7 @@ export default function TierGuide() {
   // 창이 열려 있으면 Esc로 닫는다
   useEffect(() => {
     if (!open || typeof document === 'undefined' || !document.addEventListener) return undefined;
-    const onKey = event => { if (event.key === 'Escape') setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);

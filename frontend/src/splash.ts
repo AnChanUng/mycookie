@@ -10,7 +10,7 @@ function el() {
   return typeof document === 'undefined' ? null : document.getElementById('boot-splash');
 }
 
-function progress(value) {
+function progress(value: number) {
   const bar = el()?.querySelector<HTMLElement>('.boot-bar i');
   if (bar) bar.style.width = `${value}%`;
 }
@@ -32,7 +32,7 @@ function tryFinish() {
 }
 
 /** 첫 화면에 꼭 필요한 데이터를 기다리게 한다. 끝나거나 실패하면 대기를 푼다. */
-export function holdSplash(promise) {
+export function holdSplash(promise: Promise<unknown>) {
   if (done || !el()) return;
   holds += 1;
   progress(75);

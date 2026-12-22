@@ -2,24 +2,27 @@ import { TIER_NAMES } from '../membership';
 import { PROFILE_INTERESTS, SHOP_AVATAR_RARITY, TIER_ORDER, isUnlocked, rarityClass } from '../data/profileOptions';
 import { TIER_COLORS, TIER_FRAMES, TIER_THEMES, frameOf, initialOf, progressOf, themeOf } from '../profileLook';
 
+import type { Membership, Profile, TierKey } from '../types/account';
 import TierBadge from './TierBadge';
 import LineIcon from './LineIcon';
 import './ProfileCard.css';
 import '../styles/profile-frames.css';
 
-const labelOf = key => PROFILE_INTERESTS.find(i => i.key === key)?.label || key;
+type CardUser = { nickname?: string | null };
+
+const labelOf = (key: string) => PROFILE_INTERESTS.find(i => i.key === key)?.label || key;
 
 // 대표 아이콘(고른 이모지 또는 닉네임 첫 글자)과 테두리. 카드, 내 계정 왼쪽 영역이 같이 쓴다
-export function ProfileAvatar({ user, profile, className = '' }: { user?; profile?; className? }) {
+export function ProfileAvatar({ user, profile, className = '' }: { user?: CardUser | null; profile?: Partial<Profile> | null; className?: string }) {
   const frame = frameOf(profile);
-  const rarity = rarityClass(SHOP_AVATAR_RARITY[profile?.avatar]);
+  const rarity = rarityClass((SHOP_AVATAR_RARITY as Record<string, string>)[profile?.avatar]);
   return <span className={`profile-avatar${profile?.avatar ? ' emoji' : ''}${frame ? ` frame-${frame}` : ''}${rarity ? ` avatar-${rarity}` : ''}${className ? ` ${className}` : ''}`} aria-hidden="true">
     {profile?.avatar || initialOf(user)}
   </span>;
 }
 
 // 지금 등급 바로 다음 등급과, 그 등급이 되면 열리는 테마, 테두리
-function nextRewards(tier) {
+function nextRewards(tier: string) {
   const next = TIER_ORDER[TIER_ORDER.indexOf(tier || 'BRONZE') + 1];
   if (!next) return null;
   const items = [...TIER_THEMES.filter(t => t.minTier === next).map(t => `${t.label} 테마`),
@@ -29,14 +32,21 @@ function nextRewards(tier) {
 
 // 프로필 카드. 테마 색 배너 위에 큰 아이콘을 걸친다.
 // compact: 꾸미기 화면의 미리보기(이름, 소개, 관심 분야까지만). 아니면 숫자 칸, 경험치 막대, 등급 보상 모음까지 보여 준다
-export default function ProfileCard({ user, profile, tier, compact = false, label = '내 프로필' }: { user?; profile?; tier?; compact?; label? }) {
+type ProfileCardProps = {
+  user: CardUser;
+  profile: Partial<Profile>;
+  tier?: { membership: Membership | null; loading?: boolean };
+  compact?: boolean;
+  label?: string;
+};
+export default function ProfileCard({ user, profile, tier, compact = false, label = '내 프로필' }: ProfileCardProps) {
   const m = tier?.membership;
   const percent = Math.round(progressOf(m) * 100);
   const initial = initialOf(user);
   const theme = themeOf(profile);
   const frame = frameOf(profile);
   const rewards = m ? nextRewards(m.tier) : null;
-  const lockText = minTier => `${TIER_NAMES[minTier]}부터`;
+  const lockText = (minTier: string) => `${TIER_NAMES[minTier as TierKey]}부터`;
   const unlockedThemes = TIER_THEMES.filter(t => isUnlocked(t.minTier, m?.tier)).length;
   const unlockedFrames = TIER_FRAMES.filter(f => isUnlocked(f.minTier, m?.tier)).length;
 
@@ -107,7 +117,7 @@ export default function ProfileCard({ user, profile, tier, compact = false, labe
                 </li>;
               })}
             </ul>
-            {rewards && <p className="profile-rewards"><span aria-hidden="true">🎁</span> <b style={{ color: TIER_COLORS[rewards.tier] }}>{TIER_NAMES[rewards.tier]}</b>가 되면 열려요: {rewards.items.join(', ')}</p>}
+            {rewards && <p className="profile-rewards"><span aria-hidden="true">🎁</span> <b style={{ color: TIER_COLORS[rewards.tier] }}>{TIER_NAMES[rewards.tier as TierKey]}</b>가 되면 열려요: {rewards.items.join(', ')}</p>}
           </details>
         </>}
       </div>
