@@ -103,7 +103,7 @@ export default function WeakPage() {
   const records = useRecordsVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 기록은 저장소에 있어 바뀐 횟수로만 다시 읽는다
   const s = useMemo(() => collect(), [records]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 위와 같다
   const daily = useMemo(() => dailyWrongRows(), [records]);
 
   if (!s.seen && !daily.length) {

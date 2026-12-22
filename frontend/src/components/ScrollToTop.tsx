@@ -11,6 +11,7 @@ export default function ScrollToTop() {
     if (type === 'POP' || hash) return;
     // 새 화면을 그리기 전에 옮겨 첫 장면부터 맨 위가 보이게 한다. html에 scroll-behavior: smooth가 걸려 있어, 부드럽게 올라가다 새 화면이 그려지며 멈추지 않게 바로 옮긴다
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hash나 이동 방식만 바뀔 때는 보던 자리를 지켜야 해서 화면 주소가 바뀔 때만 돈다
+  }, [pathname]);
   return null;
 }

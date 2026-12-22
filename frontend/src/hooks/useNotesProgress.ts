@@ -64,8 +64,7 @@ export default function useNotesProgress(user) {
       window.removeEventListener('online', refresh);
       window.removeEventListener('focus', refresh);
     };
-    // Account identity is fixed for this mounted instance.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 이 화면이 떠 있는 동안 계정은 그대로다. sync를 넣으면 그릴 때마다 서버와 다시 맞춘다
   }, []);
   return { data, status, toggle: sync, retry: () => sync(), disabled: !user || status === 'loading' || status === 'saving' || status === 'expired' };
 }

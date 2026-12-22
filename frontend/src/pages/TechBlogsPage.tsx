@@ -185,8 +185,7 @@ export default function TechBlogsPage() {
     if (value === q) return undefined;
     const timer = setTimeout(() => update({ q: value, tab: '' }), 350);
     return () => clearTimeout(timer);
-    // update는 setSearch로만 만든 함수라 빼 둔다
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- update는 그릴 때마다 새로 만들어져, 넣으면 기다리는 시간이 계속 처음으로 돌아간다
   }, [draft, q]);
 
   // 이 기기에 기억한 나중에 읽기 · 읽은 글. 다른 탭에서 바꿔도 따라온다
@@ -228,7 +227,7 @@ export default function TechBlogsPage() {
         setState(s => ({ ...s, key: listKey, items: [], error: true }));
       });
     return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listKey에 kind, company, q가 모두 들어 있다. update를 넣으면 그릴 때마다 목록을 다시 받는다
   }, [listKey, attempt]);
 
   // 이번 주 읽을거리(매주 골라 둔 추천). 셋보다 적거나 못 불러오면 쓰지 않는다
