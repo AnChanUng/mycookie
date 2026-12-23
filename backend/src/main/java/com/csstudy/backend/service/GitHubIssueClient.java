@@ -45,6 +45,15 @@ public class GitHubIssueClient {
         return new Issue(res.get("number").asInt(), res.path("html_url").asText(""));
     }
 
+    /** 이 라벨이 붙은 열린 이슈 중 본문에 marker가 든 것이 있는지. 같은 오류를 두 번 올리지 않을 때 쓴다 */
+    public boolean hasOpen(String label, String marker) {
+        JsonNode items = http.exchange("https://api.github.com/repos/" + repo + "/issues?state=open&per_page=100&labels={label}",
+                HttpMethod.GET, new HttpEntity<>(headers()), JsonNode.class, label).getBody();
+        if (items == null) return false;
+        for (JsonNode item : items) if (item.path("body").asText("").contains(marker)) return true;
+        return false;
+    }
+
     private static final Pattern SEQ = Pattern.compile("^#(\\d+)\\s");
 
     /**

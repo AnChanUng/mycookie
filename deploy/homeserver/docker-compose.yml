@@ -114,6 +114,9 @@ x-backend: &backend
     LOUNGE_DELIVERY_THREADS: ${LOUNGE_DELIVERY_THREADS:-16}
     ALERT_ERROR_THRESHOLD: ${ALERT_ERROR_THRESHOLD:-10}
     ALERT_MAIL_FAILURE_THRESHOLD: ${ALERT_MAIL_FAILURE_THRESHOLD:-5}
+    # 고위험 오류를 GitHub 이슈로 올리고, 우리 코드의 오류는 버그 수정 Agent에 넘긴다(docs/bugfix-agent.md)
+    ALERT_ISSUE_ENABLED: ${ALERT_ISSUE_ENABLED:-false}
+    ALERT_ISSUE_AGENT: ${ALERT_ISSUE_AGENT:-false}
     # 자동 임시 차단: 10분에 민감 경로 탐색 · 관리자 접근 거부 10번이면 1시간 동안 API 403(docs/monitoring.md)
     SECURITY_BAN_ENABLED: ${SECURITY_BAN_ENABLED:-true}
     SECURITY_BAN_THRESHOLD: ${SECURITY_BAN_THRESHOLD:-10}

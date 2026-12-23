@@ -1,6 +1,6 @@
 # GitHub Actions 구성
 
-유료 AI API는 쓰지 않는다. 판정 규칙과 여러 곳에서 쓰는 셸 코드는 `.github/scripts/`에 두고, 워크플로에는 언제 무엇을 부르는지만 적는다.
+유료 AI API는 [버그 수정 Agent](bugfix-agent.yml)만 쓴다. 판정 규칙과 여러 곳에서 쓰는 셸 코드는 `.github/scripts/`에 두고, 워크플로에는 언제 무엇을 부르는지만 적는다.
 
 | 파일 | 언제 | 하는 일 |
 |---|---|---|
@@ -11,6 +11,7 @@
 | [release-pr.yml](release-pr.yml) | `dev` 푸시, PR의 CI 완료, 매일 9시 | `dev` → `master` 운영 배포 PR을 열고 목록 갱신 |
 | [triage.yml](triage.yml) | 새 이슈, PR | 담당자와 리뷰어 지정, 이슈 제목에 순번 붙이기 |
 | [mattermost-notify.yml](mattermost-notify.yml) | 새 이슈, 리뷰할 PR, `dev`·`master` CI 실패 | Mattermost 알림 |
+| [bugfix-agent.yml](bugfix-agent.yml) | 저장소 주인이 이슈에 `agent 수정` 라벨을 붙일 때, 수동 실행 | 버그를 고쳐 `dev`로 PR. 검사를 통과하면 `dev`에 자동 병합, 운영 배포는 사람이 승인([문서](../../docs/bugfix-agent.md)) |
 | [site-uptime.yml](site-uptime.yml) | 5분마다 예약(실제로는 몇 시간에 한 번) | 홈서버 밖에서 사이트 확인. 보조 감시 |
 
 ## 고칠 때

@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "cause", "change"],
+  "properties": {
+    "verdict": { "type": "string", "enum": ["fixed", "not_code_bug", "needs_human", "cannot_reproduce"] },
+    "cause": { "type": "string" },
+    "change": { "type": "string" }
+  }
+}
