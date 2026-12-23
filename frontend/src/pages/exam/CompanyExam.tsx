@@ -12,6 +12,7 @@ import { Kind, StatTile } from './QuestionParts';
 import Quiz from './Quiz';
 import { MarkBook, ReviewList, WrongBook } from './ReviewBooks';
 import { isRight, modeLabel, shuffle } from './quizHelpers';
+import { examSize, scorePct } from '../../bankRecords';
 import type { Answers, Back, ExamCompany, ExamQuestion, ExamView, HistoryRow, Progress, QuizInfo, QuizState, ReviewItem, Sections } from './types';
 import '../../styles/hub-list.css';
 
@@ -140,6 +141,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     const isExam = quiz.mode === 'exam' || quiz.mode === 'set'; // 회차 시험도 실전과 똑같이 기록·영역별 채점
     let score = 0;
     const secScore = Object.fromEntries(secKeys.map(k => [k, 0]));
+    const secTotal = Object.fromEntries(secKeys.map(k => [k, quiz.ids.filter(id => byId[id].sec === k).length]));
     const items: ReviewItem[] = [];
     let stats = data.stats;
     quiz.ids.forEach(id => {
@@ -151,12 +153,14 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
       if (ok) { score++; if (q.sec in secScore) secScore[q.sec]++; }
       items.push({ q, a, ok });
     });
+    // 그만둬도 분모는 출제한 문제 수다. 답한 문제만 세면 1문제만 맞혀도 100점이 된다
+    const total = quiz.ids.length;
     if (items.length) {
-      const entry = { at: Date.now(), mode: quiz.mode, sec: quiz.sec, score, total: items.length, sections: isExam ? secScore : undefined };
+      const entry = { at: Date.now(), mode: quiz.mode, sec: quiz.sec, score, total, sections: isExam ? secScore : undefined };
       save(prev => ({ ...prev, stats, history: [...prev.history, entry].slice(-200) }));
       track('exam', window.location.pathname, quiz.mode, { score, total: items.length });
     }
-    setView({ name: 'result', result: { mode: quiz.mode, sec: quiz.sec, score, total: items.length, secScore, items } });
+    setView({ name: 'result', result: { mode: quiz.mode, sec: quiz.sec, score, total, secScore, secTotal, items } });
     window.scrollTo({ top: 0 });
   };
 
@@ -229,7 +233,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
         <div className="exam-score"><span className="big">{r.score}</span><span className="of">/ {r.total}문제 ({r.total ? Math.round(r.score / r.total * 100) : 0}%)</span></div>
         {(r.mode === 'exam' || r.mode === 'set') && (
           <div className="exam-stats">
-            {secKeys.map(k => <StatTile key={k} k={SECTIONS[k].name} v={r.secScore[k]} of={r.items.filter(x => x.q.sec === k).length} />)}
+            {secKeys.map(k => <StatTile key={k} k={SECTIONS[k].name} v={r.secScore[k]} of={r.secTotal[k]} />)}
           </div>
         )}
         <div className="exam-actions">
@@ -275,7 +279,8 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
   const plan = goal && { ...goal, unseen, perDay: Math.ceil(unseen / Math.max(goal.left, 1)) };
 
   const exams = data.history.filter(h => h.mode === 'exam' || h.mode === 'set');
-  const pct = (h: HistoryRow) => Math.round(h.score / h.total * 100);
+  const sizeOf = (h: HistoryRow) => Math.max(h.total, examSize(company, h));
+  const pct = (h: HistoryRow) => scorePct(h, sizeOf(h));
   const scored = exams.filter(h => h.total > 0);
   const best = scored.reduce((b, h) => Math.max(b, pct(h)), 0);
   const last = scored.at(-1);
@@ -329,7 +334,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
           <p className="exam-start-hint">{nextSet ? `모두 ${SETS.length}회` : `${examCount}문제${company.draw ? `(전체 ${Q.length}문제에서 출제)` : ''}`}, 시간 제한 없이 풀고 한 번에 채점해요.{!account() && ' 로그인하면 다른 기기에서도 이어서 풀 수 있어요.'}</p>
         </div>
         {last && <ScoreRing percent={best} label="최고 점수" title={`최고 점수 ${best}%`} rows={[
-          { name: '최근 점수', value: `${last.score} / ${last.total}` },
+          { name: '최근 점수', value: `${last.score} / ${sizeOf(last)}` },
           { name: '응시', value: `${exams.length}회` },
         ]} />}
       </header>

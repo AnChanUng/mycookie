@@ -10,7 +10,7 @@
     "check:usage-insights": "node scripts/check-usage-insights.mjs",
     "check:interview-practice": "node --import ./scripts/extensionless-loader.mjs scripts/check-interview-practice.mjs",
     "check:chatbot-corpus": "node --import ./scripts/extensionless-loader.mjs scripts/export-chatbot.mjs --check",
-    "check:daily-practice": "node scripts/check-daily-practice.mjs",
+    "check:daily-practice": "node --import ./scripts/extensionless-loader.mjs scripts/check-daily-practice.mjs",
     "check:question-details": "node scripts/check-question-details.mjs",
     "check:spring-review": "node --import ./scripts/extensionless-loader.mjs scripts/check-spring-review.mjs",
     "check:practical": "node scripts/check-practical.mjs",

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { COMPANIES, EXAM_CATEGORIES, companyPath } from '../data/examQuestions';
 import { HubHead, HubLinks, HubSection } from '../components/HubList';
-import { readProgress, recentScore } from '../bankRecords';
+import { examSize, readProgress, recentScore, scorePct } from '../bankRecords';
 
 // 전공필기 첫 화면. 분류를 고르는 중간 화면 없이 기업을 바로 보여 주고, 줄의 회차나 모의고사 버튼 한 번으로 시험을 연다.
 // 회차가 있는 기업은 위에 한 줄씩, 나머지는 두 칸으로 촘촘하게 둔다. /exam/category/:category 는 그 분류 탭을 연 같은 화면이다
@@ -22,16 +22,16 @@ const roundLabel = (s, i) => `${s.name.match(/(\d+)\s*회/)?.[1] || i + 1}회`;
 const hasSets = c => c.ready && c.sets?.length > 0;
 
 // 회차마다 마지막으로 본 점수
-function setScores(bank) {
+function setScores(c) {
   const out = {};
-  for (const h of readProgress(bank)?.history || []) {
-    if (h.mode === 'set' && h.total > 0) out[h.sec] = Math.round(h.score / h.total * 100);
+  for (const h of readProgress(c.key)?.history || []) {
+    if (h.mode === 'set' && h.total > 0) out[h.sec] = scorePct(h, examSize(c, h));
   }
   return out;
 }
 
 const roundsRow = c => {
-  const scores = setScores(c.key);
+  const scores = setScores(c);
   return {
     key: c.key, title: c.name, meta: plain(c.meta), more: companyPath(c),
     acts: c.sets.map((s, i) => ({
@@ -43,7 +43,7 @@ const roundsRow = c => {
 
 const examRow = c => {
   if (!c.ready) return { key: c.key, title: c.name, meta: plain(c.meta), acts: [{ label: '준비 중', look: 'off' }] };
-  const sc = recentScore(c.key);
+  const sc = recentScore(c.key, h => examSize(c, h));
   return {
     key: c.key, title: c.name, meta: plain(c.meta), score: sc && `최근 ${sc.pct}점`, more: companyPath(c),
     acts: [{ label: '모의고사', to: `${companyPath(c)}?start=exam`, title: `${c.name} 모의고사`, look: 'line' }],

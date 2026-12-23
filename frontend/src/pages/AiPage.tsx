@@ -7,7 +7,7 @@ import { recentScore } from '../bankRecords';
 const plain = s => s.replace(/\s*·\s*/g, ', ');
 
 export default function AiPage() {
-  const sc = recentScore('ai');
+  const sc = recentScore('ai', () => AI_QUESTIONS.length);
   const stats = [
     { value: Object.keys(AI_SECTIONS).length, label: '과목' },
     { value: AI_QUESTIONS.length, label: '문제' },

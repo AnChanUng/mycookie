@@ -180,7 +180,7 @@ export default function Quiz({ studyBank, byId, stats, mode, sec, title, ids, se
             ? <button className="exam-btn primary" onClick={() => setIdx(idx + 1)}>다음</button>
             : <button className="exam-btn primary" onClick={() => onFinish(quiz, answers, false)}>{isExam ? '제출하고 채점' : '결과 보기'}</button>}
           <span className="spacer" />
-          <button className="exam-btn ghost" onClick={() => { if (confirm('진행 중인 풀이를 종료할까요? 답변한 문제만 기록됩니다.')) onFinish(quiz, answers, true); }}>그만두기</button>
+          <button className="exam-btn ghost" onClick={() => { if (confirm('진행 중인 풀이를 종료할까요? 안 푼 문제는 0점으로 계산해요.')) onFinish(quiz, answers, true); }}>그만두기</button>
         </div>
       </div>
       </div>

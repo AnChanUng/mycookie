@@ -7,11 +7,22 @@ export function readProgress(bank: string): BankProgress | null {
   try { return JSON.parse(localStorage.getItem(`exam-progress:${bank}`) || 'null'); } catch { return null; }
 }
 
-// 최근 모의고사 점수와 응시 횟수. 모의고사를 본 적이 없으면 null
-export function recentScore(bank: string): { pct: number; tries: number } | null {
+// 문제집에서 시험 한 번에 나오는 문제 수. 회차 시험은 그 회차, 모의고사는 뽑는 수(없으면 전체)다
+type ExamBank = { questions?: { set?: string }[]; draw?: Record<string, number> };
+export function examSize(bank: ExamBank, h: { mode?: string; sec?: string }): number {
+  if (h.mode === 'set') return (bank.questions || []).filter(q => q.set === h.sec).length;
+  if (h.mode !== 'exam') return 0;
+  return bank.draw ? Object.values(bank.draw).reduce((n, c) => n + c, 0) : (bank.questions || []).length;
+}
+
+// 점수(%). 예전에는 중간에 그만두면 답한 문제만 세어 저장했으므로, 시험의 문제 수보다 적으면 시험의 문제 수로 나눈다
+export const scorePct = (h: ProgressHistory, size = 0): number => Math.round(h.score / Math.max(h.total, size) * 100);
+
+// 최근 모의고사 점수와 응시 횟수. 모의고사를 본 적이 없으면 null. sizeOf는 그 시험의 문제 수
+export function recentScore(bank: string, sizeOf: (h: ProgressHistory) => number): { pct: number; tries: number } | null {
   const exams = (readProgress(bank)?.history || []).filter(h => (h.mode === 'exam' || h.mode === 'set') && h.total > 0);
   const last = exams.at(-1);
-  return last ? { pct: Math.round(last.score / last.total * 100), tries: exams.length } : null;
+  return last ? { pct: scorePct(last, sizeOf(last)), tries: exams.length } : null;
 }
 
 // 한 번이라도 풀어 본 문제집인지(연습만 했어도 센다)
