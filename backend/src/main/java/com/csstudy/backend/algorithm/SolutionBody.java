@@ -48,6 +48,14 @@ record SolutionBody(String strategy, List<Code> codes, String retro, boolean ret
         }
     }
 
+    /** 블록 번호와 언어를 빼고 글만 견줄 값. 같은 글이면 어디서 왔든 같다 */
+    String mark() {
+        List<Code> plain = codes.stream().filter(c -> !c.text().isBlank()).map(c -> new Code("", "", c.text().strip(), "")).toList();
+        return new SolutionBody("", plain, strategy.strip() + "\0" + retro.strip(), true).version();
+    }
+
+    boolean empty() { return !solved() && strategy.isBlank() && retro.isBlank(); }
+
     /** blocks: 노션 블록 목록. 안쪽 블록은 각 블록의 "_children"에 붙어 있다 */
     static Layout parse(List<JsonNode> blocks) {
         List<String> strategy = new ArrayList<>();

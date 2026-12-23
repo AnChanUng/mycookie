@@ -1,5 +1,7 @@
 package com.csstudy.backend.algorithm;
 
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
@@ -21,9 +23,11 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -34,9 +38,9 @@ import java.util.zip.GZIPInputStream;
 @Slf4j
 class FirstSolutions {
 
-    /** rows: 옮길 풀이, sources: 풀이 저장소 설정(이름=계정/저장소). 환경변수에 적으면 그쪽을 쓴다 */
+    /** rows: 옮길 풀이, sources: 풀이 저장소 설정(이름=계정/저장소). 환경변수에 적으면 그쪽을 쓴다. solutionDb: 노션 풀이 목록 번호 */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Bundle(List<AlgorithmStudy.Import> rows, String sources) {}
+    record Bundle(List<AlgorithmStudy.Import> rows, String sources, String solutionDb) {}
 
     private static final int IV = 12, TAG_BITS = 128;
 
@@ -69,7 +73,7 @@ class FirstSolutions {
 
     @EventListener(ApplicationReadyEvent.class)
     void start() {
-        if (key.isBlank() || file.length == 0) done = true;
+        if (key.isBlank() || file.length == 0 || !study.webOnly()) done = true;
         else worker.scheduleWithFixedDelay(this::fill, 5, 10, TimeUnit.SECONDS);
     }
 
@@ -91,16 +95,24 @@ class FirstSolutions {
             log.warn("예전 풀이 파일을 열지 못했습니다: {}", e.getClass().getSimpleName());
             done = true;
             worker.shutdown();
+        } catch (CookieException e) {
+            // 파일이 잘못됐으면 다시 해도 같다. 그 밖에는 잠시 뒤 다시 한다
+            log.warn("예전 풀이를 채우지 못했습니다: {}", e.getErrorCode());
+            if (e.getErrorCode() != CookieErrorCode.INVALID_REQUEST) return;
+            done = true;
+            worker.shutdown();
         } catch (RuntimeException e) {
             log.warn("예전 풀이를 채우지 못했습니다. 잠시 뒤 다시 합니다: {}", e.getClass().getSimpleName());
         }
     }
 
-    String sources() {
+    String sources() { return read(Bundle::sources); }
+    String solutionDb() { return read(Bundle::solutionDb); }
+
+    private String read(Function<Bundle, String> field) {
         if (key.isBlank() || file.length == 0) return "";
         try {
-            String sources = open().sources();
-            return sources == null ? "" : sources;
+            return Objects.requireNonNullElse(field.apply(open()), "");
         } catch (IOException | GeneralSecurityException e) {
             return "";
         }
