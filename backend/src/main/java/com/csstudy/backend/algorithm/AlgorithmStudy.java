@@ -85,6 +85,7 @@ public class AlgorithmStudy {
     private int seen, skipped;
     private String pageProblem = "";
     private volatile Instant lastFull = Instant.EPOCH;
+    private volatile String solutionProblem = "";
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
     private Instant wrongSince = Instant.EPOCH;
@@ -111,7 +112,7 @@ public class AlgorithmStudy {
     }
 
     private boolean enabled() { return notion.enabled() && !problemDb.isEmpty(); }
-    private boolean webOnly() { return solutionDb.isEmpty(); }
+    boolean webOnly() { return solutionDb.isEmpty(); }
     /** 서버를 켠 뒤 노션을 끝까지 한 번 읽었는지 */
     boolean ready() { return enabled() && !lastFull.equals(Instant.EPOCH); }
     String editCode() { return editCode; }
@@ -198,7 +199,14 @@ public class AlgorithmStudy {
         return false;
     }
 
-    Status status() { requireEnabled(); return status; }
+    Status status() {
+        requireEnabled();
+        Status now = status;
+        return now.problem().isEmpty() ? new Status(now.syncedAt(), solutionProblem, now.pages(), now.skipped()) : now;
+    }
+
+    /** 노션 풀이를 따로 읽는 쪽에서 생긴 문제. 없으면 빈 글 */
+    void solutionProblem(String problem) { solutionProblem = problem; }
 
     private static int removeMissing(List<String> stored, List<JsonNode> rows, java.util.function.Consumer<String> delete) {
         Set<String> alive = rows.stream().map(r -> r.path("id").asText()).collect(Collectors.toSet());
@@ -446,7 +454,17 @@ public class AlgorithmStudy {
                         || codes.stream().anyMatch(c -> c.text().length() > CODE_LIMIT) || strategy.length() > CODE_LIMIT || retro.length() > CODE_LIMIT) {
                     throw new CookieException(CookieErrorCode.INVALID_REQUEST);
                 }
-                if (!problems.existsById(row.problemId()) || best(row.problemId()).containsKey(member)) continue;
+                if (!problems.existsById(row.problemId())) continue;
+                SolutionBody body = new SolutionBody(strategy, codes, retro, true);
+                AlgorithmSolution old = best(row.problemId()).get(member);
+                if (old != null) {
+                    // 옮긴 뒤 고치지 않은 풀이만 노션을 따라가게 표시한다
+                    if (old.getNotionMark() == null && read(old.getBody()).mark().equals(body.mark())) {
+                        old.setNotionMark(body.mark());
+                        solutions.save(old);
+                    }
+                    continue;
+                }
                 AlgorithmSolution next = new AlgorithmSolution();
                 next.setId(UUID.randomUUID().toString());
                 next.setProblemId(row.problemId());
@@ -454,7 +472,8 @@ public class AlgorithmStudy {
                 next.setResult(cut(Objects.toString(row.result(), ""), 200));
                 next.setTimeSpent(cut(Objects.toString(row.timeSpent(), ""), 200));
                 next.setComplexity(cut(Objects.toString(row.complexity(), ""), 200));
-                fill(next, new SolutionBody(strategy, codes, retro, true));
+                fill(next, body);
+                next.setNotionMark(body.mark());
                 next.setAnnounced(next.isSolved());
                 solutions.save(next);
                 added++;
@@ -464,6 +483,65 @@ public class AlgorithmStudy {
             lock.unlock();
         }
         return added;
+    }
+
+    /**
+     * 풀이를 여기에만 저장할 때, 노션 풀이 페이지 하나를 받아 온다. 지금 스터디원의 풀이만 받고,
+     * 화면에서 고친 풀이는 덮어쓰지 않는다. 바뀌었으면 true
+     */
+    boolean take(JsonNode page) {
+        JsonNode props = page.path("properties");
+        List<String> people = options(props.path("담당자"));
+        String member = cut(people.isEmpty() ? title(props) : people.get(0), 100), id = page.path("id").asText();
+        String problemId = props.path("문제").path("relation").path(0).path("id").asText(null);
+        Instant edited = Instant.parse(page.path("last_edited_time").asText()), reading = clock.instant();
+        if (problemId == null || !problems.existsById(problemId) || !members().contains(member)) return false;
+        AlgorithmSolution seen = best(problemId).get(member);
+        if (seen != null && id.equals(seen.getNotionPage()) && edited.plus(SETTLE).isBefore(seen.getNotionReadAt())) return false;
+        SolutionBody raw = SolutionBody.parse(notion.blocks(id)).body();
+        SolutionBody body = new SolutionBody(raw.strategy(), raw.codes(), raw.retro(), true);
+        if (body.empty() && seen == null) return false;
+
+        boolean fresh;
+        AlgorithmSolution next;
+        lock();
+        try {
+            AlgorithmSolution mine = best(problemId).get(member);
+            SolutionBody now = mine == null ? null : read(mine.getBody());
+            boolean same = now != null && now.mark().equals(body.mark());
+            if (mine != null && !same) {
+                // 화면에서 고쳤거나, 다른 페이지에서 온 풀이거나, 푼 코드가 사라지는 경우에는 지금 내용을 둔다
+                boolean untouched = now.empty() || now.mark().equals(mine.getNotionMark());
+                boolean other = mine.getNotionPage() != null && !mine.getNotionPage().equals(id);
+                if (!untouched || now.solved() && (other || !body.solved())) return false;
+            }
+            next = mine == null ? new AlgorithmSolution() : mine;
+            if (mine == null) {
+                next.setId(UUID.randomUUID().toString());
+                next.setProblemId(problemId);
+                next.setMember(member);
+            }
+            if (!same) {
+                fill(next, body);
+                next.setResult(cut(String.join(", ", options(props.path("스스로 품"))), 200));
+                next.setTimeSpent(cut(rich(props.path("걸린시간")), 200));
+                next.setComplexity(cut(rich(props.path("시간복잡도")), 200));
+            }
+            next.setNotionPage(id);
+            next.setNotionMark(body.mark());
+            next.setNotionReadAt(reading);
+            boolean first = next.isSolved() && !next.isAnnounced();
+            // 연결하기 전에 써 둔 풀이는 조용히 넣는다
+            fresh = first && !edited.isBefore(reading.minus(QUIET_AGE));
+            if (first) next.setAnnounced(true);
+            solutions.save(next);
+            if (same) return false;
+            version.incrementAndGet();
+        } finally {
+            lock.unlock();
+        }
+        if (fresh) announce(next.getId());
+        return true;
     }
 
     private void lock() {

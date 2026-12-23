@@ -21,9 +21,11 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 
 /**
@@ -34,9 +36,9 @@ import java.util.zip.GZIPInputStream;
 @Slf4j
 class FirstSolutions {
 
-    /** rows: 옮길 풀이, sources: 풀이 저장소 설정(이름=계정/저장소). 환경변수에 적으면 그쪽을 쓴다 */
+    /** rows: 옮길 풀이, sources: 풀이 저장소 설정(이름=계정/저장소). 환경변수에 적으면 그쪽을 쓴다. solutionDb: 노션 풀이 목록 번호 */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Bundle(List<AlgorithmStudy.Import> rows, String sources) {}
+    record Bundle(List<AlgorithmStudy.Import> rows, String sources, String solutionDb) {}
 
     private static final int IV = 12, TAG_BITS = 128;
 
@@ -96,11 +98,13 @@ class FirstSolutions {
         }
     }
 
-    String sources() {
+    String sources() { return read(Bundle::sources); }
+    String solutionDb() { return read(Bundle::solutionDb); }
+
+    private String read(Function<Bundle, String> field) {
         if (key.isBlank() || file.length == 0) return "";
         try {
-            String sources = open().sources();
-            return sources == null ? "" : sources;
+            return Objects.requireNonNullElse(field.apply(open()), "");
         } catch (IOException | GeneralSecurityException e) {
             return "";
         }

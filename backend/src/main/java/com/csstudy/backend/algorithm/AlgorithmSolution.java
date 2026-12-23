@@ -23,4 +23,8 @@ class AlgorithmSolution {
     @Column(nullable = false) private Instant editedAt;
     // 노션에서 이 내용을 읽기 시작한 시각
     @Column(nullable = false) private Instant syncedAt;
+    // 아래 셋은 풀이를 여기에만 저장할 때, 노션에서 가져온 내용을 화면에서 고쳤는지 가리는 데 쓴다. 노션에서 온 적이 없으면 비어 있다
+    @Column(length = 36) private String notionPage;
+    @Column(length = 40) private String notionMark;
+    private Instant notionReadAt;
 }
