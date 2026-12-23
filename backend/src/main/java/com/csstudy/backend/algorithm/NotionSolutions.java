@@ -12,6 +12,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -26,7 +29,7 @@ import java.util.function.BooleanSupplier;
 class NotionSolutions {
 
     // 아직 연결되지 않았으면 자주 두드리지 않는다
-    private static final Duration NOT_SHARED = Duration.ofMinutes(5), TROUBLE = Duration.ofMinutes(1);
+    private static final Duration NOT_SHARED = Duration.ofMinutes(5), TROUBLE = Duration.ofMinutes(1), FULL_EVERY = Duration.ofHours(1);
     // 노션의 고친 시각은 분 단위라 조금 겹쳐 읽는다
     private static final Duration OVERLAP = Duration.ofMinutes(3);
 
@@ -40,7 +43,7 @@ class NotionSolutions {
         thread.setDaemon(true);
         return thread;
     });
-    private Instant since, restUntil = Instant.EPOCH;
+    private Instant since = Instant.EPOCH, lastFull = Instant.EPOCH, restUntil = Instant.EPOCH;
     private String lastProblem = "";
 
     @Autowired
@@ -69,21 +72,32 @@ class NotionSolutions {
         if (!study.ready() || !filled.getAsBoolean() || began.isBefore(restUntil)) return;
         String problem = "";
         try {
-            String from = since == null ? null : since.minus(OVERLAP).truncatedTo(ChronoUnit.MINUTES).toString();
-            for (JsonNode page : notion.query(database, from)) {
+            // 문제나 사람이 나중에 생겨 지나친 페이지를 놓치지 않게 가끔 전체를 본다. 이미 읽은 페이지는 다시 읽지 않는다
+            boolean full = Duration.between(lastFull, began).compareTo(FULL_EVERY) >= 0;
+            List<JsonNode> pages = new ArrayList<>(notion.query(database, full ? null : since.minus(OVERLAP).truncatedTo(ChronoUnit.MINUTES).toString()));
+            // 한 문제에 페이지가 여러 장이면 나중에 고친 것을 먼저 받는다
+            pages.sort(Comparator.comparing((JsonNode p) -> p.path("last_edited_time").asText()).reversed());
+            for (JsonNode page : pages) {
                 try {
                     study.take(page);
                 } catch (NotionClient.NotionException e) {
-                    if (e.status != 400 && e.status != 404) throw e; // 이 페이지만 읽을 수 없으면 나머지는 옮긴다
+                    if (e.status == 0 || e.status == 401 || e.status == 403 || e.status == 429) throw e;
+                    // 이 페이지만 읽을 수 없으면 나머지는 옮긴다
+                    if (e.status != 400 && e.status != 404) problem = "풀이 한 장: 노션 응답 " + e.status;
+                } catch (RuntimeException e) {
+                    problem = "풀이 한 장: " + e.getClass().getSimpleName();
                 }
             }
-            since = began;
+            if (problem.isEmpty()) {
+                since = began;
+                if (full) lastFull = began;
+            } else restUntil = clock.instant().plus(TROUBLE);
         } catch (NotionClient.NotionException e) {
             problem = "풀이 목록: 노션 응답 " + e.status;
-            restUntil = began.plus(e.status == 404 || e.status == 403 ? NOT_SHARED : TROUBLE);
+            restUntil = clock.instant().plus(e.status == 404 || e.status == 403 ? NOT_SHARED : TROUBLE);
         } catch (RuntimeException e) {
             problem = "풀이 목록: " + e.getClass().getSimpleName();
-            restUntil = began.plus(TROUBLE);
+            restUntil = clock.instant().plus(TROUBLE);
         }
         if (!problem.isEmpty() && !problem.equals(lastProblem)) log.warn("노션 풀이를 읽지 못했습니다. {}", problem);
         lastProblem = problem;

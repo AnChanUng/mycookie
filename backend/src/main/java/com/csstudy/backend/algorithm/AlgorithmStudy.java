@@ -58,6 +58,7 @@ public class AlgorithmStudy {
     // 노션의 고친 시각은 분 단위라, 방금 고친 페이지는 시각이 같아도 다시 읽는다
     private static final Duration SETTLE = Duration.ofMinutes(3);
     private static final Duration QUIET_AGE = Duration.ofHours(1);
+    private static final String BY_HAND = "by-hand";
     private static final int CODE_LIMIT = 100_000, RETRO_LIMIT = 20_000, BLOCK_LIMIT = 100, IMPORT_LIMIT = 500;
     // 편집 코드가 숫자 4자리여도 하나씩 넣어 맞히지 못하게, 누가 넣었든 하루에 이만큼 틀리면 고치기를 막는다
     private static final int WRONG_LIMIT = 20;
@@ -368,10 +369,13 @@ public class AlgorithmStudy {
     }
 
     /** 화면에서 고친 코드와 회고를 노션에 쓰고, 노션에 남은 결과를 돌려준다 */
-    Detail save(String problemId, Edit edit) { return save(problemId, edit, false); }
+    Detail save(String problemId, Edit edit) { return save(problemId, edit, false, true); }
 
-    // quiet: 예전 풀이를 한꺼번에 넣을 때는 풀었다고 알리지 않는다
-    Detail save(String problemId, Edit edit, boolean quiet) {
+    /** 풀이 저장소에서 가져온 코드. quiet: 예전 풀이를 한꺼번에 넣을 때는 풀었다고 알리지 않는다 */
+    Detail saveFromGithub(String problemId, Edit edit, boolean quiet) { return save(problemId, edit, quiet, false); }
+
+    // byHand: 사람이 화면에서 고쳤으면 그 뒤로 노션 내용으로 덮어쓰지 않는다
+    private Detail save(String problemId, Edit edit, boolean quiet, boolean byHand) {
         requireEnabled();
         String code = Objects.toString(edit.code(), "").replace("\r\n", "\n"), member = Objects.toString(edit.member(), "").strip();
         String retro = edit.retro() == null ? null : edit.retro().replace("\r\n", "\n");
@@ -384,7 +388,10 @@ public class AlgorithmStudy {
             AlgorithmSolution mine = best(problemId).get(member);
             if (mine == null && !members().contains(member)) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
             if (webOnly()) {
+                boolean untouched = mine == null || untouched(mine);
                 AlgorithmSolution next = keep(problemId, member, mine, edit, code, retro);
+                if (byHand) next.setNotionMark(BY_HAND);
+                else if (untouched) next.setNotionMark(read(next.getBody()).mark());
                 page = next.getId();
                 fresh = next.isSolved() && !next.isAnnounced() && !solutions.existsByProblemIdAndMemberAndAnnouncedTrue(problemId, member);
                 if (fresh) next.setAnnounced(true);
@@ -509,11 +516,11 @@ public class AlgorithmStudy {
             AlgorithmSolution mine = best(problemId).get(member);
             SolutionBody now = mine == null ? null : read(mine.getBody());
             boolean same = now != null && now.mark().equals(body.mark());
+            boolean other = mine != null && mine.getNotionPage() != null && !mine.getNotionPage().equals(id);
+            if (same && other) return false;
             if (mine != null && !same) {
                 // 화면에서 고쳤거나, 다른 페이지에서 온 풀이거나, 푼 코드가 사라지는 경우에는 지금 내용을 둔다
-                boolean untouched = now.empty() || now.mark().equals(mine.getNotionMark());
-                boolean other = mine.getNotionPage() != null && !mine.getNotionPage().equals(id);
-                if (!untouched || now.solved() && (other || !body.solved())) return false;
+                if (!untouched(mine) || now.solved() && (other || !body.solved())) return false;
             }
             next = mine == null ? new AlgorithmSolution() : mine;
             if (mine == null) {
@@ -522,7 +529,7 @@ public class AlgorithmStudy {
                 next.setMember(member);
             }
             if (!same) {
-                fill(next, body);
+                fill(next, now == null ? body : keepIds(now, body));
                 next.setResult(cut(String.join(", ", options(props.path("스스로 품"))), 200));
                 next.setTimeSpent(cut(rich(props.path("걸린시간")), 200));
                 next.setComplexity(cut(rich(props.path("시간복잡도")), 200));
@@ -542,6 +549,37 @@ public class AlgorithmStudy {
         }
         if (fresh) announce(next.getId());
         return true;
+    }
+
+    // 노션이나 풀이 저장소에서 온 그대로인지
+    private boolean untouched(AlgorithmSolution s) {
+        if (BY_HAND.equals(s.getNotionMark())) return false;
+        SolutionBody body = read(s.getBody());
+        return body.empty() || body.mark().equals(s.getNotionMark());
+    }
+
+    // 리뷰는 코드 번호에 달려 있어, 같은 자리의 코드는 노션에서 새로 받아도 쓰던 번호를 지킨다
+    private static SolutionBody keepIds(SolutionBody now, SolutionBody next) {
+        List<SolutionBody.Code> left = new ArrayList<>(now.codes());
+        String[] ids = new String[next.codes().size()];
+        for (int step = 0; step < 3; step++) {
+            for (int i = 0; i < ids.length; i++) {
+                if (ids[i] != null) continue;
+                SolutionBody.Code code = next.codes().get(i);
+                SolutionBody.Code old = null;
+                if (step == 2) old = left.isEmpty() ? null : left.get(0);
+                else for (SolutionBody.Code c : left) if (step == 0 ? c.id().equals(code.id()) : c.text().strip().equals(code.text().strip())) { old = c; break; }
+                if (old == null) continue;
+                ids[i] = old.id();
+                left.remove(old);
+            }
+        }
+        List<SolutionBody.Code> codes = new ArrayList<>();
+        for (int i = 0; i < ids.length; i++) {
+            SolutionBody.Code c = next.codes().get(i);
+            codes.add(new SolutionBody.Code(ids[i] == null ? c.id() : ids[i], c.language(), c.text(), c.label()));
+        }
+        return new SolutionBody(next.strategy(), List.copyOf(codes), next.retro(), next.retroEditable());
     }
 
     private void lock() {

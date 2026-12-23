@@ -117,4 +117,40 @@ class NotionSolutionsTest {
         assertThat(code(two, "가")).isEqualTo(kept);
         assertThat(solutions.count()).isEqualTo(3);
     }
+
+    @Test
+    void 저장소에서_온_풀이는_노션을_따라가고_코드_번호는_그대로다() {
+        study.saveFromGithub(two, new AlgorithmStudy.Edit("가", null, "github", "java", null, null), true);
+        String id = study.detail(two).solutions().get(0).codes().get(0).id();
+        String page = notion.solution(two, "가", blocks("notion"));
+        service.tick();
+        assertThat(code(two, "가")).isEqualTo("notion");
+        assertThat(study.detail(two).solutions().get(0).codes().get(0).id()).as("리뷰가 달린 번호").isEqualTo(id);
+        assertThat(page).isNotEmpty();
+    }
+
+    @Test
+    void 화면에서_지운_풀이는_노션에서_되살아나지_않는다() {
+        notion.solution(one, "가", blocks("class A {}"));
+        AlgorithmStudy.Solution edit = study.detail(one).solutions().get(0);
+        study.save(one, new AlgorithmStudy.Edit("가", edit.codes().get(0).id(), "", "java", null, edit.base()));
+        service.tick();
+        assertThat(code(one, "가")).isEmpty();
+    }
+
+    @Test
+    void 문제가_늦게_생긴_풀이도_한_시간_안에_받는다() {
+        notion.solution(two, "가", blocks("a"));
+        notion.solution(two, "나", blocks("b"));
+        service.tick();
+        later(Duration.ofHours(2));
+        String late = notion.problem("나중 문제", "week3");
+        notion.solution(late, "가", blocks("late"));
+        service.tick();
+        assertThat(solutions.count()).as("문제가 아직 없다").isEqualTo(4);
+        study.sync();
+        later(Duration.ofHours(1));
+        service.tick();
+        assertThat(code(late, "가")).isEqualTo("late");
+    }
 }

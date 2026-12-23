@@ -1,5 +1,7 @@
 package com.csstudy.backend.algorithm;
 
+import com.csstudy.backend.exception.CookieErrorCode;
+import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
@@ -71,7 +73,7 @@ class FirstSolutions {
 
     @EventListener(ApplicationReadyEvent.class)
     void start() {
-        if (key.isBlank() || file.length == 0) done = true;
+        if (key.isBlank() || file.length == 0 || !study.webOnly()) done = true;
         else worker.scheduleWithFixedDelay(this::fill, 5, 10, TimeUnit.SECONDS);
     }
 
@@ -91,6 +93,12 @@ class FirstSolutions {
             worker.shutdown();
         } catch (IOException | GeneralSecurityException e) {
             log.warn("예전 풀이 파일을 열지 못했습니다: {}", e.getClass().getSimpleName());
+            done = true;
+            worker.shutdown();
+        } catch (CookieException e) {
+            // 파일이 잘못됐으면 다시 해도 같다. 그 밖에는 잠시 뒤 다시 한다
+            log.warn("예전 풀이를 채우지 못했습니다: {}", e.getErrorCode());
+            if (e.getErrorCode() != CookieErrorCode.INVALID_REQUEST) return;
             done = true;
             worker.shutdown();
         } catch (RuntimeException e) {
