@@ -3,6 +3,7 @@ import type { ExamQuestion, QuestionBank } from './types/question';
 import { ACCOUNT_BANKS } from './accountRecords';
 import { allQuestions } from './data/examQuestions';
 import { CS_NOTES } from './data/csNotes';
+import { firstTryRight } from './firstTry';
 import { DAILY_BANK } from './dailyPracticeRecords';
 
 // 이 브라우저에 쌓인 학습 기록(문제은행 · 학습 메일 문제 · 전공노트)을 한 번에 요약한다. 내 학습 · 메인 화면이 같이 쓴다.
@@ -22,12 +23,13 @@ export function collectLearning(user?: Account | null) {
   const areas = new Map<string, { name: string; c: number; w: number }>();
   const days = new Set<number>();
   const recent: { id: string; title: string; bank: string; ok: boolean; at: number }[] = [];
-  let attempts = 0, correct = 0, solved = 0, wrongOpen = 0, week = 0;
+  let correct = 0, solved = 0, wrongOpen = 0, week = 0;
   const now = Date.now();
   const add = (key: string, id: string, s: QuestionStat, title: string, bankName: string, areaName: string) => {
     const c = Math.max(0, Number(s?.c) || 0), w = Math.max(0, Number(s?.w) || 0);
     if (!(c + w)) return;
-    solved++; attempts += c + w; correct += c;
+    const right = firstTryRight(s);
+    solved++; if (right) correct++;
     if (s.last === 'w') wrongOpen++;
     if (s.at) {
       days.add(kstDay(s.at));
@@ -35,7 +37,7 @@ export function collectLearning(user?: Account | null) {
       recent.push({ id: `${key}:${id}`, title, bank: bankName, ok: s.last !== 'w', at: s.at });
     }
     const a = areas.get(areaName) || { name: areaName, c: 0, w: 0 };
-    a.c += c; a.w += w;
+    if (right) a.c++; else a.w++;
     areas.set(areaName, a);
   };
   for (const bank of ACCOUNT_BANKS as QuestionBank[]) {
@@ -68,8 +70,8 @@ export function collectLearning(user?: Account | null) {
 
   recent.sort((a, b) => b.at - a.at);
   return {
-    attempts, correct, solved, wrongOpen, week, streak,
-    rate: attempts ? Math.round(correct / attempts * 100) : null,
+    correct, solved, wrongOpen, week, streak,
+    rate: solved ? Math.round(correct / solved * 100) : null,
     weak, recent: recent.slice(0, 5), notesDone,
   };
 }

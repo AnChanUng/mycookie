@@ -49,7 +49,7 @@ import { DAILY_BANK, recordDailyStat } from '../src/dailyPracticeRecords.ts';
 assert.equal(DAILY_BANK, 'daily');
 let stats = recordDailyStat(undefined, 7, 2, '네트워크', '문제 제목', false, 500);
 stats = recordDailyStat(stats, 7, 2, '네트워크', '문제 제목', true, 600);
-assert.deepEqual(stats['7.2'], { c: 1, w: 1, last: 'r', at: 600, theme: '네트워크', title: '문제 제목' }, '횟수와 마지막 결과, 제목, 주제');
+assert.deepEqual(stats['7.2'], { c: 1, w: 1, first: 'w', last: 'r', at: 600, theme: '네트워크', title: '문제 제목' }, '횟수와 마지막 결과, 제목, 주제');
 stats = recordDailyStat(stats, 7, 3, '네트워크', '다른 문제', false, 700);
 assert.equal(stats['7.3'].last, 'w');
 assert.equal(Object.keys(stats).length, 2, '다른 문항은 따로 센다');

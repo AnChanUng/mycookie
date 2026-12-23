@@ -1,3 +1,4 @@
+import { firstTryOf } from './firstTry';
 import type { QuestionStat, Stats } from './types/account';
 // 학습 메일 "오늘 주제 5문제"의 풀이 기록. 오답노트에서 틀린 문제를 다시 보려고 문제 본문까지 이 브라우저에 저장한다.
 // 문제는 150개뿐이라 작고, 같은 문제를 다시 맞히면 오답에서 빠진다
@@ -43,6 +44,7 @@ export function recordDailyStat(stats: Stats | undefined, day: number | string, 
     [id]: {
       c: (Number(prev.c) || 0) + (correct ? 1 : 0),
       w: (Number(prev.w) || 0) + (correct ? 0 : 1),
+      first: firstTryOf(prev, correct),
       last: correct ? 'r' : 'w',
       at,
       theme,

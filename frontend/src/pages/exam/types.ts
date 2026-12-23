@@ -17,7 +17,7 @@ export type Back = { to: string; label: string };
 /** 채점 결과 한 줄 */
 export type ReviewItem = { q: ExamQuestion; a: ExamAnswer | undefined; ok: boolean };
 export type ExamResult = {
-  mode: string; sec?: string; score: number; total: number; secScore: Record<string, number>; items: ReviewItem[];
+  mode: string; sec?: string; score: number; total: number; secScore: Record<string, number>; secTotal: Record<string, number>; items: ReviewItem[];
 };
 /** 이어서 풀기로 저장하는 진행 상태 */
 export type QuizState = {
