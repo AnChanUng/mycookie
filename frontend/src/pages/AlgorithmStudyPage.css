@@ -76,6 +76,39 @@
 .as-head h1 { margin: 0; font-size: 1.6rem; font-weight: 800; overflow-wrap: anywhere; }
 .as-head span { font-size: .86rem; color: var(--text-tertiary); }
 .as-head a, .as-page .algo-sol-head a { font-size: .82rem; font-weight: 700; color: var(--accent-blue); text-decoration: none; }
+.as-tabs .as-wall-open { margin-left: auto; border-color: var(--text-primary); background: var(--text-primary); color: var(--bg-primary); }
+.as-tabs .as-wall-open:hover { border-color: var(--accent-blue); background: var(--accent-blue); color: #fff; }
+/* 모두의 코드를 한 화면에. 넓으면 한 줄에 3칸, 좁으면 2칸까지 두고, 휴대폰에서는 한 줄로 쌓는다 */
+.as-wall { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: var(--bg-secondary); color: var(--text-primary); outline: 0; }
+.as-wall > header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.as-wall > header > p { margin: 0 8px 0 0; font-size: .84rem; font-weight: 600; color: var(--text-secondary); }
+.as-wall h2 { min-width: 0; margin: 0; font-size: 1.05rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-wall > header > * { flex: none; }
+.as-wall > header > h2 { flex: 1; }
+.as-wall .as-btn { text-decoration: none; }
+.as-wall-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; padding: 0 12px 12px; }
+.as-wall-grid.n1 { grid-template-columns: minmax(0, 1fr); }
+.as-wall-grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.as-wall section { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 1px solid var(--ds-line-strong); border-top: 3px solid var(--who); border-radius: 10px; background: var(--bg-primary); overflow: hidden; position: relative; }
+.as-wall h3 { position: absolute; top: 0; left: 12px; display: flex; align-items: center; height: 36px; margin: 0; font-size: .9rem; font-weight: 800; }
+.as-wall h3 i { width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--who); }
+.as-wall section > div { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.as-wall .as-code { flex: 1 0 140px; min-height: 0; display: flex; flex-direction: column; }
+.as-wall .as-code:only-child { flex-shrink: 1; }
+.as-wall .as-code-head { flex: none; min-height: 36px; padding: 0 8px 0 12px; box-sizing: border-box; }
+.as-wall .as-code:first-child .as-code-head { padding-left: 100px; }
+.as-wall .as-code-head .as-btn { min-height: 26px; }
+.as-wall .algo-code { flex: 1; min-height: 0; padding: 8px 0; }
+.as-wall .as-none { margin: auto; }
+@media (max-width: 1099px) { .as-wall-grid.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 699px) {
+  .as-wall > header { flex-wrap: wrap; }
+  .as-wall > header > p { order: 1; width: 100%; margin: 0; }
+  .as-wall-grid:is(.n1, .n2, .n3) { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
+  .as-wall section > div, .as-wall .as-code { flex: none; }
+  .as-wall .algo-code { max-height: 60vh; }
+  .as-tabs .as-wall-open { margin-left: 0; }
+}
 .as-codes { display: grid; gap: 14px; margin-top: 16px; align-items: start; }
 .as-codes > [hidden] { display: none; }
 .as-code-head { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: .78rem; }
