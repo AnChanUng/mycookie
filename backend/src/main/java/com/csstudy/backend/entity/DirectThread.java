@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "direct_threads", uniqueConstraints = @UniqueConstraint(columnNames = {"low_user", "high_user"}))
+@Table(name = "direct_threads", indexes = @Index(name = "ix_direct_threads_high_user", columnList = "high_user"), uniqueConstraints = @UniqueConstraint(columnNames = {"low_user", "high_user"}))
 @Getter @Setter @NoArgsConstructor
 public class DirectThread {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)

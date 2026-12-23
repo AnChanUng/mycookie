@@ -5,7 +5,7 @@ import lombok.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "direct_messages", indexes = @Index(columnList = "thread_id,id"), uniqueConstraints = @UniqueConstraint(columnNames = {"sender_id", "client_id"}))
+@Table(name = "direct_messages", indexes = {@Index(columnList = "thread_id,id"), @Index(name = "ix_direct_messages_unread", columnList = "thread_id,read_at")}, uniqueConstraints = @UniqueConstraint(columnNames = {"sender_id", "client_id"}))
 @Getter @Setter @NoArgsConstructor
 public class DirectMessage {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;

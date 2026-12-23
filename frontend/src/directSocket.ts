@@ -9,7 +9,8 @@ export type DirectEvent =
   | { type: 'ready' }     // 붙었다. 끊긴 동안 놓친 것을 다시 읽는다
   | { type: 'down' }
   | { type: 'threads' }   // 대화 목록이 바뀌었다
-  | { type: 'message'; threadId: number; message: DirectMessage }
+  | { type: 'message'; threadId: number; message: DirectMessage; unread?: number }   // unread는 받은 사람에게만 온다
+  | { type: 'read'; threadId: number; unread: number }
   | { type: 'reactions'; threadId: number };
 type Listener = (event: DirectEvent) => void;
 type Frame = DirectEvent | { type: 'ping' } | { type: 'denied' }
@@ -116,6 +117,24 @@ export function joinDirect(listener: Listener): () => void {
     failures = 0;
     close();
   };
+}
+
+// 대화 목록 한 줄(GET /direct)
+export interface DirectThread { id: number; nickname: string; friendship: string; unread: number; lastText?: string; lastAt?: string; lastMine?: boolean }
+
+// 읽음과 새 메시지가 겹치면 받은 안 읽은 수가 어긋날 수 있다. 소식이 이만큼 잠잠해지면 목록을 한 번 조회해 맞춘다
+export const SETTLE_MS = 5_000;
+
+/** 받은 소식을 목록에 바로 반영한다. 메시지마다 목록을 다시 조회하지 않으려는 것이고, 반영할 수 없으면 null이라 다시 조회한다. */
+export function applyDirect(rows: DirectThread[], event: DirectEvent): DirectThread[] | null {
+  if (event.type !== 'message' && event.type !== 'read') return null;
+  const row = rows.find(r => r.id === event.threadId);
+  if (!row) return null;
+  if (event.type === 'read') return rows.map(r => (r === row ? { ...r, unread: event.unread } : r));
+  const { text, at, mine } = event.message;
+  const next = { ...row, unread: event.unread ?? row.unread };
+  if (row.lastAt && Date.parse(row.lastAt) > Date.parse(at)) return rows.map(r => (r === row ? next : r));   // 늦게 도착한 예전 메시지
+  return [{ ...next, lastText: text.length > 60 ? `${text.slice(0, 60)}…` : text, lastAt: at, lastMine: mine }, ...rows.filter(r => r !== row)];
 }
 
 /** 연결로 보내고 답을 기다린다. 서버가 거절하면 DirectRefused, 연결 문제면 다른 오류로 끝난다. */

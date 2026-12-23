@@ -98,7 +98,14 @@ try {
   await push({ type:'failed', ref:socket.sent.shift().ref, error:'잠시 후 다시' });
   assert.equal(input().props.value, '너무 빠름');
   assert.ok(text(view.toJSON()).includes('잠시 후 다시'));
-  assert.deepEqual(calls.filter(c => c !== 'get /direct' && c !== 'post /direct/members'), [], '연결된 동안 메시지는 HTTP로 조회하거나 보내지 않는다');
+  assert.deepEqual(calls.filter(c => c !== 'post /direct/members'), [], '연결된 동안 메시지마다 HTTP로 조회하거나 보내지 않는다');
+  const { applyDirect } = await server.ssrLoadModule('/src/directSocket.ts');
+  const list = [{ id:1, nickname:'가', friendship:'friends', unread:0, lastAt:'2026-01-01T00:00:02Z', lastText:'앞' }, { id:2, nickname:'나', friendship:'none', unread:0 }];
+  const news = (threadId, at, more) => ({ type:'message', threadId, message:{ id:9, mine:false, text:'새 말', at, reactions:[] }, ...more });
+  assert.deepEqual(applyDirect(list, news(2, '2026-01-01T00:00:03Z', { unread:1 })).map(t => [t.id, t.unread, t.lastText]), [[2, 1, '새 말'], [1, 0, '앞']], '새 메시지가 온 대화가 맨 위로 온다');
+  assert.equal(applyDirect(list, news(1, '2026-01-01T00:00:01Z', { unread:3 }))[0].lastText, '앞', '늦게 온 예전 메시지는 미리보기를 바꾸지 않는다');
+  assert.equal(applyDirect([{ ...list[0], unread:4 }], { type:'read', threadId:1, unread:0 })[0].unread, 0);
+  assert.equal(applyDirect(list, { type:'threads' }), null);
   // 답을 기다리다 끊기면 같은 clientId로 HTTP로 보낸다
   await act(async () => { submit(); });
   frame = socket.sent.shift();
