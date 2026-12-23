@@ -54,7 +54,7 @@ export default function TechStudyPage({ open = false }: { open?: boolean }) {
     <header className="ih-head">
       {!open && <Link to={privatePath()} className="back-link">← 면접 준비</Link>}
       <h1>{open ? '백엔드 면접 총정리' : '기술 공부'}</h1>
-      <p>백엔드 신입 기본 질문과 마이쿠키를 만들며 쓴 기술을 분야별로 모았어요. 먼저 말로 답해 본 뒤 모범답안을 열어 보세요.</p>
+      {!open && <p>백엔드 신입 기본 질문과 마이쿠키를 만들며 쓴 기술을 분야별로 모았어요. 먼저 말로 답해 본 뒤 모범답안을 열어 보세요.</p>}
     </header>
     <div className="ih-layout ih-layout--line">
       <SideTabs label="기술 분야" groups={[
