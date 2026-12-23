@@ -182,7 +182,7 @@ class GithubSolutions {
             String codeId = mine == null || mine.codes().isEmpty() ? null : mine.codes().get(0).id();
             try {
                 // base를 같이 보내서, 그사이 노션에 적었으면 덮어쓰지 않는다
-                study.save(problem.getId(), new AlgorithmStudy.Edit(source.member(), codeId, code, language(path), null, mine == null ? null : mine.base()), quiet);
+                study.saveFromGithub(problem.getId(), new AlgorithmStudy.Edit(source.member(), codeId, code, language(path), null, mine == null ? null : mine.base()), quiet);
             } catch (CookieException e) {
                 // 너무 길거나 스터디원이 아니면 다시 해도 같다. 그 밖에는 다음에 다시 한다
                 if (e.getErrorCode() != CookieErrorCode.PAYLOAD_TOO_LARGE && e.getErrorCode() != CookieErrorCode.INVALID_REQUEST) throw e;
