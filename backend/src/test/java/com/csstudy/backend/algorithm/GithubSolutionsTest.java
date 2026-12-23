@@ -76,7 +76,7 @@ class GithubSolutionsTest {
         });
         github.start();
         String url = "http://127.0.0.1:" + github.getAddress().getPort();
-        service = new GithubSolutions(study, problems, states, " 가 = o/r , 잘못, 나=../x/y", "", url, url);
+        service = new GithubSolutions(study, problems, states, () -> true, " 가 = o/r , 잘못, 나=../x/y", "", url, url);
     }
 
     @AfterEach
@@ -157,7 +157,7 @@ class GithubSolutionsTest {
         study.stop();
         study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", "", "", Clock.fixed(notion.now, ZoneOffset.UTC));
         String url = "http://127.0.0.1:" + github.getAddress().getPort();
-        service = new GithubSolutions(study, problems, states, "가=o/r", "", url, url);
+        service = new GithubSolutions(study, problems, states, () -> true, "가=o/r", "", url, url);
         files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
         study.sync();
         service.syncAll();
