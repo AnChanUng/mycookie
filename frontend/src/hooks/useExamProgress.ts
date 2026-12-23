@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Account, Marks, ProgressData, ProgressRecord, Stats } from '../types/account';
+import { firstTryOf } from '../firstTry';
 import { account, deviceRecords, fetchAllRemote, fetchRemote, onAccountChange, pushRemote, pushRemoteNow } from '../sync';
 
 // marks: 북마크. 오답 기록(stats)과 별도로 저장해 한쪽이 유실돼도 다시 풀 문제를 찾을 수 있게 한다
@@ -269,6 +270,6 @@ export function recordAnswer(stats: Stats, qid: string, correct: boolean): Stats
   const prev = stats[qid] || { c: 0, w: 0, last: null };
   return {
     ...stats,
-    [qid]: { c: prev.c + (correct ? 1 : 0), w: prev.w + (correct ? 0 : 1), last: correct ? 'r' : 'w', at: Date.now() },
+    [qid]: { c: prev.c + (correct ? 1 : 0), w: prev.w + (correct ? 0 : 1), first: firstTryOf(prev, correct), last: correct ? 'r' : 'w', at: Date.now() },
   };
 }

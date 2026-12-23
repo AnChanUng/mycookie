@@ -87,6 +87,25 @@ try {
  assert.equal(stored().history[0].score,0);assert.equal(stored().history[0].total,2);
  assert.equal(stored().stats.pa41.last,'w');assert.equal(localStorage.getItem('exam-resume:pearl'),null);
  await act(()=>view.unmount());
+ // 중간에 그만둬도 출제한 문제 수로 나눈다. 답하지 않은 문제는 오답으로 쌓지 않는다
+ localStorage.clear();seed('exam',bank.questions.map(q=>q.id));await mount();
+ await click(button('1GET, PUT, DELETE'));await click(button('그만두기'));
+ assert.equal(stored().history[0].score,1);assert.equal(stored().history[0].total,50);
+ assert.deepEqual(Object.keys(stored().stats),['pa01']);
+ assert.ok(text(view.toJSON()).includes('1/ 50문제 (2%)'));
+ await act(()=>view.unmount());
+ // 예전에 1 / 1로 저장된 기록도 시험의 문제 수로 보여 준다
+ const {examSize,scorePct}=await server.ssrLoadModule('/src/bankRecords.ts');
+ const ibk=BANKS.find(b=>b.key==='ibkit'),old={mode:'set',sec:ibk.sets[0].key,score:1,total:1};
+ assert.equal(scorePct(old,examSize(ibk,old)),Math.round(100/ibk.questions.filter(q=>q.set===old.sec).length));
+ // 정답률은 문제마다 처음 푼 결과로 한 번만 센다. 2문제 중 1문제를 맞힌 뒤 어느 문제를 다시 풀어도 50%다
+ const {recordAnswer}=await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
+ const {collectLearning}=await server.ssrLoadModule('/src/learningStats.ts');
+ const rateOf=stats=>{localStorage.clear();localStorage.setItem('exam-progress:pearl',JSON.stringify({stats}));return collectLearning(null).rate;};
+ const two=recordAnswer(recordAnswer({},'pa01',true),'pa02',false);
+ assert.equal(rateOf(two),50);
+ for(const id of ['pa01','pa02'])for(const ok of [true,false])assert.equal(rateOf(recordAnswer(two,id,ok)),50);
+ assert.equal(rateOf({pa01:{c:2,w:0,last:'r',at:1},pa02:{c:0,w:1,last:'w',at:1}}),50,'예전 기록도 문제 수로 센다');
  // 서비스기업 분류는 기업별 목록에서 숨겼으므로 /exam으로 돌려보낸다(문제집은 /exam/pearl로 바로 열 수 있다).
  const {default:ExamList}=await server.ssrLoadModule('/src/pages/ExamListPage.tsx');
  const {Routes,Route}=await import('react-router-dom');

@@ -4,6 +4,7 @@ import { allQuestions } from '../data/examQuestions';
 import { ACCOUNT_BANKS, RETIRED_BANKS, bankPath } from '../accountRecords';
 import { useRecordsVersion } from '../hooks/useExamProgress';
 import { dailyWrongRows } from '../dailyPracticeRecords';
+import { firstTryRight } from '../firstTry';
 import ReviewCard from './exam/ReviewCard';
 import { areaName } from '../accountRetry';
 import './DailyPracticePage.css';
@@ -46,26 +47,27 @@ function collect() {
       if (!solved) continue;
       seen++;
       bankSeen++;
-      correct += s.c;
-      wrong += s.w;
-      bankC += s.c;
-      bankW += s.w;
+      const c = firstTryRight(s) ? 1 : 0, w = 1 - c;
+      correct += c;
+      wrong += w;
+      bankC += c;
+      bankW += w;
       if (s.last === 'w') bankOpen++;
       if (s.w > 0) { bankEver++; wrongs.push({ key: `${bank.key}:${q.id}`, bank, q, s }); }
       if ((s.at || 0) > lastAt) lastAt = s.at || 0;
 
       const areaName = bank.sections?.[q.sec]?.name || q.sec || '기타';
       const area = areas.get(areaName) || { name: areaName, c: 0, w: 0, open: 0, banks: new Set() };
-      area.c += s.c;
-      area.w += s.w;
+      area.c += c;
+      area.w += w;
       if (s.last === 'w') area.open++;
       area.banks.add(bank.key);
       areas.set(areaName, area);
 
       if (q.topic) {
         const topic = topics.get(q.topic) || { name: q.topic, area: areaName, c: 0, w: 0 };
-        topic.c += s.c;
-        topic.w += s.w;
+        topic.c += c;
+        topic.w += w;
         topics.set(q.topic, topic);
       }
     }
@@ -86,7 +88,7 @@ function collect() {
     seen, total, correct, wrong, marks, lastAt,
     percent: rate(correct, wrong),
     areas: [...areas.values()].sort(byWeakest),
-    // 한 번만 푼 주제는 정답률이 0% 아니면 100%라 판단에 쓸 수 없어 2회 이상만 본다
+    // 한 문제만 푼 주제는 정답률이 0% 아니면 100%라 판단에 쓸 수 없어 2문제 이상만 본다
     topics: [...topics.values()].filter(t => t.c + t.w >= 2).sort(byWeakest).slice(0, 15),
     banks: banks.sort((a, b) => b.open - a.open || b.seen - a.seen),
     everWrong: banks.reduce((n, b) => n + b.ever, 0),
@@ -149,13 +151,13 @@ export default function WeakPage() {
 
       <div className="section-title">영역별 정답률</div>
       <ul className="weak-bars">
-        {s.areas.map(a => <BarRow key={a.name} name={a.name} pct={rate(a.c, a.w)} meta={`${a.c + a.w}회 풀이${a.open ? `, 틀린 상태 ${a.open}` : ''}`} />)}
+        {s.areas.map(a => <BarRow key={a.name} name={a.name} pct={rate(a.c, a.w)} meta={`${a.c + a.w}문제${a.open ? `, 틀린 상태 ${a.open}` : ''}`} />)}
       </ul>
 
       {s.topics.length > 0 && <>
         <div className="section-title">약한 세부 주제</div>
         <ul className="weak-bars">
-          {s.topics.map(t => <BarRow key={t.name} name={t.name} pct={rate(t.c, t.w)} meta={`${t.area}, ${t.c + t.w}회 풀이`} />)}
+          {s.topics.map(t => <BarRow key={t.name} name={t.name} pct={rate(t.c, t.w)} meta={`${t.area}, ${t.c + t.w}문제`} />)}
         </ul>
       </>}
 

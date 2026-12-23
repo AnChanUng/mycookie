@@ -5,10 +5,11 @@ export interface Account {
   token: string;
 }
 
-// 문제 하나의 풀이 통계: 맞은 횟수(c), 틀린 횟수(w), 마지막 결과(last), 마지막으로 푼 시각(at)
+// 문제 하나의 풀이 통계: 맞은 횟수(c), 틀린 횟수(w), 처음 결과(first), 마지막 결과(last), 마지막으로 푼 시각(at)
 export interface QuestionStat {
   c?: number;
   w?: number;
+  first?: string;
   last?: string;
   at?: number;
   // 학습 메일 문제는 본문이 서버에 있어 화면에 보일 주제와 제목을 같이 적는다
