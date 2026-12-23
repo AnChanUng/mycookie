@@ -1,4 +1,4 @@
-/* 면접 준비(소유자 전용) 한 화면 정리. 색, 간격, 글자 크기, 둥글기는 디자인 토큰(styles/ds.css)을 쓴다 */
+/* 면접 준비 화면과 백엔드 면접 총정리가 같이 쓴다. 색, 간격, 글자 크기, 둥글기는 디자인 토큰(styles/ds.css)을 쓴다 */
 .ih-page { max-width: 1140px; margin: 0 auto; padding-bottom: 64px; }
 .ih-head { display: grid; gap: var(--ds-s2); padding: var(--ds-s4) 0 var(--ds-s3); border-bottom: 1px solid var(--ds-line); }
 .ih-head > a { justify-self: start; }

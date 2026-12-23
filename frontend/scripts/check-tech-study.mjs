@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { TECH_CATEGORIES } from '../src/data/interviewHub.ts';
 import { TECH_STUDY } from '../src/data/techStudy.ts';
 import { ITEM_PLACE, STUDY_CARDS, STUDY_CATEGORIES } from '../src/data/techStudyDeck.ts';
+import { seoFor, sitemapPaths } from '../src/seo.ts';
+
+// 누구나 보는 화면이라 검색에 연다
+assert.equal(seoFor('/backend-interview').index, true);
+assert.ok(sitemapPaths().includes('/backend-interview'));
 
 const items = TECH_STUDY.flatMap(c => c.items);
 assert.equal(new Set(TECH_STUDY.map(c => c.id)).size, TECH_STUDY.length, '묶음 id가 겹칩니다');

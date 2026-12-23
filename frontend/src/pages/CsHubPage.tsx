@@ -36,6 +36,10 @@ export default function CsHubPage() {
       total: WEB_ESSENTIALS.items.length, unit: '문답',
     },
     {
+      to: '/backend-interview', icon: 'code', title: '백엔드 면접 총정리',
+      body: 'Java, Spring, DB부터 배포와 운영까지 질문, 모범답안, 꼬리질문으로.',
+    },
+    {
       to: '/cs/csnote', icon: 'pencil', title: '전공노트 문제풀이',
       body: '전공노트로 객관식, 단답형을 풀고, 틀리면 해당 노트로 바로 돌아가 복습해요.',
       total: CS_NOTE_QUESTIONS.length, unit: '문항',
