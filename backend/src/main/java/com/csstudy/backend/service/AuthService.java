@@ -54,8 +54,12 @@ public class AuthService {
 
     /** 로그인하지 않은 요청이면 비어 있다. */
     public Optional<User> currentUser(HttpServletRequest request) {
-        return extractToken(request)
-                .flatMap(token -> authTokenRepository.findByTokenHash(hash(token)))
+        return extractToken(request).flatMap(this::userOf);
+    }
+
+    /** 머리말을 쓸 수 없는 웹소켓이 토큰으로 계정을 확인한다. */
+    public Optional<User> userOf(String token) {
+        return authTokenRepository.findByTokenHash(hash(token))
                 .filter(this::notExpired)
                 .map(AuthToken::getUser);
     }

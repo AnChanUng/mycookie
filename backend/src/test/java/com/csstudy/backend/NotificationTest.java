@@ -77,7 +77,6 @@ class NotificationTest {
         String a = register("noti-msg-a"), b = register("noti-msg-b");
         long thread = thread(a, "noti-msg-b");
         message(a, thread, "첫 비밀 이야기", "c1");
-        Thread.sleep(1100);   // 1:1 메시지는 1초에 하나만 보낼 수 있다
         message(a, thread, "둘째 비밀 이야기", "c2");
 
         JsonNode page = list(b);
