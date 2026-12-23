@@ -71,14 +71,18 @@ public class DirectChatService {
         DirectMessage saved = messages.save(m);
         Long peer = me.equals(thread.getLowUser()) ? thread.getHighUser() : thread.getLowUser();
         notifications.send(peer, Notification.Kind.MESSAGE, NotificationService.messageGroup(threadId), me, String.valueOf(threadId));
-        for (Long user : List.of(me, peer)) push(user, Map.of("type", "message", "threadId", threadId, "message", view(saved, user, List.of())));
+        push(me, Map.of("type", "message", "threadId", threadId, "message", view(saved, me, List.of())));
+        push(peer, Map.of("type", "message", "threadId", threadId, "message", view(saved, peer, List.of()),
+                "unread", messages.countByThreadIdAndSenderIdNotAndReadAtIsNull(threadId, peer)));
         return view(saved, me, List.of());
     }
 
     public void read(Long me, Long threadId, long last) {
         owned(threadId, me);
-        if (messages.markRead(threadId, me, last, Instant.now()) > 0) push(me, Map.of("type", "threads"));
-        if (messages.countByThreadIdAndSenderIdNotAndReadAtIsNull(threadId, me) == 0) notifications.settle(me, NotificationService.messageGroup(threadId));
+        int changed = messages.markRead(threadId, me, last, Instant.now());
+        long unread = messages.countByThreadIdAndSenderIdNotAndReadAtIsNull(threadId, me);
+        if (changed > 0) push(me, Map.of("type", "read", "threadId", threadId, "unread", unread));
+        if (unread == 0) notifications.settle(me, NotificationService.messageGroup(threadId));
     }
 
     public List<Map<String, Object>> react(Long me, Long threadId, Long messageId, String emoji) {

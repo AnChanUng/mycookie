@@ -7,7 +7,7 @@ import LoungeChat from './LoungeChat';
 import { OPEN_DIRECT_EVENT } from './ProfilePopover';
 import { account, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
-import { directLive, joinDirect } from '../directSocket';
+import { applyDirect, directLive, joinDirect, SETTLE_MS } from '../directSocket';
 
 const PRESENCE_EVERY = 60 * 1000;
 
@@ -29,7 +29,8 @@ export default function StudyCount() {
   const directUnread = privateNotice.token === token ? privateNotice.count : 0;
   useEffect(() => {
     if (!token || admin) return;
-    let active = true, pending = false, again = false, stale = true;
+    let active = true, pending = false, again = false, stale = true, rows = [];
+    const show = () => setPrivateNotice({ token, count: rows.reduce((n, t) => n + t.unread + (t.friendship === 'received' ? 1 : 0), 0) });
     const check = async () => {
       if (document.hidden) return;
       if (pending) { again = true; return; }
@@ -37,20 +38,25 @@ export default function StudyCount() {
       try {
         const { data } = await api.get('/direct', { headers: membershipHeaders(), timeout: 20000 });
         stale = false;
-        if (active) setPrivateNotice({ token, count: data.reduce((n, t) => n + t.unread + (t.friendship === 'received' ? 1 : 0), 0) });
+        rows = data;
+        if (active) show();
       } catch { stale = true; /* Retry after a temporary connection failure. */ }
       finally { pending = false; if (again && active) { again = false; check(); } }
     };
     check();
-    // 채팅 창을 연 동안에는 웹소켓이 바뀔 때마다 알려 준다. 읽음 처리까지 끝난 뒤 한 번만 세도록 잠깐 모은다
+    // 채팅 창을 연 동안에는 웹소켓이 바뀔 때마다 알려 준다. 보고 있는 대화는 곧 읽음이 되므로 잠깐 모았다가 표시한다
     const timer = setInterval(() => { if (!open || stale || !directLive()) check(); }, open ? 5000 : 15000);
-    let soon;
+    let soon, settle;
     const leave = open ? joinDirect(event => {
       if (event.type === 'down' || event.type === 'reactions') return;
-      clearTimeout(soon); soon = setTimeout(check, 400);
+      const next = applyDirect(rows, event);
+      if (next) rows = next;
+      clearTimeout(soon); clearTimeout(settle);
+      if (!next || pending) check();
+      else { soon = setTimeout(show, 400); settle = setTimeout(check, SETTLE_MS); }
     }) : undefined;
     document.addEventListener('visibilitychange', check);
-    return () => { active = false; clearInterval(timer); clearTimeout(soon); leave?.(); document.removeEventListener('visibilitychange', check); };
+    return () => { active = false; clearInterval(timer); clearTimeout(soon); clearTimeout(settle); leave?.(); document.removeEventListener('visibilitychange', check); };
   }, [token, admin, open]);
 
   // 화면을 보고 있는 동안만 1분마다 신호를 보낸다. 관리자 화면은 세지 않는다
