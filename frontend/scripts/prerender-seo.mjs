@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor } from '../src/seo.ts';
 import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
 import { CS_NOTES } from '../src/data/csNotes.ts';
+import { STUDY_CARDS, STUDY_CATEGORIES } from '../src/data/techStudyDeck.ts';
 import { companyDescription, companyPath, companyTitle, indexedCompanies } from '../src/data/examQuestions.ts';
 import { questionPages } from './question-pages.mjs';
 
@@ -35,9 +36,11 @@ const BODY = {
 <li><a href="/cs">오늘의 CS 5문제</a>: 매일 하나의 컴퓨터공학 개념과 객관식 5문제</li>
 <li><a href="/notes">전공노트</a>: 운영체제, 네트워크, 데이터베이스, Java, Spring 면접 정리 ${CS_NOTES.reduce((n, s) => n + s.items.length, 0)}개</li>
 <li><a href="/web-essentials">웹 필수지식 ${WEB_ESSENTIALS.items.length}문답</a>: HTTP, REST, 쿠키와 세션, JWT, 트랜잭션, 인덱스 등 웹개발과 백엔드 공부 핵심</li>
+<li><a href="/backend-interview">백엔드 면접 총정리</a>: Java, Spring, DB부터 배포와 운영까지 질문과 모범답안, 꼬리질문</li>
 <li><a href="/exam">기업별 전공필기</a>와 <a href="/topics">주제별 통합 문제집</a></li>
 <li><a href="/duel">실시간 CS 대결</a>과 <a href="/interview">면접 공통질문 연습</a></li></ul>`,
   '/web-essentials': `<h1>웹개발 · 백엔드 공부: 웹 필수지식 ${WEB_ESSENTIALS.items.length}문답</h1><p>${esc(WEB_ESSENTIALS.description)}</p>${qa(WEB_ESSENTIALS.items)}`,
+  '/backend-interview': `<h1>백엔드 면접 총정리</h1><p>신입 백엔드 개발자 면접 질문과 모범답안, 꼬리질문을 분야별로 모았습니다.</p>${STUDY_CATEGORIES.map(c => `<section><h2>${esc(c.name)}</h2>${STUDY_CARDS.filter(card => card.category === c.id).map(card => `${qa([card])}${card.followups.map(f => `<h4>${esc(f.question)}</h4>${answerHtml(f.answer)}`).join('')}`).join('')}</section>`).join('')}`,
   '/notes': `<h1>전공노트: 컴퓨터공학 · 백엔드 면접 정리</h1><p>컴퓨터공학 전공 공부와 백엔드 공부에 필요한 핵심 개념을 면접 답변 형태로 정리했습니다.</p>${CS_NOTES.map(s => `<section><h2>${esc(s.title)}</h2>${qa(s.items)}</section>`).join('')}`,
 };
 

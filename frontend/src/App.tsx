@@ -38,6 +38,7 @@ const CsHubPage = lazy(() => import('./pages/CsHubPage'));
 const InterviewPracticePage = lazy(() => import('./pages/InterviewPracticePage'));
 const CsNotesPage = lazy(() => import('./pages/CsNotesPage'));
 const WebEssentialsPage = lazy(() => import('./pages/WebEssentialsPage'));
+const BackendInterviewPage = lazy(() => import('./pages/TechStudyPage').then(m => ({ default: m.BackendInterviewPage })));
 const WebPage = lazy(() => import('./pages/WebPage'));
 const AiPage = lazy(() => import('./pages/AiPage'));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
@@ -174,6 +175,7 @@ function App() {
           <Route path="notes/:id?" element={<CsNotesPage />} />
           {/* 예전 기업 소식은 기술블로그 화면의 뉴스룸으로 합쳤다. 회사 고르기(?company=)는 그대로 넘긴다 */}
           <Route path="news" element={<NewsRedirect />} />
+          <Route path="backend-interview" element={<BackendInterviewPage />} />
           <Route path="web-essentials/:id?" element={<WebEssentialsPage />} />
           <Route path="notes/web-essentials" element={<WebEssentialsRedirect />} />
           <Route path="web" element={<WebPage />} />

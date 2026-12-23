@@ -36,7 +36,7 @@ const NAV = [
   { to: '/exam', label: '전공필기', match: p => startsWithAny(p, ['/exam', '/duel', '/topics', '/calc', '/major', '/major-exam', '/ssafy', '/promotion-exam', '/cs']) },
   { to: '/web', label: '웹 개발', match: p => startsWithAny(p, ['/web']) },
   { to: '/ai', label: 'AI', match: p => startsWithAny(p, ['/ai']) },
-  { to: '/interview', label: '면접', menu: 'interview', match: p => startsWithAny(p, ['/interview', '/web-essentials', '/notes']) },
+  { to: '/interview', label: '면접', menu: 'interview', match: p => startsWithAny(p, ['/interview', '/backend-interview', '/web-essentials', '/notes']) },
   { to: '/tech-blogs', label: '기술블로그', match: p => startsWithAny(p, ['/tech-blogs', '/news']) },
   { to: '/certifications', label: '취업 준비', menu: 'career', match: p => startsWithAny(p, ['/certifications', '/algo', '/bug-hunt', '/shorts']) },
 ];
@@ -58,6 +58,7 @@ const CAREER_GROUPS = [
 // "면접"을 누르면 펼쳐지는 면접 공부 화면
 const INTERVIEW_GROUPS = [
   { title: '면접 준비', items: [
+    { to: '/backend-interview', name: '백엔드 면접 총정리', desc: 'Java부터 운영까지 질문과 모범답안', icon: 'code', tone: 'var(--tone-ai, #d0458a)' },
     { to: '/web-essentials', name: '웹노트', desc: 'HTTP, 쿠키, 세션, Spring 단골 질문', icon: 'globe', tone: 'var(--tone-web, #4f7cf0)' },
     { to: '/notes', name: 'CS노트', desc: '운영체제, 네트워크, DB, 자료구조', icon: 'book', tone: 'var(--tone-exam, #7a6cf0)' },
     { to: '/interview', name: '면접 공통질문 연습', desc: '자기소개부터 마지막 한마디까지', icon: 'video', tone: 'var(--tone-interview, #e0662f)' },

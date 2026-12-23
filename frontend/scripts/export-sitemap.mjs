@@ -8,7 +8,7 @@ import { companyPath, indexedCompanies } from '../src/data/examQuestions.ts';
 import { questionPages } from './question-pages.mjs';
 
 const file = new URL('../public/sitemap.xml', import.meta.url);
-const PRIORITY = { '/': '1.0', '/cs': '0.9', '/notes': '0.9', '/web-essentials': '0.9', '/exam': '0.8', '/topics': '0.8', '/intro': '0.7', '/certifications': '0.7' };
+const PRIORITY = { '/': '1.0', '/cs': '0.9', '/notes': '0.9', '/web-essentials': '0.9', '/backend-interview': '0.9', '/exam': '0.8', '/topics': '0.8', '/intro': '0.7', '/certifications': '0.7' };
 
 // 기업 문제집은 메뉴가 쓰는 주소로 넣는다(옛 메뉴로 넘겨 주는 주소는 뺀다)
 const companies = indexedCompanies().map(companyPath);
