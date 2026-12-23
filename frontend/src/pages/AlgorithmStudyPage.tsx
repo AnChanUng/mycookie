@@ -9,7 +9,7 @@ import SplashReady from '../components/SplashReady';
 import { applySeo, writeHead } from '../seo';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
+import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, progressOf, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
 import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudyReview, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
@@ -165,15 +165,16 @@ function PeopleList({ study }: { study: Study }) {
     <StudyTop people />
     <div className="as-cards">{members.map(name => {
       const solved = newest.filter(p => p.solved.includes(name)), now = latest?.problems.filter(p => p.solved.includes(name)).length || 0;
-      const rate = problems.length ? Math.round(solved.length / problems.length * 100) : 0;
+      const { start, total, solved: count, before, rate } = progressOf(study, name);
       return <section key={name} className={`as-card ${colorOf(members, name)}`} aria-label={name}>
         <header>
-          <div><h2>{name}</h2>{latest && <p className={now === latest.problems.length ? 'done' : ''}>{latest.week} {now} / {latest.problems.length}</p>}</div>
-          <div className="as-ring" style={{ '--rate': `${rate}%` } as CSSProperties} role="img" aria-label={`전체 ${problems.length}문제 중 ${solved.length}문제, ${rate}%`}><b>{solved.length}</b><small>{rate}%</small></div>
+          <div><h2>{name}</h2>{latest && <p className={now === latest.problems.length ? 'done' : ''}>{latest.week} {now} / {latest.problems.length}</p>}
+            {start !== null && <span>{start}주차부터 {count} / {total}</span>}{before > 0 && <span>앞 주차 +{before}</span>}</div>
+          <div className="as-ring" style={{ '--rate': `${rate}%` } as CSSProperties} role="img" aria-label={`${start === null ? '' : `${start}주차부터 `}${total}문제 중 ${count}문제, ${rate}%`}><b>{count}</b><small>{rate}%</small></div>
         </header>
         <div className="as-grid" role="group" aria-label={`${name} 주차별 풀이`}>{weeks.map(g => {
-          const count = g.problems.filter(p => p.solved.includes(name)).length, label = `${g.week} ${count} / ${g.problems.length}`;
-          return <Link key={g.week} to={studyLink({ week: g.week })} title={label} aria-label={label}>
+          const label = `${g.week} ${g.problems.filter(p => p.solved.includes(name)).length} / ${g.problems.length}`;
+          return <Link key={g.week} className={start !== null && parseInt(g.week, 10) < start ? 'early' : ''} to={studyLink({ week: g.week })} title={label} aria-label={label}>
             {g.problems.map(p => <i key={p.id} className={p.solved.includes(name) ? 'ok' : ''} />)}<span>{parseInt(g.week, 10)}</span>
           </Link>;
         })}</div>

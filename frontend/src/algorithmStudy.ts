@@ -3,7 +3,7 @@ export interface StudyProblem {
   id: string; title: string; url: string | null; level: string | null;
   weeks: string[]; solved: string[]; written: string[];
 }
-export interface Study { version: number; editable: boolean; members: string[]; problems: StudyProblem[] }
+export interface Study { version: number; editable: boolean; members: string[]; problems: StudyProblem[]; starts?: Record<string, number> }
 export interface StudyCode { id: string; language: string; text: string; label: string }
 export interface StudySolution {
   member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
@@ -40,6 +40,17 @@ export function groupByWeek(problems: StudyProblem[]) {
   const groups = new Map<string, StudyProblem[]>();
   for (const problem of problems) for (const week of problemWeeks(problem)) groups.set(week, [...(groups.get(week) || []), problem]);
   return [...groups].sort(([a], [b]) => compareWeeks(a, b)).map(([week, list]) => ({ week, problems: list }));
+}
+
+// 사람마다 시작한 주차가 달라서, 그 주차부터 나온 문제로만 비율을 센다. 앞 주차를 나중에 푼 것은 before로 따로 센다.
+// 시작한 주차가 적혀 있지 않은 사람은 처음 푼 주차로 본다. 주차가 없는 문제는 모두에게 넣는다
+export function progressOf({ problems, starts }: Pick<Study, 'problems' | 'starts'>, name: string) {
+  const numbers = (p: StudyProblem) => problemWeeks(p).map(weekNumber).filter(n => n >= 0);
+  const mine = problems.filter(p => p.solved.includes(name));
+  const start = starts?.[name] ?? mine.flatMap(numbers).reduce((a, b) => Math.min(a, b), Infinity);
+  const since = problems.filter(p => { const own = numbers(p); return !own.length || Math.max(...own) >= start; });
+  const solved = since.filter(p => p.solved.includes(name)).length;
+  return { start: Number.isFinite(start) ? start : null, total: since.length, solved, before: mine.length - solved, rate: since.length ? Math.round(solved / since.length * 100) : 0 };
 }
 
 // 지금 하는 사람만 센다. 그만둔 사람의 풀이는 보여 주되 "4/6명"에는 넣지 않는다

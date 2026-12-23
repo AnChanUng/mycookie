@@ -1,7 +1,7 @@
 // 알고리즘 스터디를 주차별, 사람별로 나누는 규칙과 숨긴 주소를 확인한다(이름은 예시 값, 네트워크는 쓰지 않는다)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { everyoneSolved, fromCode, groupByWeek, peopleOf, problemWeeks, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
+import { everyoneSolved, fromCode, groupByWeek, peopleOf, problemWeeks, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
 import { seoFor, sitemapPaths } from '../src/seo.ts';
 
 const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
@@ -22,6 +22,11 @@ assert.deepEqual(problems.map(p => solvedCount(p, members)), [2, 1, 0, 0], '그�
 assert.deepEqual(problems.map(p => everyoneSolved(p, members)), [true, false, false, false]);
 assert.equal(everyoneSolved(problems[0], []), false);
 assert.deepEqual(peopleOf(members, problems[0].solved), ['가', '나', '전'], '그만둔 사람은 뒤에 보인다');
+
+assert.deepEqual(progressOf({ problems, starts: { 가: 3 } }, '가'), { start: 3, total: 4, solved: 2, before: 0, rate: 50 });
+assert.deepEqual(progressOf({ problems, starts: { 나: 5 } }, '나'), { start: 5, total: 2, solved: 0, before: 1, rate: 0 }, '시작 전 주차를 나중에 푼 것은 비율에 넣지 않는다');
+assert.deepEqual(progressOf({ problems }, '전'), { start: 2, total: 4, solved: 2, before: 0, rate: 50 }, '적혀 있지 않으면 처음 푼 주차부터');
+assert.equal(progressOf({ problems }, '새 사람').start, null);
 
 const code = (language, text) => ({ id: 'c', language, text, label: '' });
 assert.deepEqual([undefined, code('javascript', ' \n'), code('javascript', 'x'), code('python', '')].map(startLanguage), ['java', 'java', 'javascript', 'python']);

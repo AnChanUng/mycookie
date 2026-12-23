@@ -53,7 +53,7 @@ class FirstSolutionsTest {
     void 문제를_읽은_뒤_한_번_채우고_이미_있는_풀이는_그대로_두며_알리지_않는다() throws Exception {
         String one = notion.problem("치킨", "week2", null), two = notion.problem("토마토", "week2", null);
         String row = "{\"problemId\":\"%s\",\"member\":\"%s\",\"strategy\":\"\",\"codes\":[{\"language\":\"java\",\"text\":\"%s\"}],\"retro\":\"회고\"}";
-        byte[] file = lock("{\"rows\":[" + row.formatted(one, "가", "class A {}") + "," + row.formatted(two, "나", "class B {}") + "],\"sources\":\"가=o/r\"}", "AB-12");
+        byte[] file = lock("{\"rows\":[" + row.formatted(one, "가", "class A {}") + "," + row.formatted(two, "나", "class B {}") + "],\"sources\":\"가=o/r\",\"starts\":{\"가\":2}}", "AB-12");
         FirstSolutions first = new FirstSolutions(study, " ab12 ", file);
         assertThat(first.sources()).isEqualTo("가=o/r");
 
@@ -64,6 +64,7 @@ class FirstSolutionsTest {
         first.fill();
         assertThat(first.done()).isTrue();
         assertThat(study.overview().members()).containsExactly("가", "나");
+        assertThat(study.overview().starts()).isEqualTo(java.util.Map.of("가", 2));
         AlgorithmStudy.Solution mine = study.detail(one).solutions().get(0);
         study.save(one, new AlgorithmStudy.Edit("가", mine.codes().get(0).id(), "class Mine {}", "java", null, mine.base()));
 
