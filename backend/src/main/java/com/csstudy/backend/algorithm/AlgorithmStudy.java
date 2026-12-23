@@ -42,7 +42,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class AlgorithmStudy {
 
-    record Overview(long version, boolean editable, List<String> members, List<Problem> problems) {}
+    // starts: 스터디를 시작한 주차. 적혀 있지 않은 사람은 화면이 처음 푼 주차로 본다
+    record Overview(long version, boolean editable, List<String> members, List<Problem> problems, Map<String, Integer> starts) {}
     /** 노션과 맞춘 상태. problem은 마지막 확인이 실패한 까닭이고, 잘 됐으면 비어 있다 */
     record Status(Instant syncedAt, String problem, int pages, int skipped) {}
     record Problem(String id, String title, String url, String level, List<String> weeks, List<String> solved, List<String> written) {}
@@ -87,6 +88,7 @@ public class AlgorithmStudy {
     private String pageProblem = "";
     private volatile Instant lastFull = Instant.EPOCH;
     private volatile String solutionProblem = "";
+    private volatile Map<String, Integer> starts = Map.of();
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
     private Instant wrongSince = Instant.EPOCH;
@@ -204,6 +206,11 @@ public class AlgorithmStudy {
         requireEnabled();
         Status now = status;
         return now.problem().isEmpty() ? new Status(now.syncedAt(), solutionProblem, now.pages(), now.skipped()) : now;
+    }
+
+    void starts(Map<String, Integer> starts) {
+        this.starts = Map.copyOf(starts);
+        version.incrementAndGet();
     }
 
     /** 노션 풀이를 따로 읽는 쪽에서 생긴 문제. 없으면 빈 글 */
@@ -328,7 +335,7 @@ public class AlgorithmStudy {
             return new Problem(p.getId(), p.getTitle(), p.getUrl(), p.getLevel(), Arrays.stream(p.getWeeks().split("\n")).filter(w -> !w.isBlank()).toList(),
                     mine.stream().filter(Row::solved).map(Row::member).distinct().sorted().toList(),
                     mine.stream().map(Row::member).distinct().sorted().toList());
-        }).toList());
+        }).toList(), starts);
         cached = now;
         return now;
     }

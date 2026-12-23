@@ -23,6 +23,7 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -38,9 +39,9 @@ import java.util.zip.GZIPInputStream;
 @Slf4j
 class FirstSolutions {
 
-    /** rows: 옮길 풀이, sources: 풀이 저장소 설정(이름=계정/저장소). 환경변수에 적으면 그쪽을 쓴다. solutionDb: 노션 풀이 목록 번호 */
+    /** rows: 옮길 풀이, sources: 풀이 저장소 설정(이름=계정/저장소). 환경변수에 적으면 그쪽을 쓴다. solutionDb: 노션 풀이 목록 번호, starts: 사람마다 시작한 주차 */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Bundle(List<AlgorithmStudy.Import> rows, String sources, String solutionDb) {}
+    record Bundle(List<AlgorithmStudy.Import> rows, String sources, String solutionDb, Map<String, Integer> starts) {}
 
     private static final int IV = 12, TAG_BITS = 128;
 
@@ -87,7 +88,9 @@ class FirstSolutions {
         // 문제 목록이 있어야 풀이를 넣을 수 있다
         if (done || !study.ready()) return;
         try {
-            int added = study.importAll(open().rows());
+            Bundle bundle = open();
+            int added = study.importAll(bundle.rows());
+            if (bundle.starts() != null) study.starts(bundle.starts());
             if (added > 0) log.info("예전 풀이 {}개를 채웠습니다", added);
             done = true;
             worker.shutdown();

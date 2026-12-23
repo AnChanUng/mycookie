@@ -54,6 +54,8 @@
 .as-card h2 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 800; }
 .as-card header p { display: inline-block; margin: 0; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--who) 10%, transparent); color: var(--who); font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .as-card header p.done { background: var(--who); color: #fff; }
+.as-card header span { display: block; margin-top: 7px; font-size: .82rem; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.as-card header span + span { margin-top: 2px; }
 .as-ring { flex: none; display: grid; place-content: center; width: 84px; height: 84px; border-radius: 50%; text-align: center; background: radial-gradient(closest-side, var(--bg-primary) 82%, transparent 84%), conic-gradient(var(--who) var(--rate), var(--bg-tertiary) 0); }
 .as-ring b { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
 .as-ring small { font-size: .72rem; font-weight: 600; color: var(--text-secondary); }
@@ -62,6 +64,8 @@
 .as-grid a { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; min-height: 124px; border-radius: 5px; color: var(--text-secondary); text-align: center; text-decoration: none; }
 .as-grid i { height: 13px; border-radius: 4px; background: var(--bg-tertiary); }
 .as-grid i.ok { background: var(--who); }
+/* 시작하기 전 주차는 비워 두고, 나중에 푼 칸만 색을 남긴다 */
+.as-grid .early i:not(.ok) { background: none; }
 .as-grid a:hover { color: var(--who); }
 .as-grid a:hover i { outline: 1px solid var(--who); }
 .as-grid span { font-size: .68rem; font-variant-numeric: tabular-nums; }
