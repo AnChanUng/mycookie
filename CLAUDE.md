@@ -36,7 +36,7 @@
 ## 브랜치와 PR
 
 - [기여 가이드](CONTRIBUTING.md)를 기준으로 기존 PR과 이슈를 확인한다. 새 작업은 최신 `dev`에서 시작하며 작업 브랜치 → `dev` → `master` 흐름을 따른다.
-- 새 보안·결제·스키마·배포 경로는 [PR 위험도 규칙](.github/scripts/pr_risk.py)과 그 테스트에 추가한다. 자동화에 유료 AI API를 추가하지 않는다.
+- 새 보안·결제·스키마·배포 경로는 [PR 위험도 규칙](.github/scripts/pr_risk.py)과 그 테스트에 추가한다. 자동화에 유료 AI API를 추가하지 않는다. 예외는 버그 수정 Agent([문서](docs/bugfix-agent.md)) 하나이며, 하루 실행 횟수 제한과 운영(`master`) 배포의 사람 승인을 없애지 않는다.
 - 이슈 생성 시 제목은 `[유형] 요약`으로 쓴다. 제목 앞의 순번은 자동 부여되며 PR 본문에서는 GitHub 이슈 번호로 참조한다.
 - CodeRabbit 자동 리뷰는 꺼 두었다(`.coderabbit.yaml`). 다시 켜더라도 승인이나 병합 조건을 대신하지 않는다.
 

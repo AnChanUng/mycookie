@@ -88,6 +88,7 @@ jobs:
           actionlint
           shellcheck .github/scripts/*.sh
           python .github/scripts/test_pr_risk.py
+          python .github/scripts/test_bugfix_guard.py
       - name: 정적 검사 보고와 차단 동작 확인
         working-directory: .
         run: |
