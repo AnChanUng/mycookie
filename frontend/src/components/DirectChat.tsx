@@ -8,7 +8,7 @@ import { clock, layout, shortWhen, toggled } from './chatFormat';
 import './Chat.css';
 import { usePublicLooks } from '../profileStore';
 import { watchThread } from '../notifications';
-import { askDirect, directLive, DirectRefused, joinDirect } from '../directSocket';
+import { applyDirect, askDirect, directLive, DirectRefused, joinDirect, SETTLE_MS } from '../directSocket';
 
 const config = () => ({ headers: membershipHeaders(), timeout: 20000 });
 // 연결돼 있으면 바뀔 때마다 서버가 알려 주므로 조회하지 않는다. 연결이 없을 때만 이 간격으로 조회한다
@@ -44,9 +44,10 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
   const onlineKey = useMemo(() => [...onlineNames].filter(n => n !== myName).sort().join('\n'), [onlineNames, myName]);
 
   const looks = usePublicLooks([...threads.map(t => t.nickname), ...suggested.map(p => p.nickname), ...(results || []).map(p => p.nickname), selected?.nickname]);
+  const threadsRef = useRef([]);
   const refresh = useCallback(async () => {
     const { data } = await api.get('/direct', config());
-    if (active.current) { setThreads(data); setLoaded(true); }
+    if (active.current) { threadsRef.current = data; setThreads(data); setLoaded(true); }
   }, []);
   useEffect(() => {
     active.current = true;
@@ -61,8 +62,17 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
     };
     if (account()) poll();
     const timer = setInterval(() => { if (stale || !directLive()) poll(); }, THREADS_POLL_MS);
-    const leave = account() ? joinDirect(event => { if (event.type === 'ready' || event.type === 'threads' || event.type === 'message') poll(); }) : undefined;
-    return () => { active.current = false; clearInterval(timer); leave?.(); };
+    let settle;
+    const leave = account() ? joinDirect(event => {
+      if (event.type === 'down' || event.type === 'reactions') return;
+      const next = applyDirect(threadsRef.current, event);
+      if (next) { threadsRef.current = next; setThreads(next); }
+      // 조회하는 중에 온 소식은 그 결과에 빠졌을 수 있어 끝난 뒤 한 번 더 읽는다
+      clearTimeout(settle);
+      if (!next || pending) poll();
+      else settle = setTimeout(poll, SETTLE_MS);
+    }) : undefined;
+    return () => { active.current = false; clearInterval(timer); clearTimeout(settle); leave?.(); };
   }, [refresh]);
 
   // 접속 중인 계정 사용자를 친구 추천으로 보여 준다

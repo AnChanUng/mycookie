@@ -85,6 +85,7 @@ class DirectSocketTest {
         assertThat(got.get("message").get("text").asText()).isEqualTo("안녕");
         assertThat(got.get("message").get("mine").asBoolean()).isFalse();
         assertThat(got.get("threadId").asLong()).isEqualTo(id);
+        assertThat(got.get("unread").asInt()).isEqualTo(1);
         // 답을 못 받아 다시 보내도 한 번만 저장된다
         pa.say(message);
         assertThat(pa.next("done").get("result").get("id")).isEqualTo(done.get("result").get("id"));
@@ -97,7 +98,7 @@ class DirectSocketTest {
         pb.next("reactions");
 
         pb.say(Map.of("type", "read", "threadId", id, "last", messageId, "ref", "2"));
-        pb.next("done");
+        assertThat(pb.next("read").get("unread").asInt()).isZero();
         assertThat(call(HttpMethod.GET, "/direct", b, null).get(0).get("unread").asInt()).isZero();
 
         // 남의 대화에는 보내거나 읽음 처리할 수 없고, 아무 소식도 받지 않는다

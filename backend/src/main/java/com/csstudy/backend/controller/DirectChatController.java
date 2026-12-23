@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/direct")
@@ -29,27 +30,38 @@ public class DirectChatController {
     private static final int SEARCH_LIMIT = 8;
     private static final int MEMBERS_MAX = 50;
 
-    private Map<String,Object> row(DirectThread t, Long me) {
-        Long peer = me.equals(t.getLowUser()) ? t.getHighUser() : t.getLowUser();
-        String state = t.isFriends() ? "friends" : t.getRequestedBy() == null ? "none" : me.equals(t.getRequestedBy()) ? "sent" : "received";
-        Map<String,Object> out = new LinkedHashMap<>();
-        out.put("id",t.getId());
-        out.put("nickname",users.findById(peer).map(User::getNickname).orElse("탈퇴한 사용자"));
-        out.put("friendship",state);
-        out.put("unread",messages.countByThreadIdAndSenderIdNotAndReadAtIsNull(t.getId(),me));
-        // 목록에서 마지막 메시지를 미리 보여 준다
-        messages.findTopByThreadIdOrderByIdDesc(t.getId()).ifPresent(m -> {
-            out.put("lastText",m.getText().length() > 60 ? m.getText().substring(0,60) + "…" : m.getText());
-            out.put("lastAt",m.getCreatedAt());
-            out.put("lastMine",m.getSenderId().equals(me));
-        });
-        return out;
+    private Map<String,Object> row(DirectThread t, Long me) { return rows(List.of(t), me).get(0); }
+    private static Long peerOf(DirectThread t, Long me) { return me.equals(t.getLowUser()) ? t.getHighUser() : t.getLowUser(); }
+    // 닉네임, 안 읽은 수, 마지막 메시지를 대화방마다 따로 묻지 않고 한 번씩 묶어서 읽는다
+    private List<Map<String,Object>> rows(List<DirectThread> list, Long me) {
+        if (list.isEmpty()) return List.of();
+        List<Long> ids = list.stream().map(DirectThread::getId).toList();
+        Map<Long,User> peers = users.findAllById(list.stream().map(t -> peerOf(t,me)).toList()).stream().collect(Collectors.toMap(User::getId, u -> u));
+        Map<Long,Long> unread = messages.countUnreadOf(ids,me).stream().collect(Collectors.toMap(DirectMessageRepository.Unread::getThreadId, DirectMessageRepository.Unread::getTotal));
+        Map<Long,DirectMessage> last = messages.findLastOf(ids).stream().collect(Collectors.toMap(DirectMessage::getThreadId, m -> m));
+        return list.stream().map(t -> {
+            String state = t.isFriends() ? "friends" : t.getRequestedBy() == null ? "none" : me.equals(t.getRequestedBy()) ? "sent" : "received";
+            User peer = peers.get(peerOf(t,me));
+            Map<String,Object> out = new LinkedHashMap<>();
+            out.put("id",t.getId());
+            out.put("nickname",peer == null || peer.getNickname() == null ? "탈퇴한 사용자" : peer.getNickname());
+            out.put("friendship",state);
+            out.put("unread",unread.getOrDefault(t.getId(),0L));
+            // 목록에서 마지막 메시지를 미리 보여 준다
+            DirectMessage m = last.get(t.getId());
+            if (m != null) {
+                out.put("lastText",m.getText().length() > 60 ? m.getText().substring(0,60) + "…" : m.getText());
+                out.put("lastAt",m.getCreatedAt());
+                out.put("lastMine",m.getSenderId().equals(me));
+            }
+            return out;
+        }).toList();
     }
     // 최근에 대화가 오간 순서로 보여 준다. 메시지가 없는 대화는 만든 순서대로 뒤에 둔다
     @GetMapping
     public List<Map<String,Object>> inbox(HttpServletRequest request) {
         Long me = auth.requireUser(request).getId();
-        return threads.findByLowUserOrHighUserOrderByIdDesc(me,me).stream().map(t -> row(t,me))
+        return rows(threads.findByLowUserOrHighUserOrderByIdDesc(me,me),me).stream()
                 .sorted(Comparator.comparing((Map<String,Object> r) -> (Instant) r.get("lastAt"), Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }

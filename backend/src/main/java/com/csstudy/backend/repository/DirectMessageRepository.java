@@ -8,7 +8,12 @@ public interface DirectMessageRepository extends JpaRepository<DirectMessage, Lo
     List<DirectMessage> findTop100ByThreadIdOrderByIdDesc(Long id);
     Optional<DirectMessage> findBySenderIdAndClientId(Long sender, String client);
     long countBySenderIdAndCreatedAtAfter(Long sender, Instant since);
-    Optional<DirectMessage> findTopByThreadIdOrderByIdDesc(Long thread);
+    // 대화 목록용. 대화방 수와 상관없이 한 번씩만 조회한다
+    @Query("select m from DirectMessage m where m.id in (select (select max(x.id) from DirectMessage x where x.threadId = t.id) from DirectThread t where t.id in :threads)")
+    List<DirectMessage> findLastOf(@Param("threads") Collection<Long> threads);
+    @Query("select m.threadId as threadId, count(m) as total from DirectMessage m where m.threadId in :threads and m.senderId <> :me and m.readAt is null group by m.threadId")
+    List<Unread> countUnreadOf(@Param("threads") Collection<Long> threads, @Param("me") Long me);
+    interface Unread { Long getThreadId(); long getTotal(); }
     long countByThreadIdAndSenderIdNotAndReadAtIsNull(Long thread, Long sender);
     @Modifying
     @Query("update DirectMessage m set m.readAt=:at where m.threadId=:thread and m.senderId<>:me and m.readAt is null and m.id<=:last")
