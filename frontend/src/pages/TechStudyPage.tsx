@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CompletionStatus, FocusMode, SideTabs } from '../components/InterviewCards';
 import { STUDY_CARDS, STUDY_CATEGORIES, STUDY_GROUPS } from '../data/techStudyDeck';
@@ -6,24 +6,33 @@ import { applyQuestionEdits, focusDeck } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
 import { privatePath } from '../privatePath';
-import { account } from '../sync';
+import { account, onAccountChange } from '../sync';
 
 const IDS = STUDY_CARDS.flatMap(c => [c.id, ...c.followups.map(f => f.id)]);
 const KINDS = [['all', '전체'], ['basic', '기본 질문'], ['did', '마이쿠키 경험']];
 const VIEWS = [['all', '전체'], ['todo', '완료 숨기기'], ['done', '완료만']];
 const textOf = card => [card.topic, card.question, card.did, card.answer, ...card.followups.flatMap(f => [f.question, f.answer])].join(' ').toLowerCase();
 
-/** 기술 공부: 백엔드 신입 기본 질문과 마이쿠키에서 실제로 한 일을 같은 분야로 묶어 묻고 답한다. 카드는 data/techStudyDeck.ts */
-export default function TechStudyPage() {
+const tokenSnapshot = () => account()?.token || '';
+
+/** 백엔드 면접 총정리(/backend-interview). 누구나 보는 화면이라 권한이 필요한 고친 답변은 읽지 않는다 */
+export function BackendInterviewPage() {
+  // 화면을 둔 채 로그인하거나 로그아웃하면 그 계정의 완료 기록으로 새로 그린다
+  const token = useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
+  return <TechStudyPage key={token} open />;
+}
+
+/** 백엔드 신입 기본 질문과 마이쿠키에서 실제로 한 일을 같은 분야로 묶어 묻고 답한다. 카드는 data/techStudyDeck.ts. open은 공개 화면 */
+export default function TechStudyPage({ open = false }: { open?: boolean }) {
   const user = account();
   const [tab, setTab] = useState('all');
   const [kind, setKind] = useState('all');
   const [query, setQuery] = useState('');
   const [view, setView] = useState('all');
   const [focus, setFocus] = useState(null);
-  const edits = useOfficialInterviewEdits(user?.token || '');
+  const edits = useOfficialInterviewEdits(open ? '' : user?.token || '');
   // 면접 준비 화면에서 완료한 기본 질문은 읽어 와서 함께 표시한다(그 화면의 기록은 바꾸지 않는다)
-  const { completed, status, toggle, retry } = useChanungCompletion(user, IDS, '', { bank: 'tech-study-completion-v1', importBank: 'interview-hub-completion-v1' });
+  const { completed, status, toggle, retry } = useChanungCompletion(user, IDS, '', { bank: 'tech-study-completion-v1', importBank: open ? '' : 'interview-hub-completion-v1' });
   const isDone = card => completed.includes(card.id);
 
   // 면접 준비 화면에서 고치거나 지운 기본 질문은 여기서도 똑같이 보인다
@@ -43,8 +52,8 @@ export default function TechStudyPage() {
 
   return <div className="ih-page fade-in">
     <header className="ih-head">
-      <Link to={privatePath()} className="back-link">← 면접 준비</Link>
-      <h1>기술 공부</h1>
+      {!open && <Link to={privatePath()} className="back-link">← 면접 준비</Link>}
+      <h1>{open ? '백엔드 면접 총정리' : '기술 공부'}</h1>
       <p>백엔드 신입 기본 질문과 마이쿠키를 만들며 쓴 기술을 분야별로 모았어요. 먼저 말로 답해 본 뒤 모범답안을 열어 보세요.</p>
     </header>
     <div className="ih-layout ih-layout--line">
@@ -81,6 +90,7 @@ export default function TechStudyPage() {
           : view === 'todo' && inTab.length > 0 && inTab.every(isDone) ? '이 분야의 질문을 모두 완료했어요.' : '조건에 맞는 질문이 없어요. 분야나 검색어를 바꿔 보세요.'}</p>}
       </div>
     </div>
+    {open && <p className="ih-status">일부 설명은 <a href="https://github.com/gyoogle/tech-interview-for-developer" target="_blank" rel="noopener noreferrer">tech-interview-for-developer</a>(MIT, Copyright 2019 Gyuseok Kim)를 참고했어요.</p>}
     {focus && <FocusMode deck={focus.deck} start={focus.start} completed={completed} toggle={toggle} stepDone onClose={() => setFocus(null)} />}
   </div>;
 }

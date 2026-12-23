@@ -25,6 +25,7 @@ const GROUPS = [
     { to: '/quests', title: '오늘의 퀘스트', sub: '문제 풀고 포인트 받기' },
   ] },
   { title: '면접과 취업', links: [
+    { to: '/backend-interview', title: '백엔드 면접 총정리', sub: '분야별 질문, 모범답안, 꼬리질문' },
     { to: '/interview', title: '면접 연습', sub: '공통질문에 말로 답해 보기' },
     { to: '/shorts', title: '면접 Shorts', sub: '1분 영상으로 보는 면접 질문' },
     { to: '/certifications', title: '추천 자격증', sub: '시험 달력과 준비 순서' },
