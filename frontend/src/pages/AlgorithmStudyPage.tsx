@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -30,6 +31,7 @@ type Listener = (version: number) => Promise<void>;
 interface Live { listen: (listener: Listener) => () => void; refresh: () => void }
 
 // 사람마다 한 색. 목록, 사람별 화면, 코드 화면에서 같은 사람은 같은 색으로 보인다
+const NO_LINES = new Set<number>();
 const COLORS = 6;
 const colorOf = (members: string[], name: string) => `as-c${Math.max(0, members.indexOf(name)) % COLORS}`;
 
@@ -220,6 +222,19 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
   // 푼 사람을 앞에 둔다. 순서는 문제를 연 때로 정해서, 보는 중에 누가 풀어도 칸이 자리를 바꾸지 않는다
   const [people] = useState(() => [...study.members].sort((a, b) => +problem.solved.includes(b) - +problem.solved.includes(a)));
   const who = fromCode(params.get('m'), people);
+  // 한눈에 보기도 주소에 둬서 뒤로 가기로 닫히고, 켠 채로 앞뒤 문제로 넘어간다
+  const wall = params.get('f') === '1', opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(false);
+  const wallPath = (p: StudyProblem) => `${problemPath(p, { week, who })}&f=1`;
+  const openWall = () => {
+    navigate(wallPath(problem));
+    // 전체화면을 막아 둔 기기에서는 창 안에 가득 채운다
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  useEffect(() => {
+    if (!wall && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (!wall && wasOpen.current) opener.current?.focus();
+    wasOpen.current = wall;
+  }, [wall]);
   const pick = (name: string) => navigate(problemPath(problem, { week, who: name }), { replace: true });
 
   return <div className="as-page fade-in">
@@ -238,6 +253,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
           const ok = solutions.some(s => s.member === name && s.solved);
           return <button key={name} type="button" className={`${name ? colorOf(study.members, name) : ''}${name === who ? ' on' : ''}`} aria-pressed={name === who} aria-label={name ? `${name}, ${ok ? '풀었음' : '아직'}` : undefined} onClick={() => pick(name)}>{name && <i className={ok ? 'ok' : ''} />}{name || '나란히 보기'}</button>;
         })}
+        <button ref={opener} type="button" className="as-wall-open" onClick={openWall}>{people.length}명 전체화면</button>
       </div>
       {/* 고치던 글이 사라지지 않게, 고르지 않은 사람의 칸은 없애지 않고 숨긴다 */}
       <div className={`as-codes n${who ? 1 : Math.min(people.length, 2)}`}>
@@ -247,11 +263,58 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
           onSaved={next => { show(next); live.refresh(); }} onStale={live.refresh} />)}
       </div>
     </>}
+    {wall && <Wall title={cleanTitle(problem) || '제목 없음'} people={people} members={study.members} solutions={detail && solutions}
+      previous={list[at - 1] && wallPath(list[at - 1])} next={at >= 0 && list[at + 1] ? wallPath(list[at + 1]) : undefined}
+      onClose={() => navigate(problemPath(problem, { week, who }), { replace: true })} />}
     {at >= 0 && list.length > 1 && <nav className="as-move" aria-label="같은 주차 문제">
       {list[at - 1] ? <Link to={problemPath(list[at - 1], { week, who })}>← {cleanTitle(list[at - 1])}</Link> : <span />}
       {list[at + 1] && <Link to={problemPath(list[at + 1], { week, who })}>{cleanTitle(list[at + 1])} →</Link>}
     </nav>}
   </div>;
+}
+
+// 모두의 코드를 한 화면에 펼친다. 칸마다 따로 밀어 보고, 고치기와 리뷰는 원래 화면에서 한다
+function Wall({ title, people, members, solutions, previous, next, onClose }: {
+  title: string; people: string[]; members: string[]; solutions: StudySolution[] | null; previous?: string; next?: string; onClose: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null), close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
+  useLayoutEffect(() => {
+    const root = document.getElementById('root'), { overflow } = document.body.style;
+    root?.setAttribute('inert', '');
+    document.body.style.overflow = 'hidden';
+    box.current?.focus();
+    const key = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') close.current(); };
+    const screen = () => { if (!document.fullscreenElement) close.current(); };
+    document.addEventListener('keydown', key);
+    document.addEventListener('fullscreenchange', screen);
+    return () => {
+      root?.removeAttribute('inert');
+      document.body.style.overflow = overflow;
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('fullscreenchange', screen);
+    };
+  }, []);
+
+  // 칸은 코드가 있는 사람 수에 맞춰 나누고, 아직인 사람은 위에 이름만 적는다
+  const codesOf = (name: string) => solutions?.find(s => s.member === name)?.codes.filter(c => c.text.trim()) || [];
+  const done = people.filter(name => codesOf(name).length), waiting = people.filter(name => !codesOf(name).length);
+
+  return createPortal(<div ref={box} className="as-wall" role="dialog" aria-modal="true" aria-label={`${title} 모두의 코드`} tabIndex={-1}>
+    <header>
+      <h2>{title}</h2>
+      {solutions && waiting.length > 0 && <p>아직 {waiting.join(', ')}</p>}
+      {previous && <Link className="as-btn" to={previous} replace>← 이전 문제</Link>}
+      {next && <Link className="as-btn" to={next} replace>다음 문제 →</Link>}
+      <button type="button" className="as-btn" onClick={onClose}>닫기</button>
+    </header>
+    {!solutions ? <Loading /> : !done.length ? <p className="as-none">아직 아무도 안 풀었어요</p> : <div className={`as-wall-grid n${done.length === 4 ? 2 : Math.min(done.length, 3)}`}>{done.map(name => (
+      <section key={name} className={colorOf(members, name)} aria-label={`${name} 코드`}>
+        <h3><i />{name}</h3>
+        <div>{codesOf(name).map(c => <CodeBlock key={c.id} code={c} member={name} marked={NO_LINES} picked={null} />)}</div>
+      </section>
+    ))}</div>}
+  </div>, document.body);
 }
 
 function CodeBlock({ code, member, marked, picked, onPick }: { code: StudyCode; member: string; marked: Set<number>; picked: number | null; onPick?: (line: number) => void }) {
@@ -287,7 +350,11 @@ function Solution({ problemId, member, solution, editable, hidden, wide, onWide,
   const codes = solution?.codes.filter(c => c.text.trim()) || [];
   const tags = [['결과', solution?.result], ['걸린 시간', solution?.timeSpent], ['복잡도', solution?.complexity]].filter(([, value]) => value);
   const action = codes.length || solution?.retro ? '고치기' : '코드 올리기';
-  const close = () => { setEditing(false); requestAnimationFrame(() => opener.current?.focus()); };
+  const close = () => setEditing(false), wasEditing = useRef(false);
+  useEffect(() => {
+    if (!editing && wasEditing.current) opener.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
 
   return <section className="algo-sol" aria-label={`${member} 풀이`} hidden={hidden}>
     <div className="algo-sol-head">
