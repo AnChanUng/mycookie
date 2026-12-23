@@ -12,6 +12,7 @@
 | [로그 레벨별 저장](logging.md) | 콘솔 로그와 `file-log` 프로필 |
 | [보안과 요청 제한](security.md) | 관리자 접근, 보안 헤더, 요청 제한 |
 | [자동 코드 검사](automatic-code-review.md) | PR에서 도는 Semgrep |
+| [버그 수정 Agent](bugfix-agent.md) | 오류 감지부터 운영 배포 승인까지의 흐름, 고칠 수 있는 범위, 설정 |
 | [검색 노출](seo.md) | 제목과 설명, 사이트맵, 검색 엔진 등록 |
 
 ## 기능과 설계

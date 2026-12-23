@@ -57,8 +57,6 @@ export default function CookieAnswer({ turn }: { turn: ChatTurn }) {
     <Citations.Provider value={{sources,expanded,setExpanded,id}}>
       <ReactMarkdown skipHtml rehypePlugins={sources.length ? [[citationMarkers,sources]] : []} components={markdownComponents}>{turn.answer}</ReactMarkdown>
     </Citations.Provider>
-    {/* 사이트 자료로 확인하지 못한 개념 설명은 그렇다고 알린다 */}
-    {turn.status === 'ANSWERED' && !turn.grounded && <small>사이트 자료에서 출처를 찾지 못한 일반 설명이에요.</small>}
     {sources.length > 0 && <div className="cookie-sources">
       <small>출처</small>
       <ul>{sources.map((source,index) => <li key={source.n}>

@@ -13,6 +13,7 @@ import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -59,6 +60,7 @@ public class CriticalErrorAlerts {
     private final Map<String, Instant> localCooldown = new ConcurrentHashMap<>();
     private Clock clock = Clock.systemUTC();
     private AppenderBase<ILoggingEvent> appender;
+    private ErrorIssueReporter issues;
 
     public CriticalErrorAlerts(MattermostService mattermost, GeminiSummarizer gemini,
                                ObjectProvider<StringRedisTemplate> redis,
@@ -79,6 +81,9 @@ public class CriticalErrorAlerts {
     }
 
     void useClock(Clock clock) { this.clock = clock; }
+
+    @Autowired(required = false)
+    void useIssues(ErrorIssueReporter issues) { this.issues = issues; }
 
     // 모든 로거의 ERROR를 받아 둔다(알림 코드 자신의 로그는 빼서 알림이 알림을 부르지 않게 한다)
     @PostConstruct
@@ -148,6 +153,12 @@ public class CriticalErrorAlerts {
             title = "서버 오류 급증: 5분간 ERROR " + window.size() + "건";
         }
         if (title == null) return;
+
+        // 알림을 보내지 못해도 이슈는 남긴다(같은 오류의 열린 이슈가 있으면 만들지 않는다)
+        if (issues != null) {
+            issues.report(groups.values().stream().map(g -> new ErrorIssueReporter.Problem(g.get(0).exception(), g.get(0).frame(),
+                    g.stream().anyMatch(Event::fatal), g.size(), g.get(g.size() - 1).at())).toList());
+        }
 
         String evidence = evidence(window, groups);
         String message = "#### :rotating_light: [긴급] " + title + "\n"
