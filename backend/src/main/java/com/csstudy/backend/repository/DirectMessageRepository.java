@@ -7,10 +7,10 @@ import java.util.*;
 public interface DirectMessageRepository extends JpaRepository<DirectMessage, Long> {
     List<DirectMessage> findTop100ByThreadIdOrderByIdDesc(Long id);
     Optional<DirectMessage> findBySenderIdAndClientId(Long sender, String client);
-    Optional<DirectMessage> findTopBySenderIdOrderByIdDesc(Long sender);
+    long countBySenderIdAndCreatedAtAfter(Long sender, Instant since);
     Optional<DirectMessage> findTopByThreadIdOrderByIdDesc(Long thread);
     long countByThreadIdAndSenderIdNotAndReadAtIsNull(Long thread, Long sender);
     @Modifying
     @Query("update DirectMessage m set m.readAt=:at where m.threadId=:thread and m.senderId<>:me and m.readAt is null and m.id<=:last")
-    void markRead(@Param("thread") Long thread, @Param("me") Long me, @Param("last") Long last, @Param("at") Instant at);
+    int markRead(@Param("thread") Long thread, @Param("me") Long me, @Param("last") Long last, @Param("at") Instant at);
 }

@@ -7,7 +7,10 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const values = new Map();
 globalThis.localStorage = { getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v) };
 globalThis.sessionStorage = globalThis.localStorage;
-globalThis.window = Object.assign(new EventTarget(), { location: { host: 'test.invalid' } });
+globalThis.window = Object.assign(new EventTarget(), { location: { host: 'test.invalid', href: 'https://test.invalid/' } });
+// 처음에는 붙지 않는 웹소켓으로 HTTP 방식을 확인하고, 뒤에서 붙인다
+const sockets = [];
+globalThis.WebSocket = class { sent = []; constructor(url) { this.url = url; sockets.push(this); } send(x) { this.sent.push(JSON.parse(x)); } close() { this.closed = true; } };
 globalThis.document = Object.assign(new EventTarget(), { hidden: false });
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 const text = n => typeof n === 'string' ? n : (n?.children || []).map(text).join('');
@@ -21,15 +24,17 @@ try {
   await act(() => view.unmount());
   values.set('sync:account', JSON.stringify({token:'test-token',nickname:'나'}));
   let friendship = 'received', rows = [], failed = false;
-  const posts = [];
+  const posts = [], calls = [];
   api.defaults.adapter = async config => {
     assert.equal(config.headers.Authorization, 'Bearer test-token');
+    calls.push(config.method + ' ' + config.url);
     const body = config.data ? JSON.parse(config.data) : null;
     if (config.url.endsWith('/friend')) { friendship = body.action === 'accept' ? 'friends' : 'none'; }
     if (config.method === 'post' && config.url.endsWith('/messages')) {
       posts.push(body);
       if (!failed) { failed = true; throw new Error('lost response'); }
-      rows = [{id:1,mine:true,text:body.text,at:new Date().toISOString()}];
+      rows = [{id:1,mine:true,text:body.text,at:new Date().toISOString(),reactions:[]}];
+      return {data:rows[0],status:200,statusText:'OK',headers:{},config};
     }
     const data = config.url === '/direct/members' ? [] : config.url === '/direct' ? [{id:1,nickname:'친구',friendship,unread:0}] : config.url.endsWith('/messages') ? rows : {ok:true};
     return {data,status:200,statusText:'OK',headers:{},config};
@@ -52,5 +57,53 @@ try {
   assert.equal(posts[0].clientId,posts[1].clientId);
   assert.equal(input().props.value,'');
   assert.ok(text(view.toJSON()).includes('안녕하세요'));
-  console.log('Direct chat passed: guest login, friend acceptance, private message, failed draft and retry idempotency. No live network.');
+  // 웹소켓: 토큰은 주소가 아니라 첫 메시지로 보내고, 붙으면 HTTP 조회 없이 보내고 받는다
+  const socket = sockets.at(-1);
+  assert.equal(sockets.filter(s => !s.closed).length, 1, '연결은 하나만 쓴다');
+  assert.equal(socket.url, 'wss://test.invalid/api/v1/direct/socket');
+  socket.onopen();
+  assert.deepEqual(socket.sent.shift(), { type:'auth', token:'test-token' });
+  const push = frame => act(async () => { socket.onmessage({ data: JSON.stringify(frame) }); });
+  await push({ type:'ready' });
+  assert.deepEqual(socket.sent.shift(), { type:'read', threadId:1, last:1, ref:'1' });
+  await push({ type:'done', ref:'1', result:{} });
+  calls.length = 0;
+  await push({ type:'message', threadId:1, message:{ id:2, mine:false, text:'바로 도착', at:new Date().toISOString(), reactions:[] } });
+  assert.ok(text(view.toJSON()).includes('바로 도착'));
+  assert.equal(socket.sent.shift().type, 'read');
+  await push({ type:'message', threadId:9, message:{ id:3, mine:false, text:'다른 대화', at:new Date().toISOString(), reactions:[] } });
+  assert.ok(!text(view.root.findByProps({ className:'direct-messages lounge-list' })).includes('다른 대화'), '다른 대화의 메시지는 섞이지 않는다');
+  rows = [...rows, { id:2, mine:false, text:'바로 도착', at:new Date().toISOString(), reactions:[{ emoji:'👍', count:1, mine:false }] }];
+  await push({ type:'reactions', threadId:1 });
+  await push({ type:'done', ref:socket.sent.shift().ref, result:{} });
+  assert.deepEqual(calls.filter(c => c.endsWith('/messages')), ['get /direct/1/messages'], '반응은 한 번만 다시 읽는다');
+  calls.length = 0;
+  assert.ok(text(view.toJSON()).includes('👍1'));
+  await push({ type:'ping' });
+  assert.deepEqual(socket.sent.shift(), { type:'pong' });
+  // 보내기: 답과 알림이 둘 다 와도 한 번만 보이고, 거절하면 쓴 글이 남는다
+  await act(() => input().props.onChange({target:{value:'소켓으로'}}));
+  await act(async () => { submit(); });
+  // 보내는 동안 이어 쓴 글은 앞의 메시지와 섞이지 않는다
+  await act(() => input().props.onChange({target:{value:'이어 쓴 글'}}));
+  let frame = socket.sent.shift();
+  assert.equal(frame.type, 'send');
+  const sent = { id:4, mine:true, text:'소켓으로', at:new Date().toISOString(), reactions:[] };
+  await push({ type:'message', threadId:1, message:sent });
+  await push({ type:'done', ref:frame.ref, result:sent });
+  assert.equal(input().props.value, '이어 쓴 글');
+  assert.equal(view.root.findAllByProps({ className:'lounge-bubble' }).filter(b => text(b) === '소켓으로').length, 1);
+  await act(() => input().props.onChange({target:{value:'너무 빠름'}}));
+  await act(async () => { submit(); });
+  await push({ type:'failed', ref:socket.sent.shift().ref, error:'잠시 후 다시' });
+  assert.equal(input().props.value, '너무 빠름');
+  assert.ok(text(view.toJSON()).includes('잠시 후 다시'));
+  assert.deepEqual(calls.filter(c => c !== 'get /direct' && c !== 'post /direct/members'), [], '연결된 동안 메시지는 HTTP로 조회하거나 보내지 않는다');
+  // 답을 기다리다 끊기면 같은 clientId로 HTTP로 보낸다
+  await act(async () => { submit(); });
+  frame = socket.sent.shift();
+  await act(async () => { socket.onclose(); await new Promise(r => setTimeout(r, 20)); });
+  assert.equal(posts.at(-1).clientId, frame.clientId);
+  assert.equal(input().props.value, '');
+  console.log('Direct chat passed: guest login, friend acceptance, private message, failed draft and retry idempotency, websocket push, send, refusal and HTTP fallback. No live network.');
 } finally { if(view) await act(() => view.unmount()); await server.close(); }
