@@ -8,8 +8,14 @@ import { clock, layout, shortWhen, toggled } from './chatFormat';
 import './Chat.css';
 import { usePublicLooks } from '../profileStore';
 import { watchThread } from '../notifications';
+import { askDirect, directLive, DirectRefused, joinDirect } from '../directSocket';
 
 const config = () => ({ headers: membershipHeaders(), timeout: 20000 });
+// 연결돼 있으면 바뀔 때마다 서버가 알려 주므로 조회하지 않는다. 연결이 없을 때만 이 간격으로 조회한다
+const THREADS_POLL_MS = 5000, MESSAGES_POLL_MS = 3000;
+// 조회하는 사이 먼저 도착한 새 메시지를 지우지 않는다
+const withNewer = (rows, before) => { const last = rows.at(-1)?.id ?? 0; return [...rows, ...before.filter(m => m.id > last)]; };
+const added = (rows, message) => (rows.some(m => m.id === message.id) ? rows : [...rows, message].sort((a, b) => a.id - b.id));
 const STATE_LABEL = { friends: '친구', sent: '요청 보냄', received: '요청 받음', none: '' };
 
 // 친구 찾기 · 받은 요청 · 추천 · 친구 목록과 1:1 대화. 모두 로그인한 계정끼리만 쓴다
@@ -24,6 +30,7 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [menu, setMenu] = useState(false);
   const retry = useRef(null);
@@ -43,16 +50,19 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
   }, []);
   useEffect(() => {
     active.current = true;
-    let pending = false;
+    // stale: 아직 못 읽었거나 읽기에 실패했다. 연결돼 있어도 다시 조회한다
+    let pending = false, again = false, stale = true;
     const poll = async () => {
-      if (document.hidden || pending || !account()) return;
+      if (document.hidden || !account()) return;
+      if (pending) { again = true; return; }
       pending = true;
-      try { await refresh(); } catch { if (active.current) setError('목록을 불러오지 못했습니다. 잠시 후 다시 확인합니다.'); }
-      finally { pending = false; }
+      try { await refresh(); stale = false; } catch { stale = true; if (active.current) setError('목록을 불러오지 못했습니다. 잠시 후 다시 확인합니다.'); }
+      finally { pending = false; if (again && active.current) { again = false; poll(); } }
     };
-    poll();
-    const timer = setInterval(poll, 5000);
-    return () => { active.current = false; clearInterval(timer); };
+    if (account()) poll();
+    const timer = setInterval(() => { if (stale || !directLive()) poll(); }, THREADS_POLL_MS);
+    const leave = account() ? joinDirect(event => { if (event.type === 'ready' || event.type === 'threads' || event.type === 'message') poll(); }) : undefined;
+    return () => { active.current = false; clearInterval(timer); leave?.(); };
   }, [refresh]);
 
   // 접속 중인 계정 사용자를 친구 추천으로 보여 준다
@@ -84,20 +94,36 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
 
   useEffect(() => {
     if (!selected) return;
-    let alive = true, pending = false;
+    let alive = true, pending = false, again = false, stale = true;
+    const id = selected.id;
+    const read = async last => {
+      try { await askDirect({ type: 'read', threadId: id, last }); }
+      catch { await api.post(`/direct/${id}/read`, { last }, config()); }
+    };
     const poll = async () => {
-      if (document.hidden || pending) return;
+      if (document.hidden) return;
+      if (pending) { again = true; return; }
       pending = true;
       try {
-        const { data } = await api.get(`/direct/${selected.id}/messages`, config());
+        const { data } = await api.get(`/direct/${id}/messages`, config());
         if (!alive) return;
-        setMessages(data);
-        if (data.length) await api.post(`/direct/${selected.id}/read`, { last: data.at(-1).id }, config());
-      } catch { if (alive) setError('대화를 불러오지 못했습니다. 잠시 후 다시 확인합니다.'); }
-      finally { pending = false; }
+        if (stale) setError('');
+        stale = false;
+        setMessages(prev => withNewer(data, prev));
+        if (data.length) await read(data.at(-1).id);
+      } catch { stale = true; if (alive) setError('대화를 불러오지 못했습니다. 잠시 후 다시 확인합니다.'); }
+      finally { pending = false; if (again && alive) { again = false; poll(); } }
     };
-    poll(); const timer = setInterval(poll, 3000);
-    return () => { alive = false; clearInterval(timer); };
+    poll();
+    const timer = setInterval(() => { if (stale || !directLive()) poll(); }, MESSAGES_POLL_MS);
+    const leave = joinDirect(event => {
+      if (event.type === 'ready' || (event.type === 'reactions' && event.threadId === id)) poll();
+      else if (event.type === 'message' && event.threadId === id) {
+        setMessages(prev => added(prev, event.message));
+        if (!event.message.mine) read(event.message.id).catch(() => { /* 다음 메시지나 조회 때 다시 읽음 처리한다 */ });
+      }
+    });
+    return () => { alive = false; clearInterval(timer); leave(); };
   }, [selected]);
   useEffect(() => (selected ? watchThread(selected.id) : undefined), [selected]);
   useEffect(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; }, [messages.length]);
@@ -131,18 +157,32 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
   }, `${person.nickname}님에게 친구 요청을 보냈어요.`);
   const friend = (id, action, done) => run(() => api.post(`/direct/${id}/friend`, { action }, config()), done);
 
-  const send = e => {
+  const send = async e => {
     e.preventDefault();
-    if (!text.trim() || !selected) return;
+    if (!text.trim() || !selected || sending) return;
+    const threadId = selected.id, peer = selected.nickname;
     const body = retry.current?.text === text.trim() ? retry.current : { text: text.trim(), clientId: crypto.randomUUID() };
     retry.current = body;
-    run(async () => {
-      await api.post(`/direct/${selected.id}/messages`, body, config());
+    // 보내는 동안 다음 말을 쓸 수 있게 바로 비우고, 실패하면 되돌린다
+    setSending(true); setText(''); setError(''); setNotice('');
+    try {
+      let message;
+      try { message = await askDirect({ type: 'send', threadId, ...body }); }
+      catch (failure) {
+        if (failure instanceof DirectRefused) throw failure;
+        // 연결 문제면 HTTP로 보낸다. clientId가 같아 두 번 저장되지 않는다
+        message = (await api.post(`/direct/${threadId}/messages`, body, config())).data;
+      }
+      if (!active.current || retry.current !== body) return;   // 그사이 다른 대화로 옮겼다
+      retry.current = null;
+      setMessages(prev => added(prev, message));
+      if (!directLive()) refresh().catch(() => { /* 다음 조회에서 맞춘다 */ });
+    } catch (failure) {
       if (!active.current) return;
-      setText(''); retry.current = null;
-      const { data } = await api.get(`/direct/${selected.id}/messages`, config());
-      if (active.current) setMessages(data);
-    });
+      if (retry.current !== body) { setError(`${peer}님에게 보내지 못한 메시지: ${body.text}`); return; }
+      setText(now => (now ? `${body.text} ${now}` : body.text));
+      setError((failure instanceof DirectRefused ? failure.message : failure.response?.data?.error) || '보내지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally { if (active.current) setSending(false); }
   };
   const react = async (message, emoji) => {
     const threadId = selected.id;
@@ -244,8 +284,8 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
         </div>
         <form className="lounge-form" onSubmit={send}>
           <EmojiButton disabled={busy} onPick={e => { setText(t => (t + e).slice(0, 1000)); inputRef.current?.focus(); }} />
-          <input ref={inputRef} aria-label="1:1 메시지" placeholder={`${current.nickname}님에게 메시지`} maxLength={1000} value={text} disabled={busy} onChange={e => setText(e.target.value)} />
-          <button type="submit" className="chat-send" disabled={busy || !text.trim()} aria-label="보내기"><SendIcon /></button>
+          <input ref={inputRef} aria-label="1:1 메시지" placeholder={`${current.nickname}님에게 메시지`} maxLength={1000} value={text} onChange={e => setText(e.target.value)} />
+          <button type="submit" className="chat-send" disabled={sending || !text.trim()} aria-label="보내기"><SendIcon /></button>
         </form>
       </div>
     );

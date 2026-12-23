@@ -6,7 +6,7 @@ import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.*;
 import com.csstudy.backend.repository.*;
 import com.csstudy.backend.service.AuthService;
-import com.csstudy.backend.service.ChatReactionService;
+import com.csstudy.backend.service.DirectChatService;
 import com.csstudy.backend.service.NotificationService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -24,16 +24,11 @@ public class DirectChatController {
     private final UserRepository users;
     private final DirectThreadRepository threads;
     private final DirectMessageRepository messages;
-    private final ChatReactionService reactions;
+    private final DirectChatService chat;
     private final NotificationService notifications;
     private static final int SEARCH_LIMIT = 8;
     private static final int MEMBERS_MAX = 50;
 
-    private DirectThread owned(Long id, Long me) {
-        DirectThread t = threads.findById(id).orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND));
-        if (!me.equals(t.getLowUser()) && !me.equals(t.getHighUser())) throw new CookieException(CookieErrorCode.NOT_FOUND);
-        return t;
-    }
     private Map<String,Object> row(DirectThread t, Long me) {
         Long peer = me.equals(t.getLowUser()) ? t.getHighUser() : t.getLowUser();
         String state = t.isFriends() ? "friends" : t.getRequestedBy() == null ? "none" : me.equals(t.getRequestedBy()) ? "sent" : "received";
@@ -98,14 +93,16 @@ public class DirectChatController {
         users.findForUpdate(low).orElseThrow();
         DirectThread t = threads.findByLowUserAndHighUser(low,high).orElseGet(() -> {
             DirectThread created = new DirectThread(); created.setLowUser(low); created.setHighUser(high);
-            return threads.saveAndFlush(created);
+            DirectThread saved = threads.saveAndFlush(created);
+            chat.threadsChanged(saved);
+            return saved;
         });
         return row(t,me);
     }
     @PostMapping("/{id}/friend")
     public Map<String,Object> friendship(@PathVariable Long id, @RequestBody Map<String,String> body, HttpServletRequest request) {
         Long me = auth.requireUser(request).getId();
-        DirectThread initial = owned(id,me);
+        DirectThread initial = chat.owned(id,me);
         users.findForUpdate(initial.getLowUser()).orElseThrow();
         // Refresh after locking to observe a concurrently committed request.
         entityManager.refresh(initial);
@@ -131,56 +128,27 @@ public class DirectChatController {
             }
             default -> throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         }
+        chat.threadsChanged(initial);
         return row(initial,me);
     }
     private final jakarta.persistence.EntityManager entityManager;
 
     @GetMapping("/{id}/messages")
     public List<Map<String,Object>> history(@PathVariable Long id, HttpServletRequest request) {
-        Long me=auth.requireUser(request).getId(); owned(id,me);
-        List<DirectMessage> rows = new ArrayList<>(messages.findTop100ByThreadIdOrderByIdDesc(id));
-        Collections.reverse(rows);
-        var reacted = reactions.load("direct", rows.stream().map(DirectMessage::getId).toList());
-        return rows.stream().map(m -> Map.<String,Object>of("id",m.getId(),"mine",m.getSenderId().equals(me),"text",m.getText(),"at",m.getCreatedAt(),
-                "reactions",summary(reacted.getOrDefault(m.getId(),Map.of()),me))).toList();
-    }
-    private static List<Map<String,Object>> summary(Map<String,? extends Collection<String>> byEmoji, Long me) {
-        return byEmoji.entrySet().stream().filter(e -> !e.getValue().isEmpty())
-                .map(e -> Map.<String,Object>of("emoji",e.getKey(),"count",e.getValue().size(),"mine",e.getValue().contains("u:"+me))).toList();
+        return chat.history(auth.requireUser(request).getId(), id);
     }
     // 1:1 메시지에 이모지 반응을 달거나 뗀다
     @PostMapping("/{id}/messages/{messageId}/reactions")
     public List<Map<String,Object>> react(@PathVariable Long id, @PathVariable Long messageId, @RequestBody Map<String,String> body, HttpServletRequest request) {
-        Long me=auth.requireUser(request).getId(); owned(id,me);
-        DirectMessage m = messages.findById(messageId).filter(x -> x.getThreadId().equals(id)).orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND));
-        String emoji = body.get("emoji");
-        if (!ChatReactionService.allowed(emoji)) throw new CookieException(CookieErrorCode.INVALID_REQUEST,"보낼 수 없는 반응입니다.");
-        reactions.toggle("direct",m.getId(),"u:"+me,emoji);
-        return summary(reactions.load("direct",List.of(m.getId())).getOrDefault(m.getId(),Map.of()),me);
+        return chat.react(auth.requireUser(request).getId(), id, messageId, body.get("emoji"));
     }
     @PostMapping("/{id}/read")
     public Map<String,Boolean> read(@PathVariable Long id,@RequestBody Map<String,Long> body,HttpServletRequest request) {
-        Long me=auth.requireUser(request).getId(); owned(id,me);
-        messages.markRead(id,me,body.getOrDefault("last",0L),Instant.now());
-        if (messages.countByThreadIdAndSenderIdNotAndReadAtIsNull(id,me) == 0) notifications.settle(me, NotificationService.messageGroup(id));
+        chat.read(auth.requireUser(request).getId(), id, body.getOrDefault("last",0L));
         return Map.of("ok",true);
     }
     @PostMapping("/{id}/messages")
-    public Map<String,Long> send(@PathVariable Long id,@RequestBody Map<String,String> body,HttpServletRequest request) {
-        Long me=auth.requireUser(request).getId(); DirectThread thread=owned(id,me);
-        String text=body.getOrDefault("text","").trim(), client=body.getOrDefault("clientId","");
-        if(text.isBlank() || text.length()>1000 || !client.matches("[a-zA-Z0-9-]{1,36}")) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
-        users.findForUpdate(me).orElseThrow();
-        var previous=messages.findBySenderIdAndClientId(me,client);
-        if(previous.isPresent()) {
-            if(!previous.get().getThreadId().equals(id))throw new CookieException(CookieErrorCode.CONFLICT);
-            return Map.of("id",previous.get().getId());
-        }
-        if(messages.findTopBySenderIdOrderByIdDesc(me).filter(m -> m.getCreatedAt().isAfter(Instant.now().minusSeconds(1))).isPresent()) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS);
-        DirectMessage m=new DirectMessage();m.setThreadId(id);m.setSenderId(me);m.setClientId(client);m.setText(text);m.setCreatedAt(Instant.now());
-        Long saved=messages.save(m).getId();
-        notifications.send(me.equals(thread.getLowUser()) ? thread.getHighUser() : thread.getLowUser(), Notification.Kind.MESSAGE,
-                NotificationService.messageGroup(id), me, String.valueOf(id));
-        return Map.of("id",saved);
+    public Map<String,Object> send(@PathVariable Long id,@RequestBody Map<String,String> body,HttpServletRequest request) {
+        return chat.send(auth.requireUser(request).getId(), id, body.get("text"), body.get("clientId"));
     }
 }

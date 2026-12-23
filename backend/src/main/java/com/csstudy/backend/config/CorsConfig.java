@@ -12,15 +12,16 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
+    static final List<String> ORIGINS = List.of(
+            "http://localhost:*",
+            "https://mycookie.dev",
+            "https://www.mycookie.dev",
+            "https://staging.mycookie.dev");
+
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "https://mycookie.dev",
-                "https://www.mycookie.dev",
-                "https://staging.mycookie.dev"
-        ));
+        config.setAllowedOriginPatterns(ORIGINS);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
