@@ -25,6 +25,7 @@ import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -56,6 +57,7 @@ class GithubSolutions {
     private final AlgorithmStudy study;
     private final AlgorithmProblemRepository problems;
     private final AlgorithmGithubStateRepository states;
+    private final BooleanSupplier filled;
     private final List<Source> sources;
     private final String token, api, raw;
     private final ObjectMapper json = new ObjectMapper();
@@ -70,16 +72,17 @@ class GithubSolutions {
     private String lastProblem = "";
 
     @Autowired
-    GithubSolutions(AlgorithmStudy study, AlgorithmProblemRepository problems, AlgorithmGithubStateRepository states,
+    GithubSolutions(AlgorithmStudy study, AlgorithmProblemRepository problems, AlgorithmGithubStateRepository states, FirstSolutions first,
                     @Value("${app.algorithm.github-sources:}") String sources, @Value("${app.algorithm.github-token:}") String token) {
-        this(study, problems, states, sources, token, "https://api.github.com", "https://raw.githubusercontent.com");
+        this(study, problems, states, first::done, sources.isBlank() ? first.sources() : sources, token, "https://api.github.com", "https://raw.githubusercontent.com");
     }
 
-    GithubSolutions(AlgorithmStudy study, AlgorithmProblemRepository problems, AlgorithmGithubStateRepository states,
+    GithubSolutions(AlgorithmStudy study, AlgorithmProblemRepository problems, AlgorithmGithubStateRepository states, BooleanSupplier filled,
                     String sources, String token, String api, String raw) {
         this.study = study;
         this.problems = problems;
         this.states = states;
+        this.filled = filled;
         this.sources = parse(sources);
         this.token = token.strip();
         this.api = api;
@@ -131,7 +134,7 @@ class GithubSolutions {
     /** 새로 올라온 파일은 모든 문제와, 저장소 전체는 새로 생긴 문제하고만 맞춰 본다. 중간에 실패하면 다음에 처음부터 다시 한다 */
     private void sync(Source source) throws IOException, InterruptedException {
         // 노션의 풀이 페이지를 다 읽기 전에는, 이미 있는 페이지를 모르고 새로 만들 수 있다
-        if (!study.ready()) return;
+        if (!study.ready() || !filled.getAsBoolean()) return;
         // 아직 스터디원으로 잡히지 않으면 넣을 수 없으니 기록도 남기지 않고 다음에 다시 본다
         if (!study.overview().members().contains(source.member())) return;
         String head = head(source.repo());
