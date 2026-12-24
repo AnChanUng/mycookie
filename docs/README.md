@@ -55,7 +55,7 @@
 ## 그 밖의 폴더
 
 - `architecture/`: 저장소 첫 화면의 구조도와 만드는 스크립트
-- `images/`: 저장소 첫 화면의 시연 GIF
+- `images/`: 저장소 첫 화면의 시연 영상과 챗봇 처리 과정
 - [GitHub Actions 구성](../.github/workflows/README.md): 워크플로 목록과 고칠 때 지킬 것
 - `blog/`: 블로그 글 원고와 그림([홈서버 이전](blog/2026-11-gram-onprem/post.md), [개발 흐름](blog/2026-11-dev-workflow/post.md), [모니터링](blog/2026-11-monitoring/post.md), [만든 이유](blog/2026-11-why-mycookie/post.md))
 - `third-party/`: 가져온 자료의 라이선스 원문
