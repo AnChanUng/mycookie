@@ -45,7 +45,9 @@ class DiffTest(unittest.TestCase):
 
     def test_permission_checks_cannot_be_removed(self):
         for line in ['adminAuth.require(key);', 'User user = auth.requireUser(request);', 'adminAuth.requireKey(key);',
-                     'roles.require(request, Role.OWNER);', 'if (adminAuth.isAdmin(request)) return;']:
+                     'roles.require(request, Role.OWNER);', 'if (adminAuth.isAdmin(request)) return;',
+                     'if (!roles.has(user, Role.TEAM)) return;', 'if (!access.allows(user)) return;',
+                     'if (!removable(review, userId)) throw new CookieException(CookieErrorCode.FORBIDDEN);']:
             self.reject(patch(CODE, removed=[line]) + REPRO, '권한 확인을 지우거나')
         for line in ['Objects.requireNonNull(a);', 'contract.required("a");']:
             self.assertEqual([], problems(parse(patch(CODE, removed=[line]) + REPRO)))

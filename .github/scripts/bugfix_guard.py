@@ -25,8 +25,10 @@ FORBIDDEN = [
     (re.compile(r'@(Disabled|Ignore)\b|\bAssumptions?\.'), '건너뛰는 테스트'),
     (re.compile(r'\bProcessBuilder\b|\bRuntime\.getRuntime\b|\bSystem\.exit\b'), '외부 명령, 서버 종료'),
 ]
-# 로그인, 권한 확인 호출(auth.requireUser, roles.require 등). 이 줄을 지우거나 바꾸는 수정은 사람이 본다
-PERMISSION = re.compile(r'(?<!\bObjects)\.require(?!d\b)\w*\(|\bisAdmin\(')
+# 로그인, 권한 확인 호출(auth.requireUser, roles.require 등)과 권한이 없을 때 거절하는 줄. 이 줄을 지우거나 바꾸는 수정은 사람이 본다
+PERMISSION = re.compile(
+    r'(?<!\bObjects)\.require(?!d\b)\w*\(|\bisAdmin\(|\brolesOf\(|\baccess\.allows\(|\bRole\.[A-Z]'
+    r'|\b(FORBIDDEN|UNAUTHORIZED|ADMIN_REQUIRED|ROLE_REQUIRED)\b')
 HEADER = re.compile(r'^diff --git a/(\S+) b/(\S+)$')
 
 
