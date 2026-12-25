@@ -63,8 +63,9 @@ public class AlgorithmStudy {
     private static final Duration QUIET_AGE = Duration.ofHours(1);
     private static final String BY_HAND = "by-hand";
     private static final int CODE_LIMIT = 100_000, RETRO_LIMIT = 20_000, BLOCK_LIMIT = 100, IMPORT_LIMIT = 500;
-    // 편집 코드가 숫자 4자리여도 하나씩 넣어 맞히지 못하게, 누가 넣었든 하루에 이만큼 틀리면 고치기를 막는다
-    private static final int WRONG_LIMIT = 20;
+    // 편집 코드가 숫자 4자리여도 하나씩 넣어 맞히지 못하게, 한곳에서 하루에 이만큼 틀리면 그곳만 막는다.
+    // 여러 곳에서 나눠 넣어도 모두 합쳐 WRONG_TOTAL번 틀리면 코드로 고치기를 막는다
+    private static final int WRONG_LIMIT = 20, WRONG_TOTAL = 100;
     private static final Duration WRONG_WINDOW = Duration.ofDays(1);
     private static final Pattern NUMBER = Pattern.compile("\\d+");
 
@@ -95,6 +96,9 @@ public class AlgorithmStudy {
     private String lastProblem = "";
     private Instant wrongSince = Instant.EPOCH;
     private int wrong;
+    private final Map<String, Integer> wrongFrom = new HashMap<>();
+    // 노션에 코드만 쓰고 회고를 못 쓴 페이지. 같은 내용을 다시 저장하면 이어서 쓴다
+    private final Map<String, Partial> partial = new HashMap<>();
 
     @Autowired
     AlgorithmStudy(NotionClient notion, AlgorithmProblemRepository problems, AlgorithmSolutionRepository solutions, StudyNotifier notifier,
@@ -280,9 +284,9 @@ public class AlgorithmStudy {
     public void remind() {
         List<AlgorithmProblem> all = enabled() ? problems.findAll() : List.of();
         List<Row> written = enabled() ? solutions.rows() : List.of();
-        int week = all.stream().mapToInt(p -> weekNumber(p.getWeeks())).max().orElse(0);
+        int week = all.stream().mapToInt(p -> weekNumbers(p.getWeeks()).stream().mapToInt(w -> w).max().orElse(0)).max().orElse(0);
         List<String> members = members(all, written);
-        notifier.daily(week + "주차", LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Seoul")), week == 0 || members.isEmpty() ? List.of() : all.stream().filter(p -> weekNumber(p.getWeeks()) == week)
+        notifier.daily(week + "주차", LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Seoul")), week == 0 || members.isEmpty() ? List.of() : all.stream().filter(p -> weekNumbers(p.getWeeks()).contains(week))
                 .sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt))
                 .map(p -> new StudyNotifier.Progress(p.getTitle(), p.getUrl(), done(p.getId(), members, written), members.size())).toList());
     }
@@ -307,16 +311,17 @@ public class AlgorithmStudy {
 
     private List<String> members(List<AlgorithmProblem> problems, List<Row> solutions) {
         if (webOnly()) return solutions.stream().map(Row::member).filter(m -> !m.isBlank()).distinct().sorted().toList();
-        Map<String, Integer> week = problems.stream().collect(Collectors.toMap(AlgorithmProblem::getId, p -> weekNumber(p.getWeeks())));
-        List<Integer> latest = solutions.stream().map(s -> week.getOrDefault(Objects.toString(s.problemId(), ""), 0)).filter(w -> w > 0)
+        Map<String, Set<Integer>> weeks = problems.stream().collect(Collectors.toMap(AlgorithmProblem::getId, p -> weekNumbers(p.getWeeks())));
+        List<Integer> latest = solutions.stream().flatMap(s -> weeks.getOrDefault(Objects.toString(s.problemId(), ""), Set.of()).stream()).filter(w -> w > 0)
                 .distinct().sorted(Comparator.reverseOrder()).limit(2).toList();
-        return solutions.stream().filter(s -> latest.contains(week.getOrDefault(Objects.toString(s.problemId(), ""), 0)))
+        return solutions.stream().filter(s -> weeks.getOrDefault(Objects.toString(s.problemId(), ""), Set.of()).stream().anyMatch(latest::contains))
                 .map(Row::member).filter(m -> !m.isBlank()).distinct().sorted().toList();
     }
 
-    private static int weekNumber(String weeks) {
-        Matcher number = NUMBER.matcher(weeks);
-        return number.find() ? Integer.parseInt(number.group().substring(0, Math.min(4, number.group().length()))) : 0;
+    // 주차가 여러 개인 문제는 한 줄에 하나씩 적혀 있다
+    private static Set<Integer> weekNumbers(String weeks) {
+        return weeks.lines().map(NUMBER::matcher).filter(Matcher::find)
+                .map(n -> Integer.parseInt(n.group().substring(0, Math.min(4, n.group().length())))).collect(Collectors.toSet());
     }
 
     long version() { requireEnabled(); return version.get(); }
@@ -363,18 +368,27 @@ public class AlgorithmStudy {
                 s.getResult(), s.getTimeSpent(), s.getComplexity());
     }
 
-    synchronized void requireEditor(String code) {
+    /** from: 요청한 곳의 주소. 틀린 횟수를 따로 세서, 한곳에서 틀려도 다른 사람은 고칠 수 있다 */
+    synchronized void requireEditor(String code, String from) {
         requireEnabled();
         if (!editable()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
         Instant now = clock.instant();
-        if (Duration.between(wrongSince, now).compareTo(WRONG_WINDOW) >= 0) wrong = 0;
-        if (wrong >= WRONG_LIMIT) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_LOCKED);
+        if (Duration.between(wrongSince, now).compareTo(WRONG_WINDOW) >= 0) { wrong = 0; wrongFrom.clear(); }
+        String place = place(from);
+        if (wrong >= WRONG_TOTAL || wrongFrom.getOrDefault(place, 0) >= WRONG_LIMIT) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_LOCKED);
         if (code == null || code.isBlank()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG);
         if (!MessageDigest.isEqual(code.strip().getBytes(StandardCharsets.UTF_8), editCode.getBytes(StandardCharsets.UTF_8))) {
             if (wrong++ == 0) wrongSince = now;
-            if (wrong == WRONG_LIMIT) log.warn("코딩테스트 편집 코드를 {}번 틀려 화면에서 고치기를 막습니다", WRONG_LIMIT);
+            wrongFrom.merge(place, 1, Integer::sum);
+            if (wrong == WRONG_TOTAL) log.warn("코딩테스트 편집 코드를 {}번 틀려 화면에서 고치기를 막습니다", WRONG_TOTAL);
             throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG);
         }
+    }
+
+    // IPv6는 한 집이 주소를 얼마든지 바꿀 수 있어 앞 네 칸(/64)으로 센다
+    private static String place(String from) {
+        String address = Objects.toString(from, "");
+        return address.contains(":") ? Arrays.stream(address.split(":")).limit(4).collect(Collectors.joining(":")) : address;
     }
 
     /** 화면에서 고친 코드와 회고를 노션에 쓰고, 노션에 남은 결과를 돌려준다 */
@@ -567,28 +581,52 @@ public class AlgorithmStudy {
         return body.empty() || body.mark().equals(s.getNotionMark());
     }
 
-    // 리뷰는 코드 번호에 달려 있어, 같은 자리의 코드는 노션에서 새로 받아도 쓰던 번호를 지킨다
+    // 리뷰는 코드 번호에 달려 있어, 같은 코드는 노션에서 새로 받아도 쓰던 번호를 지킨다.
+    // 번호, 글, 비슷한 글 순서로 짝을 찾고, 남은 것은 코드 수가 그대로일 때만 같은 자리끼리 잇는다
     private static SolutionBody keepIds(SolutionBody now, SolutionBody next) {
         List<SolutionBody.Code> left = new ArrayList<>(now.codes());
         String[] ids = new String[next.codes().size()];
-        for (int step = 0; step < 3; step++) {
+        for (int step = 0; step < 2; step++) {
             for (int i = 0; i < ids.length; i++) {
                 if (ids[i] != null) continue;
                 SolutionBody.Code code = next.codes().get(i);
                 SolutionBody.Code old = null;
-                if (step == 2) old = left.isEmpty() ? null : left.get(0);
-                else for (SolutionBody.Code c : left) if (step == 0 ? c.id().equals(code.id()) : c.text().strip().equals(code.text().strip())) { old = c; break; }
+                for (SolutionBody.Code c : left) if (step == 0 ? c.id().equals(code.id()) : c.text().strip().equals(code.text().strip())) { old = c; break; }
                 if (old == null) continue;
                 ids[i] = old.id();
                 left.remove(old);
             }
         }
+        while (true) {
+            int at = -1;
+            double best = 0.5; // 절반은 같아야 고친 코드로 본다
+            SolutionBody.Code old = null;
+            for (int i = 0; i < ids.length; i++) if (ids[i] == null) for (SolutionBody.Code c : left) {
+                double same = likeness(c.text(), next.codes().get(i).text());
+                if (same > best || same == best && old == null) { at = i; best = same; old = c; }
+            }
+            if (old == null) break;
+            ids[at] = old.id();
+            left.remove(old);
+        }
+        if (ids.length == now.codes().size()) for (int i = 0; i < ids.length; i++) if (ids[i] == null && left.remove(now.codes().get(i))) ids[i] = now.codes().get(i).id();
         List<SolutionBody.Code> codes = new ArrayList<>();
         for (int i = 0; i < ids.length; i++) {
             SolutionBody.Code c = next.codes().get(i);
             codes.add(new SolutionBody.Code(ids[i] == null ? c.id() : ids[i], c.language(), c.text(), c.label()));
         }
         return new SolutionBody(next.strategy(), List.copyOf(codes), next.retro(), next.retroEditable());
+    }
+
+    // 두 코드에서 같은 줄의 비율(0~1)
+    private static double likeness(String a, String b) {
+        List<String> one = a.lines().map(String::strip).filter(l -> !l.isEmpty()).toList(), two = b.lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
+        if (one.isEmpty() || two.isEmpty()) return 0;
+        Map<String, Integer> count = new HashMap<>();
+        for (String line : one) count.merge(line, 1, Integer::sum);
+        int same = 0;
+        for (String line : two) if (count.merge(line, -1, Integer::sum) >= 0) same++;
+        return 2.0 * same / (one.size() + two.size());
     }
 
     private void lock() {
@@ -600,16 +638,24 @@ public class AlgorithmStudy {
         throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
     }
 
+    // base: 고치기 시작한 내용, mark: 코드만 바뀐 뒤의 내용
+    private record Partial(String base, String mark) {}
+
     private void write(String page, Edit edit, String code, String retro) {
         SolutionBody.Layout now = SolutionBody.parse(notion.blocks(page));
+        // 지난번에 코드만 들어가고 끊겼으면, 노션이 그때 그대로일 때만 남은 회고를 이어서 쓴다
+        Partial half = partial.get(page);
+        SolutionBody.Code written = half == null || !half.base().equals(edit.base()) || !half.mark().equals(now.body().mark()) ? null
+                : now.body().codes().stream().filter(c -> edit.codeId() == null ? !c.text().isBlank() : c.id().equals(edit.codeId())).filter(c -> c.text().equals(code)).findFirst().orElse(null);
         // 그사이 노션에서 바뀌었으면 덮어쓰지 않는다
-        if (!now.body().version().equals(edit.base())) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
+        if (written == null && !now.body().version().equals(edit.base())) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
         SolutionBody.Change change = retro == null || retro.strip().equals(now.body().retro()) ? null : SolutionBody.diff(now.retroLines(), retro);
         if (change != null && !now.body().retroEditable()) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         if (change != null && change.add().size() >= BLOCK_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
 
-        SolutionBody.Code target = now.body().codes().stream().filter(c -> c.id().equals(edit.codeId())).findFirst().orElse(null);
+        SolutionBody.Code target = written != null ? written : now.body().codes().stream().filter(c -> c.id().equals(edit.codeId())).findFirst().orElse(null);
         if (target == null && !now.body().codes().isEmpty()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
+        if (written == null && change != null) partial.put(page, new Partial(edit.base(), withCode(now.body(), target, code).mark()));
         if (target == null) {
             if (!code.isBlank()) {
                 ArrayNode add = json.createArrayNode();
@@ -623,7 +669,7 @@ public class AlgorithmStudy {
             if (SolutionBody.LANGUAGES.contains(edit.language())) block.put("language", edit.language());
             notion.update(target.id(), body);
         }
-        if (change == null) return;
+        if (change == null) { partial.remove(page); return; }
         // 새 글을 먼저 넣고 옛 글을 지워서, 중간에 끊겨도 내용이 사라지지 않게 한다
         if (!change.add().isEmpty()) {
             ArrayNode add = json.createArrayNode();
@@ -631,6 +677,14 @@ public class AlgorithmStudy {
             notion.append(page, add.addAll(change.add()), change.after() == null ? now.retroHeading() : change.after());
         }
         change.remove().forEach(notion::delete);
+        partial.remove(page);
+    }
+
+    private static SolutionBody withCode(SolutionBody body, SolutionBody.Code target, String code) {
+        List<SolutionBody.Code> codes = new ArrayList<>(body.codes());
+        SolutionBody.Code next = new SolutionBody.Code("", "", code, "");
+        if (target == null) codes.add(next); else codes.set(codes.indexOf(target), next);
+        return new SolutionBody(body.strategy(), codes, body.retro(), body.retroEditable());
     }
 
     private String create(String problemId, String member, String code, String language, String retro) {

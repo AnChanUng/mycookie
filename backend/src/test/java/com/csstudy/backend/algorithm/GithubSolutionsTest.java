@@ -173,6 +173,38 @@ class GithubSolutionsTest {
     }
 
     @Test
+    void 문제_링크를_바로잡으면_이미_올라온_풀이를_다시_찾는다() throws Exception {
+        String problem = notion.problem("치킨", "week2", "https://acmicpc.net/problem/1568"), page = page(problem, "가", "");
+        files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
+        study.sync();
+        service.syncAll();
+        assertThat(notion.shape(page)).doesNotContain("code:class A {}");
+        ((ObjectNode) notion.problems.get(problem).at("/properties/url")).put("url", "https://acmicpc.net/problem/15686");
+        study.sync();
+        service.syncAll();
+        assertThat(notion.shape(page)).contains("code:class A {}");
+        int before = calls.size();
+        service.syncAll();
+        assertThat(calls).hasSize(before + 1);
+    }
+
+    @Test
+    void 문제_번호만_적힌_예전_기록도_링크를_고치면_다시_찾는다() throws Exception {
+        String problem = notion.problem("치킨", "week2", "https://acmicpc.net/problem/1568"), page = page(problem, "가", "");
+        files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
+        study.sync();
+        service.syncAll();
+        AlgorithmGithubState old = states.findAll().get(0);
+        old.setProblems(problem);
+        states.save(old);
+        service.syncAll();
+        ((ObjectNode) notion.problems.get(problem).at("/properties/url")).put("url", "https://acmicpc.net/problem/15686");
+        study.sync();
+        service.syncAll();
+        assertThat(notion.shape(page)).contains("code:class A {}");
+    }
+
+    @Test
     void 노션에_쓰지_못하면_다음에_다시_넣는다() throws Exception {
         String page = page(notion.problem("치킨", "week2", "https://acmicpc.net/problem/15686"), "가", "");
         files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");

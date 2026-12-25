@@ -146,12 +146,15 @@ class GithubSolutions {
         for (AlgorithmProblem p : problems.findAll().stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).toList()) {
             String key = key(p);
             if (key == null) continue;
-            ids.add(p.getId());
+            // 링크를 고쳐 플랫폼 번호가 바뀌면 새 문제로 본다
+            String seen = p.getId() + " " + key;
+            ids.add(seen);
             all.put(key, p);
-            if (!known.contains(p.getId())) added.put(key, p);
+            if (!known.contains(seen) && !known.contains(p.getId())) added.put(key, p);
         }
         boolean moved = state == null || !state.getHead().equals(head);
-        if (!moved && added.isEmpty()) return;
+        // 문제 번호만 적힌 예전 기록은 플랫폼 번호까지 적어 둬야 나중에 링크를 고친 것을 알아본다
+        if (!moved && added.isEmpty() && known.containsAll(ids)) return;
 
         List<String> changed = state != null && moved ? changed(source.repo(), state.getHead(), head) : List.of();
         if (changed == null) { changed = List.of(); added = all; }

@@ -1,7 +1,7 @@
 // 알고리즘 스터디를 주차별, 사람별로 나누는 규칙과 숨긴 주소를 확인한다(이름은 예시 값, 네트워크는 쓰지 않는다)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { everyoneSolved, fromCode, groupByWeek, peopleOf, problemWeeks, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
+import { everyoneSolved, fromCode, groupByWeek, dropCode, keepSharedCode, peopleOf, problemWeeks, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, storeCode, storedCode, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
 import { seoFor, sitemapPaths } from '../src/seo.ts';
 
 const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
@@ -50,4 +50,19 @@ assert.equal(seoFor('/algo').index, true, '기존 /algo는 그대로 검색에 �
 for (const path of ['/algorithm', STUDY_PATH]) assert.ok(!sitemapPaths().includes(path));
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 assert.ok(app.includes(`path="algorithm" element={<Navigate to="${STUDY_PATH}" replace />}`) && app.includes(`path="${STUDY_PATH.slice(1)}"`), '숨긴 주소로 넘기지 않는다');
+// 링크로 온 코드는 쓰던 코드를 덮지 않고, 쓰던 코드가 틀렸을 때만 쓴다
+const kept = new Map();
+globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };
+keepSharedCode('first');
+assert.equal(storedCode(), 'first');
+storeCode('first');
+keepSharedCode('other');
+assert.equal(storedCode(), 'first', '링크를 열어도 쓰던 코드가 남는다');
+dropCode('first');
+assert.equal(storedCode(), 'other');
+storeCode('other');
+assert.equal(kept.size, 1);
+dropCode('other');
+assert.equal(storedCode(), '');
+
 console.log('Algorithm study passed: weeks, counts, languages, markdown, hidden links, noindex.');
