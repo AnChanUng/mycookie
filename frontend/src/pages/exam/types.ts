@@ -25,9 +25,9 @@ export type QuizState = {
   revealed: Record<string, boolean>; texts: Record<string, string>; peeked: Record<string, boolean>;
 };
 export type QuizInfo = Pick<QuizState, 'mode' | 'sec' | 'ids'>;
-/** 문제집 화면의 단계: 처음 화면, 풀이, 결과, 오답, 북마크 */
+/** 문제집 화면의 단계: 처음 화면, 풀던 문제가 있을 때 묻기, 풀이, 결과, 오답, 북마크 */
 export type ExamView = {
-  name: string; mode?: string; sec?: string; ids?: string[]; resume?: Partial<QuizState>; result?: ExamResult;
+  name: string; mode?: string; sec?: string; ids?: string[]; resume?: Partial<QuizState>; result?: ExamResult; next?: ExamView;
 };
 
 /** 풀이 화면이 읽는 문제집. 회사별 문제은행과 주제별 통합이 같은 모양을 쓴다 */

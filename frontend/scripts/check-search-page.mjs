@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { createServer } from 'vite';
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
@@ -39,8 +39,10 @@ try {
     };
     return { data, status: 200, statusText: 'OK', headers: {}, config };
   };
+  let go;
+  const Nav = () => { go = useNavigate(); return null; };
   const { default: SearchPage } = await server.ssrLoadModule('/src/pages/SearchPage.tsx');
-  await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(SearchPage))); });
+  await act(async () => { view = TestRenderer.create(React.createElement(MemoryRouter, null, React.createElement(Nav), React.createElement(SearchPage))); });
   const input = () => view.root.find(n => n.type === 'input');
   const tabs = () => view.root.findAll(n => n.type === 'button' && n.props.role === 'tab');
 
@@ -59,6 +61,14 @@ try {
   await act(async () => { tabs()[3].props.onClick(); });
   await act(async () => { await wait(400); });
   assert.deepEqual(calls.at(-1), { q: '멱등키', kind: 'web' });
+
+  // 검색 화면에 있는 채로 머리말에서 다시 검색하면 입력칸도 바뀐다
+  await act(async () => { go('/search?q=스레드'); });
+  assert.equal(input().props.value, '스레드');
+  await act(async () => { input().props.onChange({ target: { value: '교착' } }); });
+  assert.equal(input().props.value, '교착');
+  await act(async () => { go('/search?q=스레드'); });
+  assert.equal(input().props.value, '스레드');
 
   // 서버가 실패하면 브라우저 검색으로 문제만 찾는다
   fail = true;

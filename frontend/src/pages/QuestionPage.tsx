@@ -1,4 +1,4 @@
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../api';
 import { account, onAccountChange } from '../sync';
@@ -62,12 +62,16 @@ function QuestionDetail({ id, token }) {
   const [gradeError, setGradeError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const lastToken = useRef(token);
   useEffect(() => {
+    // 비로그인으로 쓰던 답안은 로그인해도 남긴다. 로그아웃하거나 계정이 바뀌면 지운다
+    const signedIn = !lastToken.current && !!token;
+    lastToken.current = token;
     setHistoryOpen(false);
     setLastSaved(null);
     setGradeResult(null);
     setGradeError('');
-    setUserAnswer('');
+    if (!signedIn) setUserAnswer('');
   }, [token]);
 
   useEffect(() => {

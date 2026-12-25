@@ -22,8 +22,8 @@ export type Stats = Record<string, QuestionStat>;
 // 북마크. 해제한 것도 시각(at)과 함께 남긴다
 export type Marks = Record<string, { on?: boolean; at?: number }>;
 
-// 끝까지 푼 기록 한 줄
-export interface HistoryRow { at: number; mode: string; sec?: string; score: number; total: number; sections?: Record<string, number> }
+// 끝까지 푼 기록 한 줄. asked는 total이 그때 출제한 문제 수라는 표시(예전 기록에는 없다)
+export interface HistoryRow { at: number; mode: string; sec?: string; score: number; total: number; asked?: boolean; sections?: Record<string, number> }
 
 // 문제집 하나의 풀이 기록. 서버에는 글자로 바꿔 저장한다
 export interface ProgressRecord {

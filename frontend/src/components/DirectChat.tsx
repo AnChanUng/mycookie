@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
@@ -33,7 +33,12 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
   const [sending, setSending] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [menu, setMenu] = useState(false);
+  // 보내지 못했는데 그사이 다음 말을 쓰고 있던 글. 다시 보내도 두 번 저장되지 않게 clientId와 함께 둔다
+  const [failed, setFailed] = useState([]);
   const retry = useRef(null);
+  // 전송이 끝났을 때 지금 입력칸과 열린 대화를 보려고 둔다
+  const now = useRef({ text: '', threadId: null });
+  useLayoutEffect(() => { now.current = { text, threadId: selected?.id ?? null }; }, [text, selected]);
   const active = useRef(true);
   const list = useRef(null);
   const inputRef = useRef(null);
@@ -167,6 +172,27 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
   }, `${person.nickname}님에게 친구 요청을 보냈어요.`);
   const friend = (id, action, done) => run(() => api.post(`/direct/${id}/friend`, { action }, config()), done);
 
+  const deliver = async (threadId, body) => {
+    try { return await askDirect({ type: 'send', threadId, ...body }); }
+    catch (failure) {
+      if (failure instanceof DirectRefused) throw failure;
+      // 연결 문제면 HTTP로 보낸다. clientId가 같아 두 번 저장되지 않는다
+      return (await api.post(`/direct/${threadId}/messages`, body, config())).data;
+    }
+  };
+  const showFailure = failure => setError((failure instanceof DirectRefused ? failure.message : failure.response?.data?.error) || '보내지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  const resend = async ({ threadId, body }) => {
+    if (sending) return;
+    setSending(true); setError(''); setNotice('');
+    try {
+      const message = await deliver(threadId, body);
+      if (!active.current) return;
+      setFailed(rows => rows.filter(f => f.body !== body));
+      if (now.current.threadId === threadId) setMessages(prev => added(prev, message));
+      if (!directLive()) refresh().catch(() => { /* 다음 조회에서 맞춘다 */ });
+    } catch (failure) { if (active.current) showFailure(failure); }
+    finally { if (active.current) setSending(false); }
+  };
   const send = async e => {
     e.preventDefault();
     if (!text.trim() || !selected || sending) return;
@@ -174,15 +200,9 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
     const body = retry.current?.text === text.trim() ? retry.current : { text: text.trim(), clientId: crypto.randomUUID() };
     retry.current = body;
     // 보내는 동안 다음 말을 쓸 수 있게 바로 비우고, 실패하면 되돌린다
-    setSending(true); setText(''); setError(''); setNotice('');
+    setSending(true); setText(''); now.current.text = ''; setError(''); setNotice('');
     try {
-      let message;
-      try { message = await askDirect({ type: 'send', threadId, ...body }); }
-      catch (failure) {
-        if (failure instanceof DirectRefused) throw failure;
-        // 연결 문제면 HTTP로 보낸다. clientId가 같아 두 번 저장되지 않는다
-        message = (await api.post(`/direct/${threadId}/messages`, body, config())).data;
-      }
+      const message = await deliver(threadId, body);
       if (!active.current || retry.current !== body) return;   // 그사이 다른 대화로 옮겼다
       retry.current = null;
       setMessages(prev => added(prev, message));
@@ -190,8 +210,9 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
     } catch (failure) {
       if (!active.current) return;
       if (retry.current !== body) { setError(`${peer}님에게 보내지 못한 메시지: ${body.text}`); return; }
-      setText(now => (now ? `${body.text} ${now}` : body.text));
-      setError((failure instanceof DirectRefused ? failure.message : failure.response?.data?.error) || '보내지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      if (now.current.text.trim()) { retry.current = null; setFailed(rows => [...rows, { threadId, body }]); }
+      else setText(body.text);
+      showFailure(failure);
     } finally { if (active.current) setSending(false); }
   };
   const react = async (message, emoji) => {
@@ -243,7 +264,7 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
     return (
       <div className="direct-panel direct-conversation">
         <div className="direct-heading">
-          <button type="button" className="chat-icon-btn" disabled={busy} onClick={() => { setSelected(null); setMessages([]); }} aria-label="목록으로">←</button>
+          <button type="button" className="chat-icon-btn" disabled={busy} onClick={() => { setSelected(null); setMessages([]); setText(''); retry.current = null; }} aria-label="목록으로">←</button>
           <Avatar name={current.nickname} look={looks[current.nickname]} online={online} />
           <div className="direct-peer">
             <strong>{current.nickname}</strong>
@@ -292,6 +313,13 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
             </div>
           ))}
         </div>
+        {failed.filter(f => f.threadId === current.id).map(f => (
+          <div className="direct-banner" key={f.body.clientId}>
+            <span>보내지 못한 메시지: {f.body.text}</span>
+            <button type="button" className="direct-primary" disabled={sending} onClick={() => resend(f)}>다시 보내기</button>
+            <button type="button" disabled={sending} onClick={() => setFailed(rows => rows.filter(x => x !== f))}>지우기</button>
+          </div>
+        ))}
         <form className="lounge-form" onSubmit={send}>
           <EmojiButton disabled={busy} onPick={e => { setText(t => (t + e).slice(0, 1000)); inputRef.current?.focus(); }} />
           <input ref={inputRef} aria-label="1:1 메시지" placeholder={`${current.nickname}님에게 메시지`} maxLength={1000} value={text} onChange={e => setText(e.target.value)} />

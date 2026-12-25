@@ -9,7 +9,9 @@ import './PromotionExamPage.css';
 const GROUPS = { os: '운영체제', net: '네트워크', db: '데이터베이스', arch: '컴퓨터구조', c: 'C', java: 'Java', python: 'Python' };
 const PLAN: [string, number][] = [['운영체제', 6], ['네트워크', 6], ['데이터베이스', 6], ['컴퓨터구조', 6], ['C, Java, Python', 6]];
 export default function PromotionExamPage() {
-  const identity = account()?.token || visitorId();
+  // 다시 로그인해도 풀던 시험을 찾도록 토큰이 아니라 계정으로 적는다
+  const user = account();
+  const identity = user ? (user.id != null ? `user:${user.id}` : `nickname:${user.nickname}`) : visitorId();
   return <Exam key={identity} identity={identity} />;
 }
 function Exam({ identity }: { identity? }) {
@@ -25,13 +27,19 @@ function Exam({ identity }: { identity? }) {
   useEffect(() => {
     let active = true;
     let saved;
-    try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { /* No valid saved attempt. */ }
+    try {
+      // 예전에는 로그인 토큰을 키에 적었다. 남아 있으면 새 키로 옮긴다
+      const oldKey = `promotion-exam:${account()?.token}`, old = localStorage.getItem(oldKey);
+      if (old) { if (!localStorage.getItem(storageKey)) localStorage.setItem(storageKey, old); localStorage.removeItem(oldKey); }
+      saved = JSON.parse(localStorage.getItem(storageKey));
+    } catch { /* No valid saved attempt. */ }
     if (!saved?.id) { setLoading(false); return; }
     api.get(`/promotion-exams/${saved.id}`, { headers: membershipHeaders(), timeout: 90000 })
       .then(({ data }) => { if (active) { setPaper(data); setAnswers(data.result ? Object.fromEntries(data.result.review.map(r => [r.id, r.selected])) : saved.answers || {}); setResult(data.result); } })
       .catch(error => {
         if (!active) return;
-        if ([401,404].includes(error?.response?.status)) localStorage.removeItem(storageKey);
+        if (error?.response?.status === 404) localStorage.removeItem(storageKey);
+        else if (error?.response?.status === 401) setError('로그인이 끝났습니다. 다시 로그인하면 이어서 풀 수 있습니다.');
         else setError('진행 중인 시험을 불러오지 못했습니다. 새로고침해 주세요.');
       }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };

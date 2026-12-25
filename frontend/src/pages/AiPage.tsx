@@ -1,13 +1,13 @@
-import { AI_SECTIONS, AI_QUESTIONS } from '../data/aiQuestions';
+import { AI_SECTIONS, AI_QUESTIONS, AI_OLD_SIZE } from '../data/aiQuestions';
 import { HubHead, HubSection } from '../components/HubList';
-import { recentScore } from '../bankRecords';
+import { examSize, recentScore } from '../bankRecords';
 
 // AI 첫 화면. 전체 모의고사나 과목 하나를 버튼 한 번으로 바로 푼다.
 // 과목 이름의 가운데점은 화면에서 쉼표로 바꿔 보여 준다
 const plain = s => s.replace(/\s*·\s*/g, ', ');
 
 export default function AiPage() {
-  const sc = recentScore('ai', () => AI_QUESTIONS.length);
+  const sc = recentScore('ai', h => examSize({ questions: AI_QUESTIONS, oldSize: AI_OLD_SIZE }, h));
   const stats = [
     { value: Object.keys(AI_SECTIONS).length, label: '과목' },
     { value: AI_QUESTIONS.length, label: '문제' },

@@ -253,7 +253,8 @@ export default function TechBlogsPage() {
     try {
       const { data } = await api.get('/news', { params: params(kind, state.page + 1, company, q), timeout: 15000 });
       setState(s => {
-        if (s.key !== listKey) return s;
+        // 다른 회사를 봤다가 돌아와 목록이 처음부터 다시 시작했으면, 그 전에 요청한 쪽은 붙이지 않는다
+        if (s.key !== listKey || s.page !== state.page) return s;
         // 보는 사이 새 글이 들어오면 쪽이 밀려 같은 글이 다시 온다
         const seen = new Set(s.items.map(i => i.url));
         return { ...s, items: [...s.items, ...(data.items || []).filter(i => !seen.has(i.url))], page: data.page, hasMore: !!data.hasMore, total: data.total || s.total };
