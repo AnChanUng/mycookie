@@ -7,6 +7,7 @@
 3번 연속(약 3분) 실패하면 컨테이너 상태와 백엔드 로그 끝부분을 모아 Gemini(무료)로 요약해 보낸다.
 배포 중(devcookie-deploy 실행 중)에는 확인하지 않고, 되살아나면 복구 알림을 한 번 보낸다.
 DB 백업이 실패했거나 26시간 넘게 새로 만들어지지 않아도 한 번 알린다.
+배포(deploy.sh)가 실패했을 때도 한 번 알리고, 다시 성공하면 알린다.
 로그는 보내기 전에 이메일, IP, 토큰 같은 값을 가린다. 키와 웹훅은 /srv/devcookie/.env에서 읽는다.
 """
 import json
@@ -34,6 +35,14 @@ BACKUP_STEPS = {
     "cleanup": "오래된 백업을 지우지 못함",
     "stale": f"{BACKUP_MAX_HOURS}시간 안에 만든 백업이 없음",
     "small": "최근 백업 파일이 너무 작음",
+}
+DEPLOY_STATUS = ROOT / ".deploy-status"  # deploy.sh가 남긴 실패 목록
+DEPLOY_STATE = ROOT / ".deploy-alerted"
+DEPLOY_TARGETS = {
+    "prod": "운영을 새 버전으로 바꾸지 못함(이전 버전으로 동작 중일 수 있음)",
+    "staging": "스테이징을 새 버전으로 바꾸지 못함",
+    "tunnel": "Cloudflare 터널을 띄우지 못함",
+    "other": "배포가 중간에 멈춤",
 }
 FAILS_BEFORE_ALERT = 3
 CHECKS = [
@@ -187,6 +196,25 @@ def check_backup(webhook):
         BACKUP_STATE.unlink(missing_ok=True)
 
 
+def check_deploy(webhook):
+    # 실패한 배포는 5분마다 다시 돌아 쉬는 틈이 없을 수 있으므로, 배포 중에도 마지막으로 끝난 회차의 결과를 본다
+    problems = DEPLOY_STATUS.read_text().split() if DEPLOY_STATUS.exists() else []
+    alerted = DEPLOY_STATE.read_text().split() if DEPLOY_STATE.exists() else []
+    if problems == alerted:
+        return
+    if problems:
+        text = ("#### :warning: 홈서버 배포가 실패했어요\n" +
+                "\n".join(f"- {DEPLOY_TARGETS.get(problem, problem)}" for problem in problems) +
+                "\n\n5분마다 다시 시도합니다. 원인 보기: `journalctl -u devcookie-deploy.service -n 100`")
+    else:
+        text = ":white_check_mark: 홈서버 배포가 다시 정상이에요"
+    post(webhook, {"username": "마이쿠키", "text": text})
+    if problems:
+        DEPLOY_STATE.write_text("\n".join(problems))
+    else:
+        DEPLOY_STATE.unlink(missing_ok=True)
+
+
 def main():
     webhook = env("MATTERMOST_WEBHOOK_URL")
     if not webhook:
@@ -199,6 +227,10 @@ def main():
         check_backup(webhook)
     except Exception as e:
         print(f"백업 확인 또는 알림 실패({type(e).__name__})")
+    try:
+        check_deploy(webhook)
+    except Exception as e:
+        print(f"배포 확인 또는 알림 실패({type(e).__name__})")
     # 배포 중에는 백엔드가 잠깐 내려가므로 확인하지 않는다
     if run(["systemctl", "is-active", "devcookie-deploy.service"]).strip() in ("activating", "active"):
         return

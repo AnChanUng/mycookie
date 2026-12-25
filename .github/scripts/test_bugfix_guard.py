@@ -39,8 +39,18 @@ class DiffTest(unittest.TestCase):
 
     def test_high_risk_code_needs_a_person(self):
         base = 'backend/src/main/java/com/csstudy/backend'
-        for path in ['security/Filter.java', 'service/PaymentService.java', 'entity/User.java', 'service/RoleService.java']:
+        for path in ['security/Filter.java', 'service/PaymentService.java', 'entity/User.java', 'service/RoleService.java',
+                     'controller/AdminController.java', 'controller/SecurityAdminController.java']:
             self.reject(patch(f'{base}/{path}') + REPRO, '사람이 직접 고쳐야')
+
+    def test_permission_checks_cannot_be_removed(self):
+        for line in ['adminAuth.require(key);', 'User user = auth.requireUser(request);', 'adminAuth.requireKey(key);',
+                     'roles.require(request, Role.OWNER);', 'if (adminAuth.isAdmin(request)) return;',
+                     'if (!roles.has(user, Role.TEAM)) return;', 'if (!access.allows(user)) return;',
+                     'if (!removable(review, userId)) throw new CookieException(CookieErrorCode.FORBIDDEN);']:
+            self.reject(patch(CODE, removed=[line]) + REPRO, '권한 확인을 지우거나')
+        for line in ['Objects.requireNonNull(a);', 'contract.required("a");']:
+            self.assertEqual([], problems(parse(patch(CODE, removed=[line]) + REPRO)))
 
     def test_no_new_features(self):
         self.reject(patch(CODE, head=NEW) + REPRO, '새 클래스는 기능 추가')

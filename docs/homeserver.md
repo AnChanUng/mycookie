@@ -10,6 +10,8 @@
 - [모니터링 구성과 로그](monitoring.md)
 - [인프라 이전 기록](blog/2026-11-gram-onprem/post.md)
 
+자동 배포(`deploy.sh`)는 5분마다 돕니다. 운영과 스테이징 중 한쪽이 실패해도 다른 쪽은 계속 배포합니다. 실패한 쪽은 `/srv/devcookie/.deploy-status`에 남고 스크립트는 1로 끝나며, `healthcheck.py`가 Mattermost로 한 번 알리고 회복하면 다시 알립니다. 원인은 `journalctl -u devcookie-deploy.service -n 100`으로 봅니다.
+
 ## 메모리 상한
 
 8GB 노트북에서 WSL에 6GB를 줍니다(`.wslconfig`의 `memory=6GB`). 컨테이너 상한(`mem_limit`)의 합계는 리눅스와 Docker 몫 512MB를 뺀 **5,632MB**를 넘기지 않습니다. 지금 합계는 4,896MB입니다.
@@ -37,6 +39,7 @@
 - `healthcheck.py`가 1분마다 실패 기록과 최근 덤프를 봅니다. 실패했거나, 26시간 안에 만든 덤프가 없거나, 파일이 10KB보다 작으면 Mattermost로 한 번 알리고 회복하면 다시 알립니다.
 - 원인 보기: `journalctl -u devcookie-backup.service -n 50`
 - 되살아나는지 시험(한 달에 한 번 권장): `sudo -u devcookie /srv/devcookie/app/deploy/homeserver/restore-test.sh`. 스테이징 DB를 운영 백업으로 덮어씁니다.
+- 되살리기: `sudo -u devcookie /srv/devcookie/app/deploy/homeserver/restore.sh <덤프 파일> <cookie_prod|cookie_staging>`. 덤프를 끝까지 읽어 본 뒤에만 백엔드를 멈추고 DB를 비웁니다. 파일이 없거나 잘렸으면 DB를 건드리지 않고 끝납니다.
 
 ## 디스크(C:) 관리
 

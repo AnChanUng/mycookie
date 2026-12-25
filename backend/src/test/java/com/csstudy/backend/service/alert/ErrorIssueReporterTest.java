@@ -30,7 +30,7 @@ class ErrorIssueReporterTest {
 
     static final Instant NOW = Instant.parse("2026-12-23T01:00:00Z");
     GitHubIssueClient github = mock(GitHubIssueClient.class);
-    ErrorIssueReporter reporter = new ErrorIssueReporter(github, true, true);
+    ErrorIssueReporter reporter = new ErrorIssueReporter(github, true, true, 10);
 
     @BeforeEach
     void setUp() { when(github.enabled()).thenReturn(true); }
@@ -75,15 +75,36 @@ class ErrorIssueReporterTest {
     }
 
     @Test
+    void nextErrorIsReportedWhenTheTopOneIsAlreadyOpen() {
+        var top = problem("NullPointerException", "RankController.list:213", false, 30);
+        when(github.hasOpen("운영 오류", ErrorIssueReporter.marker("NullPointerException@RankController.list"))).thenReturn(true);
+        reporter.report(List.of(problem("IOException", "A.b:1", false, 9), top));   // 기준보다 적게 난 오류는 올리지 않는다
+        verify(github, never()).create(anyString(), anyString(), anyList());
+        reporter.report(List.of(problem("ArithmeticException", "C.d:1", false, 11), problem("IllegalStateException", "DuelService.finish:42", false, 12), top));
+        verify(github).create(eq("[버그] IllegalStateException: DuelService.finish"), anyString(), anyList());
+        verify(github, times(1)).create(anyString(), anyString(), anyList());
+    }
+
+    @Test
+    void errorsDuringAnOpenOutageAreNotReported() {
+        when(github.hasOpen("운영 오류", ErrorIssueReporter.marker("CannotGetJdbcConnectionException@UserService.find"))).thenReturn(true);
+        var outage = problem("CannotGetJdbcConnectionException", "UserService.find:10", true, 1);
+        reporter.report(List.of(outage, problem("IllegalStateException", "DuelService.finish:42", false, 30)));
+        verify(github, never()).create(anyString(), anyString(), anyList());
+        reporter.report(List.of(outage, problem("OutOfMemoryError", "DuelService.finish:42", true, 1)));
+        verify(github).create(startsWithText("[장애] OutOfMemoryError"), anyString(), eq(List.of("인프라", "운영 오류")));
+    }
+
+    @Test
     void offByDefaultAndLogsWithoutExceptionAreSkipped() {
-        new ErrorIssueReporter(github, false, true).report(List.of(problem("NullPointerException", "A.b:1", false, 12)));
+        new ErrorIssueReporter(github, false, true, 10).report(List.of(problem("NullPointerException", "A.b:1", false, 12)));
         reporter.report(List.of(problem("ERROR 로그", "com.csstudy.backend.X", false, 12)));
         verify(github, never()).create(anyString(), anyString(), anyList());
     }
 
     @Test
     void agentLabelNeedsItsOwnSwitch() {
-        new ErrorIssueReporter(github, true, false).report(List.of(problem("NullPointerException", "A.b:1", false, 12)));
+        new ErrorIssueReporter(github, true, false, 10).report(List.of(problem("NullPointerException", "A.b:1", false, 12)));
         verify(github).create(anyString(), anyString(), eq(List.of("버그", "운영 오류")));
     }
 

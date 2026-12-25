@@ -36,39 +36,53 @@ public class ErrorIssueReporter {
     private final GitHubIssueClient github;
     private final boolean enabled;
     private final boolean agent;
+    private final int threshold;
 
     public ErrorIssueReporter(GitHubIssueClient github,
                               @Value("${app.alert.issue.enabled:false}") boolean enabled,
-                              @Value("${app.alert.issue.agent:false}") boolean agent) {
+                              @Value("${app.alert.issue.agent:false}") boolean agent,
+                              @Value("${app.alert.error-threshold:10}") int threshold) {
         this.github = github;
         this.enabled = enabled;
         this.agent = agent;
+        this.threshold = threshold;
     }
 
-    /** 가장 많이 난 오류 하나를 이슈로 만든다. 실패해도 알림 흐름을 막지 않는다 */
+    /**
+     * 가장 많이 난 오류 하나를 이슈로 만든다. 그 오류의 이슈가 이미 열려 있으면 다음 오류를 본다. 실패해도 알림 흐름을 막지 않는다.
+     * 다음 오류는 알림 기준 횟수를 넘은 것만 올린다. 치명 오류가 있으면 치명 오류만 본다(나머지는 그 장애 때문에 난 것일 수 있다)
+     */
     void report(List<Problem> problems) {
         if (!enabled || !github.enabled()) return;
-        problems.stream()
+        List<Problem> sorted = problems.stream()
                 .filter(p -> NAME.matcher(p.exception()).matches())   // 예외 없이 남긴 ERROR 로그는 위치를 알 수 없어 뺀다
-                .max(Comparator.comparing(Problem::fatal).thenComparingInt(Problem::count))
-                .ifPresent(this::create);
-    }
-
-    private void create(Problem p) {
+                .sorted(Comparator.comparing(Problem::fatal).thenComparingInt(Problem::count).reversed())
+                .toList();
+        if (sorted.isEmpty()) return;
+        Problem top = sorted.get(0);
         try {
-            var frame = APP_FRAME.matcher(p.frame());
-            boolean ours = frame.matches();
-            String place = ours ? frame.group(1) : null;   // 줄 번호는 배포마다 바뀌므로 같은 오류인지 볼 때 뺀다
-            String marker = marker(p.exception() + "@" + place);
-            if (github.hasOpen(ERROR_LABEL, marker)) return;
-            boolean fixable = ours && !p.fatal();
-            List<String> labels = fixable && agent ? List.of("버그", ERROR_LABEL, AGENT_LABEL)
-                    : List.of(fixable ? "버그" : "인프라", ERROR_LABEL);
-            github.create((fixable ? "[버그] " : "[장애] ") + p.exception() + (ours ? ": " + place : ""),
-                    body(p, ours, marker), labels);
+            for (Problem p : sorted) {
+                if (p != top && (top.fatal() ? !p.fatal() : p.count() < threshold)) return;
+                if (create(p)) return;
+            }
         } catch (Exception e) {
             log.warn("운영 오류 이슈를 만들지 못했습니다({})", e.getClass().getSimpleName());
         }
+    }
+
+    /** 이슈를 만들었으면 true, 같은 오류의 이슈가 이미 열려 있으면 false */
+    private boolean create(Problem p) {
+        var frame = APP_FRAME.matcher(p.frame());
+        boolean ours = frame.matches();
+        String place = ours ? frame.group(1) : null;   // 줄 번호는 배포마다 바뀌므로 같은 오류인지 볼 때 뺀다
+        String marker = marker(p.exception() + "@" + place);
+        if (github.hasOpen(ERROR_LABEL, marker)) return false;
+        boolean fixable = ours && !p.fatal();
+        List<String> labels = fixable && agent ? List.of("버그", ERROR_LABEL, AGENT_LABEL)
+                : List.of(fixable ? "버그" : "인프라", ERROR_LABEL);
+        github.create((fixable ? "[버그] " : "[장애] ") + p.exception() + (ours ? ": " + place : ""),
+                body(p, ours, marker), labels);
+        return true;
     }
 
     private static String body(Problem p, boolean ours, String marker) {
