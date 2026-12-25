@@ -39,11 +39,24 @@ final class GradingEvidence {
             "(?:라는|이라는|란)\\s*(?:용어|단어|이름|말|키워드)(?:만|를|을|가|이|이다|입니다|뿐)?\\s*"
             + "(?:들어|들었|알고|나열|언급|적었|쓴|썼|있|$)|(?:무엇인지|뭔지|잘)\\s*모르"
             + "|(?:모르겠|모른다|모릅니다|몰라요?|모르지만|모르$|설명할\\s*수\\s*없)");
+    // "내부 구현을 몰라도", "서버는 이전 요청을 모른다"는 답을 모른다는 말이 아니라 개념 설명이다.
+    // 모르는 대상이 개념 이름이 아닌 일반 명사일 때만 인정한다.
+    private static final String UNKNOWN_DETAIL =
+            "(?:(?:내부|세부|상세|구체적인|실제|이전|다른|서로의|서버의|클라이언트의|객체의)\\s+)*"
+            + "(?:구현|요청|상태|구조|정보|존재|타입|동작|과정|위치|주소)(?:을|를)\\s+";
+    private static final Pattern EXPLAINED_IGNORANCE = Pattern.compile(
+            "(?:(?<=[은는이가로면서,]\\s)|^)" + UNKNOWN_DETAIL + "몰라도"
+            + "|(?:서버|클라이언트|호출자|사용자|객체|모듈|컴포넌트|프로세스|스레드)(?:은|는|이|가)\\s+" + UNKNOWN_DETAIL
+            + "(?:모른다|모릅니다|몰라요|모르지만)$");
     // 학습 사실은 개념의 동작을 설명하지 않는다. 다른 문장의 근거는 유지한다.
     private static final Pattern STUDY_ONLY = Pattern.compile(
             "(?:공부|복습|암기|나열|언급|외우기|(?:에\\s*대해(?:서)?|관련해서)\\s*(?:정리|조사|검색|학습))"
             + "(?:를?\\s*(?:했다|했습니다|했어요|한다|합니다|함|완료|중이다))$"
-            + "|(?:배웠|외웠|들어봤|들어보았|알아봤|읽었)(?:다|습니다|어요)$");
+            + "|(?:배웠|외웠|들어봤|들어보았|알아봤)(?:다|습니다|어요)$"
+            // 데이터를 읽는 동작은 설명이다. 그 밖의 '읽었다'는 학습 소감으로 본다.
+            + "|(?:에\\s*대(?:해|한)|관련).*읽었(?:다|습니다|어요)$"
+            + "|(?<!(?:값|데이터|행|레코드|결과|버전|스냅샷)(?:만|을|를|도)\\s"
+            + "(?:(?:다시|또|그대로|두\\s번|여러\\s번)\\s)?)읽었(?:다|습니다|어요)$");
     private static final Pattern EMPTY_DESCRIPTION = Pattern.compile(
             "(?:은|는|이|가|을|를|과|와|도|및|모두|다|정말|매우|서로|중요한|필수적인|기본적인|핵심|기술|용어|개념|키워드|에대해|에대해서){0,24}"
             + "(?:중요하다|중요합니다|필요하다|필수다|이다|입니다|알고있다|알고있습니다|학습했다|학습했습니다)");
@@ -122,6 +135,7 @@ final class GradingEvidence {
                 supported = true;
                 continue;
             }
+            if (direct && claim.negative && GradingRelation.deniesPlainHttp(keyword, claim.text)) continue;
             // "…하지 않는다는 주장은 틀렸다" reverses a negative assertion.
             // Do not let the positive sentence-ending fallback undo that reversal.
             if (direct && !claim.negative && NEGATIVE.matcher(claim.text).find()
@@ -282,7 +296,8 @@ final class GradingEvidence {
                 previous = result.size();
                 for (String part : clauses(sentence)) {
                     String clause = part.strip();
-                    if (clause.isEmpty() || MENTION_ONLY.matcher(clause).find() || STUDY_ONLY.matcher(clause).find()
+                    if (clause.isEmpty() || MENTION_ONLY.matcher(EXPLAINED_IGNORANCE.matcher(clause).replaceAll("")).find()
+                            || STUDY_ONLY.matcher(clause).find()
                             || (isTermList(clause) && !clause.contains(":"))) continue;
                     var denial = DENIAL.matcher(clause);
                     boolean rebuttal = denial.find();

@@ -119,3 +119,20 @@ export function sharedCode(hash: string) {
     return /^[\x21-\x7e]{4,64}$/.test(code) ? code : '';
   } catch { return ''; }
 }
+
+// 맞게 넣은 편집 코드는 이 기기에 기억한다. 링크로 온 코드는 아직 맞는지 몰라서, 쓰던 코드가 있으면 따로 두었다가 쓰던 것이 틀렸을 때만 쓴다
+const CODE_KEY = 'study-edit-code', LINK_KEY = 'study-link-code';
+export const storedCode = () => { try { return localStorage.getItem(CODE_KEY) || localStorage.getItem(LINK_KEY) || ''; } catch { return ''; } };
+export function storeCode(code: string) {
+  try {
+    localStorage.setItem(CODE_KEY, code);
+    if (localStorage.getItem(LINK_KEY) === code) localStorage.removeItem(LINK_KEY);
+  } catch { /* 저장이 막힌 브라우저에서는 매번 묻는다 */ }
+}
+export function keepSharedCode(code: string) {
+  try { if (localStorage.getItem(CODE_KEY) !== code) localStorage.setItem(LINK_KEY, code); } catch { /* 위와 같다 */ }
+}
+/** 틀린 코드만 지운다 */
+export function dropCode(code: string) {
+  try { for (const key of [CODE_KEY, LINK_KEY]) if (localStorage.getItem(key) === code) localStorage.removeItem(key); } catch { /* 위와 같다 */ }
+}

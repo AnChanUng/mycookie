@@ -53,6 +53,19 @@ try {
  }
  assert.ok(text(view.toJSON()).includes('채점 결과'));
  assert.ok(writes.length>=3);assert.ok(writes.every(w=>w.auth==='Bearer A'&&w.key!=='account-retry'));
+ // 거르기로 고른 일부를 풀다 나가도, 이어서 풀기 주소로 그 문제와 답을 그대로 연다
+ await act(()=>view.unmount());window.location.search='?n=2';await mount();
+ const open=()=>JSON.parse(localStorage.getItem('exam-resume:account-retry'));
+ assert.equal(open().ids.length,2);
+ const first=retry.company.questions.find(q=>q.id===open().ids[0]);
+ if(first.kind){await act(()=>view.root.findByType(first.kind==='essay'?'textarea':'input').props.onChange({target:{value:'적던 답'}}));}
+ else await click(view.root.findAllByType('button').filter(b=>(b.props.className||'').split(' ').includes('exam-opt'))[first.a]);
+ const kept=open();
+ await act(()=>view.unmount());window.location.search='?n=1';await mount();
+ assert.ok(text(view.toJSON()).includes('풀던 문제가 있어요'));assert.deepEqual(open().ids,kept.ids);
+ await act(()=>view.unmount());window.location.search='?resume=1';await mount();
+ assert.deepEqual(open().ids,kept.ids);assert.deepEqual(open().answers,kept.answers);assert.deepEqual(open().texts,kept.texts);
+ window.location.search='';
  await act(()=>{localStorage.setItem('sync:account',JSON.stringify({nickname:'B',token:'B'}));window.dispatchEvent(new Event('sync:change'));});
  assert.ok(text(view.toJSON()).includes('다시 풀 오답이 없습니다.'),'account B excludes cached account A records');
  await act(()=>view.unmount());fail=true;localStorage.setItem('sync:account',JSON.stringify({nickname:'A',token:'A'}));await mount();

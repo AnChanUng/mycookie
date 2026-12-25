@@ -25,6 +25,10 @@ FORBIDDEN = [
     (re.compile(r'@(Disabled|Ignore)\b|\bAssumptions?\.'), '건너뛰는 테스트'),
     (re.compile(r'\bProcessBuilder\b|\bRuntime\.getRuntime\b|\bSystem\.exit\b'), '외부 명령, 서버 종료'),
 ]
+# 로그인, 권한 확인 호출(auth.requireUser, roles.require 등)과 권한이 없을 때 거절하는 줄. 이 줄을 지우거나 바꾸는 수정은 사람이 본다
+PERMISSION = re.compile(
+    r'(?<!\bObjects)\.require(?!d\b)\w*\(|\bisAdmin\(|\brolesOf\(|\baccess\.allows\(|\bRole\.[A-Z]'
+    r'|\b(FORBIDDEN|UNAUTHORIZED|ADMIN_REQUIRED|ROLE_REQUIRED)\b')
 HEADER = re.compile(r'^diff --git a/(\S+) b/(\S+)$')
 
 
@@ -79,6 +83,8 @@ def problems(files):
             level, reason = classify_path(path, file['status'], None)
             if level == 'high':
                 found.append(f'`{path}`: {reason}이라 사람이 직접 고쳐야 해요.')
+            if any(PERMISSION.search(line) for line in file['removed']):
+                found.append(f'`{path}`: 로그인, 권한 확인을 지우거나 바꾸는 수정은 사람이 직접 해야 해요.')
         elif any(line.strip() for line in file['removed']):
             found.append(f'`{path}`: 기존 테스트를 고치거나 지울 수 없어요. 새 테스트만 더할 수 있어요.')
         for line in file['added']:

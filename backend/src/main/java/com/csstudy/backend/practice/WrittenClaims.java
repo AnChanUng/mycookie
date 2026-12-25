@@ -30,8 +30,9 @@ public final class WrittenClaims {
     public static final Pattern NEGATED_END =Pattern.compile(
         "(?:지\\s*(?:않|못)|필요(?:가)?\\s*없|아니(?:다|에요|었|라고|라)|아닙)"
             + "(?:는다|는다고|지만|는데|고|았다|습니다|합니다|다|어요|아요|음|니다|한다|하다|해요)?$");
+    // "순서가 틀리면"은 조건이지 앞 주장을 부정하는 말이 아니다.
     public static final Pattern DENIAL = Pattern.compile(
-        "(?:틀렸|틀리(?!지\\s*않)|오해(?!(?:를|을)\\s*(?:줄|막|없애|피하|방지|해소|풀))"
+        "(?:틀렸|틀리(?!지\\s*않|면)|오해(?!(?:를|을)\\s*(?:줄|막|없애|피하|방지|해소|풀))"
             + "|사실이 아니|잘못됐|잘못된 설명|거짓|동의하지 않|불가능한 방법|(?:방법|것)은 불가능)");
     // "정정할 내용은 없다" keeps the earlier sentences.
     public static final Pattern RETRACTION = Pattern.compile(

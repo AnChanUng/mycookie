@@ -33,9 +33,11 @@ function LoadRetry({ user }: { user? }) {
 }
 
 function RetrySession({ records }: { records? }) {
-  const [retry] = useState(() => {
+  // 문제집에는 오답을 모두 담고 풀 문제만 거른다. 거르기를 바꿔 들어와도 풀던 문제를 찾아 이어 풀 수 있다
+  const [{ retry, ids }] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    return buildAccountRetry(records, { area: params.get('area') || '', open: params.has('open'), limit: Number(params.get('n')) || 0 });
+    const picked = buildAccountRetry(records, { area: params.get('area') || '', open: params.has('open'), limit: Number(params.get('n')) || 0 });
+    return { retry: buildAccountRetry(records), ids: picked.company.questions.map(q => q.id) };
   });
   const [data, setData] = useState(retry.data);
   const latest = useRef(data);
@@ -51,9 +53,9 @@ function RetrySession({ records }: { records? }) {
     latest.current = next;
     setData(next);
   };
-  if (!retry.company.questions.length) return <div className="account-page">
+  if (!ids.length) return <div className="account-page">
     <Link to="/weak">← 오답노트</Link><h1>전체 오답 다시 풀기</h1><p>다시 풀 오답이 없습니다.</p>
   </div>;
   return <CompanyExamWithProgress company={retry.company} progress={{ data, save }}
-    initialIds={retry.company.questions.map(q => q.id)} back={{ to: '/weak', label: '← 오답노트' }} />;
+    initialIds={ids} back={{ to: '/weak', label: '← 오답노트' }} />;
 }

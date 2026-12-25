@@ -45,9 +45,49 @@ final class GradingPhrase {
     private static final Pattern MINIMUM_CHOICE = Pattern.compile(
             "(?:최소\\s*거리|가장\\s*짧은\\s*거리|거리가\\s*(?:가장\\s*짧|최소)).{0,20}(?:선택|선정|뽑|꺼내|고른)");
 
+    private static final Pattern SIDE_OR_SIZE = Pattern.compile(
+            "(왼쪽|오른쪽)((?:(?:자식|서브트리|하위트리|부분트리|노드|모든|전체|키|값|의|에|있는|들){0,8})보다)?"
+            + "|(작(?:은|고|으|다|게|아|습|음|거나|지)|낮|미만|이하)|(크(?!기)|큰|큽|큼|클|커|높(?!이)|초과|이상)");
+    private static final String SIDE = "[^<>≤≥,]*";
+    private static final Pattern ORDERED_SYMBOLS = Pattern.compile(
+            "왼쪽" + SIDE + "[<≤]|오른쪽" + SIDE + "[>≥]=?" + SIDE + "[>≥]" + SIDE + "왼쪽");
+    private static final Pattern REVERSED_SYMBOLS = Pattern.compile(
+            "오른쪽" + SIDE + "[<≤]|왼쪽" + SIDE + "[>≥]|[>≥]" + SIDE + "오른쪽");
+
+    // 왼쪽·오른쪽이 나온 순서대로 크기 표현을 짝짓는다. "왼쪽보다 크고"는 왼쪽이 작다는 뜻이다.
+    private static boolean ordersChildren(String answer) {
+        String text = answer.replaceAll("\\s+", "")
+                .replaceAll("[<≤]=?[^<>≤≥,]{0,20}?면", "작으면").replaceAll("[>≥]=?[^<>≤≥,]{0,20}?면", "크면");
+        if (REVERSED_SYMBOLS.matcher(text).find()) return false;
+        if (ORDERED_SYMBOLS.matcher(text).find()) return true;
+        var sides = new java.util.ArrayList<Boolean>(); // 왼쪽(작아야 하는 쪽)이면 true
+        var flips = new java.util.ArrayList<Boolean>();
+        var sizes = new java.util.ArrayList<Boolean>(); // 작다면 true
+        int sidesBeforeSize = 0;
+        var tokens = SIDE_OR_SIZE.matcher(text);
+        while (tokens.find()) {
+            if (tokens.group(1) != null) {
+                sides.add(tokens.group(1).equals("왼쪽"));
+                flips.add(tokens.group(2) != null);
+            } else {
+                if (sizes.isEmpty()) sidesBeforeSize = sides.size();
+                sizes.add(tokens.group(3) != null);
+            }
+        }
+        // "왼쪽과 오른쪽 모두 작다"처럼 크기 하나를 두 쪽에 함께 쓴 문장은 제외한다.
+        if (sizes.size() == 1 && sidesBeforeSize > 1) return false;
+        boolean left = false;
+        for (int i = 0; i < Math.min(sides.size(), sizes.size()); i++) {
+            if (sides.get(i) != (sizes.get(i) != flips.get(i))) return false;
+            left |= sides.get(i);
+        }
+        return left;
+    }
+
     static boolean matches(String form, String answer) {
         if (form.equals("중간값 비교") && MIDPOINT.matcher(answer).find()) return true;
         if (form.equals("그리디 알고리즘") && MINIMUM_CHOICE.matcher(answer).find()) return true;
+        if (form.equals("왼쪽 < 부모 < 오른쪽")) return ordersChildren(answer);
         if (form.equals("상태 변화 알림")) {
             return answer.matches(".*상태[가를의]?\\s*(?:변화|변경|바뀌).*")
                     && answer.matches(".*(?:알린|알리|알림|통지|통보).*");
@@ -58,7 +98,7 @@ final class GradingPhrase {
         }
         if (form.equals("조건부 교환")) {
             return TERMS.get("교환").matcher(answer).find()
-                    && answer.matches(".*(?:크면|크다면|작으면|작다면|맞지 않으면|바뀌어 있으면|잘못되면|어긋나면|역순이면|when needed|if necessary|out of order).*");
+                    && answer.matches(".*(?:크면|크다면|작으면|작다면|맞지 않으면|틀리면|바뀌어 있으면|잘못되면|어긋나면|역순이면|when needed|if necessary|out of order).*");
         }
         if (!form.matches("[가-힣a-zA-Z /]+")) return false;
         if (!form.contains("/")) {

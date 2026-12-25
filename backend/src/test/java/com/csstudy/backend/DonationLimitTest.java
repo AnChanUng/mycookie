@@ -1,11 +1,14 @@
 package com.csstudy.backend;
 
+import com.csstudy.backend.controller.DonationController;
+import com.csstudy.backend.repository.DonationRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -27,6 +30,8 @@ class DonationLimitTest {
     private static final String KEY = "test-admin-key";
 
     @Autowired MockMvc mvc;
+    @Autowired DonationController controller;
+    @Autowired DonationRepository donations;
 
     private ResultActions donate(String visitor, String ip) throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "notes.txt", "text/plain", "hello".getBytes(StandardCharsets.UTF_8));
@@ -50,5 +55,19 @@ class DonationLimitTest {
     void ledgerIsAdminOnly() throws Exception {
         mvc.perform(get("/api/v1/donations")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/donations").header("X-Admin-Key", KEY)).andExpect(status().isOk());
+    }
+
+    @Test
+    void refusesFilesOnceTheSiteWideStorageIsFull() throws Exception {
+        Object limit = ReflectionTestUtils.getField(controller, "maxTotalBytes");
+        ReflectionTestUtils.setField(controller, "maxTotalBytes", donations.totalBytes() + 5);
+        try {
+            donate("donor-full-1", "10.20.0.3").andExpect(status().isOk());   // 5바이트
+            donate("donor-full-2", "10.20.0.4").andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("DONATION_STORAGE_FULL"));
+        } finally {
+            ReflectionTestUtils.setField(controller, "maxTotalBytes", limit);
+        }
+        donate("donor-full-2", "10.20.0.4").andExpect(status().isOk());
     }
 }

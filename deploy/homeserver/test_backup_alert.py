@@ -1,4 +1,4 @@
-"""백업 실패 처리(backup.sh)와 알림(healthcheck.py) 테스트. docker, gpg, rclone은 가짜로 바꾼다."""
+"""백업, 복원, 배포 스크립트의 실패 처리와 알림(healthcheck.py) 테스트. docker, git, gpg, rclone은 가짜로 바꾼다."""
 import os
 import shutil
 import subprocess
@@ -82,6 +82,134 @@ class BackupScriptTest(unittest.TestCase):
         self.assertEqual(len(list(self.backups.glob("*.dump"))), 2)
         self.assertEqual(list(self.backups.glob("*.gpg")), [])
         self.assertNotIn("delete", self.log.read_text())
+
+
+class ScriptTest(unittest.TestCase):
+    """docker, git을 가짜로 바꿔 스크립트를 돌리고, 부른 명령을 calls로 본다."""
+
+    def prepare(self, stubs, env_file=""):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "bin").mkdir()
+        (self.root / ".env").write_text(env_file, newline="\n")
+        self.log = self.root / "calls.log"
+        for name, body in stubs.items():
+            stub = self.root / "bin" / name
+            stub.write_text(f'#!/usr/bin/env bash\necho "{name} $*" >> "$CALLS"\n{body}\n', newline="\n")
+            stub.chmod(0o755)
+
+    def script(self, name, *args, cwd=None, **env):
+        self.log.write_text("")
+        command = 'export PATH="$(cd "$DEVCOOKIE_ROOT/bin" && pwd):$PATH"; exec bash "$SCRIPT" "$@"'
+        return subprocess.run(
+            [BASH, "-c", command, "bash", *args], capture_output=True, timeout=60, cwd=cwd,
+            env={**os.environ, "DEVCOOKIE_ROOT": self.root.as_posix(), "SCRIPT": (HERE / name).as_posix(),
+                 "CALLS": self.log.as_posix(), **env}).returncode
+
+    def calls(self):
+        return self.log.read_text()
+
+
+class RestoreScriptTest(ScriptTest):
+    def setUp(self):
+        self.prepare({"docker": """case "$*" in
+  *"pg_restore --list"*) grep -q '^DUMP' || exit 1; [ -z "$VECTOR_DUMP" ] || echo '2; 3079 1 EXTENSION - vector ' ;;
+  *"pg_restore -f /dev/null"*) grep -q 'END$' ;;
+  *pg_available_extensions*) echo "$VECTOR_IMAGE" ;;
+  *" psql "*) cat >> "$CALLS" ;;
+  *"pg_restore -U"*) echo "restored: $(cat)" >> "$CALLS" ;;
+esac"""})
+        self.dumps = self.root / "dumps"
+        self.dumps.mkdir()
+
+    def restore(self, name, **env):
+        return self.script("restore.sh", name, "cookie_prod", "--yes", cwd=self.dumps,
+                           **{"VECTOR_DUMP": "", "VECTOR_IMAGE": "", **env})
+
+    def test_relative_path_is_restored(self):
+        (self.dumps / "good.dump").write_text("DUMP data END")
+        self.assertEqual(self.restore("good.dump"), 0)
+        steps = [self.calls().index(s) for s in (
+            "pg_restore --list", "stop backend-prod", "DROP DATABASE", "CREATE EXTENSION vector",
+            "restored: DUMP data END", "start backend-prod")]
+        self.assertEqual(steps, sorted(steps))
+
+    def test_bad_dump_leaves_database_alone(self):
+        (self.dumps / "empty.dump").write_text("")
+        (self.dumps / "broken.dump").write_text("html END")
+        (self.dumps / "cut.dump").write_text("DUMP da")
+        for name in ("missing.dump", "empty.dump", "broken.dump", "cut.dump"):
+            with self.subTest(name):
+                self.assertNotEqual(self.restore(name), 0)
+                self.assertNotIn("stop", self.calls())
+                self.assertNotIn("DROP", self.calls())
+
+    def test_vector_dump_needs_vector_image(self):
+        (self.dumps / "good.dump").write_text("DUMP data END")
+        self.assertNotEqual(self.restore("good.dump", VECTOR_DUMP="1"), 0)
+        self.assertNotIn("stop", self.calls())
+        self.assertEqual(self.restore("good.dump", VECTOR_DUMP="1", VECTOR_IMAGE="1"), 0)
+
+
+@unittest.skipUnless(shutil.which("flock"), "flock이 있는 리눅스에서만")
+class DeployScriptTest(ScriptTest):
+    def setUp(self):
+        self.prepare({
+            "docker": '[ -n "$FAIL" ] && [[ "$*" == "build "*"$FAIL"* ]] && exit 1; exit 0',
+            "git": 'case "$*" in *"rev-parse HEAD") echo old ;; *rev-parse*) echo new ;; *diff*) echo backend/a ;; esac',
+        }, "MIN_BUILD_MEM_MB=0\nTUNNEL_TOKEN=mock\n")
+        for name in ("app", "staging"):
+            (self.root / name / ".git").mkdir(parents=True)
+
+    def deploy(self, fail=""):
+        return self.script("deploy.sh", FAIL=fail)
+
+    def status(self):
+        return (self.root / ".deploy-status").read_text().split()
+
+    def done(self, tag):
+        return (self.root / f".deployed-{tag}").read_text().strip()
+
+    def test_failed_production_build_does_not_block_staging(self):
+        self.assertEqual(self.deploy(fail="backend:prod"), 1)
+        self.assertEqual(self.status(), ["prod"])
+        self.assertNotIn("backend-prod", self.calls())  # 실패한 뒤 단계로 넘어가지 않는다
+        self.assertIn("up -d --no-deps backend-staging", self.calls())
+        self.assertIn("up -d --no-deps cloudflared", self.calls())
+        self.assertEqual((self.done("prod"), self.done("staging")), ("old", "new"))
+        self.assertEqual(self.deploy(), 0)
+        self.assertEqual(self.status(), [])
+        self.assertEqual(self.done("prod"), "new")
+
+    def test_postponed_build_keeps_failure(self):
+        self.deploy(fail="backend:prod")
+        (self.root / ".deployed-staging").unlink()
+        (self.root / ".env").write_text("MIN_BUILD_MEM_MB=999999999\n", newline="\n")
+        self.assertEqual(self.deploy(), 1)
+        self.assertEqual(self.status(), ["prod"])
+
+    def test_early_stop_is_reported(self):
+        (self.root / "backups").write_text("")  # mkdir이 실패한다
+        self.assertNotEqual(self.deploy(), 0)
+        self.assertEqual(self.status(), ["other"])
+
+
+class DeployAlertTest(unittest.TestCase):
+    def test_alerts_once_and_on_recovery(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        status, state = Path(folder.name) / "status", Path(folder.name) / "alerted"
+        with patch.object(healthcheck, "DEPLOY_STATUS", status), patch.object(healthcheck, "DEPLOY_STATE", state), \
+                patch.object(healthcheck, "post") as post:
+            healthcheck.check_deploy("mock")
+            post.assert_not_called()
+            for content, count, expected in (("prod\n", 1, "운영을 새 버전으로"), ("", 2, "다시 정상")):
+                status.write_text(content)
+                healthcheck.check_deploy("mock")
+                healthcheck.check_deploy("mock")
+                self.assertEqual(post.call_count, count)
+                self.assertIn(expected, post.call_args.args[1]["text"])
 
 
 class BackupAlertTest(unittest.TestCase):

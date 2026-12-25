@@ -55,7 +55,7 @@ try {
   assert.equal(historyButtons().length, 0);
   localStorage.setItem('sync:account', JSON.stringify({ token: 'test-session' }));
   await act(async () => window.dispatchEvent(new Event('sync:change')));
-  await type(answer);
+  assert.equal(input().value, answer, '비로그인으로 쓰던 답안은 로그인해도 남는다');
   await submit();
   const alerts = () => view.root.findAllByProps({ role: 'alert' });
   assert.equal(alerts().length, 0);

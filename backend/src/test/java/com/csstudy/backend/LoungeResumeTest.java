@@ -129,11 +129,30 @@ class LoungeResumeTest {
         String emoji = "👍";
         assertTrue(ChatReactionService.allowed(emoji));
         when(reactions.toggle(any(), anyLong(), any(), any())).thenReturn(true);
-        controller.react(90L, Map.of("visitorId", "visitor-r", "emoji", emoji));
+        controller.react(90L, Map.of("visitorId", "visitor-r", "emoji", emoji), new org.springframework.mock.web.MockHttpServletRequest());
         String body = connect(id, "\"old-100\"");
         assertTrue(body.contains("event:messages"));
         assertTrue(body.contains("\":[\"visitor-\"]"), body);   // 90번 글에 달린 반응이 함께 온다
         assertTrue(lastId(body).endsWith("-1-100"), lastId(body));
+    }
+
+    @Test
+    void rotatingVisitorIdsDoesNotBypassTheReactionLimitPerNetwork() {
+        var here = new org.springframework.mock.web.MockHttpServletRequest();
+        int refused = 0;
+        // 분이 바뀌는 순간에 걸쳐도 두 구간의 한도(240번)는 넘지 못한다
+        for (int i = 0; i < 300; i++) {
+            try {
+                controller.react(90L, Map.of("visitorId", "rotating-" + i, "emoji", "👍"), here);
+            } catch (com.csstudy.backend.exception.CookieException e) {
+                assertEquals(429, e.getErrorCode().status().value());
+                refused++;
+            }
+        }
+        assertTrue(refused >= 60, "거절 " + refused);
+        var elsewhere = new org.springframework.mock.web.MockHttpServletRequest();
+        elsewhere.setRemoteAddr("10.77.0.2");
+        controller.react(90L, Map.of("visitorId", "visitor-r", "emoji", "👍"), elsewhere);
     }
 
     @Test

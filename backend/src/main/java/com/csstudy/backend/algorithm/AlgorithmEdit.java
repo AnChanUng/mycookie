@@ -11,7 +11,7 @@ import java.time.Instant;
 @Getter @Setter @NoArgsConstructor
 class AlgorithmEdit {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
-    // 로그인하지 않고 편집 코드로 저장했으면 비어 있다
+    // 로그인하지 않고 편집 코드로 저장했거나, 덮어쓰기 전에 있던 내용이면 비어 있다
     private Long userId;
     @Column(nullable = false, length = 36) private String problemId;
     @Column(nullable = false, length = 100) private String member;

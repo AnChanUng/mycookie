@@ -1,6 +1,8 @@
 package com.csstudy.backend.controller;
 
+import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.NewsletterService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +14,7 @@ import java.util.Map;
 public class NewsletterController {
 
     private final NewsletterService newsletter;
+    private final ClientAddress addresses;
 
     @GetMapping("/status")
     public Map<String, Object> status() {
@@ -19,8 +22,8 @@ public class NewsletterController {
     }
 
     @PostMapping("/subscribe")
-    public Map<String, Object> subscribe(@RequestBody Map<String, String> body) {
-        newsletter.subscribe(body.get("email"));
+    public Map<String, Object> subscribe(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        newsletter.subscribe(body.get("email"), addresses.resolve(request));
         return Map.of("ok", true);
     }
 
@@ -39,8 +42,8 @@ public class NewsletterController {
 
     // 구독 창에서 해지: 구독한 이메일로 번호를 받고(request), 번호를 넣으면(verify) 해지된다
     @PostMapping("/unsubscribe/request")
-    public Map<String, Object> requestCancel(@RequestBody Map<String, String> body) {
-        newsletter.requestCancel(body.get("email"));
+    public Map<String, Object> requestCancel(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        newsletter.requestCancel(body.get("email"), addresses.resolve(request));
         return Map.of("ok", true);
     }
 

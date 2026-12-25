@@ -124,7 +124,22 @@ CREATE INDEX IF NOT EXISTS idx_search_documents_trgm ON search_documents USING g
 - **합치기(RRF)**: 글자 검색 순위와 의미 검색 순위에서 각각 `1/(60 + 순위)`를 더해 다시 줄 세운다. 양쪽에서 찾은 글이 가장 위로 오고, 의미 검색이 없으면 글자 검색 순서가 그대로다. 항목마다 `match`(keyword, meaning, both)를 붙이고 화면은 meaning에 "뜻이 비슷함" 표시를 단다.
 - **꺼짐**: vector 확장이 없거나(공식 이미지, 시험용 H2), `GEMINI_API_KEY`가 없거나, `SEARCH_SEMANTIC_ENABLED=false`, 하루 상한을 넘거나, 임베딩 요청이 실패하면 글자 검색만 한다. 그래서 DB 이미지를 바꾸기 전에 배포해도 지금과 똑같이 돈다.
 - **시험**: `SearchFusionTest`(RRF 규칙), `SearchSemanticPostgresTest`(pgvector 이미지에서 "데드락"이 교착상태 문제를 meaning으로 찾고, 글자로도 맞으면 both, HNSW 인덱스 확인. CI에서 실행).
-- **홈서버에서 켜기**: `deploy/homeserver/postgres/Dockerfile`로 만든 이미지 이름을 `.env`의 `POSTGRES_IMAGE`에 적고, 백업한 뒤 스테이징부터 바꾼다. 비우면 `postgres:18-alpine`이라 글자 검색만 한다.
+- **홈서버에서 켜기**: PostgreSQL 컨테이너는 운영과 스테이징이 함께 쓰므로 한쪽만 먼저 바꿀 수 없다. 이미지를 바꾸면 두 DB가 함께 재시작되니 이용이 적은 때에 한다. `.env`의 `POSTGRES_IMAGE`를 비우면 `postgres:18-alpine`이라 글자 검색만 한다.
+  1. 이미지를 만들고 백업한다.
+     ```bash
+     sudo docker build -t devcookie-postgres:18 /srv/devcookie/app/deploy/homeserver/postgres
+     sudo systemctl start devcookie-backup.service
+     ```
+  2. `.env`에 `POSTGRES_IMAGE=devcookie-postgres:18`을 적는다. 저장하면 5분마다 도는 `deploy.sh`가 다음 회차에 저절로 적용한다. 바로 적용하려면 `sudo /srv/devcookie/app/deploy/homeserver/compose.sh up -d postgres`.
+  3. 새 이미지로 뜬 뒤 DB마다 확장을 만든다. `vector` 확장은 슈퍼유저만 만들 수 있어 백엔드 계정으로는 만들어지지 않는다. 백엔드는 시작할 때만 확장을 확인하므로 다시 띄운다.
+     ```bash
+     for db in cookie_staging cookie_prod; do
+       sudo /srv/devcookie/app/deploy/homeserver/compose.sh exec -T postgres \
+         psql -U postgres -d "$db" -c 'CREATE EXTENSION IF NOT EXISTS vector'
+     done
+     sudo /srv/devcookie/app/deploy/homeserver/compose.sh restart backend-staging backend-prod
+     ```
+  4. 백엔드 로그에 "의미 검색 준비됨(pgvector)"이 나오면 끝이다. "vector 확장이 없어 의미 검색을 끔"은 확장이 이미지에 없을 때뿐 아니라 3번을 빠뜨려 권한 오류가 났을 때도 나온다. 뒤에 붙는 오류가 `permission denied`면 3번을 한다.
 
 ## 쿠키 도우미와 문제 연결
 

@@ -199,7 +199,9 @@ export function useExamProgress(company: string) {
   useEffect(() => { latest.current = data; }, [data]);
 
   const save = useCallback((updater: ProgressUpdate) => {
-    const next = { ...(typeof updater === 'function' ? updater(latest.current) : updater), updatedAt: Date.now() };
+    // 다른 탭이 그사이 저장한 풀이를 덮어쓰지 않게, 저장소의 기록과 합친 뒤 고친다
+    const current = { ...latest.current, ...mergeProgress(latest.current, readLocal(company, null)) };
+    const next = { ...(typeof updater === 'function' ? updater(current) : updater), updatedAt: Date.now() };
     latest.current = next;
     writeLocal(company, null, next);
     pushRemote(company, next);
@@ -240,6 +242,9 @@ export function useExamProgress(company: string) {
       latest.current = next;
       setState(prev => prev.company === company ? { ...prev, data: next } : prev);
     };
+    // 다른 탭에서 푼 문제도 이 화면의 기록에 합친다
+    const otherTab = (event: StorageEvent) => { if (event.key === localKey(company, null)) pulled(); };
+    window.addEventListener('storage', otherTab);
     window.addEventListener(RECORDS_EVENT, pulled);
     window.addEventListener('online', refresh);
     window.addEventListener('focus', refresh);
@@ -249,6 +254,7 @@ export function useExamProgress(company: string) {
     (timer as unknown as { unref?: () => void }).unref?.();
     return () => {
       alive = false; off(); clearInterval(timer);
+      window.removeEventListener('storage', otherTab);
       window.removeEventListener(RECORDS_EVENT, pulled);
       window.removeEventListener('online', refresh);
       window.removeEventListener('focus', refresh);

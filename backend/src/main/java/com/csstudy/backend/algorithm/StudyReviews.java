@@ -14,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.stream.Collectors;
 
@@ -35,6 +36,8 @@ class StudyReviews {
     private final AlgorithmReviewRepository reviews;
     private final StudyReviewer reviewer;
     private final Semaphore slots = new Semaphore(2);
+    // AI가 보고 있는 코드 번호
+    private final Set<String> asking = ConcurrentHashMap.newKeySet();
     private final Deque<Instant> asked = new ArrayDeque<>();
 
     Map<String, Long> counts() {
@@ -50,8 +53,8 @@ class StudyReviews {
             removable(r, userId), r.getBody(), r.getCreatedAt())).toList();
     }
 
-    List<View> add(Long userId, String pass, String problemId, Draft draft) {
-        editors.require(userId, pass);
+    List<View> add(Long userId, String pass, String from, String problemId, Draft draft) {
+        editors.require(userId, pass, from);
         String body = Objects.toString(draft.body(), "").replace("\r\n", "\n").strip(), author = Objects.toString(draft.author(), "").strip();
         if (body.isEmpty() || !study.overview().members().contains(author)) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         if (body.length() > BODY_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
@@ -70,14 +73,19 @@ class StudyReviews {
         return list(userId, problemId);
     }
 
-    List<View> ask(Long userId, String pass, String problemId, Draft draft) {
-        editors.require(userId, pass);
+    List<View> ask(Long userId, String pass, String from, String problemId, Draft draft) {
+        editors.require(userId, pass, from);
         if (!reviewer.configured()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "AI 리뷰를 아직 쓸 수 없어요.");
         AlgorithmStudy.Detail detail = study.detail(problemId);
         SolutionBody.Code code = code(detail, draft);
         if (code.text().length() > AI_CODE_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
         String mark = mark(code);
-        if (!slots.tryAcquire()) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "AI가 다른 코드를 보고 있어요. 잠시 뒤 다시 눌러 주세요.");
+        // 두 사람이 같은 코드를 함께 눌러도 한 번만 묻는다
+        if (!asking.add(code.id())) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "AI가 이 코드를 보고 있어요. 잠시 뒤 다시 눌러 주세요.");
+        if (!slots.tryAcquire()) {
+            asking.remove(code.id());
+            throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "AI가 다른 코드를 보고 있어요. 잠시 뒤 다시 눌러 주세요.");
+        }
         try {
             List<AlgorithmReview> old = reviews.findByProblemIdOrderByIdAsc(problemId).stream()
                 .filter(r -> r.getAuthor() == null && r.getCodeId().equals(code.id())).toList();
@@ -95,13 +103,14 @@ class StudyReviews {
             throw new CookieException(CookieErrorCode.BAD_GATEWAY, "AI 리뷰를 받지 못했어요. 잠시 뒤 다시 눌러 주세요.");
         } finally {
             slots.release();
+            asking.remove(code.id());
         }
         study.touch();
         return list(userId, problemId);
     }
 
-    List<View> remove(Long userId, String pass, String problemId, Long id) {
-        editors.require(userId, pass);
+    List<View> remove(Long userId, String pass, String from, String problemId, Long id) {
+        editors.require(userId, pass, from);
         AlgorithmReview review = reviews.findById(id).filter(r -> r.getProblemId().equals(problemId)).orElseThrow(() -> new CookieException(CookieErrorCode.NOT_FOUND));
         if (!removable(review, userId)) throw new CookieException(CookieErrorCode.FORBIDDEN);
         reviews.delete(review);

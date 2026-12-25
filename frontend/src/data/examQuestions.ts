@@ -44,7 +44,7 @@ import { IBK_BIGDATA } from './ibkBigdata';
 import { IBKIT_SECTIONS, IBKIT_QUESTIONS, IBKIT_SETS } from './ibkItQuestions';
 import { HF_CPP_QUESTIONS } from './hfCppQuestions';
 import { NCS } from './ncsQuestions';
-import { AI_SECTIONS, AI_QUESTIONS } from './aiQuestions';
+import { AI_SECTIONS, AI_QUESTIONS, AI_OLD_SIZE } from './aiQuestions';
 export { HF_CPP_QUESTIONS, CPP_GROUPS } from './hfCppQuestions';
 export { NCS };
 
@@ -423,7 +423,7 @@ export const COMPANIES = [
   {
     key: "ai", category: "ai", abbr: "AI", name: "AI, 머신러닝", meta: "딥러닝, 머신러닝, 실무, LLM, AI 앱, 자연어 처리, 컴퓨터 비전, 신뢰성, 4~5지선다", ready: true,
     source: { kind: "predicted", label: "자체 제작 문제", detail: "기업 전공필기 대비용으로 만든 문제집의 AI, 머신러닝 문항에 AI 문제집용으로 새로 만든 LLM, 자연어 처리, 컴퓨터 비전, 신뢰성 문항과 공식 문서를 근거로 만든 문항을 더해 과목별로 나눴습니다." },
-    questions: AI_QUESTIONS, sections: AI_SECTIONS, minutes: 140,
+    questions: AI_QUESTIONS, oldSize: AI_OLD_SIZE, sections: AI_SECTIONS, minutes: 140,
     lede: "딥러닝 기초(역전파, 활성화 함수, 최적화, 트랜스포머), 머신러닝, 모델링(회귀, 분류, 군집, 앙상블, 평가 지표), 빅데이터, AI 실무(전처리, 모델 평가), 생성형 AI와 LLM(디코딩, RAG, LoRA, RLHF), AI 애플리케이션 개발(Spring AI, 도구 호출, 벡터 검색, MCP), 자연어 처리, 컴퓨터 비전(합성곱 계산, IoU, 배치 정규화), AI 신뢰성과 보안(공정성, 설명 가능성, 드리프트, 적대적 공격)을 다룹니다. 모든 문제에 정답과 해설이 있습니다.",
   },
 ];

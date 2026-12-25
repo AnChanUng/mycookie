@@ -72,6 +72,7 @@ export default function Quiz({ studyBank, byId, stats, mode, sec, title, ids, se
   const sel = answers[q.id];
   const shown = !!revealed[q.id];
   const wstat = stats[q.id];
+  const verdict = isRight(q, sel) ? '정답' : q.kind ? '오답' : `오답이에요. 정답은 ${CIRC[q.a]}`;
 
   // 모든 모드에서 고르는 즉시 정답 여부와 해설을 보여준다.
   // 모의고사는 통계를 제출 시점에 한꺼번에 기록하고, 나머지는 바로 기록한다.
@@ -161,9 +162,10 @@ export default function Quiz({ studyBank, byId, stats, mode, sec, title, ids, se
           })}
         </ul>
         )}
+        <p className="sr-only" role="status">{shown ? verdict : ''}</p>
         {shown && (
           <div className={`exam-expl ${isRight(q, sel) ? 'ok' : 'bad'}`}>
-            <div className="lab">{q.kind ? (isRight(q, sel) ? '정답' : '오답') : sel === q.a ? '정답' : `오답이에요. 정답은 ${CIRC[q.a]}`}</div>
+            <div className="lab">{verdict}</div>
             {q.strict && (texts[q.id] || '').trim() && <div className="exam-my-answer">내 답 <b>{texts[q.id]}</b></div>}
             {q.kind && <ModelAnswer q={q} />}
             <div>{q.e}</div>

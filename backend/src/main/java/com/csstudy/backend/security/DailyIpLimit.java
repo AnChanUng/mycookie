@@ -24,6 +24,11 @@ public final class DailyIpLimit {
 
     // 한도 안이면 한 번 세고 true, 이미 다 썼으면 세지 않고 false
     public boolean tryAcquire(String ip, LocalDate day) {
+        return tryAcquire(ip, day, limit);
+    }
+
+    // 한도가 그때그때 달라지는 곳(사이트 전체 메일 몫 등)은 한도를 직접 넘긴다
+    public boolean tryAcquire(String ip, LocalDate day, int limit) {
         if (counts.size() > TRACK_MAX) counts.clear();
         int today = (int) day.toEpochDay();
         int[] window = counts.compute(String.valueOf(ip), (k, v) -> v == null || v[0] != today ? new int[]{today, 0} : v);
