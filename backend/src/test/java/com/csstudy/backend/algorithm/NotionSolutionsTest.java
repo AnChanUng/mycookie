@@ -130,6 +130,24 @@ class NotionSolutionsTest {
     }
 
     @Test
+    void 앞의_코드를_지우고_뒤의_코드를_고쳐도_번호가_다른_코드로_옮겨_가지_않는다() {
+        String a = "class A {\n  int a = 1;\n  int b = 2;\n}", b = "class B {\n  long x = 1;\n  long y = 2;\n}";
+        study.importAll(List.of(new AlgorithmStudy.Import(two, "가", "", List.of(new SolutionBody.Code("", "java", a, ""), new SolutionBody.Code("", "java", b, "")), "", null, null, null)));
+        List<SolutionBody.Code> old = study.detail(two).solutions().get(0).codes();
+        String page = notion.solution(two, "가", blocks(b.replace("2", "3")));
+        service.tick();
+        assertThat(study.detail(two).solutions().get(0).codes()).extracting(SolutionBody.Code::id).containsExactly(old.get(1).id());
+
+        // 비슷한 코드가 없고 수도 다르면 새 번호를 쓴다
+        String made = notion.solution("x", "x", notion.block("heading_3", "코드"), notion.block("code", "print(1)"), notion.block("code", "print(2)"));
+        notion.children.put(page, notion.children.remove(made));
+        notion.solutions.remove(made);
+        notion.edit(page);
+        service.tick();
+        assertThat(study.detail(two).solutions().get(0).codes()).hasSize(2).extracting(SolutionBody.Code::id).doesNotContain(old.get(0).id(), old.get(1).id());
+    }
+
+    @Test
     void 화면에서_지운_풀이는_노션에서_되살아나지_않는다() {
         notion.solution(one, "가", blocks("class A {}"));
         AlgorithmStudy.Solution edit = study.detail(one).solutions().get(0);

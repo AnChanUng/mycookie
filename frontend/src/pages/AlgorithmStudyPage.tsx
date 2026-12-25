@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, FormEvent, KeyboardEvent } from 'react';
+import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
@@ -9,21 +9,30 @@ import SplashReady from '../components/SplashReady';
 import { applySeo, writeHead } from '../seo';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, progressOf, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, sharedCode } from '../algorithmStudy';
+import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, progressOf, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, dropCode, keepSharedCode, sharedCode, storeCode, storedCode } from '../algorithmStudy';
 import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudyReview, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
 // 알고리즘 스터디 풀이. 목록은 주차별로 누가 풀었는지, 문제를 누르면 사람별 코드를 나란히 본다.
 // 고른 문제, 주차, 사람은 짧은 코드로 주소 쿼리에 둬서, 이름은 드러나지 않으면서 링크로 나눌 수 있다
 const POLL_MS = 5000;
-const CODE_KEY = 'study-edit-code', NAME_KEY = 'study-name';
+const NAME_KEY = 'study-name';
 const problemUrl = (id: string) => `/algorithm/problems/${encodeURIComponent(id)}`;
 const problemPath = (problem: StudyProblem, values: { week?: string; who?: string }) => studyLink({ ...values, problem: problem.id });
 
-// 한 번 맞게 넣은 기기에서는 다시 묻지 않는다
-const storedCode = () => { try { return localStorage.getItem(CODE_KEY) || ''; } catch { return ''; } };
-function storeCode(code: string) {
-  try { if (code) localStorage.setItem(CODE_KEY, code); else localStorage.removeItem(CODE_KEY); } catch { /* 저장이 막힌 브라우저에서는 매번 묻는다 */ }
+// 편집 코드를 실어 보낸다. 기억한 코드가 맞지 않으면 지우고, 링크로 받아 둔 코드가 있으면 그것으로 한 번 더 보낸다
+async function withCode<T>(code: string, request: (headers: Record<string, string>) => Promise<T>): Promise<T> {
+  try {
+    const result = await request(code ? { 'X-Study-Code': code } : {});
+    if (code) storeCode(code);
+    return result;
+  } catch (failure) {
+    if (failure?.response?.data?.code !== 'ALGORITHM_EDIT_CODE_WRONG') throw failure;
+    dropCode(code);
+    const next = storedCode();
+    if (!next || next === code) throw failure;
+    return withCode(next, request);
+  }
 }
 
 const fromList = (value: string | null, list: string[]) => (value && list.includes(value) ? value : '');
@@ -56,11 +65,11 @@ function StudyApp() {
   const [params] = useSearchParams(), code = params.get('p');
   const navigate = useNavigate(), { pathname, search, hash } = useLocation();
 
-  // 스터디원에게 준 링크(주소 뒤 #코드)로 들어오면 코드를 기억하고, 주소창에서는 바로 지운다
+  // 스터디원에게 준 링크(주소 뒤 #코드)로 들어오면 코드를 받아 두고, 주소창에서는 바로 지운다
   useEffect(() => {
     const shared = sharedCode(hash);
     if (!shared) return;
-    storeCode(shared);
+    keepSharedCode(shared);
     navigate(pathname + search, { replace: true });
   }, [hash, navigate, pathname, search]);
 
@@ -187,7 +196,7 @@ function PeopleList({ study }: { study: Study }) {
 
 function ProblemView({ study, problem, live }: { study: Study; problem: StudyProblem; live: Live }) {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params] = useSearchParams(), { state } = useLocation();
   const [detail, setDetail] = useState<StudyDetail | null>(null);
   const [reviews, setReviews] = useState<StudyReview[]>([]);
   const [failed, setFailed] = useState(0);
@@ -227,11 +236,25 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
   const wall = params.get('f') === '1', opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(false);
   const wallPath = (p: StudyProblem) => `${problemPath(p, { week, who })}&f=1`;
   const openWall = () => {
-    navigate(wallPath(problem));
+    navigate(wallPath(problem), { state: { opened: true } });
     // 전체화면을 막아 둔 기기에서는 창 안에 가득 채운다
     document.documentElement.requestFullscreen?.().catch(() => {});
   };
+  // Esc 한 번에 닫기가 두 번 불릴 수 있어, 이미 떠나는 중이면 더 움직이지 않는다
+  const leaving = useRef(false), unsaved = useRef(new Set<string>());
+  const closeWall = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    // 여기서 열었으면 뒤로 가서, 같은 문제가 방문 기록에 두 번 남지 않게 한다
+    if (state?.opened) navigate(-1); else navigate(problemPath(problem, { week, who }), { replace: true });
+  };
+  const moveWall = (event: MouseEvent) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // 새 탭으로 여는 것은 이 화면을 떠나지 않는다
+    if (unsaved.current.size && !window.confirm('고친 내용을 버리고 다른 문제로 넘어갈까요?')) event.preventDefault();
+    else leaving.current = true;
+  };
   useEffect(() => {
+    leaving.current = false;
     if (!wall && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (!wall && wasOpen.current) opener.current?.focus();
     wasOpen.current = wall;
@@ -261,12 +284,12 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
         {people.map(name => <Solution key={name} problemId={problem.id} member={name} hidden={!!who && name !== who}
           solution={solutions.find(s => s.member === name)} editable={study.editable} onWide={() => pick(who ? '' : name)} wide={!!who}
           reviews={reviews.filter(r => r.member === name)} members={study.members} onReviews={next => { setReviews(next); live.refresh(); }}
-          onSaved={next => { show(next); live.refresh(); }} onStale={live.refresh} />)}
+          onSaved={next => { show(next); live.refresh(); }} onStale={live.refresh} unsaved={unsaved} />)}
       </div>
     </>}
     {wall && <Wall title={cleanTitle(problem) || '제목 없음'} people={people} members={study.members} solutions={detail && solutions}
       previous={list[at - 1] && wallPath(list[at - 1])} next={at >= 0 && list[at + 1] ? wallPath(list[at + 1]) : undefined}
-      onClose={() => navigate(problemPath(problem, { week, who }), { replace: true })} />}
+      onMove={moveWall} onClose={closeWall} />}
     {at >= 0 && list.length > 1 && <nav className="as-move" aria-label="같은 주차 문제">
       {list[at - 1] ? <Link to={problemPath(list[at - 1], { week, who })}>← {cleanTitle(list[at - 1])}</Link> : <span />}
       {list[at + 1] && <Link to={problemPath(list[at + 1], { week, who })}>{cleanTitle(list[at + 1])} →</Link>}
@@ -275,8 +298,8 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
 }
 
 // 모두의 코드를 한 화면에 펼친다. 칸마다 따로 밀어 보고, 고치기와 리뷰는 원래 화면에서 한다
-function Wall({ title, people, members, solutions, previous, next, onClose }: {
-  title: string; people: string[]; members: string[]; solutions: StudySolution[] | null; previous?: string; next?: string; onClose: () => void;
+function Wall({ title, people, members, solutions, previous, next, onMove, onClose }: {
+  title: string; people: string[]; members: string[]; solutions: StudySolution[] | null; previous?: string; next?: string; onMove: (event: MouseEvent) => void; onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null), close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -305,8 +328,8 @@ function Wall({ title, people, members, solutions, previous, next, onClose }: {
     <header>
       <h2>{title}</h2>
       {solutions && waiting.length > 0 && <p>아직 {waiting.join(', ')}</p>}
-      {previous && <Link className="as-btn" to={previous} replace>← 이전 문제</Link>}
-      {next && <Link className="as-btn" to={next} replace>다음 문제 →</Link>}
+      {previous && <Link className="as-btn" to={previous} replace onClick={onMove}>← 이전 문제</Link>}
+      {next && <Link className="as-btn" to={next} replace onClick={onMove}>다음 문제 →</Link>}
       <button type="button" className="as-btn" onClick={onClose}>닫기</button>
     </header>
     {!solutions ? <Loading /> : !done.length ? <p className="as-none">아직 아무도 안 풀었어요</p> : <div className={`as-wall-grid n${done.length === 4 ? 2 : Math.min(done.length, 3)}`}>{done.map(name => (
@@ -339,10 +362,10 @@ function Note({ title, text }: { title: string; text?: string }) {
 }
 
 // 한 사람의 풀이. 고치기를 누르면 그때의 내용으로 편집 칸을 열고, 그 뒤에 노션이 바뀌어도 쓰던 글은 건드리지 않는다
-function Solution({ problemId, member, solution, editable, hidden, wide, onWide, reviews, members, onReviews, onSaved, onStale }: {
+function Solution({ problemId, member, solution, editable, hidden, wide, onWide, reviews, members, onReviews, onSaved, onStale, unsaved }: {
   reviews: StudyReview[]; members: string[]; onReviews: (reviews: StudyReview[]) => void;
   wide: boolean; onWide: () => void;
-  problemId: string; member: string; solution?: StudySolution; editable: boolean; hidden: boolean;
+  problemId: string; member: string; solution?: StudySolution; editable: boolean; hidden: boolean; unsaved: RefObject<Set<string>>;
   onSaved: (detail: StudyDetail) => void; onStale: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -363,7 +386,7 @@ function Solution({ problemId, member, solution, editable, hidden, wide, onWide,
       {codes.length > 0 && !editing && <button type="button" className="as-btn" aria-label={`${member} ${wide ? '나란히 보기' : '크게 보기'}`} onClick={onWide}>{wide ? '나란히 보기' : '크게 보기'}</button>}
       {editable && !editing && <button ref={opener} type="button" className="as-btn" aria-label={`${member} ${action}`} onClick={() => { setSaved(false); setEditing(true); }}>{action}</button>}
     </div>
-    {editing ? <Editor problemId={problemId} member={member} solution={solution} onStale={onStale} onClose={close}
+    {editing ? <Editor problemId={problemId} member={member} solution={solution} onStale={onStale} onClose={close} unsaved={unsaved}
       onSaved={next => { setSaved(true); onSaved(next); close(); }} /> : <>
       {tags.length > 0 && <p className="as-tags">{tags.map(([label, value]) => <span key={label}>{label} {value}</span>)}</p>}
       {codes.map(c => <ReviewedCode key={c.id} code={c} problemId={problemId} member={member} members={members} editable={editable} reviews={reviews.filter(r => r.codeId === c.id)} onReviews={onReviews} />)}
@@ -400,15 +423,14 @@ function ReviewedCode({ code, problemId, member, members, editable, reviews, onR
     setBusy(kind);
     setError('');
     try {
-      const { data } = await api.request<StudyReview[]>({ method: kind === 'remove' ? 'delete' : 'post', url: `${problemUrl(problemId)}/reviews${path}`, data: body,
-        headers: secret ? { 'X-Study-Code': secret } : {}, timeout: 60000 });
-      if (secret) storeCode(secret);
+      const { data } = await withCode(secret, headers => api.request<StudyReview[]>({ method: kind === 'remove' ? 'delete' : 'post', url: `${problemUrl(problemId)}/reviews${path}`, data: body,
+        headers, timeout: 60000 }));
       setAskCode(false);
       onReviews(data);
       return true;
     } catch (failure) {
       const data = failure?.response?.data, first = data?.code === 'ALGORITHM_EDIT_CODE_WRONG' && !secret;
-      if (data?.code === 'ALGORITHM_EDIT_CODE_WRONG') { storeCode(''); setPass(''); setAskCode(true); }
+      if (data?.code === 'ALGORITHM_EDIT_CODE_WRONG') { setPass(''); setAskCode(true); }
       setError(first ? '편집 코드를 적고 다시 눌러 주세요.' : data?.error || '리뷰를 처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
       return false;
     } finally { setBusy(''); }
@@ -459,8 +481,8 @@ function ReviewedCode({ code, problemId, member, members, editable, reviews, onR
 
 interface Draft { id: string | null; label: string; text: string; language: string; dirty: boolean }
 
-function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
-  problemId: string; member: string; solution?: StudySolution;
+function Editor({ problemId, member, solution, onSaved, onClose, onStale, unsaved }: {
+  problemId: string; member: string; solution?: StudySolution; unsaved: RefObject<Set<string>>;
   onSaved: (detail: StudyDetail) => void; onClose: () => void; onStale: () => void;
 }) {
   const id = useId();
@@ -483,10 +505,12 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
 
   useEffect(() => {
     if (!dirty) return;
+    const names = unsaved.current;
+    names.add(member);
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+    return () => { names.delete(member); window.removeEventListener('beforeunload', warn); };
+  }, [dirty, member, unsaved]);
 
   // 코드를 한 번 맞게 넣은 계정으로 로그인했으면 어느 기기에서든 묻지 않는다
   useEffect(() => {
@@ -528,15 +552,14 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale }: {
       const changed = drafts.filter(d => d.dirty);
       for (const draft of changed.length ? changed : [now]) {
         const body: StudyEdit = { member, codeId: draft.id, code: draft.text, language: draft.language, retro: retroEditable ? retro : null, base: base.current };
-        const { data } = await api.put<StudyDetail>(problemUrl(problemId), body, { headers: code ? { 'X-Study-Code': code } : {}, timeout: 60000 });
+        const { data } = await withCode(result ? storedCode() || code : code, headers => api.put<StudyDetail>(problemUrl(problemId), body, { headers, timeout: 60000 }));
         base.current = data.solutions.find(s => s.member === member)?.base ?? base.current;
         result = data;
       }
-      if (code) storeCode(code);
       onSaved(result);
     } catch (failure) {
       const data = failure?.response?.data;
-      if (data?.code === 'ALGORITHM_EDIT_CODE_WRONG') { storeCode(''); setPass(''); setAskCode(true); }
+      if (data?.code === 'ALGORITHM_EDIT_CODE_WRONG') { setPass(''); setAskCode(true); }
       if (data?.code === 'ALGORITHM_EDIT_CONFLICT') onStale();
       setError(data?.error || '저장됐는지 확인하지 못했어요. 잠시 뒤 다시 저장해 주세요.');
       setSaving(false);

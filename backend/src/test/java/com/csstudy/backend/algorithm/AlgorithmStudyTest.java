@@ -224,15 +224,15 @@ class AlgorithmStudyTest {
         study.sync();
         StudyEditors service = new StudyEditors(study, editors, edits);
         assertThat(service.allowed(7L)).isFalse();
-        assertThatThrownBy(() -> service.save(7L, null, problem, edit("가", "b", ""))).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> service.save(7L, null, "192.0.2.1", problem, edit("가", "b", ""))).isInstanceOf(CookieException.class);
         assertThat(edits.count()).isZero();
-        service.save(7L, "edit-code-1", problem, edit("가", "b", "느낀 점"));
+        service.save(7L, "edit-code-1", "192.0.2.1", problem, edit("가", "b", "느낀 점"));
         assertThat(service.allowed(7L)).isTrue();
         assertThat(service.allowed(8L)).isFalse();
         assertThat(service.allowed(null)).isFalse();
-        service.save(7L, null, problem, edit("가", "c", "느낀 점"));
+        service.save(7L, null, "192.0.2.1", problem, edit("가", "c", "느낀 점"));
         assertThat(edits.findByProblemIdOrderByIdAsc(problem)).extracting(AlgorithmEdit::getUserId, AlgorithmEdit::getMember, AlgorithmEdit::getCode, AlgorithmEdit::getRetro)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(7L, "가", "b", "느낀 점"), org.assertj.core.groups.Tuple.tuple(7L, "가", "c", "느낀 점"));
+                .as("덮어쓰기 전 코드도 남는다").containsExactly(org.assertj.core.groups.Tuple.tuple(null, "가", "a", ""), org.assertj.core.groups.Tuple.tuple(7L, "가", "b", "느낀 점"), org.assertj.core.groups.Tuple.tuple(7L, "가", "c", "느낀 점"));
         // 편집 코드를 바꾸면 다시 물어본다
         AlgorithmEditor old = editors.findById(7L).orElseThrow();
         old.setCodeMark("0".repeat(64));
@@ -241,13 +241,20 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 편집_코드를_여러_번_틀리면_맞는_코드도_하루_동안_막는다() {
-        for (int i = 0; i < 20; i++) assertThatThrownBy(() -> study.requireEditor("0000")).isInstanceOfSatisfying(CookieException.class,
+    void 편집_코드를_여러_번_틀린_곳만_하루_동안_막고_모두_합쳐_많이_틀리면_다_막는다() {
+        for (int i = 0; i < 20; i++) assertThatThrownBy(() -> study.requireEditor("0000", "192.0.2.1")).isInstanceOfSatisfying(CookieException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
-        assertThatThrownBy(() -> study.requireEditor("edit-code-1")).isInstanceOfSatisfying(CookieException.class,
+        assertThatThrownBy(() -> study.requireEditor("edit-code-1", "192.0.2.1")).isInstanceOfSatisfying(CookieException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_LOCKED));
+        study.requireEditor("edit-code-1", "192.0.2.2");
+        for (int i = 0; i < 80; i++) {
+            String from = "2001:db8:0:" + i / 20 + ":" + i + ":0:0:1"; // 끝자리만 바꾸면 같은 곳으로 센다
+            assertThatThrownBy(() -> study.requireEditor("0000", from)).isInstanceOfSatisfying(CookieException.class,
+                    e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
+        }
+        assertThatThrownBy(() -> study.requireEditor("edit-code-1", "192.0.2.2")).isInstanceOf(CookieException.class);
         notion.now = notion.now.plus(Duration.ofDays(1));
-        study.requireEditor("edit-code-1");
+        study.requireEditor("edit-code-1", "192.0.2.1");
     }
 
     @Test
@@ -296,6 +303,82 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 주차가_두_개인_문제는_뒤_주차에도_알린다() {
+        var weeks = (com.fasterxml.jackson.databind.node.ArrayNode) notion.problems.get(problem).at("/properties/주차/multi_select");
+        weeks.addObject().put("name", "5주차");
+        page("가", "x");
+        problem = notion.problem("지난주", "4주차");
+        page("나", "x");
+        study.sync();
+        study.remind();
+        verify(notifier).daily(eq("5주차"), any(), argThat(list -> list.size() == 1 && list.get(0).title().equals("빙산") && list.get(0).done() == 1 && list.get(0).total() == 2));
+    }
+
+    @Test
+    void 코드만_쓰고_끊겨도_같은_내용을_다시_저장하면_회고까지_들어간다() {
+        String page = page("가", "old");
+        study.sync();
+        var mine = edit("가", "new", "느낀 점");
+        notion.calls.clear();
+        notion.failAfter = 2; // 읽기, 코드 쓰기까지만 된다
+        assertThatThrownBy(() -> study.save(problem, mine)).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.BAD_GATEWAY));
+        assertThat(notion.shape(page)).contains("code:new").doesNotContain("paragraph:느낀 점");
+        notion.failAfter = 0;
+        study.sync();
+        study.save(problem, mine);
+        assertThat(notion.shape(page)).contains("code:new", "paragraph:느낀 점");
+
+        // 끊긴 뒤에 다른 사람이 고쳤으면 그대로 막는다
+        var next = edit("가", "newer", "또 느낀 점");
+        notion.calls.clear();
+        notion.failAfter = 2;
+        assertThatThrownBy(() -> study.save(problem, next)).isInstanceOf(CookieException.class);
+        notion.failAfter = 0;
+        notion.children.get(page).set(1, code(page, "from notion"));
+        assertThatThrownBy(() -> study.save(problem, next)).isInstanceOfSatisfying(CookieException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CONFLICT));
+        assertThat(notion.shape(page)).contains("code:from notion");
+    }
+
+    @Test
+    void 빈_페이지에_코드만_쓰고_끊겨도_코드를_두_번_넣지_않는다() {
+        String page = notion.solution(problem, "가", notion.block("heading_3", "코드"), notion.block("heading_3", "회고"));
+        study.sync();
+        var mine = edit("가", "new", "느낀 점");
+        notion.calls.clear();
+        notion.failAfter = 2;
+        assertThatThrownBy(() -> study.save(problem, mine)).isInstanceOf(CookieException.class);
+        notion.failAfter = 0;
+        study.save(problem, mine);
+        assertThat(notion.shape(page)).containsExactly("heading_3:코드", "code:new", "heading_3:회고", "paragraph:느낀 점");
+    }
+
+    @Test
+    void 같은_코드에_AI_리뷰를_함께_부탁해도_한_번만_묻는다() throws Exception {
+        page("가", "x");
+        study.sync();
+        var started = new java.util.concurrent.CountDownLatch(1);
+        var finish = new java.util.concurrent.CountDownLatch(1);
+        StudyReviewer reviewer = mock(StudyReviewer.class);
+        when(reviewer.configured()).thenReturn(true);
+        when(reviewer.review(any(), any(), any())).thenAnswer(call -> { started.countDown(); finish.await(10, java.util.concurrent.TimeUnit.SECONDS); return "총평"; });
+        StudyReviews service = new StudyReviews(study, new StudyEditors(study, editors, edits), reviews, reviewer);
+        var ask = new StudyReviews.Draft("가", of("가").codes().get(0).id(), null, null, null);
+        var first = java.util.concurrent.CompletableFuture.runAsync(() -> service.ask(null, "edit-code-1", "192.0.2.1", problem, ask));
+        try {
+            assertThat(started.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> service.ask(null, "edit-code-1", "192.0.2.1", problem, ask)).isInstanceOfSatisfying(CookieException.class,
+                    e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.TOO_MANY_REQUESTS));
+        } finally {
+            finish.countDown();
+        }
+        first.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        assertThat(service.ask(null, "edit-code-1", "192.0.2.1", problem, ask)).hasSize(1);
+        verify(reviewer, times(1)).review(any(), any(), any());
+    }
+
+    @Test
     void 한도에_걸리면_다시_보내고_노션이_멈추면_쓰지_못했다고_알린다() {
         page("가", "x");
         notion.failNext = 429;
@@ -313,20 +396,20 @@ class AlgorithmStudyTest {
         study.sync();
         StudyReviews service = new StudyReviews(study, new StudyEditors(study, editors, edits), reviews, mock(StudyReviewer.class));
         String code = of("가").codes().get(0).id();
-        assertThatThrownBy(() -> service.add(null, "wrong", problem, new StudyReviews.Draft("가", code, null, "나", "좋아요"))).isInstanceOf(CookieException.class);
-        assertThatThrownBy(() -> service.add(null, "edit-code-1", problem, new StudyReviews.Draft("가", code, 3, "나", "없는 줄"))).isInstanceOf(CookieException.class);
-        assertThatThrownBy(() -> service.add(null, "edit-code-1", problem, new StudyReviews.Draft("가", code, null, "모르는 사람", "x"))).isInstanceOf(CookieException.class);
-        assertThatThrownBy(() -> service.add(null, "edit-code-1", problem, new StudyReviews.Draft("나", code, null, "나", "남의 코드 번호"))).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> service.add(null, "wrong", "192.0.2.1", problem, new StudyReviews.Draft("가", code, null, "나", "좋아요"))).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> service.add(null, "edit-code-1", "192.0.2.1", problem, new StudyReviews.Draft("가", code, 3, "나", "없는 줄"))).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> service.add(null, "edit-code-1", "192.0.2.1", problem, new StudyReviews.Draft("가", code, null, "모르는 사람", "x"))).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> service.add(null, "edit-code-1", "192.0.2.1", problem, new StudyReviews.Draft("나", code, null, "나", "남의 코드 번호"))).isInstanceOf(CookieException.class);
         assertThat(reviews.count()).isZero();
         long before = study.version();
-        StudyReviews.View made = service.add(7L, "edit-code-1", problem, new StudyReviews.Draft("가", code, 2, "나", " 이름을 바꿔요 ")).get(0);
+        StudyReviews.View made = service.add(7L, "edit-code-1", "192.0.2.1", problem, new StudyReviews.Draft("가", code, 2, "나", " 이름을 바꿔요 ")).get(0);
         assertThat(made).extracting(StudyReviews.View::line, StudyReviews.View::quote, StudyReviews.View::author, StudyReviews.View::body, StudyReviews.View::ai, StudyReviews.View::removable)
                 .containsExactly(2, "b", "나", "이름을 바꿔요", false, true);
         assertThat(study.version()).isGreaterThan(before);
         assertThat(service.counts()).containsEntry(problem, 1L);
         assertThat(service.list(8L, problem).get(0).removable()).isFalse();
-        assertThatThrownBy(() -> service.remove(null, "edit-code-1", problem, made.id())).isInstanceOf(CookieException.class);
-        assertThat(service.remove(7L, null, problem, made.id())).isEmpty();
+        assertThatThrownBy(() -> service.remove(null, "edit-code-1", "192.0.2.1", problem, made.id())).isInstanceOf(CookieException.class);
+        assertThat(service.remove(7L, null, "192.0.2.1", problem, made.id())).isEmpty();
     }
 
     @Test
@@ -396,20 +479,20 @@ class AlgorithmStudyTest {
             StudyReviewer reviewer = new StudyReviewer("key", java.net.URI.create("http://127.0.0.1:" + gemini.getAddress().getPort() + "/"));
             StudyReviews service = new StudyReviews(study, new StudyEditors(study, editors, edits), reviews, reviewer);
             var ask = new StudyReviews.Draft("가나다", of("가나다").codes().get(0).id(), null, null, null);
-            assertThatThrownBy(() -> service.ask(null, null, problem, ask)).isInstanceOf(CookieException.class);
-            StudyReviews.View made = service.ask(null, "edit-code-1", problem, ask).get(0);
+            assertThatThrownBy(() -> service.ask(null, null, "192.0.2.1", problem, ask)).isInstanceOf(CookieException.class);
+            StudyReviews.View made = service.ask(null, "edit-code-1", "192.0.2.1", problem, ask).get(0);
             assertThat(made.ai()).isTrue();
             assertThat(made.stale()).isFalse();
             assertThat(made.body()).contains("총평", "시간 복잡도: O(N)", "**2번째 줄** 이름", "- 없는 줄").doesNotContain("9번째");
-            service.ask(null, "edit-code-1", problem, ask);
+            service.ask(null, "edit-code-1", "192.0.2.1", problem, ask);
             assertThat(seen).hasSize(1);
             assertThat(seen.get(0)).contains("1: one").doesNotContain("가나다");
             study.save(problem, edit("가나다", "three", ""));
             assertThat(service.list(null, problem).get(0).stale()).isTrue();
-            assertThat(service.ask(null, "edit-code-1", problem, ask)).hasSize(1).allMatch(r -> !r.stale());
+            assertThat(service.ask(null, "edit-code-1", "192.0.2.1", problem, ask)).hasSize(1).allMatch(r -> !r.stale());
             study.save(problem, edit("가나다", "four", ""));
             // 답이 끊기면 예전 리뷰를 지우지 않는다
-            assertThatThrownBy(() -> service.ask(null, "edit-code-1", problem, ask)).isInstanceOfSatisfying(CookieException.class,
+            assertThatThrownBy(() -> service.ask(null, "edit-code-1", "192.0.2.1", problem, ask)).isInstanceOfSatisfying(CookieException.class,
                     e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.BAD_GATEWAY));
             assertThat(reviews.count()).isEqualTo(1);
         } finally {
@@ -421,10 +504,11 @@ class AlgorithmStudyTest {
     void 편집_코드가_맞아야_쓸_수_있고_설정이_없으면_꺼져_있다() throws Exception {
         String page = page("가", "");
         study.sync();
-        assertThatThrownBy(() -> study.requireEditor("wrong")).isInstanceOfSatisfying(CookieException.class,
+        assertThatThrownBy(() -> study.requireEditor("wrong", "192.0.2.1")).isInstanceOfSatisfying(CookieException.class,
                 e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
-        assertThatThrownBy(() -> study.requireEditor(null)).isInstanceOf(CookieException.class);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study, new StudyEditors(study, editors, edits), mock(StudyReviews.class), auth)).build();
+        assertThatThrownBy(() -> study.requireEditor(null, "192.0.2.1")).isInstanceOf(CookieException.class);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study, new StudyEditors(study, editors, edits), mock(StudyReviews.class), auth,
+                new com.csstudy.backend.security.ClientAddress(false))).build();
         var edit = edit("가", "web", "");
         mvc.perform(put("/api/v1/algorithm/problems/" + problem).header("X-Study-Code", "edit-code-1").contentType(MediaType.APPLICATION_JSON)
                 .content(notion.json.writeValueAsString(edit))).andExpect(status().isOk()).andExpect(jsonPath("$.solutions[0].codes[0].text").value("web"));

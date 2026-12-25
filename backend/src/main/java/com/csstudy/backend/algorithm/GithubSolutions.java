@@ -146,9 +146,11 @@ class GithubSolutions {
         for (AlgorithmProblem p : problems.findAll().stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).toList()) {
             String key = key(p);
             if (key == null) continue;
-            ids.add(p.getId());
+            // 링크를 고쳐 플랫폼 번호가 바뀌면 새 문제로 본다
+            String seen = p.getId() + " " + key;
+            ids.add(seen);
             all.put(key, p);
-            if (!known.contains(p.getId())) added.put(key, p);
+            if (!known.contains(seen) && !known.contains(p.getId())) added.put(key, p);
         }
         boolean moved = state == null || !state.getHead().equals(head);
         if (!moved && added.isEmpty()) return;
