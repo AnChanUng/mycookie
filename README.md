@@ -2,7 +2,8 @@
 
 SSAFY 16기 1학기 관통 프로젝트
 
-[🌐 서비스 바로가기](https://mycookie.dev) · [📷 인스타그램](https://www.instagram.com/mycookie.dev/)
+[🌐 서비스 바로가기](https://mycookie.dev)  
+[📷 인스타그램](https://www.instagram.com/mycookie.dev/)
 
 ---
 
