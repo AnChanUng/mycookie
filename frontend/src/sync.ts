@@ -31,6 +31,28 @@ const OWNER = 'sync:records-owner';
 const RECORD_PREFIX = 'exam-progress:';
 const ownerOf = (value: OwnerLike): string | null => (value?.id != null ? `user:${value.id}` : value?.nickname ? `nickname:${value.nickname}` : null);
 
+// 지금 이 기기 기록의 주인. 아직 없으면 null
+export function recordsOwner(): string | null {
+  try { return localStorage.getItem(OWNER); } catch { return null; }
+}
+
+// 서버에 올라가지 않는 풀이(풀던 답안, 마지막 문제집, 학습 메일 풀이). 계정이 바뀌면 앞 계정 몫을 따로 보관하고, 그 계정이 돌아오면 되돌린다
+const KEPT = 'sync:kept:v1:';
+const isDraft = (key: string) => key.startsWith('exam-resume:') || key === 'exam:last' || key === 'daily-practice:v1';
+function keepDrafts(owner: string): void {
+  const drafts: Record<string, string> = {};
+  const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) || '').filter(isDraft);
+  for (const key of keys) { drafts[key] = localStorage.getItem(key) || ''; localStorage.removeItem(key); }
+  try { if (Object.keys(drafts).length) localStorage.setItem(KEPT + owner, JSON.stringify(drafts)); } catch { /* 저장 공간이 없으면 보관하지 못한다 */ }
+}
+function restoreDrafts(owner: string): void {
+  try {
+    const drafts = JSON.parse(localStorage.getItem(KEPT + owner) || 'null');
+    localStorage.removeItem(KEPT + owner);
+    for (const [key, value] of Object.entries<string>(drafts || {})) if (isDraft(key)) localStorage.setItem(key, value);
+  } catch { /* 깨진 보관본은 건너뛴다 */ }
+}
+
 // 이 기기에 남은 풀이 기록 키와 푼 문제 수
 export function deviceRecords(): { keys: string[]; solved: number } {
   const keys: string[] = [];
@@ -57,6 +79,9 @@ function claimDeviceRecords(value: OwnerLike): void {
     if (owner && owner !== next && owner !== `nickname:${value?.nickname}`) {
       deviceRecords().keys.forEach(key => { try { localStorage.removeItem(key); } catch { /* skip */ } });
       localStorage.removeItem('visitor-id');
+      keepDrafts(owner);
+      if (value?.nickname) restoreDrafts(`nickname:${value.nickname}`);
+      restoreDrafts(next);
     }
     localStorage.setItem(OWNER, next);
   } catch { /* storage unavailable */ }

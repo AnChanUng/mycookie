@@ -30,10 +30,20 @@ try {
   // 다른 계정이면 이 기기 기록(예전 계정별 키 포함)을 지우고, 기록이 아닌 값은 남긴다
   values.set('exam-progress:kdb:1', solvedTwo);
   values.set('theme', 'dark');
+  values.set('exam-resume:kdb', '풀던 답안'); values.set('exam:last', '마지막'); values.set('daily-practice:v1', '메일 풀이');
   claim({ id: 2, nickname: '둘째' });
   assert.deepEqual(deviceRecords(), { keys: [], solved: 0 }, 'other account clears records');
   assert.equal(values.get('theme'), 'dark');
   assert.equal(values.get('sync:records-owner'), 'user:2');
+  // 풀던 답안도 섞이지 않고, 앞 계정이 돌아오면 그대로 다시 나온다
+  for (const key of ['exam-resume:kdb', 'exam:last', 'daily-practice:v1']) assert.equal(values.has(key), false, key);
+  values.set('exam-resume:kdb', '둘째의 답안');
+  claim({ id: 1, nickname: '첫계정' });
+  assert.equal(values.get('exam-resume:kdb'), '풀던 답안');
+  assert.equal(values.get('daily-practice:v1'), '메일 풀이');
+  claim({ id: 2, nickname: '둘째' });
+  assert.equal(values.get('exam-resume:kdb'), '둘째의 답안');
+  assert.equal(values.has('exam:last'), false);
 
   // 예전에 닉네임으로 적어 둔 주인은 닉네임이 같으면 같은 계정이다
   values.set('sync:records-owner', 'nickname:셋째');

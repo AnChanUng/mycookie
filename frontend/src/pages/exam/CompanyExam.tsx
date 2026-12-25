@@ -4,7 +4,7 @@ import { CPP_GROUPS, SOURCE_KINDS } from '../../data/examQuestions';
 import { track } from '../../track';
 import { tagBank } from '../../questionSim';
 import { useExamProgress, recordAnswer, isMarked, toggleMark } from '../../hooks/useExamProgress';
-import { account } from '../../sync';
+import { account, recordsOwner } from '../../sync';
 import { examFor } from '../../schedule';
 import ScoreRing from '../../components/ScoreRing';
 import CodingEntry from './CodingEntry';
@@ -12,9 +12,12 @@ import { Kind, StatTile } from './QuestionParts';
 import Quiz from './Quiz';
 import { MarkBook, ReviewList, WrongBook } from './ReviewBooks';
 import { isRight, modeLabel, shuffle } from './quizHelpers';
-import { examSize, scorePct } from '../../bankRecords';
+import { examSize, scorePct, scoreTotal } from '../../bankRecords';
 import type { Answers, Back, ExamCompany, ExamQuestion, ExamView, HistoryRow, Progress, QuizInfo, QuizState, ReviewItem, Sections } from './types';
 import '../../styles/hub-list.css';
+
+// 답을 하나라도 골랐거나 적어 둔 풀이인지
+const hasAnswers = (r: Partial<QuizState> | null) => !!r && (Object.keys(r.answers || {}).length > 0 || Object.values(r.texts || {}).some(t => t.trim()));
 
 // back: 목록으로 돌아가는 링크. 회사별 문제은행이 아닌 곳(컴퓨터일반)에서도 같은 풀이 화면을 쓴다
 export function CompanyExam({ company, back = { to: '/exam', label: '← 기업별 기출문제' } }: { company: ExamCompany; back?: Back }) {
@@ -46,14 +49,15 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
   // 이어서 풀 주소는 이 화면의 주소로 적는다. 다른 화면으로 넘어가며 마지막으로 저장할 때는 주소창이 이미 다음 화면이라
   // window.location을 쓰면 엉뚱한 화면(예: 마지막으로 본 자격증 페이지)이 적혔다(이슈 #299)
   const { pathname: pagePath } = useLocation();
-  const [saved, setSaved] = useState(() => {
+  const readSaved = () => {
     try {
       const r = JSON.parse(localStorage.getItem(RESUME_KEY));
       return r && Array.isArray(r.ids) && r.ids.length && r.ids.every(id => byId[id]) ? r : null;
     } catch {
       return null;
     }
-  });
+  };
+  const [saved, setSaved] = useState(readSaved);
   // 첫 화면의 "이어서 하기"로 들어오면(?resume=1) 안내를 거치지 않고 풀던 문제를 바로 연다
   // 다른 화면의 바로가기: ?q=문항id는 그 한 문제를, ?sec=영역키는 그 영역 연습을 바로 연다(첫 화면 실무형 카드 등)
   // draw가 있으면 영역별 출제 비율만큼 뽑는다. 안 푼 문제 → 마지막에 틀린 문제 → 맞힌 문제 순으로 우선한다
@@ -95,22 +99,28 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     if (!ids.length) return null;
     return secs.length === 1 ? { name: 'quiz', mode: 'practice', sec: secs[0], ids } : { name: 'quiz', mode: 'pick', sec: secs.join(','), ids };
   };
-  const [view, setView] = useState<ExamView>(() => initialIds?.length
-    ? { name: 'quiz', mode: 'wrong', ids: initialIds }
-    : linked() || (saved && new URLSearchParams(window.location.search).has('resume')
-    ? { name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }
-    : { name: 'home' }));
-  // 표의 바로가기 주소(set, start, secs, wrong, order)는 한 번 쓰고 지운다. 새로고침 때 같은 시험이 다시 열리지 않게
+  // 답한 문제가 있는 풀이가 남아 있으면 바로가기로 덮어쓰지 않고 이어서 풀지 새로 시작할지 먼저 묻는다
+  const [view, setView] = useState<ExamView>(() => {
+    const direct = linked();
+    if (saved && !direct && new URLSearchParams(window.location.search).has('resume')) return { name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved };
+    const next = initialIds?.length ? { name: 'quiz', mode: 'wrong', ids: initialIds } : direct;
+    if (!next) return { name: 'home' };
+    return hasAnswers(saved) ? { name: 'ask', next } : next;
+  });
+  // 표의 바로가기 주소(set, start, secs, wrong, order, sec, q)는 한 번 쓰고 지운다. 새로고침 때 같은 시험이 처음부터 다시 열리지 않게
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const once = ['set', 'start', 'secs', 'wrong', 'order'].filter(k => params.has(k));
+    const once = ['set', 'start', 'secs', 'wrong', 'order', 'sec', 'q'].filter(k => params.has(k));
     if (!once.length) return;
     once.forEach(k => params.delete(k));
     const rest = params.toString();
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}`);
   }, []);
   // 첫 화면은 문제 데이터를 읽지 않으므로, 거기서 보여 줄 이름 · 주소 · 풀이 종류를 함께 적어 둔다
+  // 풀이를 연 뒤 다른 계정으로 바뀌었으면 앞 계정의 답안을 새 계정 쪽에 적지 않는다
+  const [owner] = useState(recordsOwner);
   const saveResume = (state: QuizState) => {
+    if (owner && owner !== recordsOwner()) return;
     try {
       localStorage.setItem(RESUME_KEY, JSON.stringify({ ...state, name: company.name, to: pagePath, label: label(state.mode, state.sec), at: Date.now() }));
     } catch { /* 저장 공간이 없으면 이어풀기만 포기한다 */ }
@@ -132,6 +142,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
 
   const start = (mode: string, ids: string[], sec?: string) => {
     if (!ids.length) return;
+    if (hasAnswers(readSaved()) && !confirm('풀던 문제를 지우고 새로 시작할까요? 답한 내용이 사라집니다.')) return;
     setView({ name: 'quiz', mode, sec, ids });
     window.scrollTo({ top: 0 });
   };
@@ -143,21 +154,21 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     const secScore = Object.fromEntries(secKeys.map(k => [k, 0]));
     const secTotal = Object.fromEntries(secKeys.map(k => [k, quiz.ids.filter(id => byId[id].sec === k).length]));
     const items: ReviewItem[] = [];
-    let stats = data.stats;
+    const graded: [string, boolean][] = [];
     quiz.ids.forEach(id => {
       const q = byId[id];
       const a = answers[id];
       if (a === undefined && aborted) return;
       const ok = isRight(q, a);
-      if (isExam) stats = recordAnswer(stats, id, ok);
+      if (isExam) graded.push([id, ok]);
       if (ok) { score++; if (q.sec in secScore) secScore[q.sec]++; }
       items.push({ q, a, ok });
     });
     // 그만둬도 분모는 출제한 문제 수다. 답한 문제만 세면 1문제만 맞혀도 100점이 된다
     const total = quiz.ids.length;
     if (items.length) {
-      const entry = { at: Date.now(), mode: quiz.mode, sec: quiz.sec, score, total, sections: isExam ? secScore : undefined };
-      save(prev => ({ ...prev, stats, history: [...prev.history, entry].slice(-200) }));
+      const entry = { at: Date.now(), mode: quiz.mode, sec: quiz.sec, score, total, asked: true, sections: isExam ? secScore : undefined };
+      save(prev => ({ ...prev, stats: graded.reduce((stats, [id, ok]) => recordAnswer(stats, id, ok), prev.stats), history: [...prev.history, entry].slice(-200) }));
       track('exam', window.location.pathname, quiz.mode, { score, total: items.length });
     }
     setView({ name: 'result', result: { mode: quiz.mode, sec: quiz.sec, score, total, secScore, secTotal, items } });
@@ -223,6 +234,22 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     );
   }
 
+  const resume = () => { setView({ name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }); window.scrollTo({ top: 0 }); };
+  const answeredCount = Object.keys(saved?.answers || {}).length;
+
+  if (view.name === 'ask') {
+    return (
+      <div className="fade-in">
+        {header('풀던 문제가 있어요', false)}
+        <p className="exam-eyebrow">{label(saved.mode, saved.sec)}</p>
+        <div className="exam-actions">
+          <button type="button" className="exam-btn primary" onClick={resume}>이어서 풀기 {answeredCount} / {saved.ids.length}</button>
+          <button type="button" className="exam-btn" onClick={() => { clearResume(); setView(view.next); }}>지우고 새로 시작</button>
+        </div>
+      </div>
+    );
+  }
+
   if (view.name === 'result') {
     const r = view.result;
     const wrongs = r.items.filter(x => !x.ok);
@@ -279,7 +306,7 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
   const plan = goal && { ...goal, unseen, perDay: Math.ceil(unseen / Math.max(goal.left, 1)) };
 
   const exams = data.history.filter(h => h.mode === 'exam' || h.mode === 'set');
-  const sizeOf = (h: HistoryRow) => Math.max(h.total, examSize(company, h));
+  const sizeOf = (h: HistoryRow) => scoreTotal(h, examSize(company, h));
   const pct = (h: HistoryRow) => scorePct(h, sizeOf(h));
   const scored = exams.filter(h => h.total > 0);
   const best = scored.reduce((b, h) => Math.max(b, pct(h)), 0);
@@ -311,8 +338,6 @@ export function CompanyExamWithProgress({ company, back, progress, initialIds }:
     </>
   );
 
-  const resume = () => { setView({ name: 'quiz', mode: saved.mode, sec: saved.sec, ids: saved.ids, resume: saved }); window.scrollTo({ top: 0 }); };
-  const answeredCount = Object.keys(saved?.answers || {}).length;
   const startLabel = nextSet ? `${nextSet.name} 시작하기` : '모의고사 시작하기';
 
   return (

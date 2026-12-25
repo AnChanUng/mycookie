@@ -90,14 +90,66 @@ try {
  // 중간에 그만둬도 출제한 문제 수로 나눈다. 답하지 않은 문제는 오답으로 쌓지 않는다
  localStorage.clear();seed('exam',bank.questions.map(q=>q.id));await mount();
  await click(button('1GET, PUT, DELETE'));await click(button('그만두기'));
- assert.equal(stored().history[0].score,1);assert.equal(stored().history[0].total,50);
+ assert.equal(stored().history[0].score,1);assert.equal(stored().history[0].total,50);assert.equal(stored().history[0].asked,true);
  assert.deepEqual(Object.keys(stored().stats),['pa01']);
  assert.ok(text(view.toJSON()).includes('1/ 50문제 (2%)'));
  await act(()=>view.unmount());
+ // 풀던 답안이 있으면 바로가기로 덮어쓰지 않고 먼저 묻는다
+ const resumed=()=>JSON.parse(localStorage.getItem('exam-resume:pearl'));
+ const visit=search=>{window.location.search=search;window.history={state:null,replaceState:(_s,_t,url)=>{window.location.search=url.includes('?')?url.slice(url.indexOf('?')):'';}};};
+ localStorage.clear();seed('exam',bank.questions.map(q=>q.id));visit('?resume=1');await mount();
+ await click(button('1GET, PUT, DELETE'));
+ assert.ok(view.root.findAllByProps({role:'status'}).some(n=>text(n)==='정답'),'채점 결과를 화면 낭독기에 알린다');
+ await act(()=>view.unmount());
+ const area=bank.questions[0].sec;
+ for(const link of ['?start=exam','?sec='+area,'?q=pa02']){
+  visit(link);await mount();
+  assert.ok(text(view.toJSON()).includes('풀던 문제가 있어요'),link);
+  assert.deepEqual(Object.keys(resumed().answers),['pa01'],link+' keeps the saved answers');
+  assert.equal(window.location.search,'','바로가기 값은 한 번만 쓴다');
+  await act(()=>view.unmount());
+ }
+ visit('?sec='+area);await mount();await click(button('이어서 풀기 1 / 50'));
+ assert.ok(text(view.toJSON()).includes('답변 1'));assert.equal(resumed().mode,'exam');
+ await act(()=>view.unmount());
+ // 문제집 첫 화면에서 새로 시작할 때도 묻고, 취소하면 그대로 둔다
+ visit('');await mount();globalThis.confirm=()=>false;await click(button('모의고사 시작하기'));
+ assert.deepEqual(Object.keys(resumed().answers),['pa01']);globalThis.confirm=()=>true;
+ await act(()=>view.unmount());
+ // 새로 시작을 고르면 그 영역을 열고, 새로고침해도 풀던 답이 남는다
+ visit('?sec='+area);await mount();await click(button('지우고 새로 시작'));
+ assert.equal(resumed().mode,'practice');assert.deepEqual(resumed().answers,{});
+ await click(button('1GET, PUT, DELETE'));await act(()=>view.unmount());await mount();
+ assert.equal(Object.keys(resumed().answers).length,1);assert.ok(button('이어서 풀기 1 / '+resumed().ids.length+'→'));
+ // 다른 계정으로 바뀐 뒤에는 앞 계정의 답안을 적지 않는다
+ await act(()=>view.unmount());localStorage.setItem('sync:records-owner','user:1');visit('?resume=1');await mount();
+ localStorage.setItem('sync:records-owner','user:2');localStorage.removeItem('exam-resume:pearl');
+ await act(()=>view.unmount());assert.equal(resumed(),null);
+ // 두 탭에서 같은 문제집을 풀어도 서로의 기록을 지우지 않는다
+ const {useExamProgress,recordAnswer:record}=await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
+ localStorage.clear();const tabs=[];
+ const Tab=({i})=>{tabs[i]=useExamProgress('pearl');return null;};
+ await act(()=>{view=TestRenderer.create(React.createElement(React.Fragment,null,React.createElement(Tab,{i:0}),React.createElement(Tab,{i:1})));});
+ await act(()=>tabs[0].save(prev=>({...prev,stats:record(prev.stats,'pa01',true)})));
+ await act(()=>tabs[1].save(prev=>({...prev,stats:record(prev.stats,'pa02',false)})));
+ assert.deepEqual(Object.keys(stored().stats).sort(),['pa01','pa02']);
+ await act(()=>window.dispatchEvent(Object.assign(new Event('storage'),{key:'exam-progress:pearl'})));
+ assert.deepEqual(Object.keys(tabs[0].data.stats).sort(),['pa01','pa02'],'다른 탭의 풀이가 화면에도 합쳐진다');
+ await act(()=>view.unmount());
+ // 첫 화면은 틀린 문제가 있을 때만 문제 데이터를 불러온다
+ const {hasOpenWrong}=await server.ssrLoadModule('/src/bankRecords.ts');
+ assert.equal(hasOpenWrong(),true);
+ await act(()=>{localStorage.setItem('exam-progress:pearl',JSON.stringify({stats:record({},'pa01',true)}));});assert.equal(hasOpenWrong(),false);
+ localStorage.clear();assert.equal(hasOpenWrong(),false);
  // 예전에 1 / 1로 저장된 기록도 시험의 문제 수로 보여 준다
  const {examSize,scorePct}=await server.ssrLoadModule('/src/bankRecords.ts');
  const ibk=BANKS.find(b=>b.key==='ibkit'),old={mode:'set',sec:ibk.sets[0].key,score:1,total:1};
  assert.equal(scorePct(old,examSize(ibk,old)),Math.round(100/ibk.questions.filter(q=>q.set===old.sec).length));
+ // 문제가 추가돼도 끝까지 푼 점수는 내려가지 않는다. 표시가 없는 예전 기록은 추가되기 전의 문제 수로 본다
+ assert.equal(scorePct({score:50,total:50,asked:true},80),100);
+ const ai=BANKS.find(b=>b.key==='ai');assert.ok(ai.questions.length>97);
+ assert.equal(scorePct({score:97,total:97},examSize(ai,{mode:'exam',score:97,total:97})),100);
+ assert.equal(examSize(ai,{mode:'exam',score:1,total:1}),ai.questions.length);
  // 정답률은 문제마다 처음 푼 결과로 한 번만 센다. 2문제 중 1문제를 맞힌 뒤 어느 문제를 다시 풀어도 50%다
  const {recordAnswer}=await server.ssrLoadModule('/src/hooks/useExamProgress.ts');
  const {collectLearning}=await server.ssrLoadModule('/src/learningStats.ts');

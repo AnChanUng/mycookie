@@ -112,5 +112,30 @@ try {
   await act(async () => { socket.onclose(); await new Promise(r => setTimeout(r, 20)); });
   assert.equal(posts.at(-1).clientId, frame.clientId);
   assert.equal(input().props.value, '');
+  // 실패하는 사이 이어 쓴 글이 있으면 합치지 않고, 못 보낸 글은 같은 clientId로 따로 다시 보낸다
+  const oldAdapter = api.defaults.adapter;
+  let gate;
+  const block = () => { api.defaults.adapter = config => config.method === 'post' && config.url.endsWith('/messages') ? new Promise((_, no) => { gate = () => no(new Error('offline')); }) : oldAdapter(config); };
+  block();
+  await act(() => input().props.onChange({target:{value:'먼저 쓴 글'}}));
+  await act(async () => { submit(); await new Promise(r => setTimeout(r, 20)); });
+  await act(() => input().props.onChange({target:{value:'나중 글'}}));
+  await act(async () => { gate(); await new Promise(r => setTimeout(r, 20)); });
+  assert.equal(input().props.value, '나중 글');
+  assert.ok(text(view.toJSON()).includes('보내지 못한 메시지: 먼저 쓴 글'));
+  api.defaults.adapter = oldAdapter;
+  const count = posts.length;
+  await act(async () => { button('다시 보내기').props.onClick(); await new Promise(r => setTimeout(r, 20)); });
+  assert.equal(posts.length, count + 1);
+  assert.equal(posts.at(-1).text, '먼저 쓴 글');
+  assert.ok(posts.at(-1).clientId);
+  assert.ok(!button('다시 보내기'));
+  assert.equal(input().props.value, '나중 글');
+  // 보내는 중에 목록으로 나가도 실패한 글을 보여 준다
+  block();
+  await act(async () => { submit(); await new Promise(r => setTimeout(r, 20)); });
+  await act(() => view.root.findByProps({'aria-label':'목록으로'}).props.onClick());
+  await act(async () => { gate(); await new Promise(r => setTimeout(r, 20)); });
+  assert.ok(text(view.toJSON()).includes('보내지 못한 메시지: 나중 글'));
   console.log('Direct chat passed: guest login, friend acceptance, private message, failed draft and retry idempotency, websocket push, send, refusal and HTTP fallback. No live network.');
 } finally { if(view) await act(() => view.unmount()); await server.close(); }

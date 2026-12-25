@@ -5,6 +5,7 @@ import { useRecordsVersion } from '../hooks/useExamProgress';
 import { quoteForDay } from '../data/quotes';
 import LineIcon from '../components/LineIcon';
 import HeroShowcase from '../components/HeroShowcase';
+import { hasOpenWrong } from '../bankRecords';
 import { continueTarget } from '../continueTarget';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
@@ -100,6 +101,8 @@ export default function Main() {
   const dateLabel = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
 
   useEffect(() => {
+    // 여기서는 틀린 문제 수만 쓴다. 틀린 문제가 없으면 문제 데이터를 내려받지 않는다
+    if (!hasOpenWrong()) { setLearning(null); return undefined; }
     let alive = true;
     import('../learningStats')
       .then(m => { if (alive) setLearning(m.collectLearning(account())); })

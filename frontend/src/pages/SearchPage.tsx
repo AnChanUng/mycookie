@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { COMPANIES, allQuestions, companyPath } from '../data/examQuestions';
 import ReviewCard from './exam/ReviewCard';
@@ -55,6 +55,10 @@ export default function SearchPage() {
   // 머리말 검색창의 "전체 결과 보기"는 /search?q=검색어로 온다
   const [params] = useSearchParams();
   const [input, setInput] = useState(() => params.get('q') || '');
+  // 검색 화면에 있는 채로 머리말에서 다시 검색하면 입력칸도 새 검색어로 맞춘다
+  const { key: visit } = useLocation();
+  const [shownVisit, setShownVisit] = useState(visit);
+  if (shownVisit !== visit) { setShownVisit(visit); setInput(params.get('q') || ''); }
   const [kind, setKind] = useState('all');
   const [server, setServer] = useState({ query: '', kind: 'all', items: null, total: 0, counts: null, fuzzy: false, failed: false });
   const query = useMemo(() => input.trim().replace(/\s+/g, ' ').toLowerCase(), [input]);

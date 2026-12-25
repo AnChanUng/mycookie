@@ -24,6 +24,9 @@ export const AI_QUESTIONS = [
   ...AI_OFFICIAL_QUESTIONS,
 ];
 
+// 공식 문서 문항을 더하기 전의 문제 수. 그때 끝까지 푼 기록의 점수를 그대로 보여 주는 데 쓴다
+export const AI_OLD_SIZE = 97;
+
 const count = (sec) => AI_QUESTIONS.filter(q => q.sec === sec).length;
 
 export const AI_SECTIONS = {

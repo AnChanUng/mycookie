@@ -169,6 +169,28 @@ try {
   await unmount();
   picks = null;
 
+  // 이어 받는 중에 다른 회사를 봤다가 돌아오면, 늦게 온 쪽을 새 목록에 붙이지 않는다
+  const adapter = api.defaults.adapter;
+  let late;
+  api.defaults.adapter = async config => {
+    if (!String(config.url).endsWith('/news')) return adapter(config);
+    const { page = 0, company = '카카오' } = config.params;
+    if (page === 2) await new Promise(done => { late = done; });
+    return { data: { items: make(company, 20, page * 20 + 1, page * 20), page, size: 20, total: 100, hasMore: true, companies: COMPANIES }, status: 200, statusText: 'OK', headers: {}, config };
+  };
+  await mount(Page);
+  await act(async () => button('더 보기').props.onClick());
+  await act(async () => { button('더 보기').props.onClick(); });
+  await act(async () => button('토스').props.onClick());
+  await act(async () => button('전체').props.onClick());
+  assert.equal(titleLinks().length, 20);
+  await act(async () => { late(); await wait(10); });
+  assert.equal(titleLinks().length, 20);
+  await act(async () => button('더 보기').props.onClick());
+  assert.equal(titleLinks().length, 40, '그다음 쪽부터 다시 이어 받는다');
+  await unmount();
+  api.defaults.adapter = adapter;
+
   // 실패하면 안내와 다시 시도
   fail = true;
   await mount(Page);
