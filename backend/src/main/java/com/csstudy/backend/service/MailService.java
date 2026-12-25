@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -12,9 +14,11 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 // 메일 발송. spring.mail.host(MAIL_HOST)가 있으면 그 SMTP 서버로 보낸다(온프레미스 메일 서버, 회사 SMTP 릴레이 등).
 // 응답 시간으로 가입 여부가 드러나지 않게 발송은 요청 스레드 밖에서 한다.
@@ -37,11 +41,21 @@ public class MailService {
     private final boolean hostSet;
     private final boolean viaKafka;
     private final String topic;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "mail-sender");
-        t.setDaemon(true);
-        return t;
-    });
+    // 인증 번호와 비밀번호 재설정이 학습 메일 수백 통 뒤에서 기다리지 않게 줄을 나눈다
+    private final ExecutorService worker = singleThread("mail-sender");
+    private final ExecutorService bulkWorker = singleThread("mail-bulk-sender");
+    private volatile boolean stopping;
+
+    // 도커가 강제로 끄기 전(기본 10초)에 끝나도록 기다리는 시간
+    private static final long STOP_WAIT_SECONDS = 7;
+
+    private static ExecutorService singleThread(String name) {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, name);
+            t.setDaemon(true);
+            return t;
+        });
+    }
 
     public MailService(ObjectProvider<JavaMailSender> sender, MailFailures failures, ApplicationEventPublisher events,
                        ObjectProvider<KafkaTemplate<String, String>> kafka, ObjectMapper json,
@@ -74,17 +88,37 @@ public class MailService {
         send(to, subject, body, null, null);
     }
 
-    // html이 있으면 글자 본문과 함께 보낸다(메일 앱이 고른다). unsubscribeUrl은 메일 앱의 "수신 거부" 버튼이 쓴다
-    public void send(String to, String subject, String text, String html, String unsubscribeUrl) {
+    // html이 있으면 글자 본문과 함께 보낸다(메일 앱이 고른다). unsubscribeUrl은 메일 앱의 "수신 거부" 버튼이 쓰고, 이 값이 있으면 급하지 않은 줄로 보낸다.
+    // Kafka에 맡겨 재시작해도 남는 메일이면 true, 서버 메모리의 줄에 세웠거나 보내지 못했으면 false
+    public boolean send(String to, String subject, String text, String html, String unsubscribeUrl) {
         if (!configured()) {
             // 메일 서버가 없는 개발 환경: 링크를 로그로 확인한다(운영에서는 MAIL_LOG_LINKS를 켜지 않는다)
             if (logLinks) log.info("[메일 미설정] to={} subject={}\n{}", to, subject, text);
             else log.warn("메일 서버(MAIL_HOST)가 설정되지 않아 '{}' 메일을 보내지 못했습니다", subject);
-            return;
+            return false;
         }
         Mail mail = new Mail(to, subject, text, html, unsubscribeUrl);
-        if (publish(mail)) return;
-        worker.execute(() -> deliver(mail));
+        if (publish(mail)) return true;
+        if (unsubscribeUrl == null) worker.execute(() -> deliver(mail));
+        else if (!stopping) bulkWorker.execute(() -> { if (!stopping) deliver(mail); });
+        return false;
+    }
+
+    // 서버를 끌 때: 줄에 남은 학습 메일은 보내지 않고 두고(DB에 남은 표시로 다음에 뜰 때 이어서 보낸다),
+    // 지금 보내는 한 통은 결과까지 적도록 기다린다(보내 놓고 기록하지 못하면 다시 뜰 때 두 번 가기 때문이다). 급한 메일은 마저 보낸다
+    @EventListener(ContextClosedEvent.class)
+    public void stop() {
+        stopping = true;
+        bulkWorker.shutdown();
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(STOP_WAIT_SECONDS);
+        try {
+            worker.submit(() -> {}).get(STOP_WAIT_SECONDS, TimeUnit.SECONDS);
+            bulkWorker.awaitTermination(until - System.nanoTime(), TimeUnit.NANOSECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            log.warn("서버를 끄기 전에 메일 발송을 다 마치지 못했습니다");
+        }
     }
 
     // Kafka로 넘긴다. 넘겼으면 true, Kafka를 안 쓰거나 실패하면 false(호출한 쪽이 바로 보낸다)

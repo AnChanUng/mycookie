@@ -66,6 +66,9 @@ public class LoungeController {
     private final Map<Long, Map<String, LinkedHashSet<String>>> reactions = new HashMap<>();
     private final Map<String, long[]> reactionsPerVisitor = new ConcurrentHashMap<>();
     private static final int REACTIONS_PER_MINUTE = 40;
+    // 방문자 ID는 요청마다 바꿔 보낼 수 있어서 같은 곳(IP)에서 1분에 누를 수 있는 수도 막는다. 여럿이 한 주소를 쓰는 곳을 생각해 넉넉하게 둔다
+    private static final int REACTIONS_PER_IP_PER_MINUTE = 120;
+    private final Map<String, long[]> reactionsPerIp = new ConcurrentHashMap<>();
 
     private final Deque<LoungeMessage> recent = new ArrayDeque<>();
     private boolean loaded;
@@ -204,7 +207,7 @@ public class LoungeController {
 
     // 최근 글에 이모지 반응을 달거나 뗀다. 열려 있는 화면에는 스트림으로 바로 퍼진다
     @PostMapping("/lounge/messages/{id}/reactions")
-    public synchronized ResponseEntity<?> react(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public synchronized ResponseEntity<?> react(@PathVariable Long id, @RequestBody Map<String, Object> body, HttpServletRequest request) {
         String visitorId = str(body.get("visitorId"), 40);
         String emoji = str(body.get("emoji"), 16);
         if (visitorId == null || !ChatReactionService.allowed(emoji)) {
@@ -214,7 +217,8 @@ public class LoungeController {
         LoungeMessage target = recent.stream().filter(m -> m.getId().equals(id)).findFirst().orElse(null);
         if (target == null) throw new CookieException(CookieErrorCode.NOT_FOUND, "최근 대화에만 반응할 수 있습니다.");
         if (target.getDeletedAt() != null) throw new CookieException(CookieErrorCode.LOUNGE_MESSAGE_NOT_FOUND);
-        if (reactionTooFast(visitorId)) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "조금 천천히 눌러 주세요.");
+        if (reactionTooFast(reactionsPerVisitor, visitorId, REACTIONS_PER_MINUTE)
+                || reactionTooFast(reactionsPerIp, String.valueOf(clientIp(request)), REACTIONS_PER_IP_PER_MINUTE)) throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "조금 천천히 눌러 주세요.");
         boolean on = reactionService.toggle("lounge", id, visitorId, emoji);
         var byEmoji = reactions.computeIfAbsent(id, k -> ChatReactionService.emptyFor());
         if (on) byEmoji.computeIfAbsent(emoji, k -> new LinkedHashSet<>()).add(visitorId);
@@ -227,12 +231,12 @@ public class LoungeController {
         return ResponseEntity.ok(row(target));
     }
 
-    private boolean reactionTooFast(String visitorId) {
-        if (reactionsPerVisitor.size() > LIMITER_MAX) reactionsPerVisitor.clear();
+    private static boolean reactionTooFast(Map<String, long[]> counts, String key, int limit) {
+        if (counts.size() > LIMITER_MAX) counts.clear();
         long minute = Instant.now().getEpochSecond() / 60;
-        long[] window = reactionsPerVisitor.compute(visitorId, (k, v) -> v == null || v[0] != minute ? new long[]{minute, 0} : v);
+        long[] window = counts.compute(key, (k, v) -> v == null || v[0] != minute ? new long[]{minute, 0} : v);
         synchronized (window) {
-            if (window[1] >= REACTIONS_PER_MINUTE) return true;
+            if (window[1] >= limit) return true;
             window[1]++;
         }
         return false;

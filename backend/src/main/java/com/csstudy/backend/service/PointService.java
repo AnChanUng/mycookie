@@ -242,7 +242,8 @@ public class PointService {
             claimed |= 1 << i;
             account.setQuestClaimed(claimed);
             credit(account, QUESTS[i][1], PointHistory.Reason.QUEST, "오늘의 퀘스트, " + QUESTS[i][0] + "문제 풀기");
-            notifications.send(user.getId(), Notification.Kind.QUEST, "quest:" + today, null, QUESTS[i][0] + ":" + QUESTS[i][1]);
+            // 퀘스트마다 따로 알린다. 한 묶음으로 합치면 마지막 퀘스트의 포인트만 보인다
+            notifications.send(user.getId(), Notification.Kind.QUEST, "quest:" + today + ":" + QUESTS[i][0], null, QUESTS[i][0] + ":" + QUESTS[i][1]);
         }
         return new Settled(account, todaySolved, Math.max(0, solved - account.getSolvedCredited()));
     }

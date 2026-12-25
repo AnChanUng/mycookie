@@ -37,6 +37,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     int readGroup(@Param("userId") Long userId, @Param("groupKey") String groupKey, @Param("now") Instant now);
 
     @Modifying
+    @Query("delete from Notification n where n.userId = :userId and n.groupKey = :groupKey and n.kind = :kind and n.readAt is null")
+    int deleteUnread(@Param("userId") Long userId, @Param("groupKey") String groupKey, @Param("kind") Notification.Kind kind);
+
+    @Modifying
     @Query("delete from Notification n where n.userId = :userId and n.id = :id")
     int deleteOwn(@Param("userId") Long userId, @Param("id") Long id);
 

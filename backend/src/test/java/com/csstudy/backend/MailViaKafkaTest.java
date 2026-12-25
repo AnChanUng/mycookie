@@ -16,6 +16,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -89,5 +91,30 @@ class MailViaKafkaTest {
         doThrow(new org.springframework.mail.MailSendException("550 no such user")).when(smtp).send(any(MimeMessage.class));
         mail.deliver(new MailService.Mail("x@example.com", "[마이쿠키] 제목", "본문", null, null));
         verify(failures).record(eq("x@example.com"), eq("[마이쿠키] 제목"), any(Exception.class));
+    }
+
+    @Test
+    void codeMailsDoNotWaitBehindLettersAndStoppingLeavesQueuedLettersUnsent() throws Exception {
+        MailService mail = service(false, false, null);
+        CountDownLatch letterStarted = new CountDownLatch(1), release = new CountDownLatch(1);
+        doAnswer(i -> {
+            if (Thread.currentThread().getName().equals("mail-bulk-sender")) { letterStarted.countDown(); release.await(); }
+            return null;
+        }).when(smtp).send(any(MimeMessage.class));
+        for (int i = 0; i < 3; i++) mail.send("r" + i + "@example.com", "학습", "본문", "<p>본문</p>", "https://example.com/u");
+        assertThat(letterStarted.await(2, TimeUnit.SECONDS)).isTrue();
+        mail.send("code@example.com", "인증", "본문");
+        verify(events, timeout(2000)).publishEvent(new MailDelivery("code@example.com", "인증", null));
+
+        // 서버를 끄면 보내던 한 통은 결과까지 남기고, 줄에 남은 편지는 보내지 않는다
+        Thread stop = new Thread(mail::stop);
+        stop.start();
+        Thread.sleep(200);
+        assertThat(stop.isAlive()).isTrue();
+        release.countDown();
+        stop.join(3000);
+        assertThat(stop.isAlive()).isFalse();
+        verify(events).publishEvent(new MailDelivery("r0@example.com", "학습", null));
+        verify(smtp, times(2)).send(any(MimeMessage.class));
     }
 }

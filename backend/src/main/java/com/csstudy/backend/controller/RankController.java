@@ -15,7 +15,6 @@ import com.csstudy.backend.service.AuthService;
 import com.csstudy.backend.service.VisitorProfileService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -128,7 +127,10 @@ public class RankController {
         var account=authService.currentUser(request);
         var before=account.isPresent()?membershipService.membership(account.get()):membershipService.visitor(visitorId);
         VisitorSolved solved = solvedRepository.findByVisitorId(visitorId)
-                .orElseGet(() -> VisitorSolved.builder().visitorId(visitorId).count(-1).build());
+                .orElseGet(() -> {
+                    solvedRepository.insertIfAbsent(visitorId, Instant.now());
+                    return solvedRepository.findByVisitorId(visitorId).orElseThrow();
+                });
         // 연결된 기록은 다른 계정이나 로그아웃한 요청이 변경할 수 없다.
         if (solved.getUserId() != null && !Objects.equals(solved.getUserId(), account.map(User::getId).orElse(null)))
             throw new CookieException(CookieErrorCode.FORBIDDEN);
@@ -137,16 +139,12 @@ public class RankController {
             solved.setCount(count);
             solved.setUserId(userId);
             solved.setUpdatedAt(Instant.now());
-            try {
-                solvedRepository.saveAndFlush(solved);
-                var after=account.isPresent()?membershipService.membership(account.get()):membershipService.visitor(visitorId);
-                notices.announce(account.isPresent()?"user:"+account.get().getId():"visitor:"+visitorId,before,after);
-                // 로그인한 계정이면 새로 푼 문제 · 승급 · 오늘의 퀘스트 포인트를 바로 준다
-                if (account.isPresent()) pointService.refresh(account.get());
-                cached = null;   // 방금 알려 준 숫자가 바로 순위에 보이게 한다
-            } catch (DataIntegrityViolationException e) {
-                // 같은 방문자의 요청이 겹쳤다. 먼저 들어간 값을 그대로 둔다
-            }
+            solvedRepository.saveAndFlush(solved);
+            var after=account.isPresent()?membershipService.membership(account.get()):membershipService.visitor(visitorId);
+            notices.announce(account.isPresent()?"user:"+account.get().getId():"visitor:"+visitorId,before,after);
+            // 로그인한 계정이면 새로 푼 문제 · 승급 · 오늘의 퀘스트 포인트를 바로 준다
+            if (account.isPresent()) pointService.refresh(account.get());
+            cached = null;   // 방금 알려 준 숫자가 바로 순위에 보이게 한다
         }
         return ResponseEntity.ok(Map.of("count", count));
     }

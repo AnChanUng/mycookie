@@ -101,7 +101,7 @@ public class JavaRunner {
         return new Result("compile_error", message, errors, "", "", null, done.millis());
     }
 
-    // "파일:줄: error: 내용" 다음에 소스 한 줄과 위치 표시(^)가 오고, 그 뒤에 덧붙는 설명이 온다. 소스와 위치 표시는 뺀다
+    // "파일:줄: error: 내용" 다음에 소스 한 줄과 위치 표시(^)가 오고, 그 뒤에 덧붙는 설명이 온다. 소스와 위치 표시, 컴파일러 옵션 안내(Note:)는 뺀다
     static List<Diagnostic> errors(String output) {
         List<Diagnostic> found = new ArrayList<>();
         String file = null;
@@ -115,7 +115,7 @@ public class JavaRunner {
                 file = head.group(1);
                 line = Long.parseLong(head.group(2));
                 text = new ArrayList<>(List.of(head.group(3)));
-            } else if (file != null && row.isBlank() || row.matches("\\d+ errors?")) {
+            } else if (file != null && row.isBlank() || row.matches("\\d+ errors?") || row.startsWith("Note: ")) {
                 continue;
             } else if (row.trim().equals("^")) {
                 if (text.size() > 1) text.remove(text.size() - 1);

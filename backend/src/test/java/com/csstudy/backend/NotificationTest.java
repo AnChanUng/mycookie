@@ -225,4 +225,31 @@ class NotificationTest {
         assertFalse(rows.existsByUserIdAndGroupKey(me, "quest:old"));
         assertTrue(rows.existsByUserIdAndGroupKey(me, "quest:keep"));
     }
+
+    @Test
+    void repeatedRequestAndWithdrawalDoNotPileUpNotifications() throws Exception {
+        String a = register("noti-pile-a"), b = register("noti-pile-b");
+        String path = "/api/v1/direct/" + thread(a, "noti-pile-b") + "/friend";
+        for (int i = 0; i < 5; i++) {
+            call(post(path), a, Map.of("action", "request"));
+            assertEquals(1, list(b).get("unread").asInt());
+            call(post(path), a, Map.of("action", "remove"));
+            assertEquals(0, list(b).get("items").size());
+        }
+        // 같은 상대에게는 하루에 정해진 수까지만 다시 요청할 수 있다. 상대가 먼저 보내는 요청은 막지 않는다
+        mvc.perform(post(path).header("Authorization", a).contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"request\"}"))
+                .andExpect(status().isTooManyRequests());
+        assertEquals(0, list(b).get("items").size());
+        call(post(path), b, Map.of("action", "request"));
+        assertEquals(1, list(a).get("unread").asInt());
+    }
+
+    @Test
+    void eachQuestFinishedTogetherShowsItsOwnPoints() throws Exception {
+        String a = register("noti-quest");
+        for (int count : new int[]{1, 16})
+            call(put("/api/v1/rank/solved"), a, Map.of("visitorId", "noti-quest-device", "count", count));
+        String shown = list(a).toString();
+        assertTrue(shown.contains("5문제 풀기 완료, 20P") && shown.contains("15문제 풀기 완료, 40P"), shown);
+    }
 }

@@ -10,6 +10,7 @@ import com.csstudy.backend.service.AdminAuth;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -49,6 +50,10 @@ public class DonationController {
     static final int PER_IP_PER_DAY = 10;
     private final DailyIpLimit perIp = new DailyIpLimit(PER_IP_PER_DAY);
 
+    // 파일은 DB와 매일 받는 백업에 함께 쌓이므로 사이트 전체 합계도 막는다. 처리한 자료를 지우면 다시 받는다
+    @Value("${app.donation.max-total-bytes:524288000}")
+    private long maxTotalBytes = 500L * 1024 * 1024;
+
     private final DonationRepository donationRepository;
     private final AdminAuth adminAuth;
     private final ClientAddress addresses;
@@ -76,6 +81,11 @@ public class DonationController {
 
         String title = trim(label, 120);
         if (title.isBlank()) bad("자료 이름을 적어 주세요.");
+
+        if (donationRepository.totalBytes() + file.getSize() > maxTotalBytes) {
+            log.warn("자료 기부 보관 한도({} bytes)가 차서 접수를 거절했습니다. 처리한 자료를 지워 주세요", maxTotalBytes);
+            throw new CookieException(CookieErrorCode.DONATION_STORAGE_FULL);
+        }
 
         String visitor = (visitorId == null || visitorId.isBlank()) ? "anon" : trim(visitorId, 40);
         LocalDate day = LocalDate.now(KST);

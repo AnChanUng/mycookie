@@ -74,6 +74,12 @@ public class NotificationService {
         if (notifications.readGroup(userId, groupKey, Instant.now()) > 0) events.publishEvent(new Changed(userId, null));
     }
 
+    /** 알린 일이 취소됐을 때(친구 요청을 거둠) 아직 읽지 않은 알림을 지운다. */
+    @Transactional
+    public void withdraw(Long userId, String groupKey, Kind kind) {
+        if (notifications.deleteUnread(userId, groupKey, kind) > 0) events.publishEvent(new Changed(userId, null));
+    }
+
     public static String messageGroup(Long threadId) { return "message:" + threadId; }
 
     public static String friendGroup(Long threadId) { return "friend:" + threadId; }

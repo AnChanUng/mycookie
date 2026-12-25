@@ -109,4 +109,14 @@ class JavaRunnerTest {
         assertEquals("runtime_error", r.status());
         assertTrue(r.stderr().contains("ArrayIndexOutOfBounds"));
     }
+
+    // javac가 끝에 덧붙이는 컴파일러 옵션 안내(Note:)는 오류 설명에 넣지 않는다
+    @Test
+    void compilerNotesAreNotPartOfTheError() {
+        JavaRunner.Result r = run("class Solution {\n  static int f(int x) { return x; }\n  public int solution(int[] a) { return f(\"x\"); }\n}");
+        assertEquals("compile_error", r.status());
+        assertEquals(1, r.errors().size(), r.errors().toString());
+        assertTrue(r.errors().get(0).message().contains("incompatible types"), r.errors().toString());
+        assertFalse(r.errors().get(0).message().contains("Note:"), r.errors().toString());
+    }
 }

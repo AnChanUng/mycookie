@@ -19,5 +19,9 @@ public interface DonationRepository extends JpaRepository<Donation, Long> {
     // 한 방문자가 하루에 올릴 수 있는 자료 수를 막는 데 쓴다
     long countByVisitorIdAndDay(String visitorId, LocalDate day);
 
+    // 저장된 파일의 합계 용량(바이트)
+    @Query("select coalesce(sum(d.size), 0) from Donation d")
+    long totalBytes();
+
     long countByHandledFalse();
 }

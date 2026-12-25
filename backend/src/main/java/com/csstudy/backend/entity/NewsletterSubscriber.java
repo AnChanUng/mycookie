@@ -67,6 +67,10 @@ public class NewsletterSubscriber {
     @Column(name = "last_sent_on")
     private LocalDate lastSentOn;
 
+    // 학습 메일을 발송 줄에 세운 시각. 발송 결과가 나오면 비운다. 서버가 뜰 때 남아 있으면 재시작으로 보내지 못한 메일이다
+    @Column(name = "letter_pending_at")
+    private LocalDateTime letterPendingAt;
+
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
 

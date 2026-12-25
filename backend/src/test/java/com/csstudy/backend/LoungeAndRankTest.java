@@ -241,4 +241,27 @@ class LoungeAndRankTest {
                 .andExpect(jsonPath("$.top[6].count").value(1))
                 .andExpect(jsonPath("$.totalSolved").value(438));
     }
+
+    // 새 방문자가 탭 여러 개에서 동시에 첫 보고를 보내도 모두 정상 응답을 받고 행은 하나만 생긴다
+    @Test
+    void overlappingFirstReportsAllSucceed() throws Exception {
+        int tabs = 4;
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(tabs);
+        try {
+            for (int round = 0; round < 5; round++) {
+                String visitor = "overlap-" + round;
+                var together = new java.util.concurrent.CyclicBarrier(tabs);
+                var results = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+                for (int i = 0; i < tabs; i++) results.add(pool.submit(() -> {
+                    together.await();
+                    return mvc.perform(put("/api/v1/rank/solved").contentType(MediaType.APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of("visitorId", visitor, "count", 7)))).andReturn().getResponse().getStatus();
+                }));
+                for (var result : results) org.junit.jupiter.api.Assertions.assertEquals(200, result.get());
+                org.junit.jupiter.api.Assertions.assertEquals(7, solvedRepository.findByVisitorId(visitor).orElseThrow().getCount());
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 }

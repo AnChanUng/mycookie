@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Properties;
 import java.util.function.BooleanSupplier;
 
@@ -69,7 +70,7 @@ class MailFailureTest {
     @Test
     void failedCodeMailIsRecordedWithRecipientKindAndReason() throws Exception {
         smtpFails();
-        newsletter.subscribe("nobody@example.com");
+        newsletter.subscribe("nobody@example.com", "10.42.0.1");
         waitFor(() -> failures.count() == 1);
         MailFailure f = failures.findAll().get(0);
         assertThat(f.getRecipient()).isEqualTo("nobody@example.com");
@@ -142,5 +143,42 @@ class MailFailureTest {
         newsletter.sendDue(day);
         Thread.sleep(300);
         assertThat(failures.count()).isEqualTo(before);
+    }
+
+    @Test
+    void lettersLostByARestartAreSentAgainOnceAndFinishedOnesAreNot() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(90);
+        LocalDateTime beforeRestart = LocalDateTime.now().minusDays(2);
+        NewsletterSubscriber lost = activeSubscriber("lost@example.com");
+        lost.setSetsSent(3); lost.setLastSentOn(day); lost.setLetterPendingAt(beforeRestart);
+        subscribers.save(lost);
+        NewsletterSubscriber done = activeSubscriber("done@example.com");
+        done.setSetsSent(3); done.setLastSentOn(day);
+        subscribers.save(done);
+
+        assertThat(newsletter.resumeInterrupted(day.atTime(9, 0))).isEqualTo(1);
+        waitFor(() -> bySubscriber("lost@example.com").getLetterPendingAt() == null);
+        assertThat(bySubscriber("lost@example.com").getSetsSent()).as("같은 3번 세트를 다시 보낸다").isEqualTo(3);
+        assertThat(bySubscriber("lost@example.com").getLastSentOn()).isEqualTo(day);
+        // 다시 떠도, 재시도 시각이 되어도 같은 메일을 또 보내지 않는다
+        assertThat(newsletter.resumeInterrupted(day.atTime(9, 5))).isZero();
+        assertThat(newsletter.sendDue(day)).isZero();
+        verify(smtp, times(1)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void lettersLostAtNightWaitForTheNextMorning() {
+        LocalDate day = LocalDate.now().plusDays(90);
+        NewsletterSubscriber lost = activeSubscriber("night@example.com");
+        lost.setSetsSent(3); lost.setLastSentOn(day); lost.setLetterPendingAt(LocalDateTime.now().minusDays(2));
+        subscribers.save(lost);
+        assertThat(newsletter.resumeInterrupted(day.atTime(22, 0))).isZero();
+        assertThat(bySubscriber("night@example.com").getSetsSent()).isEqualTo(2);
+        assertThat(bySubscriber("night@example.com").getLastSentOn()).isNull();
+        verify(smtp, never()).send(any(MimeMessage.class));
+    }
+
+    private NewsletterSubscriber bySubscriber(String email) {
+        return subscribers.findAll().stream().filter(s -> s.getEmail().equals(email)).findFirst().orElseThrow();
     }
 }
