@@ -2,8 +2,8 @@
 // 문제집 파일마다 문항 id를 키로 wrong(오답 보기별 이유), tips(더 알아 둘 점)를 둔다. 보기 번호는 화면 순서(0부터)
 import { COMPANIES, allQuestions } from './examQuestions';
 
-const files = import.meta.glob('./companyDetails/*.js', { eager: true, import: 'default' });
-const byKey = Object.fromEntries(Object.entries(files).map(([path, details]) => [path.match(/([^/]+)\.js$/)[1], details]));
+const files = import.meta.glob('./companyDetails/*.ts', { eager: true, import: 'default' });
+const byKey = Object.fromEntries(Object.entries(files).map(([path, details]) => [path.match(/([^/]+)\.ts$/)![1], details]));
 
 // 문제집 key, 문항 목록, 해설 묶음 (questionDetails.ts의 DETAIL_SOURCES와 같은 모양)
 export const COMPANY_DETAIL_SOURCES = COMPANIES
