@@ -1,5 +1,3 @@
-<img src="docs/images/logo.svg" width="88" alt="마이쿠키 로고">
-
 # 마이쿠키
 
 **개발자 올인원 학습 플랫폼**
