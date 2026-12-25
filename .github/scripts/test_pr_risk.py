@@ -19,6 +19,8 @@ class ClassifyTest(unittest.TestCase):
                        'rag/run.py'],
             'high': [f'{MAIN}/security/Filter.java', f'{MAIN}/controller/AuthController.java',
                      f'{MAIN}/service/PaymentService.java', f'{MAIN}/service/RoleService.java',
+                     f'{MAIN}/controller/AdminController.java', f'{MAIN}/controller/SecurityAdminController.java',
+                     f'{MAIN}/controller/AccountAdminController.java',
                      f'{MAIN}/service/OwnerDocumentService.java', f'{MAIN}/entity/User.java',
                      f'{MAIN}/practice/SpringAttempt.java', f'{MAIN}/config/EnumCheckConstraintSync.java',
                      f'{MAIN}/chatbot/ArchitectureSubmissions.java',
