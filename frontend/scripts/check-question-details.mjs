@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
 // 풍부한 해설: 해설 묶음의 id가 그 문제집에 실제로 있고, wrong이 있으면 오답 보기 전부를 다루며,
@@ -8,7 +9,11 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 try {
   const { DETAIL_SOURCES: BASE_SOURCES, detailFor, loadMoreDetails } = await server.ssrLoadModule('/src/data/questionDetails.ts');
   // 기업별 문제집 해설은 따로 불러오는 묶음이라 불러온 뒤 함께 확인한다
-  const DETAIL_SOURCES = [...BASE_SOURCES, ...await loadMoreDetails()];
+  const company = await loadMoreDetails();
+  // 해설 파일이 하나도 안 잡혀도 아래 반복은 통과하므로, 파일 수와 불러온 묶음 수를 맞춰 본다
+  const files = readdirSync(new URL('../src/data/companyDetails/', import.meta.url));
+  for (const f of files) assert.ok(company.some(([key]) => key === f.replace(/\.\w+$/, '')), `companyDetails/${f}: 불러오지 못함`);
+  const DETAIL_SOURCES = [...BASE_SOURCES, ...company];
   const { BANKS, allQuestions } = await server.ssrLoadModule('/src/data/examQuestions.ts');
   const counts = {};
   for (const [key, questions, details] of DETAIL_SOURCES) {
