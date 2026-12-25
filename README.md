@@ -6,6 +6,8 @@
 
 **개발자 올인원 학습 플랫폼**
 
+SSAFY 16기 1학기 관통 프로젝트
+
 <table>
 <tr><td>🌐 <b>서비스 주소</b></td><td><a href="https://mycookie.dev">mycookie.dev</a></td></tr>
 <tr><td>📷 <b>인스타그램</b></td><td><a href="https://www.instagram.com/mycookie.dev/">@mycookie.dev</a></td></tr>
