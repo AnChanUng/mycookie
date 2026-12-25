@@ -51,6 +51,8 @@ class GradingRubricsTest {
         "data-structure/04-stack-queue.md|큐는 후입선출 방식이 아니라 선입선출 방식으로 동작한다.|30",
         "algorithm/11-dfs-bfs.md|DFS는 스택을 사용한다. BFS는 스택 대신 큐를 사용한다.|80",
         "algorithm/11-dfs-bfs.md|DFS는 스택을 사용한다. BFS는 스택을 사용하는 대신 큐를 사용한다.|80",
+        "algorithm/11-dfs-bfs.md|DFS는 큐가 아닌 스택을 사용하고 BFS는 스택이 아닌 큐를 사용한다.|80",
+        "algorithm/11-dfs-bfs.md|DFS는 스택이 아닌 큐를 사용하고 BFS는 큐가 아닌 스택을 사용한다.|0",
         "data-structure/04-stack-queue.md|스택은 LIFO로 동작한다. 큐는 FIFO와 달리 LIFO로 동작한다.|0",
         "data-structure/04-stack-queue.md|큐는 FIFO가 아닌 LIFO로 동작한다.|0",
         "data-structure/04-stack-queue.md|스택은 LIFO가 아니라 FIFO로 동작한다.|0",

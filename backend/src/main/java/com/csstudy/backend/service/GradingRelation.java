@@ -53,10 +53,11 @@ record GradingRelation(GradingKeyword left, GradingKeyword right, Pattern leftSu
 
     // "큐는 LIFO와 달리 FIFO로"는 LIFO를 큐의 속성으로 말한 것이 아니다. 주어가 있고
     // 바로 뒤에 반대쪽 속성이 이어질 때만 대조한 속성을 뺀다. 남은 속성은 그대로 검사한다.
+    // 한 문장에 대조가 두 번 나와도 앞의 것을 건너뛰지 않게 가장 가까운 대조부터 찾는다.
     private String dropContrast(String answer) {
         String subject = "(?:" + leftSubject.pattern() + "|" + rightSubject.pattern() + ")(?:은|는|이|가|에서는?)";
         String a = forms(left), b = forms(right);
-        return Pattern.compile("(" + subject + "\\h+(?:[^.!?;\\n]{0,20}\\h)?)(?:" + a + CONTRASTED + "(?=" + b + ")|"
+        return Pattern.compile("(" + subject + "\\h+(?:[^.!?;\\n]{0,20}?\\h)??)(?:" + a + CONTRASTED + "(?=" + b + ")|"
                 + b + CONTRASTED + "(?=" + a + "))", Pattern.CASE_INSENSITIVE).matcher(answer).replaceAll("$1");
     }
 
