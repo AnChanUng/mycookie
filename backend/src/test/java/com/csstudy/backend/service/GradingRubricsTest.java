@@ -44,6 +44,126 @@ class GradingRubricsTest {
         assertEquals(expected, grader.gradeAnswer(1L, answer, null).getScore());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "data-structure/04-stack-queue.md|스택은 LIFO로 동작한다. 큐는 LIFO와 달리 FIFO로 동작한다.|60",
+        "data-structure/04-stack-queue.md|스택은 FIFO가 아닌 LIFO로 동작한다. 큐는 FIFO로 동작한다.|60",
+        "data-structure/04-stack-queue.md|큐는 후입선출 방식이 아니라 선입선출 방식으로 동작한다.|30",
+        "algorithm/11-dfs-bfs.md|DFS는 스택을 사용한다. BFS는 스택 대신 큐를 사용한다.|80",
+        "algorithm/11-dfs-bfs.md|DFS는 스택을 사용한다. BFS는 스택을 사용하는 대신 큐를 사용한다.|80",
+        "data-structure/04-stack-queue.md|스택은 LIFO로 동작한다. 큐는 FIFO와 달리 LIFO로 동작한다.|0",
+        "data-structure/04-stack-queue.md|큐는 FIFO가 아닌 LIFO로 동작한다.|0",
+        "data-structure/04-stack-queue.md|스택은 LIFO가 아니라 FIFO로 동작한다.|0",
+        "data-structure/04-stack-queue.md|스택은 FIFO와 달리 LIFO로 동작하지 않는다.|0",
+        "algorithm/11-dfs-bfs.md|BFS는 큐 대신 스택을 사용한다.|0"
+    })
+    void contrastedPropertyIsNotTheSubjectsProperty(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것이 먼저 나가고 큐는 먼저 넣은 것이 먼저 나간다.|60",
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것이 먼저 나갑니다. 큐는 먼저 넣은 것이 먼저 나갑니다.|60",
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것이 먼저 빠집니다. 큐는 먼저 넣은 것이 먼저 빠집니다.|60",
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것을 먼저 꺼내고, 큐는 먼저 넣은 것을 먼저 꺼낸다.|60",
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것이 먼저 처리되고 큐는 먼저 넣은 것이 먼저 처리됩니다.|60",
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것이 먼저 제거되고, 큐는 먼저 넣은 것이 먼저 제거됩니다.|60",
+        "data-structure/04-stack-queue.md|스택은 먼저 넣은 것이 먼저 나가고, 큐는 나중에 넣은 것이 먼저 나간다.|0",
+        "data-structure/04-stack-queue.md|스택은 먼저 넣은 것이 먼저 빠집니다. 큐는 나중에 넣은 것이 먼저 처리됩니다.|0",
+        "data-structure/04-stack-queue.md|스택은 나중에 넣은 것이 먼저 나가지 않는다.|0"
+    })
+    void sameRemovalOrderScoresTheSameForEveryPredicate(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "network/06-http-https.md|HTTP는 데이터를 평문으로 전송한다. HTTPS는 TLS를 사용해 데이터를 암호화한다. HTTP는 데이터를 암호화하지 않는다.|100",
+        "network/06-http-https.md|HTTP는 데이터를 암호화하지 않고 평문으로 전송한다. HTTPS는 SSL/TLS로 데이터를 암호화해 전송한다.|100",
+        "network/06-http-https.md|HTTP는 데이터를 암호화하지 않는다.|0",
+        "network/06-http-https.md|HTTP는 평문으로 전송한다. HTTPS는 TLS를 사용한다. HTTPS는 HTTP와 달리 데이터를 암호화하지 않는다.|50",
+        "network/06-http-https.md|HTTP는 평문으로 전송한다. TLS는 데이터를 암호화한다. TLS는 데이터를 암호화하지 않는다.|25"
+    })
+    void plainHttpDoesNotDenyHttpsEncryption(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "algorithm/01-bubble-sort.md|인접한 두 원소를 비교해서 순서가 틀리면 교환하는 과정을 반복한다.|70",
+        "algorithm/01-bubble-sort.md|인접한 두 원소를 비교해서 순서가 맞지 않으면 교환하는 과정을 반복한다.|70",
+        "algorithm/01-bubble-sort.md|순서가 틀리면 교환하지 않는다.|0",
+        "algorithm/01-bubble-sort.md|인접한 두 원소를 비교한다는 설명은 틀리다.|0"
+    })
+    void wrongOrderIsAConditionNotADenial(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "data-structure/07-binary-search-tree.md|왼쪽 자식이 부모보다 작고 오른쪽 자식이 부모보다 크다.|35",
+        "data-structure/07-binary-search-tree.md|왼쪽 서브트리에는 작은 값을, 오른쪽 서브트리에는 큰 값을 저장한다.|35",
+        "data-structure/07-binary-search-tree.md|부모보다 작은 값은 왼쪽 자식에, 큰 값은 오른쪽 자식에 둔다.|35",
+        "data-structure/07-binary-search-tree.md|부모는 왼쪽 자식보다 크고 오른쪽 자식보다 작다.|35",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식은 부모보다 작다.|35",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식 < 부모 < 오른쪽 자식 규칙을 만족한다.|35",
+        "data-structure/07-binary-search-tree.md|찾는 값 < 노드이면 왼쪽 자식으로, 찾는 값 > 노드이면 오른쪽 자식으로 이동한다.|35",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식이 부모보다 크고 오른쪽 자식이 부모보다 작다.|0",
+        "data-structure/07-binary-search-tree.md|부모보다 큰 값은 왼쪽 자식에, 작은 값은 오른쪽 자식에 둔다.|0",
+        "data-structure/07-binary-search-tree.md|부모는 왼쪽 자식보다 작고 오른쪽 자식보다 크다.|0",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식과 오른쪽 자식은 모두 부모보다 작다.|0",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식 > 부모 > 오른쪽 자식 규칙을 만족한다.|0",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식은 부모보다 작지 않다.|0",
+        "data-structure/07-binary-search-tree.md|왼쪽 자식과 오른쪽 자식을 가진다.|0"
+    })
+    void binarySearchTreeNeedsTheRightOrder(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "operating-system/13-page-replacement.md|LRU는 먼저 들어온 페이지가 아니라 가장 오랫동안 사용되지 않은 페이지를 교체한다.|25",
+        "operating-system/13-page-replacement.md|LRU는 먼저 들어온 순서와 상관없이 가장 오랫동안 사용되지 않은 페이지를 교체한다.|25",
+        "operating-system/13-page-replacement.md|LRU는 오랫동안 사용되지 않은, 즉 최근에 사용된 적이 없는 페이지를 교체한다.|25",
+        "operating-system/13-page-replacement.md|LRU는 가장 오랫동안 사용되지 않은 페이지가 아니라 먼저 들어온 페이지를 교체한다.|0",
+        "operating-system/13-page-replacement.md|LRU는 오랫동안 사용되지 않은 페이지보다 먼저 들어온 페이지를 교체한다.|0",
+        "operating-system/13-page-replacement.md|FIFO는 먼저 들어온 순서와 상관없이 최근에 사용한 페이지를 교체한다.|0"
+    })
+    void replacementOrderIgnoresTheContrastedCriterion(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "software-engineering/04-oop.md|캡슐화는 내부 구현을 몰라도 객체를 사용할 수 있게 한다.|25",
+        "software-engineering/04-oop.md|캡슐화를 지키면 클라이언트는 객체의 내부 구현을 모른다.|25",
+        "software-engineering/04-oop.md|캡슐화는 몰라도 된다.|0",
+        "software-engineering/04-oop.md|캡슐화를 몰라도 개발할 수 있다.|0",
+        "software-engineering/04-oop.md|캡슐화는 뜻을 몰라도 된다.|0",
+        "software-engineering/04-oop.md|저는 캡슐화의 내부 구현을 모른다.|0",
+        "software-engineering/04-oop.md|사용자는 캡슐화를 모른다.|0",
+        "software-engineering/04-oop.md|캡슐화는 내부 구현을 몰라도 되는지 모르겠다.|0"
+    })
+    void onlyTheWritersIgnoranceIsDiscarded(String path, String answer, int expected) throws IOException {
+        compareRelatedClaims(path, answer, expected);
+    }
+
+    @Test void readingDataIsAnExplanationButReadingAboutAConceptIsNot() throws IOException {
+        when(questions.findById(1L)).thenReturn(note(new org.springframework.core.io.ClassPathResource(
+                "content/database/09-transaction-isolation.md")));
+        for (String answer : List.of("REPEATABLE READ에서는 두 번째 조회도 처음과 같은 값을 읽었습니다.",
+                "REPEATABLE READ에서는 같은 값을 두 번 읽었다.")) {
+            assertEquals(List.of("REPEATABLE READ"), grader.gradeAnswer(1L, answer, null).getMatchedKeywords(), answer);
+        }
+        assertEquals(List.of("READ COMMITTED"),
+                grader.gradeAnswer(1L, "READ COMMITTED는 커밋된 데이터만 읽었습니다.", null).getMatchedKeywords());
+        for (String answer : List.of("REPEATABLE READ를 읽었다.", "REPEATABLE READ에 대해 읽었습니다.",
+                "REPEATABLE READ에 대한 책을 읽었어요.", "REPEATABLE READ 관련 데이터를 읽었다.")) {
+            assertEquals(0, grader.gradeAnswer(1L, answer, null).getScore(), answer);
+        }
+    }
+
     @Test void packagedExamplesExplainTheConceptsButListsDoNot() throws IOException {
         var files = new PathMatchingResourcePatternResolver().getResources("classpath*:content/**/*.md");
         for (var file : files) {

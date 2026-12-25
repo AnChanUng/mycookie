@@ -8,12 +8,16 @@ enum GradingReplacementOrder {
     EARLY_ENTRY("먼저들어온|처음들어온|먼저적재된"),
     LATE_ENTRY("나중에들어온|늦게들어온|마지막에들어온|최근에들어온"),
     OLD_USE("오래전에?(?:사용|참조|접근)|(?:오랫동안|오래도록)(?:사용|참조|접근)(?:되지않은|하지않은|안된)"),
-    RECENT_USE("(?:최근에?|방금|마지막으로)(?:사용|참조|접근)");
+    RECENT_USE("(?:최근에?|방금|마지막으로)(?:사용|참조|접근)(?!(?:되|하)지않은|[된한]적이?없)");
 
     enum Decision { SUPPORTED, CONTRADICTED, UNKNOWN }
 
     private static final Pattern ACTION = Pattern.compile(
             "(?:페이지|항목|데이터|블록)(?:를|을|부터|먼저|를먼저|을먼저)?(?:교체|제거|퇴출|쫓아|내보)");
+    // "먼저 들어온 페이지가 아니라"처럼 비교하려고 꺼낸 기준은 실제 교체 기준이 아니다.
+    private static final Pattern CONTRASTED = Pattern.compile(
+            "^(?:한|된)?(?:페이지|항목|데이터|블록|것|순서|시점|시간|여부)*(?:이|가|과|와|을|를)?"
+            + "(?:아니라|아닌|아니고|상관없이|관계없이|무관하게|달리|대신)");
     private final Pattern order;
 
     GradingReplacementOrder(String pattern) {
@@ -29,10 +33,17 @@ enum GradingReplacementOrder {
     }
 
     private static GradingReplacementOrder identify(String text) {
+        GradingReplacementOrder last = null;
+        int position = -1;
         for (var candidate : values()) {
-            if (candidate.order.matcher(text).find()) return candidate;
+            var found = candidate.order.matcher(text);
+            while (found.find()) {
+                if (found.start() < position || CONTRASTED.matcher(text.substring(found.end())).find()) continue;
+                last = candidate;
+                position = found.start();
+            }
         }
-        return null;
+        return last;
     }
 
     Decision check(String text) {
