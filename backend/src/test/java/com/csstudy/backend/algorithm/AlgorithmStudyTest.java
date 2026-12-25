@@ -292,7 +292,7 @@ class AlgorithmStudyTest {
         page("나", "");
         study.sync();
         study.remind();
-        verify(notifier).daily("10주차", List.of(new StudyNotifier.Progress("이번 주", "https://example.test/" + problem, 1, 2)));
+        verify(notifier).daily("10주차", java.time.LocalDate.of(2026, 12, 1), List.of(new StudyNotifier.Progress("이번 주", "https://example.test/" + problem, 1, 2)));
     }
 
     @Test
