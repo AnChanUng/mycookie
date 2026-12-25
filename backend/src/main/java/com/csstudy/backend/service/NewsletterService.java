@@ -10,8 +10,11 @@ import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.repository.NewsletterSubscriberRepository;
 import com.csstudy.backend.repository.QuestionRepository;
+import com.csstudy.backend.security.DailyIpLimit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -26,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
@@ -43,6 +47,9 @@ public class NewsletterService {
     // 기술블로그는 최근 30일 안에 올라온 글만 보낸다
     static final Duration BLOG_WINDOW = Duration.ofDays(30);
     static final Duration TREND_WINDOW = Duration.ofDays(14);
+    // 인증 번호 메일은 학습 메일이 쓰고 남은 하루 몫만 쓴다. 비밀번호 재설정 몫을 남기되, 구독자가 많은 날에도 CODES_PER_DAY_MIN통은 보낸다
+    static final int CODES_PER_DAY_MIN = 80;
+    static final int CODES_PER_DAY_SPARE = 50;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -58,13 +65,18 @@ public class NewsletterService {
     private final String baseUrl;
     private final int dailyLimit;
     private final int maxSubscribers;
+    private final DailyIpLimit codesPerIp;
+    private final DailyIpLimit codesPerSite = new DailyIpLimit(CODES_PER_DAY_MIN);
+    // 이 시각보다 먼저 발송 줄에 선 메일은 지난번 서버가 세운 것이다
+    private final LocalDateTime startedAt = LocalDateTime.now(SEOUL);
 
     public NewsletterService(NewsletterSubscriberRepository subscribers, NewsletterLetter letters, NewsletterDailySets dailySets,
                              NewsletterBasicQuestions basicQuestions, QuestionRepository questions, NewsArticleRepository articles, MailService mail,
                              TransactionTemplate tx, NewsHidden hidden,
                              @Value("${app.base-url:http://localhost:3000}") String baseUrl,
                              @Value("${app.newsletter.daily-limit:400}") int dailyLimit,
-                             @Value("${app.newsletter.max-subscribers:400}") int maxSubscribers) {
+                             @Value("${app.newsletter.max-subscribers:400}") int maxSubscribers,
+                             @Value("${app.newsletter.codes-per-ip-per-day:20}") int codesPerIp) {
         this.subscribers = subscribers;
         this.hidden = hidden;
         this.letters = letters;
@@ -77,16 +89,29 @@ public class NewsletterService {
         this.baseUrl = baseUrl.replaceAll("/+$", "");
         this.dailyLimit = dailyLimit;
         this.maxSubscribers = maxSubscribers;
+        this.codesPerIp = new DailyIpLimit(codesPerIp);
     }
 
     public boolean enabled() {
         return mail.configured();
     }
 
+    // 로그인 없이 부르는 발송이라, 주소를 바꿔 가며 신청해도 같은 곳(IP)과 사이트 전체에서 하루에 보내는 인증 번호 수를 넘지 못하게 한다
+    private void acquireCodeMail(String ip) {
+        LocalDate today = LocalDate.now(SEOUL);
+        int letters = (int) Math.min(dailyLimit, subscribers.countByStatus(Status.ACTIVE));
+        int siteLimit = Math.max(CODES_PER_DAY_MIN, dailyLimit + CODES_PER_DAY_SPARE - letters);
+        if (!codesPerIp.tryAcquire(ip, today)) throw new CookieException(CookieErrorCode.NEWSLETTER_CODE_DAILY_LIMIT);
+        if (!codesPerSite.tryAcquire("site", today, siteLimit)) {
+            log.warn("인증 번호 메일의 하루 전체 한도({}통)를 넘어 보내지 않았습니다", siteLimit);
+            throw new CookieException(CookieErrorCode.NEWSLETTER_CODE_DAILY_LIMIT);
+        }
+    }
+
     // 이메일을 받으면 6자리 인증 번호를 메일로 보낸다. 번호를 맞게 넣어야(verify) 구독이 시작된다.
     // 같은 주소에는 60초에 한 번만 보내고, 이미 구독 중인 주소는 "이미 등록된 메일입니다"로 거절한다
     @Transactional
-    public void subscribe(String rawEmail) {
+    public void subscribe(String rawEmail, String ip) {
         if (!enabled()) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE, "지금은 메일 서버가 준비되지 않아 구독할 수 없어요.");
         String email = EmailAccountService.normalize(rawEmail);
         NewsletterSubscriber s = subscribers.findByEmailForUpdate(email).orElse(null);
@@ -97,6 +122,7 @@ public class NewsletterService {
         // 구독자는 최대 maxSubscribers명. 이미 자리를 잡은(인증 번호가 유효한) 신청이면 자리를 더 쓰지 않는다
         boolean holdsSeat = s != null && s.getStatus() == Status.PENDING && s.getConfirmSentAt() != null && s.getConfirmSentAt().isAfter(now.minus(CONFIRM_TTL));
         if (!holdsSeat && subscribers.countTaken(now.minus(CONFIRM_TTL)) >= maxSubscribers) throw new CookieException(CookieErrorCode.NEWSLETTER_FULL);
+        acquireCodeMail(ip);
         if (s == null) {
             s = NewsletterSubscriber.builder().email(email).status(Status.PENDING).unsubscribeKey(random()).nextIndex(0).build();
         }
@@ -163,13 +189,14 @@ public class NewsletterService {
     // 구독 해지 1단계: 구독 중인 주소로 6자리 번호를 보낸다. 번호를 맞게 넣어야(cancel) 해지되므로 남의 구독을 끊을 수 없다.
     // 번호 칸은 구독 확인에 쓰던 칸을 같이 쓰되, 해지용은 다른 값을 섞어 해시해 구독 인증과 섞이지 않게 한다
     @Transactional
-    public void requestCancel(String rawEmail) {
+    public void requestCancel(String rawEmail, String ip) {
         if (!enabled()) throw new CookieException(CookieErrorCode.NEWSLETTER_UNAVAILABLE);
         String email = EmailAccountService.normalize(rawEmail);
         NewsletterSubscriber s = subscribers.findByEmailForUpdate(email).orElse(null);
         if (s == null || s.getStatus() != Status.ACTIVE) throw new CookieException(CookieErrorCode.NEWSLETTER_NOT_SUBSCRIBED);
         LocalDateTime now = LocalDateTime.now(SEOUL);
         if (s.getConfirmHash() != null && s.getConfirmSentAt() != null && s.getConfirmSentAt().isAfter(now.minus(RESEND_WAIT))) return;
+        acquireCodeMail(ip);
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         s.setConfirmHash(cancelHash(email, code));
         s.setConfirmAttempts(0);
@@ -236,7 +263,7 @@ public class NewsletterService {
     }
 
     // 학습 메일 발송 결과를 받는다. 성공하면 연속 실패 횟수를 0으로, 실패하면 보낸 것으로 처리하지 않고 되감아 다시 보낼 수 있게 한다
-    @org.springframework.context.event.EventListener
+    @EventListener
     public void onMailDelivery(MailDelivery delivery) {
         String subject = delivery.subject();
         boolean daily = subject.startsWith("[마이쿠키] 오늘의 학습 #");
@@ -245,6 +272,7 @@ public class NewsletterService {
         try {
             tx.executeWithoutResult(status -> subscribers.findByEmailForUpdate(delivery.to()).ifPresent(s -> {
                 if (s.getStatus() != Status.ACTIVE) return;
+                s.setLetterPendingAt(null);
                 if (!delivery.failed()) { s.setDeliveryFailures(null); return; }
                 int failures = (s.getDeliveryFailures() == null ? 0 : s.getDeliveryFailures()) + 1;
                 s.setDeliveryFailures(failures);
@@ -269,25 +297,67 @@ public class NewsletterService {
         while (sent < dailyLimit) {
             int batch = Math.min(50, dailyLimit - sent);
             // 한 명씩 잠그고 처리해 서버가 여러 대여도 같은 사람에게 두 번 보내지 않는다
-            Integer done = tx.execute(status -> {
+            List<Outgoing> letters = tx.execute(status -> {
                 List<NewsletterSubscriber> due = subscribers.dueOn(today, PageRequest.of(0, batch));
-                int n = 0;
+                List<Outgoing> out = new ArrayList<>();
                 for (NewsletterSubscriber candidate : due) {
                     NewsletterSubscriber s = subscribers.findByEmailForUpdate(candidate.getEmail()).orElse(null);
                     if (s == null || s.getStatus() != Status.ACTIVE || today.equals(s.getLastSentOn()) || !handled.add(s.getId())) continue;
-                    deliver(s, today);
-                    n++;
+                    out.add(prepare(s, today));
                 }
-                return n;
+                return out;
             });
-            if (done == null || done == 0) break;
-            sent += done;
+            if (letters == null || letters.isEmpty()) break;
+            // 보낸 기록이 저장된 뒤에 발송 줄에 세운다(저장이 취소됐는데 메일만 나가 두 번 가는 일이 없게)
+            letters.forEach(this::dispatch);
+            sent += letters.size();
         }
         if (sent > 0) log.info("학습 메일 {}통 발송", sent);
         return sent;
     }
 
-    private void deliver(NewsletterSubscriber s, LocalDate today) {
+    // 서버가 뜨면, 지난번에 꺼지면서 발송 줄에 남아 사라진 학습 메일을 이어서 보낸다
+    @EventListener(ApplicationReadyEvent.class)
+    public void resumeOnStart() {
+        try {
+            if (enabled() && dailyLimit > 0) resumeInterrupted(LocalDateTime.now(SEOUL));
+        } catch (RuntimeException e) {
+            log.warn("중단된 학습 메일을 이어서 보내지 못했습니다: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /** 결과가 남지 않은 메일의 세트 번호를 되돌린다. 오늘 보내던 것이면 바로 다시 보내고(밤에는 보내지 않는다), 아니면 다음 발송 때 나간다. 다시 보낸 수를 돌려준다. */
+    public int resumeInterrupted(LocalDateTime now) {
+        boolean daytime = now.getHour() >= 8 && now.getHour() < 21;
+        int sent = 0;
+        for (String email : subscribers.letterPendingBefore(startedAt)) {
+            Outgoing letter = tx.execute(status -> {
+                NewsletterSubscriber s = subscribers.findByEmailForUpdate(email).orElse(null);
+                if (s == null || s.getLetterPendingAt() == null || !s.getLetterPendingAt().isBefore(startedAt)) return null;
+                boolean today = now.toLocalDate().equals(s.getLastSentOn());
+                s.setLetterPendingAt(null);
+                s.setLastSentOn(null);
+                s.setSetsSent(Math.max(0, (s.getSetsSent() == null ? 0 : s.getSetsSent()) - 1));
+                return today && daytime && s.getStatus() == Status.ACTIVE ? prepare(s, now.toLocalDate()) : null;
+            });
+            if (letter == null) continue;
+            dispatch(letter);
+            sent++;
+        }
+        if (sent > 0) log.info("재시작으로 중단된 학습 메일 {}통을 이어서 보냈습니다", sent);
+        return sent;
+    }
+
+    private record Outgoing(String email, NewsletterLetter.Letter letter, String unsubscribeUrl) {}
+
+    private void dispatch(Outgoing out) {
+        boolean durable = mail.send(out.email(), out.letter().subject(), out.letter().text(), out.letter().html(), out.unsubscribeUrl());
+        // Kafka에 맡긴 메일은 재시작해도 소비자가 이어서 보내므로, 여기서 다시 보내지 않게 표시를 지운다
+        if (durable) tx.executeWithoutResult(status -> subscribers.findByEmailForUpdate(out.email()).ifPresent(s -> s.setLetterPendingAt(null)));
+    }
+
+    // 보낼 편지를 만들고 보낸 것으로 적는다. 실제 발송은 커밋한 뒤에 한다
+    private Outgoing prepare(NewsletterSubscriber s, LocalDate today) {
         String unsubscribeUrl = baseUrl + "/newsletter/unsubscribe?key=" + s.getUnsubscribeKey();
         int day = (s.getSetsSent() == null ? 0 : s.getSetsSent()) + 1;
         NewsletterBasicQuestions.BasicQuestion question = basicQuestions.forDay(day);
@@ -296,7 +366,8 @@ public class NewsletterService {
                 trend(day), set == null ? null : baseUrl + "/daily/" + day, baseUrl, unsubscribeUrl);
         s.setSetsSent(day);
         s.setLastSentOn(today);
-        mail.send(s.getEmail(), letter.subject(), letter.text(), letter.html(), unsubscribeUrl);
+        s.setLetterPendingAt(LocalDateTime.now(SEOUL));
+        return new Outgoing(s.getEmail(), letter, unsubscribeUrl);
     }
 
     // 실무 사례: 1) 제목에 오늘 질문의 낱말이 들어간 기술블로그 글 2) 그날 세트에 정해 둔 글 3) 이 구독자가 받은 글 다음에 수집된 글.

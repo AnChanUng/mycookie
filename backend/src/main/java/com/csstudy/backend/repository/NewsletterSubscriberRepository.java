@@ -47,6 +47,10 @@ public interface NewsletterSubscriberRepository extends JpaRepository<Newsletter
             + "or s.status = com.csstudy.backend.entity.NewsletterSubscriber.Status.UNSUBSCRIBED")
     int deleteUnconfirmedBefore(@Param("before") LocalDateTime before);
 
+    // before보다 먼저 발송 줄에 세웠는데 결과가 남지 않은 구독자
+    @Query("select s.email from NewsletterSubscriber s where s.letterPendingAt < :before order by s.id asc")
+    List<String> letterPendingBefore(@Param("before") LocalDateTime before);
+
     // 오늘 아직 받지 않은 구독자. 오래 못 받은 사람부터
     @Query("select s from NewsletterSubscriber s where s.status = com.csstudy.backend.entity.NewsletterSubscriber.Status.ACTIVE "
             + "and (s.lastSentOn is null or s.lastSentOn < :today) order by s.lastSentOn asc nulls first, s.id asc")

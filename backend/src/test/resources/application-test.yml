@@ -25,6 +25,9 @@ app:
     reports-per-ip-per-day: 100000
     feedback-per-ip-per-day: 100000
     min-admin-key-length: 0
+  # 테스트끼리 같은 주소로 신청하므로 넉넉하게 둔다. IP 한도는 NewsletterCapTest가 낮춰서 확인한다
+  newsletter:
+    codes-per-ip-per-day: 100000
   search:
     # 시험용 검색 색인(4문제)
     bank: classpath:search-bank-test.json

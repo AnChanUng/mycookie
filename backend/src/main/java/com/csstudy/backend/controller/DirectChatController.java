@@ -5,6 +5,7 @@ import com.csstudy.backend.exception.CookieErrorCode;
 import com.csstudy.backend.exception.CookieException;
 import com.csstudy.backend.entity.*;
 import com.csstudy.backend.repository.*;
+import com.csstudy.backend.security.DailyIpLimit;
 import com.csstudy.backend.service.AuthService;
 import com.csstudy.backend.service.DirectChatService;
 import com.csstudy.backend.service.NotificationService;
@@ -13,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -29,6 +32,9 @@ public class DirectChatController {
     private final NotificationService notifications;
     private static final int SEARCH_LIMIT = 8;
     private static final int MEMBERS_MAX = 50;
+    // 요청과 취소를 되풀이해 상대에게 알림을 쌓지 못하게, 한 사람이 같은 상대에게 하루에 보낼 수 있는 요청 수를 막는다
+    private static final int REQUESTS_PER_PEER_PER_DAY = 5;
+    private final DailyIpLimit requestsPerPeer = new DailyIpLimit(REQUESTS_PER_PEER_PER_DAY);
 
     private Map<String,Object> row(DirectThread t, Long me) { return rows(List.of(t), me).get(0); }
     private static Long peerOf(DirectThread t, Long me) { return me.equals(t.getLowUser()) ? t.getHighUser() : t.getLowUser(); }
@@ -123,6 +129,8 @@ public class DirectChatController {
         switch (action) {
             case "request" -> {
                 if (!initial.isFriends() && initial.getRequestedBy()==null) {
+                    if (!requestsPerPeer.tryAcquire(me + ":" + id, LocalDate.now(ZoneId.of("Asia/Seoul"))))
+                        throw new CookieException(CookieErrorCode.TOO_MANY_REQUESTS, "오늘은 이 사람에게 친구 요청을 더 보낼 수 없어요. 내일 다시 시도해 주세요.");
                     initial.setRequestedBy(me);
                     notifications.send(peer, Notification.Kind.FRIEND_REQUEST, group, me, String.valueOf(id));
                 }
@@ -135,6 +143,8 @@ public class DirectChatController {
             }
             case "remove" -> {
                 initial.setFriends(false); initial.setRequestedBy(null);
+                // 읽지 않은 요청 알림은 지워서, 다시 요청해도 상대 목록에 쌓이지 않게 한다
+                notifications.withdraw(peer, group, Notification.Kind.FRIEND_REQUEST);
                 // 요청을 거두거나 거절했으면 양쪽에 남은 요청 알림도 정리한다
                 notifications.settle(me, group); notifications.settle(peer, group);
             }

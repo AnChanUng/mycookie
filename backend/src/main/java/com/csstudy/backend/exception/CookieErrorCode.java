@@ -70,6 +70,8 @@ public enum CookieErrorCode {
     REPORT_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 제보 수를 넘었습니다. 내일 다시 보내 주세요."),
     FEEDBACK_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 제보 수를 넘었습니다. 내일 다시 보내 주세요."),
     DONATION_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘은 더 올릴 수 없습니다. 내일 다시 시도해 주세요."),
+    DONATION_STORAGE_FULL(HttpStatus.SERVICE_UNAVAILABLE, "지금은 자료 보관 공간이 가득 차 더 받을 수 없어요. 나중에 다시 시도해 주세요."),
+    NEWSLETTER_CODE_DAILY_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 인증 번호 메일을 모두 보냈어요. 내일 다시 시도해 주세요."),
     NEWSLETTER_ALREADY(HttpStatus.CONFLICT, "이미 등록된 메일입니다."),
     NEWSLETTER_NOT_SUBSCRIBED(HttpStatus.NOT_FOUND, "구독 중인 메일이 아니에요. 구독할 때 쓴 주소를 다시 확인해 주세요."),
     NEWSLETTER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 메일 서버가 준비되지 않았어요. 잠시 후 다시 시도해 주세요."),
