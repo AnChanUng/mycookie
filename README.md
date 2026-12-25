@@ -1,5 +1,3 @@
-<div align="center">
-
 <img src="docs/images/logo.svg" width="88" alt="마이쿠키 로고">
 
 # 마이쿠키
@@ -13,7 +11,6 @@ SSAFY 16기 1학기 관통 프로젝트
 <tr><td>📷 <b>인스타그램</b></td><td><a href="https://www.instagram.com/mycookie.dev/">@mycookie.dev</a></td></tr>
 </table>
 
-</div>
 
 ## 🎬 시연 영상
 
