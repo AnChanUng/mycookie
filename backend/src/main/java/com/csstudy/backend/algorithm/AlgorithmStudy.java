@@ -22,6 +22,8 @@ import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -273,14 +275,14 @@ public class AlgorithmStudy {
         return new Saved(!same, fresh);
     }
 
-    /** 매일 정해 둔 시각(기본 오전 9시)에 이번 주 문제와 푼 사람 수를 알린다. 이번 주는 노션의 가장 큰 주차다 */
+    /** 매일 정해 둔 시각(기본 오전 9시)에 이번 주 기간, 문제, 푼 사람 수를 알린다. 이번 주는 노션의 가장 큰 주차다 */
     @Scheduled(cron = "${app.algorithm.reminder-cron:0 0 9 * * *}", zone = "Asia/Seoul")
     public void remind() {
         List<AlgorithmProblem> all = enabled() ? problems.findAll() : List.of();
         List<Row> written = enabled() ? solutions.rows() : List.of();
         int week = all.stream().mapToInt(p -> weekNumber(p.getWeeks())).max().orElse(0);
         List<String> members = members(all, written);
-        notifier.daily(week + "주차", week == 0 || members.isEmpty() ? List.of() : all.stream().filter(p -> weekNumber(p.getWeeks()) == week)
+        notifier.daily(week + "주차", LocalDate.ofInstant(clock.instant(), ZoneId.of("Asia/Seoul")), week == 0 || members.isEmpty() ? List.of() : all.stream().filter(p -> weekNumber(p.getWeeks()) == week)
                 .sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt))
                 .map(p -> new StudyNotifier.Progress(p.getTitle(), p.getUrl(), done(p.getId(), members, written), members.size())).toList());
     }

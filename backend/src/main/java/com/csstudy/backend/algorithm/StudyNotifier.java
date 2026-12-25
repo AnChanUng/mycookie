@@ -8,6 +8,9 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,20 +40,26 @@ public class StudyNotifier {
     // 이번 주 문제 하나와 푼 사람 수
     record Progress(String title, String url, int done, int total) {}
 
-    /** 매일 아침 알림. 이번 주 문제마다 몇 명이 풀었는지 보여 준다(누가 안 풀었는지는 적지 않는다) */
-    void daily(String week, List<Progress> problems) {
+    /** 매일 아침 알림. 이번 주 기간과 주차, 문제마다 몇 명이 풀었는지 보여 준다(누가 안 풀었는지는 적지 않는다) */
+    void daily(String week, LocalDate today, List<Progress> problems) {
         StringBuilder text = new StringBuilder("#### 코테 1문제 풀어봅시다!");
         if (!problems.isEmpty()) {
-            text.append("\n**이번 주 (").append(plain(week)).append(")**");
+            text.append('\n').append(period(today)).append(" (").append(plain(week)).append(")\n");
             for (Progress p : problems) {
                 boolean linked = p.url() != null && p.url().matches("https?://[^\\s()<>]+");
-                text.append("\n- ").append(p.done() >= p.total() ? "✅ " : "")
-                        .append(linked ? "[" + plain(p.title()) + "](" + p.url() + ")" : plain(p.title()))
-                        .append(" 푼 사람 **").append(p.done()).append('/').append(p.total()).append("명**");
+                text.append("\n* ").append(linked ? "[" + plain(p.title()) + "](" + p.url() + ")" : plain(p.title()))
+                        .append(" 푼 사람 ").append(p.done()).append('/').append(p.total()).append("명");
             }
         }
         if (!link.isEmpty()) text.append("\n\n[풀이 보러 가기](").append(link).append(')');
         send(text.toString());
+    }
+
+    // 스터디의 한 주는 수요일에 시작해 화요일에 끝난다. 예: 12.23 (수) ~ 12.29 (화)
+    static String period(LocalDate today) {
+        LocalDate start = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.WEDNESDAY));
+        LocalDate end = start.plusDays(6);
+        return start.getMonthValue() + "." + start.getDayOfMonth() + " (수) ~ " + end.getMonthValue() + "." + end.getDayOfMonth() + " (화)";
     }
 
     /** 처음 풀었을 때 한 번. 이름과 제목은 노션에서 온 글이라 서식과 호출(@)로 읽히지 않게 막는다 */
