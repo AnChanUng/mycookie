@@ -487,7 +487,9 @@ public class AlgorithmStudy {
         boolean local = localCopy(mine);
         String page = mine == null ? null : local ? mine.getNotionPage() : mine.getId();
         if (page == null) {
-            List<JsonNode> matches = notion.solutionPages(solutionDb, problemId, member);
+            // 담당자 속성이 없는 예전 페이지는 이름으로 비교한다.
+            List<JsonNode> matches = notion.solutionPages(solutionDb, problemId).stream()
+                    .filter(candidate -> member(candidate).equals(member)).toList();
             if (matches.size() > 1 || !matches.isEmpty() && mine == null) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
             if (!matches.isEmpty()) page = matches.get(0).path("id").asText();
         }

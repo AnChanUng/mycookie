@@ -147,6 +147,22 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 담당자_속성이_없는_예전_노션_풀이는_이름으로_찾아_중복_생성을_막는다() {
+        switchMode("");
+        study.sync();
+        importLocal("가", "old draft");
+
+        switchMode("solutions");
+        study.sync();
+        String remote = page("가", "old draft");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) notion.solutions.get(remote).path("properties")).remove("담당자");
+
+        study.save(problem, edit("가", "updated", null));
+        assertThat(notion.solutions).hasSize(1);
+        assertThat(notion.shape(remote)).contains("code:updated");
+    }
+
+    @Test
     void 코드_칸에_코드가_있어야_푼_것이고_전략과_회고의_코드는_세지_않는다() {
         notion.solution(problem, "가", notion.block("heading_3", "✅\n\n전략"), notion.block("code", "// 생각"), notion.block("heading_3", "코드"), notion.block("code", " \n"),
                 notion.block("heading_3", "회고"), notion.block("code", "int x;"));

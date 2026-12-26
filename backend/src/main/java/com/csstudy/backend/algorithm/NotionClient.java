@@ -60,12 +60,9 @@ class NotionClient {
         return queryPages(database, body);
     }
 
-    // 저장 직전에 같은 문제와 담당자의 페이지가 생겼는지 다시 확인한다.
-    List<JsonNode> solutionPages(String database, String problemId, String member) {
+    List<JsonNode> solutionPages(String database, String problemId) {
         ObjectNode body = json.createObjectNode().put("page_size", 50);
-        var conditions = body.putObject("filter").putArray("and");
-        conditions.addObject().put("property", "문제").putObject("relation").put("contains", problemId);
-        conditions.addObject().put("property", "담당자").putObject("multi_select").put("contains", member);
+        body.putObject("filter").put("property", "문제").putObject("relation").put("contains", problemId);
         return queryPages(database, body);
     }
 

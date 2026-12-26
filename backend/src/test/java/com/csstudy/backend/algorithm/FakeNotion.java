@@ -122,13 +122,8 @@ class FakeNotion implements AutoCloseable {
                 List<ObjectNode> rows = new ArrayList<>((part[3].equals("problems") ? problems : solutions).values());
                 String since = body.path("filter").path("last_edited_time").path("on_or_after").asText("");
                 if (!since.isEmpty()) rows.removeIf(r -> Instant.parse(r.get("last_edited_time").asText()).isBefore(Instant.parse(since)));
-                JsonNode and = body.path("filter").path("and");
-                if (and.isArray()) {
-                    String problem = and.path(0).at("/relation/contains").asText();
-                    String member = and.path(1).at("/multi_select/contains").asText();
-                    rows.removeIf(r -> !r.at("/properties/문제/relation/0/id").asText().equals(problem)
-                            || !r.at("/properties/담당자/multi_select/0/name").asText().equals(member));
-                }
+                String problem = body.at("/filter/relation/contains").asText("");
+                if (!problem.isEmpty()) rows.removeIf(r -> !r.at("/properties/문제/relation/0/id").asText().equals(problem));
                 int from = body.path("start_cursor").asInt(0), to = Math.min(rows.size(), from + 2); // 두 줄씩 나눠 준다
                 out.putArray("results").addAll(rows.subList(from, to));
                 out.put("has_more", to < rows.size()).put("next_cursor", Integer.toString(to));
