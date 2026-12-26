@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 interface AlgorithmSolutionRepository extends JpaRepository<AlgorithmSolution, String> {
     // 목록과 인원수에는 본문이 필요 없어 읽지 않는다
@@ -14,6 +15,11 @@ interface AlgorithmSolutionRepository extends JpaRepository<AlgorithmSolution, S
     List<Row> rows();
 
     List<AlgorithmSolution> findByProblemId(String problemId);
+
+    Optional<AlgorithmSolution> findFirstByNotionPageOrderByIdAsc(String notionPage);
+
+    @Query("select s.id from AlgorithmSolution s where s.notionMark is null and s.syncedAt < :before")
+    List<String> notionOnlyIdsBefore(Instant before);
 
     boolean existsByProblemIdAndMemberAndAnnouncedTrue(String problemId, String member);
 }

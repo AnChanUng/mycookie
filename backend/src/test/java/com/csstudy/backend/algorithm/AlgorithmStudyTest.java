@@ -46,13 +46,21 @@ class AlgorithmStudyTest {
         edits.deleteAll();
         reviews.deleteAll();
         notion = new FakeNotion();
-        Clock clock = new Clock() {
+        switchMode("solutions");
+        problem = notion.problem("빙산", "week2");
+    }
+
+    private void switchMode(String solutionDb) {
+        if (study != null) study.stop();
+        study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", solutionDb, "edit-code-1", notionClock());
+    }
+
+    private Clock notionClock() {
+        return new Clock() {
             @Override public ZoneId getZone() { return ZoneOffset.UTC; }
             @Override public Clock withZone(ZoneId zone) { return this; }
             @Override public Instant instant() { return notion.now; }
         };
-        study = new AlgorithmStudy(new NotionClient(notion.url(), "key", Duration.ZERO), problems, solutions, notifier, "problems", "solutions", "edit-code-1", clock);
-        problem = notion.problem("빙산", "week2");
     }
 
     @AfterEach
@@ -67,6 +75,91 @@ class AlgorithmStudyTest {
     private AlgorithmStudy.Edit edit(String member, String code, String retro) {
         AlgorithmStudy.Solution now = of(member);
         return new AlgorithmStudy.Edit(member, now.codes().isEmpty() ? null : now.codes().get(0).id(), code, "java", retro, now.base());
+    }
+
+    private void importLocal(String member, String code) {
+        study.importAll(List.of(new AlgorithmStudy.Import(problem, member, "",
+                List.of(new SolutionBody.Code("", "java", code, "")), "", null, null, null)));
+    }
+
+    @Test
+    void 양방향_연결을_켜도_기존_풀이와_리뷰가_가리키는_코드_번호를_유지한다() {
+        switchMode("");
+        study.sync();
+        importLocal("가", "original");
+        importLocal("나", "local only");
+        String id = solutions.findByProblemId(problem).stream().filter(s -> s.getMember().equals("가")).findFirst().orElseThrow().getId();
+        String codeId = of("가").codes().get(0).id();
+        String remote = page("가", "original");
+
+        switchMode("solutions");
+        study.sync();
+        assertThat(solutions.findById(id).orElseThrow().getNotionPage()).isEqualTo(remote);
+        assertThat(of("나").codes().get(0).text()).isEqualTo("local only");
+
+        notion.now = notion.now.plusSeconds(300);
+        notion.children.get(remote).set(1, code(remote, "original with Notion edit"));
+        notion.edit(remote);
+        study.sync();
+        assertThat(of("가").codes().get(0).id()).isEqualTo(codeId);
+        assertThat(of("가").codes().get(0).text()).isEqualTo("original with Notion edit");
+
+        study.save(problem, edit("가", "updated from site", "site reflection"));
+        assertThat(notion.shape(remote)).contains("code:updated from site", "paragraph:site reflection");
+        assertThat(of("가").codes().get(0).id()).isEqualTo(codeId);
+        assertThat(solutions.findByProblemId(problem)).hasSize(2);
+    }
+
+    @Test
+    void 다른_상태로_연결하면_양쪽_내용을_보존한다() {
+        switchMode("");
+        study.sync();
+        importLocal("가", "imported");
+        study.save(problem, edit("가", "site draft", null));
+        String remote = page("가", "different Notion draft");
+
+        switchMode("solutions");
+        study.sync();
+        assertThat(of("가").codes().get(0).text()).isEqualTo("site draft");
+        assertThatThrownBy(() -> study.save(problem, edit("가", "site edit", null)))
+                .isInstanceOfSatisfying(CookieException.class, e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CONFLICT));
+        assertThat(notion.shape(remote)).contains("code:different Notion draft");
+        assertThat(solutions.findByProblemId(problem)).hasSize(1);
+    }
+
+    @Test
+    void 사이트에만_있던_풀이는_새로_저장하면_노션에_한_번만_생긴다() {
+        switchMode("");
+        study.sync();
+        importLocal("가", "old draft");
+        String codeId = of("가").codes().get(0).id();
+        switchMode("solutions");
+        study.sync();
+        assertThat(notion.solutions).isEmpty();
+
+        study.save(problem, edit("가", "first site edit", null));
+        String remote = notion.solutions.keySet().iterator().next();
+        study.save(problem, edit("가", "second site edit", "new reflection"));
+        assertThat(notion.solutions).hasSize(1);
+        assertThat(notion.shape(remote)).contains("code:second site edit", "paragraph:new reflection");
+        assertThat(of("가").codes().get(0).id()).isEqualTo(codeId);
+        assertThat(solutions.findByProblemId(problem)).hasSize(1);
+    }
+
+    @Test
+    void 담당자_속성이_없는_예전_노션_풀이는_이름으로_찾아_중복_생성을_막는다() {
+        switchMode("");
+        study.sync();
+        importLocal("가", "old draft");
+
+        switchMode("solutions");
+        study.sync();
+        String remote = page("가", "old draft");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) notion.solutions.get(remote).path("properties")).remove("담당자");
+
+        study.save(problem, edit("가", "updated", null));
+        assertThat(notion.solutions).hasSize(1);
+        assertThat(notion.shape(remote)).contains("code:updated");
     }
 
     @Test
