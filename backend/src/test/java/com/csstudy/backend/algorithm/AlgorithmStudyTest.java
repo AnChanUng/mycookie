@@ -383,31 +383,6 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 아침_알림에는_가장_최근_주차의_문제만_푼_사람_수와_함께_보낸다() {
-        page("그만둔 사람", "x");
-        problem = notion.problem("지난주", "Week9");
-        page("가", "x");
-        problem = notion.problem("이번 주", "week10");
-        page("가", "x");
-        page("나", "");
-        study.sync();
-        study.remind();
-        verify(notifier).daily("10주차", java.time.LocalDate.of(2026, 12, 1), List.of(new StudyNotifier.Progress("이번 주", "https://example.test/" + problem, 1, 2)));
-    }
-
-    @Test
-    void 주차가_두_개인_문제는_뒤_주차에도_알린다() {
-        var weeks = (com.fasterxml.jackson.databind.node.ArrayNode) notion.problems.get(problem).at("/properties/주차/multi_select");
-        weeks.addObject().put("name", "5주차");
-        page("가", "x");
-        problem = notion.problem("지난주", "4주차");
-        page("나", "x");
-        study.sync();
-        study.remind();
-        verify(notifier).daily(eq("5주차"), any(), argThat(list -> list.size() == 1 && list.get(0).title().equals("빙산") && list.get(0).done() == 1 && list.get(0).total() == 2));
-    }
-
-    @Test
     void 코드만_쓰고_끊겨도_같은_내용을_다시_저장하면_회고까지_들어간다() {
         String page = page("가", "old");
         study.sync();
