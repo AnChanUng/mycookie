@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 
 // Shorts 줄: 서버가 인스타그램에서 읽은 릴스를 저장소 목록과 합치는 규칙과 최신순 정렬을 확인한다
@@ -102,7 +106,65 @@ try {
   // 알림 전 어림 높이는 카드가 넓을수록 커진다
   assert.ok(estimateEmbedHeight(326) >= 600);
   assert.ok(estimateEmbedHeight(414) > estimateEmbedHeight(326));
-  console.log('Reels merge passed');
+  const { default: api } = await server.ssrLoadModule('/src/api.ts');
+  const { default: HomeReels } = await server.ssrLoadModule('/src/components/HomeReels.tsx');
+  const { default: ShortsPage } = await server.ssrLoadModule('/src/pages/ShortsPage.tsx');
+  let requests = 0;
+  let items = null;
+  api.defaults.adapter = async config => {
+    assert.equal(config.url, '/reels');
+    requests += 1;
+    if (items === null) throw new Error('일시적으로 목록 요청 실패');
+    return { data: { items }, status: 200, statusText: 'OK', headers: {}, config };
+  };
+
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.window = new EventTarget();
+  // 예약 목록이 끝난 뒤에도 홈과 모아 보기에서 목록을 다시 읽어야 한다.
+  mock.timers.enable({ apis: ['Date', 'setInterval'], now: new Date('2027-01-22T09:00:00Z') });
+  const refresh = () => act(async () => { mock.timers.tick(5 * 60_000); });
+  const reel = (code, publishedAt) => ({ url: `https://www.instagram.com/reel/${code}/`, publishedAt });
+  let screen;
+  const embedUrls = () => screen.root.findAllByType('iframe').map(frame => frame.props.src);
+  try {
+    await act(async () => {
+      screen = TestRenderer.create(React.createElement(MemoryRouter, null,
+        React.createElement(HomeReels), React.createElement(ShortsPage)));
+    });
+    assert.equal(requests, 1, '동시에 연 화면은 요청을 공유한다');
+    assert.ok(JSON.stringify(screen.toJSON()).includes('지금은 Shorts를 불러오지 못했어요'));
+
+    items = [reel('POST_ONE', '2027-01-21T09:00:00Z')];
+    await refresh();
+    const first = reelEmbedUrl(items[0]);
+    assert.deepEqual(embedUrls(), [first, first], '첫 요청에 실패해도 두 화면에서 복구한다');
+
+    items = null;
+    await refresh();
+    assert.deepEqual(embedUrls(), [first, first], '갱신에 실패하면 마지막 목록을 유지한다');
+
+    items = [reel('POST_TWO', '2027-01-22T09:00:05Z')];
+    await refresh();
+    const next = reelEmbedUrl(items[0]);
+    assert.deepEqual(embedUrls(), [next, next], '예약 목록에 없는 최신 게시물을 반영하고 빠진 게시물은 숨긴다');
+
+    items = [];
+    await refresh();
+    assert.deepEqual(embedUrls(), [], '성공한 빈 목록을 반영한다');
+    assert.ok(JSON.stringify(screen.toJSON()).includes('아직 올라온 Shorts가 없어요.'));
+
+    await act(async () => screen.unmount());
+    screen = null;
+    const before = requests;
+    await refresh();
+    assert.equal(requests, before, '화면을 닫으면 갱신도 멈춘다');
+  } finally {
+    if (screen) await act(async () => screen.unmount());
+    mock.timers.reset();
+    delete globalThis.window;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
+  console.log('Reels merge and refresh passed');
 } finally {
   await server.close();
 }
