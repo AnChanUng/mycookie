@@ -74,7 +74,11 @@ class FirstSolutions {
 
     @EventListener(ApplicationReadyEvent.class)
     void start() {
-        if (key.isBlank() || file.length == 0 || !study.webOnly()) done = true;
+        if (!study.webOnly()) {
+            Map<String, Integer> starts = read(Bundle::starts, Map.of());
+            if (!starts.isEmpty()) study.starts(starts);
+            done = true;
+        } else if (key.isBlank() || file.length == 0) done = true;
         else worker.scheduleWithFixedDelay(this::fill, 5, 10, TimeUnit.SECONDS);
     }
 
@@ -109,15 +113,15 @@ class FirstSolutions {
         }
     }
 
-    String sources() { return read(Bundle::sources); }
-    String solutionDb() { return read(Bundle::solutionDb); }
+    String sources() { return read(Bundle::sources, ""); }
+    String solutionDb() { return read(Bundle::solutionDb, ""); }
 
-    private String read(Function<Bundle, String> field) {
-        if (key.isBlank() || file.length == 0) return "";
+    private <T> T read(Function<Bundle, T> field, T fallback) {
+        if (key.isBlank() || file.length == 0) return fallback;
         try {
-            return Objects.requireNonNullElse(field.apply(open()), "");
+            return Objects.requireNonNullElse(field.apply(open()), fallback);
         } catch (IOException | GeneralSecurityException e) {
-            return "";
+            return fallback;
         }
     }
 

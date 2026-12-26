@@ -57,6 +57,16 @@ class NotionClient {
         if (since != null) {
             body.putObject("filter").put("timestamp", "last_edited_time").putObject("last_edited_time").put("on_or_after", since);
         }
+        return queryPages(database, body);
+    }
+
+    List<JsonNode> solutionPages(String database, String problemId) {
+        ObjectNode body = json.createObjectNode().put("page_size", 50);
+        body.putObject("filter").put("property", "문제").putObject("relation").put("contains", problemId);
+        return queryPages(database, body);
+    }
+
+    private List<JsonNode> queryPages(String database, ObjectNode body) {
         List<JsonNode> out = new ArrayList<>();
         while (true) {
             JsonNode page = send("POST", "/databases/" + database + "/query", body);
