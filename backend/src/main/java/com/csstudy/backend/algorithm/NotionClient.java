@@ -57,6 +57,19 @@ class NotionClient {
         if (since != null) {
             body.putObject("filter").put("timestamp", "last_edited_time").putObject("last_edited_time").put("on_or_after", since);
         }
+        return queryPages(database, body);
+    }
+
+    // 저장 직전에 같은 문제와 담당자의 페이지가 생겼는지 다시 확인한다.
+    List<JsonNode> solutionPages(String database, String problemId, String member) {
+        ObjectNode body = json.createObjectNode().put("page_size", 50);
+        var conditions = body.putObject("filter").putArray("and");
+        conditions.addObject().put("property", "문제").putObject("relation").put("contains", problemId);
+        conditions.addObject().put("property", "담당자").putObject("multi_select").put("contains", member);
+        return queryPages(database, body);
+    }
+
+    private List<JsonNode> queryPages(String database, ObjectNode body) {
         List<JsonNode> out = new ArrayList<>();
         while (true) {
             JsonNode page = send("POST", "/databases/" + database + "/query", body);
