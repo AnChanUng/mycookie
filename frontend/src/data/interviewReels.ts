@@ -140,12 +140,6 @@ export function onInstagram(list: Reel[], items = []): Reel[] {
   return list.filter(r => codes.has(codeOf(r.url)));
 }
 
-/** 아직 게시 전인 편 중 가장 이른 게시 시각(ms). 없으면 null */
-export function nextReelAt(now = Date.now(), list: Reel[] = INTERVIEW_REELS) {
-  const times = list.filter(r => !r.url).map(r => Date.parse(r.publishAt)).filter(t => t > now);
-  return times.length ? Math.min(...times) : null;
-}
-
 /** 카드 위 작은 머리글: "6시 면접 퀴즈 2편, DB 1편" */
 export function reelLabel(reel) {
   const head = reel.no ? `면접 퀴즈 ${reel.no}편` : '면접 퀴즈 번외';

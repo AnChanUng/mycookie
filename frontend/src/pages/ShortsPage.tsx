@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { fetchLive } from '../reelsApi';
+import useLiveReels from '../hooks/useLiveReels';
 import LineIcon from '../components/LineIcon';
-import { REELS_PROFILE, REEL_SORTS, mergeReels, onInstagram, publishedReels, reelEmbedUrl, sortReels, totalViews, viewLabel } from '../data/interviewReels';
+import { REELS_PROFILE, REEL_SORTS, reelEmbedUrl, sortReels, totalViews, viewLabel } from '../data/interviewReels';
 import './Shorts.css';
 
 // Shorts 모아 보기(/shorts). 인스타그램에 올린 신입 백엔드 면접 릴스를 사이트 안에서 한 번에 본다.
@@ -42,14 +42,7 @@ const dayOf = (iso: string) => {
 const PLACES = ['1등', '2등', '3등'];
 export default function ShortsPage() {
   const [params, setParams] = useSearchParams();
-  // items가 null이면 아직 받는 중, failed면 서버가 답하지 않은 것이다. at은 받은 시각(게시 시각이 지난 편만 고르는 기준)
-  const [live, setLive] = useState<{ items; failed: boolean; at: number }>({ items: null, failed: false, at: 0 });
-  useEffect(() => {
-    let alive = true;
-    fetchLive().then(items => { if (alive) setLive(items === null ? { items: null, failed: true, at: Date.now() } : { items, failed: false, at: Date.now() }); });
-    return () => { alive = false; };
-  }, []);
-  const all = useMemo(() => (live.items === null ? [] : onInstagram(publishedReels(live.at, mergeReels(live.items), { needUrl: true }), live.items)), [live]);
+  const { reels: all, loading, failed } = useLiveReels();
   const sort = REEL_SORTS.some(s => s.key === params.get('sort')) ? params.get('sort') : 'new';
   // 시상대: 조회수 1~3등. 조회수를 받은 편이 세 편 이상일 때만 세우고, 아래 목록에는 나머지 편만 둔다
   const podium = useMemo(() => {
@@ -78,9 +71,9 @@ export default function ShortsPage() {
       </ul>}
     </header>
 
-    {live.items === null && !live.failed && <p className="sh-empty" role="status">Shorts를 불러오는 중이에요.</p>}
-    {live.failed && <p className="sh-empty">지금은 Shorts를 불러오지 못했어요. <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer">인스타그램에서 보기</a></p>}
-    {live.items !== null && !all.length && <p className="sh-empty">아직 올라온 Shorts가 없어요.</p>}
+    {loading && <p className="sh-empty" role="status">Shorts를 불러오는 중이에요.</p>}
+    {failed && <p className="sh-empty">지금은 Shorts를 불러오지 못했어요. <a href={REELS_PROFILE} target="_blank" rel="noopener noreferrer">인스타그램에서 보기</a></p>}
+    {!loading && !failed && !all.length && <p className="sh-empty">아직 올라온 Shorts가 없어요.</p>}
 
     {podium.length > 0 && <section className="sh-top" aria-labelledby="sh-top-title">
       <h2 id="sh-top-title">조회수 TOP 3</h2>

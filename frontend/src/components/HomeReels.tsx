@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { EMBED_ORIGIN, REELS_PROFILE, embedHeightFrom, estimateEmbedHeight, mergeReels, nextReelAt, onInstagram, publishedReels, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
+import { EMBED_ORIGIN, REELS_PROFILE, embedHeightFrom, estimateEmbedHeight, reelEmbedUrl, reelLabel, viewLabel } from '../data/interviewReels';
 import type { Reel } from '../data/interviewReels';
-import { fetchLive } from '../reelsApi';
-import type { LiveReel } from '../reelsApi';
+import useLiveReels from '../hooks/useLiveReels';
 import LineIcon from './LineIcon';
 import './HomeReels.css';
 
 // 홈 맨 아래 "Shorts" 줄. 인스타그램에 올린 신입 백엔드 면접 퀴즈 릴스를 사이트 안에서 바로 보여 준다.
 // 게시된 편은 카드 자리에 인스타그램 공식 재생기(iframe)를 그대로 띄워, 누르면 그 자리에서 재생된다(영상은 인스타그램 재생기 안에서 재생).
 // 재생기는 화면 가까이 왔을 때만 불러와(loading="lazy") 첫 화면 무게를 그대로 둔다. 주소가 아직 없는 편은 썸네일 카드로 프로필 릴스 목록을 연다.
-// 서버가 인스타그램에서 10분마다 읽어 둔 새 릴스(GET /reels)를 저장소 목록과 합쳐, 올리기만 하면 주소를 적지 않아도 맨 왼쪽에 뜬다(받는 곳은 reelsApi.ts).
+// 서버 목록에서 새 릴스를 확인하면 저장소에 주소를 적지 않아도 맨 왼쪽에 뜬다.
 // 한 번에 보이는 너비를 한 쪽으로 쳐서 전체 쪽 수와 지금 쪽을 센다. 끝까지 넘겼으면 마지막 쪽이다
 function pageOf(list: HTMLElement) {
   const view = list.clientWidth || 1;
@@ -20,34 +19,7 @@ function pageOf(list: HTMLElement) {
 }
 
 export default function HomeReels() {
-  // 인스타그램이 지금 돌려주는 편(서버의 GET /reels)만 재생기로 보여 준다. 인스타그램에서 지우거나 보관(숨김)한 편은
-  // 서버 목록에서 빠지므로 저장소에 주소가 적혀 있어도 띄우지 않는다(지운 편이 빈 재생기로 보이지도 않는다).
-  // 서버가 답하기 전에는 줄을 그리지 않아(items가 null) 숨긴 편이 잠깐 비치지 않게 하고,
-  // 서버가 실패하면 마지막으로 받은 목록을 그대로 둔다(한 번도 못 받았으면 줄을 그리지 않는다)
-  const [live, setLive] = useState<{ list: Reel[]; items: LiveReel[] | null }>(() => ({ list: mergeReels(), items: null }));
-  const [now, setNow] = useState(Date.now);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    fetchLive().then(items => {
-      if (!alive) return;
-      if (items !== null) setLive({ list: mergeReels(items), items });
-      setNow(Date.now());
-    });
-    return () => { alive = false; };
-  }, [tick]);
-  // 화면을 띄워 둔 채로도 새 편이 나타나게 다시 묻는다: 다음 편 공개 시각이 되면, 그리고 막 공개됐는데
-  // 서버가 아직 주소를 못 받은 편이 있으면 5분 뒤에(서버는 10분마다 인스타그램을 읽는다)
-  useEffect(() => {
-    const recent = (r: Reel) => !r.url && Date.parse(r.publishAt) <= now && now - Date.parse(r.publishAt) < 3600_000;
-    const waiting = live.items !== null && live.list.some(recent);
-    const at = nextReelAt(now, live.list);
-    const delays = [waiting ? 5 * 60_000 : null, at === null ? null : at - now + 1000].filter(v => v !== null);
-    if (!delays.length) return undefined;
-    const id = setTimeout(() => setTick(t => t + 1), Math.min(Math.max(Math.min(...delays), 1000), 2 ** 31 - 1));
-    return () => clearTimeout(id);
-  }, [now, live]);
-  const reels = live.items === null ? [] : onInstagram(publishedReels(now, live.list, { needUrl: true }), live.items);
+  const { reels } = useLiveReels();
   const shelf = useRef(null);
   // previous, next: 그쪽으로 더 넘길 것이 있는지. pages, page: 한 번에 보이는 만큼을 한 쪽으로 쳤을 때 전체 쪽 수와 지금 쪽(위의 점에 쓴다)
   const [edges, setEdges] = useState({ previous: false, next: false, pages: 1, page: 0 });
