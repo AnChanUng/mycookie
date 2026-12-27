@@ -127,7 +127,7 @@ export default function Main() {
 
       {treeOnHome(now.getTime()) && <Link to="/cookie-tree" className="mn-cookie-tree">
         <img src="/cookie/tree.webp" width="58" height="58" alt="" />
-        <span>새해 첫 일주일, 신입 백엔드 면접 쿠키 트리</span>
+        <span>연말 기획전, 신입 백엔드 면접 쿠키 트리</span>
         <LineIcon name="chevron" size={19} />
       </Link>}
 

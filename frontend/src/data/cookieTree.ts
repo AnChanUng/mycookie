@@ -1,9 +1,24 @@
-// 첫날부터 매일 한국 시간 오후 6시. 모든 날짜가 지난 뒤에도 다시 볼 수 있다.
-export const FIRST_COOKIE = Date.parse('2027-01-01T18:00:00+09:00');
-const DAY = 86_400_000;
-export const cookieTime = (day: number) => FIRST_COOKIE + (day - 1) * DAY;
-export const treeOnHome = (time: number) => time >= Date.parse('2027-01-01T00:00:00+09:00')
-  && time < Date.parse('2027-01-08T00:00:00+09:00');
+// 한국 시간 기준. 새해에는 마지막 두 문항이 동시에 공개된다.
+const releases = [
+  '2026-12-27T22:00:00+09:00',
+  '2026-12-28T18:00:00+09:00',
+  '2026-12-29T18:00:00+09:00',
+  '2026-12-30T18:00:00+09:00',
+  '2026-12-31T18:00:00+09:00',
+  '2027-01-01T00:00:00+09:00',
+  '2027-01-01T00:00:00+09:00',
+];
+export const cookieTime = (day: number) => Date.parse(releases[day - 1]);
+export const treeOnHome = (time: number) => time >= cookieTime(1)
+  && time < Date.parse('2027-01-02T00:00:00+09:00');
+
+export function cookieDate(day: number, withTime = false) {
+  const iso = releases[day - 1];
+  const date = Number(iso.slice(5, 7)) + '월 ' + Number(iso.slice(8, 10)) + '일';
+  const hour = Number(iso.slice(11, 13));
+  const time = hour === 0 ? '자정' : '오후 ' + (hour - 12) + '시';
+  return withTime ? date + ' ' + time : date;
+}
 
 // 백엔드 면접 총정리의 공개 질문 ID와 트리 그림 안의 위치(%)
 export const PREVIEW_ID = 'ksundong-346ea3e9bb00d9fe';
@@ -22,5 +37,5 @@ export function nextCookie(count: number, collected: number) {
 }
 
 export function openCount(time: number) {
-  return Math.max(0, Math.min(COOKIES.length, Math.floor((time - FIRST_COOKIE) / DAY) + 1));
+  return releases.filter(iso => Date.parse(iso) <= time).length;
 }
