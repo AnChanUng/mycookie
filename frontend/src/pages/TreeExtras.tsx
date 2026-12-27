@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import LineIcon from '../components/LineIcon';
 
 const fortunes = [
@@ -9,6 +9,7 @@ const fortunes = [
   ['취미 부자', '가볍게 따라 해 본 일이 한 해의 낙이 돼요. 서툰 첫 작품은 꼭 사진으로 남겨 두세요.'],
   ['기다리던 한마디', '긴장했던 자리에서 반가운 답을 듣겠어요. 그날 같이 기뻐할 사람을 미리 떠올려 보세요.'],
 ];
+const musicKey = 'tree-music-2027';
 const wishKey = 'tree-wish-2027';
 function readWish() {
   try { return localStorage.getItem(wishKey) || ''; } catch { return ''; }
@@ -41,9 +42,32 @@ export default function TreeExtras() {
     setEditing(!value);
     setText(value);
   }
+  const enabled = useRef(true);
+  useEffect(() => {
+    const track = sound.current;
+    try { enabled.current = localStorage.getItem(musicKey) !== 'off'; } catch { /* 기본값 유지 */ }
+    if (!enabled.current) return;
+    track.volume = 0.35;
+    const start = (event?: Event) => {
+      if (!enabled.current || !track.paused) return;
+      if (event?.target instanceof Element && event.target.closest('[data-tree-music]')) return;
+      track.play().catch(() => { /* 사용자 조작이나 음악 버튼으로 재생할 수 있다. */ });
+    };
+    start();
+    document.addEventListener('click', start, true);
+    document.addEventListener('keydown', start, true);
+    return () => {
+      document.removeEventListener('click', start, true);
+      document.removeEventListener('keydown', start, true);
+      track.pause();
+    };
+  }, []);
+
   async function toggleSound() {
     const track = sound.current;
-    if (!track.paused) return track.pause();
+    enabled.current = track.paused;
+    try { localStorage.setItem(musicKey, enabled.current ? 'on' : 'off'); } catch { /* 현재 탭에서만 유지 */ }
+    if (!enabled.current) return track.pause();
     track.volume = 0.35;
     try { setMessage(''); await track.play(); }
     catch { setMessage('음악을 재생할 수 없어요.'); }
@@ -52,7 +76,7 @@ export default function TreeExtras() {
     <div className="ct-extras">
       <button onClick={() => open('wish')}>☆ {wish ? '내 소원' : '소원 빌기'}</button>
       <button onClick={() => open('fortune')}>✧ 새해 운세</button>
-      <button aria-pressed={playing} onClick={toggleSound}>♫ 음악 {playing ? '끄기' : '켜기'}</button>
+      <button data-tree-music="" aria-pressed={playing} onClick={toggleSound}>♫ 음악 {playing ? '끄기' : '켜기'}</button>
     </div>
     <audio ref={sound} src="/cookie/winter.mp3" preload="none" loop onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} />
     {message && <div role="status">{message}</div>}
