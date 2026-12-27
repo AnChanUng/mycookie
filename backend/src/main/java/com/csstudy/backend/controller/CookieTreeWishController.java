@@ -35,7 +35,7 @@ public class CookieTreeWishController {
     public ResponseEntity<WishBoard> list(@RequestHeader("X-Wish-Key") UUID browserId) {
         String mine = wishes.findById(browserId)
                 .map(CookieTreeWish::getText).orElse("");
-        var board = new WishBoard(wishes.findTop30ByOrderByUpdatedAtDescBrowserIdDesc()
+        var board = new WishBoard(wishes.findTop100ByOrderByUpdatedAtDescBrowserIdDesc()
                 .stream().map(CookieTreeWish::getText).toList(), mine);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(board);
     }
