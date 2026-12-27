@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import TreeExtras from './TreeExtras';
 import api from '../api';
@@ -151,8 +151,57 @@ function Share() {
   </>;
 }
 
+const wishBranches = [
+  [74, 29], [24, 29], [80, 50], [13, 49], [84, 71], [13, 71],
+];
+
+function HangingWishes({ wishes }: { wishes: string[] }) {
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!wishes.length) return null;
+
+  const pageCount = Math.ceil(wishes.length / wishBranches.length);
+  const visiblePage = Math.min(page, pageCount - 1);
+  const offset = visiblePage * wishBranches.length;
+
+  return <div className="ct-hanging-wishes" role="group" aria-label="트리에 걸린 소원">
+    {wishes.slice(offset, offset + wishBranches.length).map((wish, index) => {
+      const [left, top] = wishBranches[index];
+      return <button type="button" className="ct-wish-tag" key={offset + index}
+        style={{ left: left + '%', top: top + '%' }}
+        aria-label={'소원 읽기: ' + wish}
+        onClick={() => { setSelected(wish); dialog.current?.showModal(); }}>
+        <span aria-hidden="true">✦</span>
+        <span className="ct-wish-tag-text">{wish}</span>
+      </button>;
+    })}
+    {pageCount > 1 && <nav className="ct-wish-pages" aria-label="트리 소원 페이지">
+      <button type="button" aria-label="이전 소원" disabled={visiblePage === 0}
+        onClick={() => setPage(visiblePage - 1)}>‹</button>
+      <span aria-live="polite">{visiblePage + 1} / {pageCount}</span>
+      <button type="button" aria-label="다음 소원" disabled={visiblePage + 1 === pageCount}
+        onClick={() => setPage(visiblePage + 1)}>›</button>
+    </nav>}
+    <dialog className="ct-dialog" ref={dialog} aria-labelledby="ct-wish-reading-title"
+      onClick={event => { if (event.target === dialog.current) dialog.current?.close(); }}>
+      <div className="ct-sheet">
+        <button className="ct-close" aria-label="닫기" onClick={() => dialog.current?.close()}><LineIcon name="close" /></button>
+        <div className="ct-stamp" aria-hidden="true">✦</div>
+        <h2 id="ct-wish-reading-title">트리에 걸린 소원</h2>
+        <p className="ct-wish-reading">{selected}</p>
+      </div>
+    </dialog>
+  </div>;
+}
+
 export default function CookieTreePage() {
-  const [wishCount, setWishCount] = useState(0);
+  const [wishes, setWishes] = useState<string[]>([]);
+  const [wishView, setWishView] = useState(0);
+  const updateWishes = useCallback((recent: string[], showLatest?: boolean) => {
+    setWishes(recent);
+    if (showLatest) setWishView(view => view + 1);
+  }, []);
   const [time, setTime] = useState(Date.now);
   const count = openCount(time);
   const ended = time >= TREE_NOTICE_END;
@@ -223,22 +272,11 @@ export default function CookieTreePage() {
           {action}
           <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </button>}
-        <TreeExtras onWishCount={setWishCount} />
+        <TreeExtras onWishes={updateWishes} />
       </section>
       <div className={'ct-tree' + (complete ? ' ct-finished' : '')} role="group" aria-label="날짜별 면접 쿠키">
         <img className="ct-art" src="/cookie/tree.webp" fetchPriority="high" alt="" />
-        {wishCount > 0 && <svg className="ct-wish-lights" viewBox="0 0 100 100"
-          role="img" aria-label={'트리에 쌓인 소원 ' + wishCount + '개'}>
-          {Array.from({ length: Math.min(wishCount, 500) }, (_, index) => {
-            const row = Math.floor(index / 25);
-            const slot = (index * 7) % 25;
-            const width = 34 - row * 1.35;
-            const x = 50 + (slot / 24 * 2 - 1) * width;
-            const y = 78 - row * 2.8 + Math.sin(slot * 1.8 + row) * 1.2;
-            return <circle key={index} cx={x} cy={y} r={index % 5 === 0 ? 0.65 : 0.38}
-              fill={['#ffe795', '#fff9dc', '#ffc7d6', '#bdedff'][index % 4]} />;
-          })}
-        </svg>}
+        <HangingWishes key={wishView} wishes={wishes} />
         <div className="ct-star" role="progressbar" aria-label="모은 쿠키" aria-valuenow={collected}
           aria-valuemin={0} aria-valuemax={COOKIES.length}>
           <div className="ct-silver" style={{ height: (1 - collected / COOKIES.length) * 100 + '%' }} />

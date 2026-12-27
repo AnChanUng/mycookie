@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import api from '../api';
+import { membershipHeaders } from '../membership';
 import SplashReady from '../components/SplashReady';
 import { applySeo, writeHead } from '../seo';
 import { CodeTokens } from '../components/Code';
@@ -282,7 +283,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
       {/* 고치던 글이 사라지지 않게, 고르지 않은 사람의 칸은 없애지 않고 숨긴다 */}
       <div className={`as-codes n${who ? 1 : Math.min(people.length, 2)}`}>
         {people.map(name => <Solution key={name} problemId={problem.id} member={name} hidden={!!who && name !== who}
-          solution={solutions.find(s => s.member === name)} editable={study.editable} onWide={() => pick(who ? '' : name)} wide={!!who}
+          solution={solutions.find(s => s.member === name)} editable={study.editable} solutionEditable={study.solutionEditable ?? false} onWide={() => pick(who ? '' : name)} wide={!!who}
           reviews={reviews.filter(r => r.member === name)} members={study.members} onReviews={next => { setReviews(next); live.refresh(); }}
           onSaved={next => { show(next); live.refresh(); }} onStale={live.refresh} unsaved={unsaved} />)}
       </div>
@@ -362,10 +363,10 @@ function Note({ title, text }: { title: string; text?: string }) {
 }
 
 // 한 사람의 풀이. 고치기를 누르면 그때의 내용으로 편집 칸을 열고, 그 뒤에 노션이 바뀌어도 쓰던 글은 건드리지 않는다
-function Solution({ problemId, member, solution, editable, hidden, wide, onWide, reviews, members, onReviews, onSaved, onStale, unsaved }: {
+function Solution({ problemId, member, solution, editable, solutionEditable, hidden, wide, onWide, reviews, members, onReviews, onSaved, onStale, unsaved }: {
   reviews: StudyReview[]; members: string[]; onReviews: (reviews: StudyReview[]) => void;
   wide: boolean; onWide: () => void;
-  problemId: string; member: string; solution?: StudySolution; editable: boolean; hidden: boolean; unsaved: RefObject<Set<string>>;
+  problemId: string; member: string; solution?: StudySolution; editable: boolean; solutionEditable: boolean; hidden: boolean; unsaved: RefObject<Set<string>>;
   onSaved: (detail: StudyDetail) => void; onStale: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -384,7 +385,7 @@ function Solution({ problemId, member, solution, editable, hidden, wide, onWide,
     <div className="algo-sol-head">
       <b>{member}</b><span role="status">{saved && !editing && '저장했어요'}</span>
       {codes.length > 0 && !editing && <button type="button" className="as-btn" aria-label={`${member} ${wide ? '나란히 보기' : '크게 보기'}`} onClick={onWide}>{wide ? '나란히 보기' : '크게 보기'}</button>}
-      {editable && !editing && <button ref={opener} type="button" className="as-btn" aria-label={`${member} ${action}`} onClick={() => { setSaved(false); setEditing(true); }}>{action}</button>}
+      {solutionEditable && !editing && <button ref={opener} type="button" className="as-btn" aria-label={`${member} ${action}`} onClick={() => { setSaved(false); setEditing(true); }}>{action}</button>}
     </div>
     {editing ? <Editor problemId={problemId} member={member} solution={solution} onStale={onStale} onClose={close} unsaved={unsaved}
       onSaved={next => { setSaved(true); onSaved(next); close(); }} /> : <>
@@ -493,9 +494,6 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale, unsave
   const [at, setAt] = useState(() => Math.max(0, drafts.findIndex(d => d.text.trim())));
   const [retro, setRetro] = useState(start?.retro ?? '');
   const base = useRef(start?.base ?? null);
-  const [canEdit, setCanEdit] = useState(false);
-  const [askCode, setAskCode] = useState(false);
-  const [pass, setPass] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const leaving = useRef(false);
@@ -511,15 +509,6 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale, unsave
     window.addEventListener('beforeunload', warn);
     return () => { names.delete(member); window.removeEventListener('beforeunload', warn); };
   }, [dirty, member, unsaved]);
-
-  // 코드를 한 번 맞게 넣은 계정으로 로그인했으면 어느 기기에서든 묻지 않는다
-  useEffect(() => {
-    const stop = new AbortController();
-    api.get<{ canEdit: boolean }>('/algorithm/me', { signal: stop.signal })
-      .then(({ data }) => { setCanEdit(data.canEdit); setAskCode(!data.canEdit && !storedCode()); })
-      .catch(() => { if (!stop.signal.aborted) setAskCode(!storedCode()); });
-    return () => stop.abort();
-  }, []);
 
   const change = (next: Partial<Draft>) => setDrafts(all => all.map((d, i) => (i === at ? { ...d, ...next, dirty: true } : d)));
   // Tab은 들여쓰기. Esc를 먼저 누르면 다음 Tab은 원래대로 칸을 벗어난다
@@ -540,10 +529,6 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale, unsave
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    const code = pass.trim() || storedCode();
-    if (!code && !canEdit) { setAskCode(true); setError('편집 코드를 적어 주세요.'); return; }
-    // 헤더에는 영문, 숫자, 기호만 실을 수 있다
-    if (!/^[\x20-\x7e]*$/.test(code)) { setError('편집 코드가 맞지 않아요. 다시 확인해 주세요.'); return; }
     setSaving(true);
     setError('');
     try {
@@ -552,14 +537,13 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale, unsave
       const changed = drafts.filter(d => d.dirty);
       for (const draft of changed.length ? changed : [now]) {
         const body: StudyEdit = { member, codeId: draft.id, code: draft.text, language: draft.language, retro: retroEditable ? retro : null, base: base.current };
-        const { data } = await withCode(result ? storedCode() || code : code, headers => api.put<StudyDetail>(problemUrl(problemId), body, { headers, timeout: 60000 }));
+        const { data } = await api.put<StudyDetail>(problemUrl(problemId), body, { headers: membershipHeaders(), timeout: 60000 });
         base.current = data.solutions.find(s => s.member === member)?.base ?? base.current;
         result = data;
       }
       onSaved(result);
     } catch (failure) {
       const data = failure?.response?.data;
-      if (data?.code === 'ALGORITHM_EDIT_CODE_WRONG') { setPass(''); setAskCode(true); }
       if (data?.code === 'ALGORITHM_EDIT_CONFLICT') onStale();
       setError(data?.error || '저장됐는지 확인하지 못했어요. 잠시 뒤 다시 저장해 주세요.');
       setSaving(false);
@@ -581,8 +565,6 @@ function Editor({ problemId, member, solution, onSaved, onClose, onStale, unsave
     {retroEditable ? <div className="as-field"><label htmlFor={`${id}-retro`}>회고</label>
       <textarea id={`${id}-retro`} rows={6} readOnly={saving} value={retro} onChange={e => setRetro(e.target.value)} /></div>
       : <p className="as-line">회고는 여기서 고칠 수 없어요</p>}
-    {askCode && <div className="as-field"><label htmlFor={`${id}-pass`}>편집 코드</label>
-      <input id={`${id}-pass`} type="password" autoComplete="off" readOnly={saving} value={pass} onChange={e => setPass(e.target.value)} /></div>}
     {error && <p className="as-error" role="alert">{error}</p>}
     <div className="as-actions">
       <button type="submit" className="as-btn main" disabled={saving || !dirty}>{saving ? '저장 중' : '저장'}</button>

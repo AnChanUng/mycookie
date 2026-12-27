@@ -91,7 +91,7 @@ function QuickStart({ user, dateLabel, learning, resume }: { user?; dateLabel?; 
   );
 }
 
-function TreeNotice() {
+function HomeCampaign() {
   const [visible, setVisible] = useState(() => treeOnHome(Date.now()));
   useEffect(() => {
     if (!visible) return;
@@ -106,7 +106,11 @@ function TreeNotice() {
     };
   }, [visible]);
 
-  if (!visible) return null;
+  if (!visible) return <Link to="/backend-interview" className="mn-cookie-tree mn-backend-campaign">
+    <span className="mn-backend-campaign-icon" aria-hidden="true"><LineIcon name="book" size={25} /></span>
+    <span>2027년 백엔드 신입 면접, 어떤 질문이 나올까?</span>
+    <b>모음집 보러가기 <LineIcon name="chevron" size={16} /></b>
+  </Link>;
   return <Link to="/cookie-tree" className="mn-cookie-tree">
     <img src="/cookie/tree.webp" width="56" height="56" alt="" />
     <span><small>연말 기획전</small>신입 백엔드 면접 쿠키 트리</span>
@@ -136,7 +140,7 @@ export default function Main() {
 
   return (
     <div className="mn">
-      <TreeNotice />
+      <HomeCampaign />
       <QuoteLine />
 
       {/* 히어로: 왼쪽 소개(로그인하면 인사), 오른쪽 실시간 순위 */}

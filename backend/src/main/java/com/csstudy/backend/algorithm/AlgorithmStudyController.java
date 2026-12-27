@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-// 코딩테스트 스터디 화면. 주소를 아는 사람은 볼 수 있고, 고치려면 스터디 편집 코드가 있어야 한다
+// 코딩테스트 스터디 화면. 주소를 아는 사람은 볼 수 있고, 풀이와 회고는 누구나 고칠 수 있다
 @RestController
 @RequestMapping("/api/v1/algorithm")
 @RequiredArgsConstructor
@@ -41,9 +41,9 @@ class AlgorithmStudyController {
     Map<String, Boolean> me(HttpServletRequest request) { return Map.of("canEdit", editors.allowed(userId(request))); }
 
     @PutMapping("/problems/{id}")
-    AlgorithmStudy.Detail save(@PathVariable String id, @RequestHeader(value = "X-Study-Code", required = false) String code, @RequestBody AlgorithmStudy.Edit edit,
+    AlgorithmStudy.Detail save(@PathVariable String id, @RequestBody AlgorithmStudy.Edit edit,
                                HttpServletRequest request) {
-        return editors.save(userId(request), code, addresses.resolve(request), id, edit);
+        return editors.save(userId(request), id, edit);
     }
 
     // 노션에서 떠 둔 풀이를 한 번에 옮긴다. 빈 칸만 채운다

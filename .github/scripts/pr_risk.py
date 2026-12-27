@@ -19,6 +19,8 @@ RULES = [
     ('high', '로그인, 보안, 결제', [
         f'{JAVA}/security/*', '*Auth*.java', '*OAuth*.java', '*Password*.java', '*Payment*.java',
         '*Toss*.java', '*Credential*.java', '*RoleService.java']),
+    ('high', '스터디 쓰기 권한', [f'{JAVA}/algorithm/AlgorithmStudyController.java',
+                              f'{JAVA}/algorithm/StudyEditors.java']),
     ('high', '관리자 기능', [f'{JAVA}/controller/*Admin*.java']),
     ('high', '권한으로만 내려 주는 비공개 자료', ['*OwnerDocument*.java', '*PrivateBank*.java']),
     ('entity', '', [f'{JAVA}/entity/*', f'{JAVA}/practice/SpringAttempt.java']),

@@ -129,8 +129,7 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
-        {/* 스터디 비밀 페이지: 머리말, 메뉴, 챗봇 없이 따로 떨어진 사이트처럼 연다. /algorithm으로 들어오면 주소창에는 알아보기 어려운 주소만 남긴다 */}
-        <Route path="algorithm" element={<Navigate to="/x/a83d5e07c1" replace />} />
+        {/* 공개 스터디 링크 */}
         <Route path="x/a83d5e07c1" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
         <Route path="cookie-tree" element={<Suspense fallback={null}><CookieTreePage /></Suspense>} />
         <Route path="/" element={<Layout />}>
