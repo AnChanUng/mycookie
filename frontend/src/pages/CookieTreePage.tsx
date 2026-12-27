@@ -213,7 +213,7 @@ export default function CookieTreePage() {
     <main className="ct-main">
       <section className="ct-intro">
         <div className="ct-date"><LineIcon name="gift" size={17} />12.28 – 1.3</div>
-        <h1>신입 백엔드<br/>면접 <span>쿠키 트리</span></h1>
+        <h1>신입 백엔드 면접<br/><span>쿠키 트리</span></h1>
         <p>{ended ? <>기획전이 끝났어요.<br/>면접 질문은 계속 열어 볼 수 있어요.</> : complete ? <>일곱 개의 쿠키로 별을 완성했어요!<br/>{token ? '새해 첫 면접도 응원할게요.' : '로그인한 뒤 이 창에서 700P를 받으세요.'}</> :
           <>12월 28일부터 일곱 문제를 한 번에!<br/>별을 완성하면 상점 포인트 <strong>700P</strong>를 드려요.</>}</p>
         {complete && !ended ? token ? <TreeReward id={progress.id} key={token} /> :
