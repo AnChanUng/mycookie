@@ -21,7 +21,7 @@ for (const id of ids) {
   }
 }
 
-const start = Date.UTC(2026, 11, 27, 13);
+const start = Date.UTC(2026, 11, 26, 15);
 const midnight = Date.UTC(2026, 11, 31, 15);
 const end = Date.UTC(2027, 0, 1, 15);
 assert.equal(cookieTime(1), start);
@@ -37,7 +37,7 @@ assert.equal(cookieTime(6), midnight);
 assert.equal(cookieTime(7), midnight);
 assert.equal(openCount(midnight - 1), 5);
 assert.equal(openCount(midnight), 7);
-assert.equal(cookieDate(1, true), '12월 27일 오후 10시');
+assert.equal(cookieDate(1, true), '12월 27일 자정');
 assert.equal(cookieDate(3, true), '12월 29일 오후 6시');
 assert.equal(cookieDate(7, true), '1월 1일 자정');
 assert.equal(openCount(Date.UTC(2027, 1, 1)), 7);

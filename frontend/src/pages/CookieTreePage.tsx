@@ -88,7 +88,7 @@ function CookieDialog({ panel, count, collected, collect, close, show }: {
         <div className="ct-stamp" aria-hidden="true">{panel === 'guide' ? '?' : panel || '★'}</div>}
       {panel === 'guide' ? <>
         <h2 id="ct-title">쿠키 트리 참여 방법</h2>
-        <p>12월 27일 밤 10시에 첫 쿠키가 열려요. 28일부터 31일까지는 매일 오후 6시, 1월 1일 자정에는 마지막 쿠키와 특별 질문이 함께 열려요. 모두 한국 시간 기준이에요.</p>
+        <p>12월 27일에 첫 쿠키가 열려요. 28일부터 31일까지는 매일 오후 6시, 1월 1일 자정에는 마지막 쿠키와 특별 질문이 함께 열려요. 모두 한국 시간 기준이에요.</p>
         <p>맨 아래 1번부터 차례로 답해 보세요. 답변 포인트나 꼬리 질문을 펼치면 쿠키가 새로운 장식으로 바뀌어요.</p>
         <p>일곱 개를 모으면 꼭대기 별이 금빛으로 빛나요. 모은 쿠키는 이 브라우저에 저장되며 언제든 다시 열 수 있어요.</p>
         <Link to="/backend-interview">백엔드 면접 총정리 보기 <LineIcon name="chevron" size={16} /></Link>
@@ -100,7 +100,7 @@ function CookieDialog({ panel, count, collected, collect, close, show }: {
       </> : <>
         <Question key={panel} day={panel} collect={panel === 0 ? () => setTasted(true) : collect} />
         {panel === 0 && <p className="ct-notice" role="status">{tasted
-          ? '맛보기 별 쿠키예요. 12월 27일 밤 10시부터 트리에 장식을 달 수 있어요.'
+          ? '맛보기 별 쿠키예요. 12월 27일부터 트리에 장식을 달 수 있어요.'
           : '답변 포인트를 펼치면 맛보기 쿠키가 변해요.'}</p>}
         {panel > 0 && <p className="ct-notice" role="status">{earned ?
           (panel === COOKIES.length ? '일곱 쿠키를 모두 모아 별을 완성했어요!' : COOKIES[panel - 1].ornament + ' 쿠키를 트리에 달았어요!') :
@@ -178,7 +178,7 @@ export default function CookieTreePage() {
     </header>
     <main className="ct-main">
       <section className="ct-intro">
-        <div className="ct-date"><LineIcon name="gift" size={17} />2026. 12. 27 — 2027. 1. 1</div>
+        <div className="ct-date"><LineIcon name="gift" size={17} />12.27 – 1.1</div>
         <h1>신입 백엔드<br/>면접 <span>쿠키 트리</span></h1>
         <p>{complete ? <>일곱 개의 쿠키로 별을 완성했어요!<br/>새해 첫 면접도 응원할게요.</> :
           <>면접 질문 일곱 개가 트리에 걸렸어요.<br/>아래부터 쿠키를 모아 별을 채워 보세요.</>}</p>
