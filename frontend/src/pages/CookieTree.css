@@ -171,16 +171,46 @@
 @keyframes ct-unbox { from { transform: scale(.5) rotate(-20deg); opacity: .4; } }
 .ct-reward { width: 74px; margin: 0 auto 18px; filter: drop-shadow(0 5px 6px #b860142e); }
 .ct-sheet .ct-notice { font-size: 14px; color: #375497; font-weight: 650; margin-top: 18px; }
-.ct-snow {
+.ct-snow, .ct-snow::before, .ct-snow::after {
   position: absolute;
   pointer-events: none;
   inset: 0;
-  background-image: radial-gradient(circle at 10% 15%, #fff9 1px, transparent 2px),
-    radial-gradient(circle at 75% 62%, #ffffff89 1.5px, transparent 3px);
-  background-size: 220px 260px, 440px 390px;
-  animation: ct-fall 35s linear infinite;
 }
-@keyframes ct-fall { to { background-position: 220px 780px, 0 390px; } }
+.ct-snow { overflow: hidden; }
+.ct-snow::before, .ct-snow::after {
+  content: '';
+  inset: -420px -60px 0;
+  background-image:
+    radial-gradient(circle at 8% 12%, #fff 1.3px, transparent 2.5px),
+    radial-gradient(circle at 28% 42%, #fffd 2px, transparent 3.5px),
+    radial-gradient(circle at 52% 26%, #fffe 1px, transparent 2px),
+    radial-gradient(circle at 84% 36%, #fffc 2.4px, transparent 4px),
+    radial-gradient(circle at 16% 74%, #fffb 1.5px, transparent 2.6px),
+    radial-gradient(circle at 65% 77%, #fffe 1.5px, transparent 3px),
+    radial-gradient(circle at 42% 93%, #fffa 2px, transparent 4px),
+    radial-gradient(circle at 94% 57%, #fff 1px, transparent 2px);
+  background-size: 230px 280px;
+  opacity: .62;
+  animation: ct-flurry 9s linear infinite;
+}
+.ct-snow::after {
+  background-size: 360px 420px;
+  background-position: 74px 60px;
+  opacity: .85;
+  animation: ct-flurry 5.6s -2s linear infinite;
+  --fall: 420px;
+  --sway: -38px;
+}
+@keyframes ct-flurry {
+  from { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(var(--sway, 24px), calc(var(--fall, 280px) * .25), 0); }
+  65% { transform: translate3d(0, calc(var(--fall, 280px) * .65), 0); }
+  85% { transform: translate3d(calc(var(--sway, 24px) * -.25), calc(var(--fall, 280px) * .85), 0); }
+  to { transform: translate3d(0, var(--fall, 280px), 0); }
+}
+.ct-intro { position: relative; z-index: 1; }
+.ct-page:has(dialog[open]) .ct-snow::before,
+.ct-page:has(dialog[open]) .ct-snow::after { animation-play-state: paused; }
 .ct-dialog {
   width: min(480px, 92vw);
   max-height: 88svh;
@@ -236,7 +266,7 @@
   .ct-sheet h2 { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ct-snow, .ct-dialog, .ct-ornament, .ct-finished::before { animation: none; }
+  .ct-snow::before, .ct-snow::after, .ct-dialog, .ct-ornament, .ct-finished::before { animation: none; }
   .ct-page button, .ct-silver { transition: none; }
 }
 .ct-extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
