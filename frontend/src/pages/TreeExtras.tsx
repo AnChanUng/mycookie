@@ -38,7 +38,7 @@ function readWish() {
   try { return localStorage.getItem(wishKey) || ''; } catch { return ''; }
 }
 
-type WishBoard = { recent: string[]; mine: string; total: number };
+type WishBoard = { recent: string[]; mine: string };
 const wishesUrl = '/points/cookie-tree/wishes';
 
 function wishBrowserKey() {
@@ -54,7 +54,7 @@ function wishBrowserKey() {
   }
 }
 
-export default function TreeExtras({ onWishCount }: { onWishCount: (total: number) => void }) {
+export default function TreeExtras({ onWishes }: { onWishes: (wishes: string[], showLatest?: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sound = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -79,14 +79,14 @@ export default function TreeExtras({ onWishCount }: { onWishCount: (total: numbe
     try {
       const { data } = await api.get<WishBoard>(wishesUrl, { headers: { 'X-Wish-Key': browserKey } });
       setBoard(data);
-      onWishCount(data.total);
+      onWishes(data.recent);
       setText(data.mine || readWish());
     } catch {
       setWishError('소원을 불러오지 못했어요. 다시 시도해 주세요.');
     } finally {
       setBusy(false);
     }
-  }, [browserKey, onWishCount]);
+  }, [browserKey, onWishes]);
   useEffect(() => { void loadWishes(); }, [loadWishes]);
 
   async function save(value: string) {
@@ -99,8 +99,9 @@ export default function TreeExtras({ onWishCount }: { onWishCount: (total: numbe
         ? await api.put<WishBoard>(wishesUrl, { text: value }, config)
         : await api.delete<WishBoard>(wishesUrl, config);
       setBoard(response.data);
-      onWishCount(response.data.total);
+      onWishes(response.data.recent, Boolean(value));
       setText(response.data.mine);
+      if (value) dialog.current?.close();
       try { localStorage.removeItem(wishKey); } catch { /* 기존 초안 삭제는 선택적이다. */ }
     } catch (error) {
       const response = (error as { response?: { status?: number; data?: { error?: string } } }).response;
@@ -163,11 +164,6 @@ export default function TreeExtras({ onWishCount }: { onWishCount: (total: numbe
           {busy && <p role="status">소원을 불러오는 중이에요.</p>}
           {wishError && <p role="alert">{wishError}</p>}
           {!board && wishError && <button className="ct-next" onClick={() => void loadWishes()}>다시 불러오기</button>}
-          <h3>친구들의 소원{board ? ' ' + board.total.toLocaleString('ko-KR') + '개' : ''}</h3>
-          {board && board.total > 500 && <p>최근 소원 500개를 보여드려요.</p>}
-          {board?.recent.length ? <ul className="ct-wish-list">
-            {board.recent.map((wish, i) => <li key={i}>{wish}</li>)}
-          </ul> : board && <p>아직 공개된 소원이 없어요.</p>}
         </> : <>
           <span className="ct-label">재미로 보는 2027년 운세</span>
           <h2 id="extra-title">{reading ? reading.title : '나의 새해 운세'}</h2>
