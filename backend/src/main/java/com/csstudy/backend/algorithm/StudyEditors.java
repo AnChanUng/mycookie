@@ -37,8 +37,7 @@ class StudyEditors {
         }
     }
 
-    AlgorithmStudy.Detail save(Long userId, String code, String from, String problemId, AlgorithmStudy.Edit edit) {
-        require(userId, code, from);
+    AlgorithmStudy.Detail save(Long userId, String problemId, AlgorithmStudy.Edit edit) {
         AlgorithmEdit before = before(problemId, edit);
         AlgorithmStudy.Detail saved = study.save(problemId, edit);
         // 노션에는 이미 들어갔으니, 기록을 남기다 실패해도 저장이 안 된 것처럼 알리지 않는다

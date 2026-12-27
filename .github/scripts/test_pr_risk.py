@@ -24,6 +24,7 @@ class ClassifyTest(unittest.TestCase):
                      f'{MAIN}/service/OwnerDocumentService.java', f'{MAIN}/entity/User.java',
                      f'{MAIN}/practice/SpringAttempt.java', f'{MAIN}/config/EnumCheckConstraintSync.java',
                      f'{MAIN}/chatbot/ArchitectureSubmissions.java',
+                     f'{MAIN}/algorithm/AlgorithmStudyController.java', f'{MAIN}/algorithm/StudyEditors.java',
                      'backend/src/main/resources/application-prod.yml', 'backend/build.gradle.kts',
                      'deploy/homeserver/deploy.sh', 'frontend/nginx/default.conf', 'frontend/vercel.json',
                      '.github/workflows/ci.yml', '.github/scripts/pr_risk.py', 'frontend/package-lock.json'],

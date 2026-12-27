@@ -3,7 +3,7 @@ export interface StudyProblem {
   id: string; title: string; url: string | null; level: string | null;
   weeks: string[]; solved: string[]; written: string[];
 }
-export interface Study { version: number; editable: boolean; members: string[]; problems: StudyProblem[]; starts?: Record<string, number> }
+export interface Study { version: number; editable: boolean; solutionEditable?: boolean; members: string[]; problems: StudyProblem[]; starts?: Record<string, number> }
 export interface StudyCode { id: string; language: string; text: string; label: string }
 export interface StudySolution {
   member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
