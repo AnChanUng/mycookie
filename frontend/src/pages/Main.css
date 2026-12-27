@@ -2,6 +2,10 @@
    색은 테마 변수(styles/ds.css)에 섞어 쓰므로 어두운 테마에서도 같은 느낌을 낸다 */
 .mn { isolation: isolate; max-width: var(--page-max, 1280px); margin: 0 auto; padding: 0 0 24px; color: var(--ds-text); }
 
+.mn-cookie-tree { display: flex; justify-content: center; align-items: center; gap: 12px; background: linear-gradient(110deg, #081653, #2849b3); color: white; margin: 20px 0; padding: 8px 14px; font-weight: 750; border-radius: 20px; word-break: keep-all; text-decoration: none; }
+.mn-cookie-tree svg { flex-shrink: 0; }
+.mn-cookie-tree:hover { transform: translateY(-2px); }
+
 /* 오늘의 한 줄: 맨 위 가운데 작은 한 줄 */
 .mn-quote { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 16px auto 4px; padding: 0 8px; text-align: center; }
 .mn-quote blockquote { margin: 0; font-family: var(--ds-font-serif); font-size: 15px; color: var(--ds-text-2); word-break: keep-all; }

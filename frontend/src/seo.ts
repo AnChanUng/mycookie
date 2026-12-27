@@ -15,6 +15,7 @@ export const PAGES = [
   ['/cs', '컴퓨터공학 전공 공부, CS 기술면접', '컴공 전공 공부를 매일 조금씩. 오늘의 CS 5문제와 운영체제, 네트워크, 데이터베이스, 자료구조 기술면접 질문으로 CS를 공부하세요.'],
   ['/notes', '전공노트: 컴퓨터공학, 백엔드 면접 정리', '운영체제, 네트워크, 데이터베이스, 자료구조, Java, Spring, JPA, 디자인 패턴까지 컴퓨터공학과 백엔드 공부 핵심 개념을 면접 답변으로 정리한 전공노트.'],
   ['/web-essentials', '웹개발, 백엔드 공부: 웹 필수지식 56문답', 'HTTP, REST, 쿠키와 세션, JWT, 트랜잭션, 인덱스, Spring까지 백엔드 개발자 면접에 나오는 웹 필수지식 57문답과 모범답안.'],
+  ['/cookie-tree', '2027 신입 백엔드 면접 쿠키 트리', '1월 1일부터 7일까지 매일 오후 6시, 쿠키를 열고 신입 백엔드 면접 질문과 답변 포인트, 꼬리 질문을 만나 보세요.'],
   ['/backend-interview', '백엔드 면접 질문 총정리: 모범답안과 꼬리질문', 'Java, Spring, JPA, 데이터베이스, 네트워크, 운영체제, Redis, Kafka, 배포와 운영까지 신입 백엔드 개발자 면접 질문과 모범답안, 꼬리질문을 분야별로 모았습니다.'],
   ['/interview', '면접 공통질문 연습', '자기소개부터 마지막 한마디까지, 질문과 모범답안으로 연습하는 개발자 면접 공통질문.'],
   ['/exam', '기업별 전공필기', '기업별 전공필기 유형의 컴퓨터공학 객관식 문제를 실전처럼 풀고 해설을 확인하세요.'],
@@ -42,6 +43,10 @@ const PRIVATE = /^\/(auth|newsletter|daily|private|p|admin|chanung|x|algorithm)(
 // 공개 주소지만 사람마다 내용이 달라 검색 결과로 쓸모없는 화면(내 계정, 오답노트, 결제 결과, 검색 결과 등)
 const PERSONAL = /^\/(account|weak|search|payments|shop|points|quests|stats)(\/|$)/;
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
+
+export function shareImage(path: string) {
+  return path === '/cookie-tree' ? SITE_URL + '/cookie/tree-share.jpg' : DEFAULT_IMAGE;
+}
 
 export function seoFor(pathname: string) {
   if (pathname === '/') return { ...DEFAULT, index: true };
@@ -93,6 +98,7 @@ export function writeHead({ title, description, path, index, image }: { title?: 
   }
   if (image) {
     setMeta('property', 'og:image', image);
+    setMeta('property', 'og:image:alt', title);
     setMeta('name', 'twitter:image', image);
   }
   if (index !== undefined) setMeta('name', 'robots', index ? 'index, follow' : 'noindex, nofollow');
@@ -102,7 +108,7 @@ export function writeHead({ title, description, path, index, image }: { title?: 
 // Layout이 useLayoutEffect로 부르므로, 화면 안의 usePageMeta(useEffect)가 항상 그 뒤에 덮어쓴다
 export function applySeo(pathname: string) {
   const { title, description, index } = seoFor(pathname);
-  writeHead({ title, description, path: pathname, index, image: DEFAULT_IMAGE });
+  writeHead({ title, description, path: pathname, index, image: shareImage(pathname) });
   if (hasHead()) setMeta('name', 'keywords', DEFAULT.keywords);
 }
 
