@@ -10,7 +10,7 @@ import { continueTarget } from '../continueTarget';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
 import HomeReels from '../components/HomeReels';
-import { treeOnHome } from '../data/cookieTree';
+import { TREE_NOTICE_END, treeOnHome } from '../data/cookieTree';
 import './Main.css';
 
 // 마이쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 흐르는 소식 →
@@ -91,6 +91,29 @@ function QuickStart({ user, dateLabel, learning, resume }: { user?; dateLabel?; 
   );
 }
 
+function TreeNotice() {
+  const [visible, setVisible] = useState(() => treeOnHome(Date.now()));
+  useEffect(() => {
+    if (!visible) return;
+    const check = () => setVisible(treeOnHome(Date.now()));
+    const timer = window.setTimeout(check, Math.max(0, TREE_NOTICE_END - Date.now()));
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+    };
+  }, [visible]);
+
+  if (!visible) return null;
+  return <Link to="/cookie-tree" className="mn-cookie-tree">
+    <img src="/cookie/tree.webp" width="56" height="56" alt="" />
+    <span><small>연말 기획전</small>신입 백엔드 면접 쿠키 트리</span>
+    <b>바로가기 <LineIcon name="chevron" size={16} /></b>
+  </Link>;
+}
+
 export default function Main() {
   useSyncExternalStore(onAccountChange, tokenSnapshot, () => '');
   const user = account();
@@ -113,6 +136,7 @@ export default function Main() {
 
   return (
     <div className="mn">
+      <TreeNotice />
       <QuoteLine />
 
       {/* 히어로: 왼쪽 소개(로그인하면 인사), 오른쪽 실시간 순위 */}
@@ -124,12 +148,6 @@ export default function Main() {
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
       <HomeTicker />
-
-      {treeOnHome(now.getTime()) && <Link to="/cookie-tree" className="mn-cookie-tree">
-        <img src="/cookie/tree.webp" width="58" height="58" alt="" />
-        <span>연말 기획전, 신입 백엔드 면접 쿠키 트리</span>
-        <LineIcon name="chevron" size={19} />
-      </Link>}
 
       <Section id="mn-fields" title="분야별로 골라 풀기">
         <div className="mn-fields">
