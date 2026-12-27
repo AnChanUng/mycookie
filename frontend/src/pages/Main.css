@@ -2,9 +2,21 @@
    색은 테마 변수(styles/ds.css)에 섞어 쓰므로 어두운 테마에서도 같은 느낌을 낸다 */
 .mn { isolation: isolate; max-width: var(--page-max, 1280px); margin: 0 auto; padding: 0 0 24px; color: var(--ds-text); }
 
-.mn-cookie-tree { display: flex; justify-content: center; align-items: center; gap: 12px; background: linear-gradient(110deg, #081653, #2849b3); color: white; margin: 20px 0; padding: 8px 14px; font-weight: 750; border-radius: 20px; word-break: keep-all; text-decoration: none; }
-.mn-cookie-tree svg { flex-shrink: 0; }
+.mn-cookie-tree {
+  display: flex; justify-content: center; align-items: center; gap: 16px;
+  background: radial-gradient(circle at 85% 25%, #5986ff55, transparent 34%), linear-gradient(115deg, #071348, #2446a9);
+  color: white; margin: 14px 0 0; padding: 6px 18px; font-weight: 750; font-size: 18px;
+  border-radius: 20px; word-break: keep-all; text-decoration: none; transition: transform .2s;
+}
+.mn-cookie-tree small { display: inline-block; margin-right: 12px; color: #ffe18b; font-size: 15px; }
+.mn-cookie-tree b { display: inline-flex; gap: 3px; align-items: center; padding: 6px 10px 6px 14px; border-radius: 99px; background: #ffffff21; font-size: 14px; white-space: nowrap; }
 .mn-cookie-tree:hover { transform: translateY(-2px); }
+@media (max-width: 600px) {
+  .mn-cookie-tree { gap: 8px; padding: 8px; font-size: 15px; line-height: 1.4; }
+  .mn-cookie-tree img { width: 44px; height: 44px; }
+  .mn-cookie-tree small { display: block; font-size: 12px; }
+  .mn-cookie-tree b { margin-left: auto; padding: 6px; font-size: 12px; gap: 0; }
+}
 
 /* 오늘의 한 줄: 맨 위 가운데 작은 한 줄 */
 .mn-quote { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin: 16px auto 4px; padding: 0 8px; text-align: center; }

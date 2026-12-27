@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import LineIcon from '../components/LineIcon';
 import { BACKEND_TOPICS } from '../data/backendQuestions';
-import { COOKIES, PREVIEW_ID, cookieTime, nextCookie, openCount } from '../data/cookieTree';
+import { COOKIES, PREVIEW_ID, cookieDate, cookieTime, nextCookie, openCount } from '../data/cookieTree';
 import { splashReady } from '../splash';
 import { applySeo } from '../seo';
 import './CookieTree.css';
@@ -47,7 +47,7 @@ function Countdown({ day, onCount }: { day: number; onCount: (count: number) => 
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
     </svg>
-    {day === 1 ? '첫' : '다음'} 쿠키까지 <b>{days > 0 && days + '일 '}{clock}</b>
+    {day === 1 ? '첫' : day === 6 ? '새해' : '다음'} 쿠키까지 <b>{days > 0 && days + '일 '}{clock}</b>
   </div>;
 }
 
@@ -55,7 +55,7 @@ function Question({ day, collect }: { day: number; collect: () => void }) {
   const topic = questions[day];
   const [main, follow] = topic.levels.map(l => l.questions[0]);
   return <>
-    <span className="ct-label">{day ? '1월 ' + day + '일' : '맛보기'} / {topic.title}</span>
+    <span className="ct-label">{day === 7 ? '새해 특별 질문' : day ? cookieDate(day) : '맛보기'} / {topic.title}</span>
     <h2 id="ct-title">{main.q}</h2>
     {[main, follow].map((item, i) => <details key={item.q} onToggle={event => { if (event.currentTarget.open) collect(); }}>
       <summary>{i === 0 ? '답변 포인트' : '꼬리 질문'}<LineIcon name="chevron" size={18} /></summary>
@@ -88,19 +88,19 @@ function CookieDialog({ panel, count, collected, collect, close, show }: {
         <div className="ct-stamp" aria-hidden="true">{panel === 'guide' ? '?' : panel || '★'}</div>}
       {panel === 'guide' ? <>
         <h2 id="ct-title">쿠키 트리 참여 방법</h2>
-        <p>1월 1일부터 7일까지 매일 오후 6시(한국 시간)에 그날의 숫자가 적힌 쿠키가 열려요.</p>
+        <p>12월 27일에 첫 쿠키가 열려요. 28일부터 31일까지는 매일 오후 6시, 1월 1일 자정에는 마지막 쿠키와 특별 질문이 함께 열려요. 모두 한국 시간 기준이에요.</p>
         <p>맨 아래 1번부터 차례로 답해 보세요. 답변 포인트나 꼬리 질문을 펼치면 쿠키가 새로운 장식으로 바뀌어요.</p>
         <p>일곱 개를 모으면 꼭대기 별이 금빛으로 빛나요. 모은 쿠키는 이 브라우저에 저장되며 언제든 다시 열 수 있어요.</p>
         <Link to="/backend-interview">백엔드 면접 총정리 보기 <LineIcon name="chevron" size={16} /></Link>
       </> : waiting || panel > collected + 1 ? <>
         <h2 id="ct-title">{waiting ? '아직 굽고 있어요' : next + '번 쿠키부터 열어 주세요'}</h2>
-        <p>{waiting ? panel + '번 쿠키는 1월 ' + panel + '일 오후 6시(한국 시간)에 열려요.' :
+        <p>{waiting ? panel + '번 쿠키는 ' + cookieDate(panel, true) + '(한국 시간)에 열려요.' :
           '아래에서부터 쿠키를 하나씩 완성하면 꼭대기 별이 금빛으로 차올라요.'}</p>
         <button className="ct-primary" onClick={() => show(next)}>{next ? next + '번 쿠키 열기' : '맛보기 쿠키 열기'}</button>
       </> : <>
         <Question key={panel} day={panel} collect={panel === 0 ? () => setTasted(true) : collect} />
         {panel === 0 && <p className="ct-notice" role="status">{tasted
-          ? '맛보기 별 쿠키예요. 1월 1일부터 트리에 장식을 달 수 있어요.'
+          ? '맛보기 별 쿠키예요. 12월 27일부터 트리에 장식을 달 수 있어요.'
           : '답변 포인트를 펼치면 맛보기 쿠키가 변해요.'}</p>}
         {panel > 0 && <p className="ct-notice" role="status">{earned ?
           (panel === COOKIES.length ? '일곱 쿠키를 모두 모아 별을 완성했어요!' : COOKIES[panel - 1].ornament + ' 쿠키를 트리에 달았어요!') :
@@ -178,10 +178,10 @@ export default function CookieTreePage() {
     </header>
     <main className="ct-main">
       <section className="ct-intro">
-        <div className="ct-date"><LineIcon name="gift" size={17} />2027. 1. 1 — 1. 7</div>
+        <div className="ct-date"><LineIcon name="gift" size={17} />12.27 – 1.1</div>
         <h1>신입 백엔드<br/>면접 <span>쿠키 트리</span></h1>
         <p>{complete ? <>일곱 개의 쿠키로 별을 완성했어요!<br/>새해 첫 면접도 응원할게요.</> :
-          <>매일 오후 6시, 면접 질문이 하나씩 열려요.<br/>아래부터 쿠키를 모아 별을 채워 보세요.</>}</p>
+          <>면접 질문 일곱 개가 트리에 걸렸어요.<br/>아래부터 쿠키를 모아 별을 채워 보세요.</>}</p>
         <button className="ct-primary" onClick={() => setPanel(target)}>
           {action}
           <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
@@ -198,10 +198,10 @@ export default function CookieTreePage() {
         {COOKIES.map(({ id, x, y }, i) => {
           const day = i + 1;
           const seen = day <= collected;
-          const status = day > count ? '오후 6시 공개 예정' : seen ? COOKIES[i].ornament + ' 다시 보기' : day === target ? '열기' : '이전 쿠키 완성 후 열기';
+          const status = day > count ? cookieDate(day, true) + ' 공개 예정' : seen ? COOKIES[i].ornament + ' 다시 보기' : day === target ? '열기' : '이전 쿠키 완성 후 열기';
           return <button className={'ct-cookie' + (seen ? ' ct-earned' : day === target ? ' ct-ready' : '')}
-            key={id} style={{ left: x + '%', top: y + '%' }} title={'1월 ' + day + '일 쿠키 ' + status}
-            aria-label={'1월 ' + day + '일 쿠키 ' + status}
+            key={id} style={{ left: x + '%', top: y + '%' }} title={day + '번 쿠키 ' + status}
+            aria-label={day + '번 쿠키 ' + status}
             onClick={() => setPanel(day)}>
             {seen ? <Ornament day={day} /> : day}
           </button>;

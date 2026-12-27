@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { COOKIES, PREVIEW_ID, cookieTime, nextCookie, openCount, treeOnHome } from '../src/data/cookieTree.ts';
+import { COOKIES, PREVIEW_ID, cookieDate, cookieTime, nextCookie, openCount, treeOnHome } from '../src/data/cookieTree.ts';
 import { BACKEND_TOPICS } from '../src/data/backendQuestions.ts';
 
 assert.equal(COOKIES.length, 7);
@@ -21,17 +21,27 @@ for (const id of ids) {
   }
 }
 
-for (let day = 1; day <= 7; day++) {
-  const release = Date.UTC(2027, 0, day, 9);
+const start = Date.UTC(2026, 11, 26, 15);
+const midnight = Date.UTC(2026, 11, 31, 15);
+const end = Date.UTC(2027, 0, 1, 15);
+assert.equal(cookieTime(1), start);
+assert.equal(openCount(start - 1), 0);
+assert.equal(openCount(start), 1);
+for (let day = 2; day <= 5; day++) {
+  const release = Date.UTC(2026, 11, 26 + day, 9);
   assert.equal(cookieTime(day), release);
   assert.equal(openCount(release - 1), day - 1);
   assert.equal(openCount(release), day);
 }
-assert.equal(openCount(Date.UTC(2026, 11, 25)), 0);
+assert.equal(cookieTime(6), midnight);
+assert.equal(cookieTime(7), midnight);
+assert.equal(openCount(midnight - 1), 5);
+assert.equal(openCount(midnight), 7);
+assert.equal(cookieDate(1, true), '12월 27일 자정');
+assert.equal(cookieDate(3, true), '12월 29일 오후 6시');
+assert.equal(cookieDate(7, true), '1월 1일 자정');
 assert.equal(openCount(Date.UTC(2027, 1, 1)), 7);
-const start = Date.UTC(2026, 11, 31, 15);
-const end = Date.UTC(2027, 0, 7, 15);
-assert.equal(treeOnHome(start - 1), false);
+assert.equal(treeOnHome(start - 1), true);
 assert.equal(treeOnHome(start), true);
 assert.equal(treeOnHome(end - 1), true);
 assert.equal(treeOnHome(end), false);
