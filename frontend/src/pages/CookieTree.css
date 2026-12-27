@@ -127,21 +127,47 @@
 }
 .ct-cookie:hover { transform: scale(1.12) rotate(-7deg); }
 .ct-cookie:active { transform: scale(.95); }
-.ct-cookie span {
+/* 별 영역만 같은 그림의 은색 버전으로 덮고 아래부터 걷어 낸다. */
+.ct-star {
   position: absolute;
-  display: grid;
-  place-items: center;
-  bottom: 0;
-  right: 0;
-  width: 32%;
-  aspect-ratio: 1;
-  background: #167757;
-  border: 2px solid white;
-  color: white;
-  font-size: .48em;
-  border-radius: 50%;
-  text-shadow: none;
+  inset: 0 40% auto;
+  height: 16%;
+  clip-path: polygon(0 0,100% 0,100% 54%,89% 71%,96% 100%,70% 97%,50% 78%,21% 100%,7% 100%,17% 69%,0 50%);
 }
+.ct-silver {
+  background: url('/cookie/tree.webp') center top / 100cqw auto no-repeat;
+  filter: grayscale(1) brightness(.98) contrast(.8);
+  transition: height .8s ease;
+}
+.ct-tree:not(.ct-finished)::before { background: radial-gradient(closest-side, #b0d2ff8a, transparent); }
+.ct-finished::before { animation: ct-glow 2.5s ease-in-out infinite alternate; }
+@keyframes ct-glow { to { transform: scale(1.3); filter: brightness(1.5); } }
+.ct-meter {
+  position: absolute;
+  top: 9%;
+  left: 63%;
+  padding: 4px 12px;
+  border: 1px solid #ffffff40;
+  border-radius: 99px;
+  background: #15266396;
+  color: #ffd972;
+  font-weight: 700;
+  font-size: clamp(13px, 3cqw, 17px);
+  font-variant-numeric: tabular-nums;
+}
+.ct-meter b { margin-left: 4px; }
+.ct-page .ct-earned { background: none; }
+.ct-ornament {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url('/cookie/ornaments.webp') no-repeat;
+  background-size: 400% 200%;
+  animation: ct-unbox .55s cubic-bezier(.2,.9,.3,1.45);
+}
+@keyframes ct-unbox { from { transform: scale(.5) rotate(-20deg); opacity: .4; } }
+.ct-reward { width: 74px; margin: 0 auto 18px; filter: drop-shadow(0 5px 6px #b860142e); }
+.ct-sheet .ct-notice { font-size: 14px; color: #375497; font-weight: 650; margin-top: 18px; }
 .ct-snow {
   position: absolute;
   pointer-events: none;
@@ -207,6 +233,6 @@
   .ct-sheet h2 { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ct-snow, .ct-dialog { animation: none; }
-  .ct-page button { transition: none; }
+  .ct-snow, .ct-dialog, .ct-ornament, .ct-finished::before { animation: none; }
+  .ct-page button, .ct-silver { transition: none; }
 }

@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
-import { COOKIES, PREVIEW_ID, cookieTime, openCount, treeOnHome } from '../src/data/cookieTree.ts';
+import { COOKIES, PREVIEW_ID, cookieTime, nextCookie, openCount, treeOnHome } from '../src/data/cookieTree.ts';
 import { BACKEND_TOPICS } from '../src/data/backendQuestions.ts';
 
 assert.equal(COOKIES.length, 7);
+assert.equal(new Set(COOKIES.map(c => c.ornament)).size, 7);
+assert.equal(nextCookie(0, 0), 0);
+assert.equal(nextCookie(7, 7), 1);
+for (let i = 0; i < COOKIES.length; i++) {
+  assert.equal(nextCookie(7, i), i + 1);
+  assert.equal(nextCookie(i, i), i);
+  if (i) assert.ok(COOKIES[i].y <= COOKIES[i - 1].y);
+}
 const ids = [PREVIEW_ID, ...COOKIES.map(c => c.id)];
 assert.equal(new Set(ids).size, 8);
 for (const id of ids) {

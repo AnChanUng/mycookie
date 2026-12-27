@@ -8,14 +8,18 @@ export const treeOnHome = (time: number) => time >= Date.parse('2027-01-01T00:00
 // 백엔드 면접 총정리의 공개 질문 ID와 트리 그림 안의 위치(%)
 export const PREVIEW_ID = 'ksundong-346ea3e9bb00d9fe';
 export const COOKIES = [
-  { id: 'index', x: 50, y: 22 },
-  { id: 'ksundong-be46163d47fdfa2a', x: 41, y: 36 },
-  { id: 'hashmap', x: 57, y: 36.5 },
-  { id: 'transactional', x: 32, y: 52 },
-  { id: 'ksundong-e8bca31828eaec50', x: 56, y: 53 },
-  { id: 'ksundong-1dc2dcb85f789053', x: 40, y: 67 },
-  { id: 'ksundong-c39fab864640fe5a', x: 61, y: 68 },
+  { id: 'index', ornament: '빨간 양말', x: 36, y: 68 },
+  { id: 'ksundong-be46163d47fdfa2a', ornament: '눈꽃', x: 60, y: 68 },
+  { id: 'hashmap', ornament: '하트', x: 30, y: 52 },
+  { id: 'transactional', ornament: '금빛 종', x: 55, y: 52 },
+  { id: 'ksundong-e8bca31828eaec50', ornament: '눈사람', x: 40, y: 36.5 },
+  { id: 'ksundong-1dc2dcb85f789053', ornament: '지팡이 사탕', x: 57, y: 36.5 },
+  { id: 'ksundong-c39fab864640fe5a', ornament: '진저브레드 맨', x: 50, y: 21.5 },
 ];
+
+export function nextCookie(count: number, collected: number) {
+  return collected === COOKIES.length ? 1 : Math.min(count, collected + 1);
+}
 
 export function openCount(time: number) {
   return Math.max(0, Math.min(COOKIES.length, Math.floor((time - FIRST_COOKIE) / DAY) + 1));
