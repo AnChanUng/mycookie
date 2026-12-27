@@ -7,5 +7,5 @@ import java.util.List;
 import java.util.UUID;
 
 public interface CookieTreeWishRepository extends JpaRepository<CookieTreeWish, UUID> {
-    List<CookieTreeWish> findTop100ByOrderByUpdatedAtDescBrowserIdDesc();
+    List<CookieTreeWish> findTop500ByOrderByUpdatedAtDescBrowserIdDesc();
 }

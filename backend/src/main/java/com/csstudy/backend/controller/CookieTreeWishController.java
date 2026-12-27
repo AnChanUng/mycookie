@@ -29,14 +29,14 @@ public class CookieTreeWishController {
     private final CookieTreeWishRepository wishes;
 
     public record WishInput(String text) {}
-    public record WishBoard(List<String> recent, String mine) {}
+    public record WishBoard(List<String> recent, String mine, long total) {}
 
     @GetMapping
     public ResponseEntity<WishBoard> list(@RequestHeader("X-Wish-Key") UUID browserId) {
         String mine = wishes.findById(browserId)
                 .map(CookieTreeWish::getText).orElse("");
-        var board = new WishBoard(wishes.findTop100ByOrderByUpdatedAtDescBrowserIdDesc()
-                .stream().map(CookieTreeWish::getText).toList(), mine);
+        var board = new WishBoard(wishes.findTop500ByOrderByUpdatedAtDescBrowserIdDesc()
+                .stream().map(CookieTreeWish::getText).toList(), mine, wishes.count());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(board);
     }
 
