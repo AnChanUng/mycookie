@@ -4,30 +4,30 @@ import LineIcon from '../components/LineIcon';
 
 const fortunes = [
   {
-    title: '먼저 말을 건네는 해',
-    general: '미뤄 둔 연락이 새 기회로 이어질 수 있어요. 떠오르는 사람이 있다면 짧게 안부를 전해 보세요.',
-    career: '지난 프로젝트에서 바꾼 점 하나를 정리해 두세요. 지원서나 면접에서 꺼낼 이야기가 됩니다.',
-    money: '작은 구독료부터 점검해 보세요. 자주 쓰는 것과 습관처럼 내는 것이 보일 거예요.',
-    relationships: '마음에만 담아 둔 고마움을 말로 전해 보세요. 오랜 친구와 다시 가까워질 계기가 돼요.',
-    health: '바쁜 날에도 잠들기 전 조명을 낮추고 화면을 쉬게 해 보세요.',
-    lucky: '연보라색, 오후 산책',
+    title: '먼저 연락하면 좋은 해',
+    general: '문득 생각나는 친구가 있다면 먼저 안부를 물어보세요. 만나자는 얘기가 나올지도 몰라요.',
+    career: '면접을 앞뒀다면 지난 프로젝트에서 내가 고친 부분 하나만 메모해 두세요.',
+    money: '지난달에 한 번도 안 쓴 구독이 있는지 결제 내역을 확인해 보세요.',
+    relationships: '친구에게 고마웠던 일이 있다면 그날 얘기를 꺼내 보세요.',
+    health: '잠들기 직전까지 휴대폰을 보는 날이 많다면 오늘은 조금 일찍 내려놓으세요.',
+    lucky: '연보라색, 손수건',
   },
   {
-    title: '속도를 조절하는 해',
-    general: '일정을 꽉 채우기보다 빈 시간을 남기면 갑작스러운 기회에 움직이기 쉬워요.',
-    career: '관심 있는 분야 하나를 골라 작게 만들어 보세요. 끝까지 마친 결과물이 방향을 잡아 줘요.',
-    money: '큰 지출이 떠오르면 메모해 두고 다음 날 한 번 더 살펴보세요.',
-    relationships: '약속을 잡기 어렵다면 가까운 곳에서 짧게 만나 보세요. 부담이 줄면 대화가 편해져요.',
-    health: '앉아 있는 시간이 길다면 중간에 일어나 몸을 움직일 틈을 챙겨요.',
+    title: '한 박자 쉬어 가는 해',
+    general: '주말 하루쯤은 약속을 비워 두세요. 그날 하고 싶은 걸 해도 좋아요.',
+    career: '새 기술이 궁금하다면 주말에 작은 기능 하나를 끝까지 만들어 보세요.',
+    money: '비싼 물건은 장바구니에 넣고 하루 뒤에도 사고 싶은지 보세요.',
+    relationships: '약속이 자꾸 밀리는 친구와는 점심시간에 커피 한 잔 어때요?',
+    health: '오래 앉아 일했다면 점심 먹고 동네 한 바퀴 걸어 보세요.',
     lucky: '초록색, 따뜻한 차',
   },
   {
-    title: '해 보던 일이 빛나는 해',
-    general: '이미 익숙한 일에서 새 재미를 찾기 좋아요. 올해는 좋은 결과 하나를 기록으로 남겨 보세요.',
-    career: '혼자 아는 해결 방법을 글이나 발표로 정리해 보세요. 협업할 때 강점이 드러나요.',
-    money: '기다리던 물건이 있다면 가격과 필요한 시기를 함께 비교해 보세요.',
-    relationships: '같은 관심사를 가진 사람과 소소한 계획을 세워 보세요. 만남이 꾸준해지기 쉬워요.',
-    health: '몰입하는 날일수록 식사와 쉬는 시간을 일정에 넣어 보세요.',
+    title: '잘하던 일을 다시 꺼낼 해',
+    general: '한동안 손이 안 갔던 취미가 있다면 주말에 한 번 다시 해 보세요.',
+    career: '혼자 해결했던 버그가 있다면 원인과 고친 방법을 팀에 공유해 보세요.',
+    money: '사고 싶은 물건이 있다면 바로 주문하기 전에 다른 가게 가격도 살펴보세요.',
+    relationships: '친구와 둘 다 가 보고 싶었던 곳이 있다면 이번엔 날짜까지 잡아 보세요.',
+    health: '바쁜 날에도 점심은 자리에 앉아서 천천히 챙겨 드세요.',
     lucky: '노란색, 오래 쓰던 노트',
   },
 ];
@@ -156,7 +156,7 @@ export default function TreeExtras({ onWishCount }: { onWishCount: (total: numbe
           <h2 id="extra-title">2027년, 어떤 소원을 빌까요?</h2>
           {board && <form onSubmit={e => { e.preventDefault(); if (text.trim()) void save(text.trim()); }}>
             <textarea value={text} maxLength={120} rows={3} aria-label="새해 소원" onChange={e => setText(e.target.value)} placeholder="올해 꼭 이루고 싶은 일은…" disabled={busy} />
-            <p>등록하면 누구나 소원을 볼 수 있어요. 이름과 연락처는 적지 말아 주세요. 등록한 브라우저에서 수정하거나 지울 수 있어요.</p>
+            <p>소원은 공개돼요. 이름이나 연락처는 빼 주세요. 올린 브라우저에서 수정하거나 지울 수 있어요.</p>
             <button className="ct-primary" disabled={busy || !text.trim() || text.trim() === board.mine}>{board.mine ? '공개 소원 수정' : '소원 공개하기'}</button>
             {board.mine && <button type="button" className="ct-next" disabled={busy} onClick={() => void save('')}>내 소원 지우기</button>}
           </form>}
@@ -181,7 +181,6 @@ export default function TreeExtras({ onWishCount }: { onWishCount: (total: numbe
               <div><dt>행운의 색과 아이템</dt><dd>{reading.lucky}</dd></div>
             </dl>
           </div> : <>
-            <p>총운부터 일과 취업, 재물, 인연, 건강까지 새해의 흐름을 살펴보세요.</p>
             <button className="ct-primary" onClick={() => setFortune(Math.floor(Math.random() * fortunes.length))}>내 운세 열어 보기</button>
           </>}
         </>}
