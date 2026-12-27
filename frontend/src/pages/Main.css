@@ -11,9 +11,11 @@
 .mn-cookie-tree small { display: inline-block; margin-right: 12px; color: #ffe18b; font-size: 15px; }
 .mn-cookie-tree b { display: inline-flex; gap: 3px; align-items: center; padding: 6px 10px 6px 14px; border-radius: 99px; background: #ffffff21; font-size: 14px; white-space: nowrap; }
 .mn-cookie-tree:hover { transform: translateY(-2px); }
+.mn-backend-campaign-icon { flex: 0 0 56px; height: 56px; display: grid; place-items: center; color: #ffe18b; }
 @media (max-width: 600px) {
   .mn-cookie-tree { gap: 8px; padding: 8px; font-size: 15px; line-height: 1.4; }
   .mn-cookie-tree img { width: 44px; height: 44px; }
+  .mn-backend-campaign-icon { flex-basis: 34px; height: 44px; }
   .mn-cookie-tree small { display: block; font-size: 12px; }
   .mn-cookie-tree b { margin-left: auto; padding: 6px; font-size: 12px; gap: 0; }
 }
