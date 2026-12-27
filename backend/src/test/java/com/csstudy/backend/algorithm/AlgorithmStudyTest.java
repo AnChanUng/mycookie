@@ -312,20 +312,21 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 로그인하고_한_번_저장한_계정은_코드를_다시_묻지_않고_저장한_기록이_남는다() {
+    void 익명_풀이는_코드_없이_저장되고_보호된_작업에는_권한을_확인한다() {
         page("가", "a");
         study.sync();
         StudyEditors service = new StudyEditors(study, editors, edits);
         assertThat(service.allowed(7L)).isFalse();
-        assertThatThrownBy(() -> service.save(7L, null, "192.0.2.1", problem, edit("가", "b", ""))).isInstanceOf(CookieException.class);
+        assertThatThrownBy(() -> service.require(7L, null, "192.0.2.1")).isInstanceOf(CookieException.class);
         assertThat(edits.count()).isZero();
-        service.save(7L, "edit-code-1", "192.0.2.1", problem, edit("가", "b", "느낀 점"));
+        service.save(null, problem, edit("가", "b", "느낀 점"));
+        service.require(7L, "edit-code-1", "192.0.2.1");
         assertThat(service.allowed(7L)).isTrue();
         assertThat(service.allowed(8L)).isFalse();
         assertThat(service.allowed(null)).isFalse();
-        service.save(7L, null, "192.0.2.1", problem, edit("가", "c", "느낀 점"));
+        service.save(7L, problem, edit("가", "c", "느낀 점"));
         assertThat(edits.findByProblemIdOrderByIdAsc(problem)).extracting(AlgorithmEdit::getUserId, AlgorithmEdit::getMember, AlgorithmEdit::getCode, AlgorithmEdit::getRetro)
-                .as("덮어쓰기 전 코드도 남는다").containsExactly(org.assertj.core.groups.Tuple.tuple(null, "가", "a", ""), org.assertj.core.groups.Tuple.tuple(7L, "가", "b", "느낀 점"), org.assertj.core.groups.Tuple.tuple(7L, "가", "c", "느낀 점"));
+                .as("덮어쓰기 전 코드도 남는다").containsExactly(org.assertj.core.groups.Tuple.tuple(null, "가", "a", ""), org.assertj.core.groups.Tuple.tuple(null, "가", "b", "느낀 점"), org.assertj.core.groups.Tuple.tuple(7L, "가", "c", "느낀 점"));
         // 편집 코드를 바꾸면 다시 물어본다
         AlgorithmEditor old = editors.findById(7L).orElseThrow();
         old.setCodeMark("0".repeat(64));
@@ -569,7 +570,7 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 편집_코드가_맞아야_쓸_수_있고_설정이_없으면_꺼져_있다() throws Exception {
+    void 풀이는_편집_코드_없이_쓰고_서버_설정이_없으면_꺼져_있다() throws Exception {
         String page = page("가", "");
         study.sync();
         assertThatThrownBy(() -> study.requireEditor("wrong", "192.0.2.1")).isInstanceOfSatisfying(CookieException.class,
@@ -578,9 +579,10 @@ class AlgorithmStudyTest {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study, new StudyEditors(study, editors, edits), mock(StudyReviews.class), auth,
                 new com.csstudy.backend.security.ClientAddress(false))).build();
         var edit = edit("가", "web", "");
-        mvc.perform(put("/api/v1/algorithm/problems/" + problem).header("X-Study-Code", "edit-code-1").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/v1/algorithm/problems/" + problem).contentType(MediaType.APPLICATION_JSON)
                 .content(notion.json.writeValueAsString(edit))).andExpect(status().isOk()).andExpect(jsonPath("$.solutions[0].codes[0].text").value("web"));
-        mvc.perform(get("/api/v1/algorithm")).andExpect(jsonPath("$.problems[0].solved[0]").value("가")).andExpect(jsonPath("$.editable").value(true));
+        mvc.perform(get("/api/v1/algorithm")).andExpect(jsonPath("$.problems[0].solved[0]").value("가")).andExpect(jsonPath("$.editable").value(true))
+                .andExpect(jsonPath("$.solutionEditable").value(true));
         assertThat(notion.shape(page)).contains("code:web");
 
         app.perform(get("/api/v1/algorithm")).andExpect(status().isServiceUnavailable());

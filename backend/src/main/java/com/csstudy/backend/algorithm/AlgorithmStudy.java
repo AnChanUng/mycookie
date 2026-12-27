@@ -42,7 +42,7 @@ import java.util.stream.Collectors;
 public class AlgorithmStudy {
 
     // starts: 스터디를 시작한 주차. 적혀 있지 않은 사람은 화면이 처음 푼 주차로 본다
-    record Overview(long version, boolean editable, List<String> members, List<Problem> problems, Map<String, Integer> starts) {}
+    record Overview(long version, boolean editable, boolean solutionEditable, List<String> members, List<Problem> problems, Map<String, Integer> starts) {}
     /** 노션과 맞춘 상태. problem은 마지막 확인이 실패한 까닭이고, 잘 됐으면 비어 있다 */
     record Status(Instant syncedAt, String problem, int pages, int skipped) {}
     record Problem(String id, String title, String url, String level, List<String> weeks, List<String> solved, List<String> written) {}
@@ -369,7 +369,7 @@ public class AlgorithmStudy {
         List<AlgorithmProblem> all = problems.findAll();
         List<Row> written = solutions.rows();
         Map<String, List<Row>> byProblem = written.stream().filter(s -> s.problemId() != null).collect(Collectors.groupingBy(Row::problemId));
-        Overview now = new Overview(at, editable(), members(all, written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
+        Overview now = new Overview(at, editable(), enabled(), members(all, written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
             List<Row> mine = byProblem.getOrDefault(p.getId(), List.of());
             return new Problem(p.getId(), p.getTitle(), p.getUrl(), p.getLevel(), Arrays.stream(p.getWeeks().split("\n")).filter(w -> !w.isBlank()).toList(),
                     mine.stream().filter(Row::solved).map(Row::member).distinct().sorted().toList(),
