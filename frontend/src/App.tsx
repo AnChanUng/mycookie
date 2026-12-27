@@ -7,6 +7,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Main from './pages/Main';
+const CookieTreePage = lazy(() => import('./pages/CookieTreePage'));
 const Landing = lazy(() => import('./pages/Landing'));
 import { RenewalNotice, RenewalShell } from './Renewal';
 import { MAINTENANCE } from './maintenance';
@@ -131,6 +132,7 @@ function App() {
         {/* 스터디 비밀 페이지: 머리말, 메뉴, 챗봇 없이 따로 떨어진 사이트처럼 연다. /algorithm으로 들어오면 주소창에는 알아보기 어려운 주소만 남긴다 */}
         <Route path="algorithm" element={<Navigate to="/x/a83d5e07c1" replace />} />
         <Route path="x/a83d5e07c1" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
+        <Route path="cookie-tree" element={<Suspense fallback={null}><CookieTreePage /></Suspense>} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
           {/* AI 학습 코치는 내렸다. 예전 주소는 첫 화면으로 보낸다 */}

@@ -2,7 +2,7 @@
 // 사람이 열면 React가 #root를 그대로 다시 그리므로 화면은 같고, 로봇은 자바스크립트 없이도 본문을 읽는다.
 //   node --import ./scripts/extensionless-loader.mjs scripts/prerender-seo.mjs
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor } from '../src/seo.ts';
+import { DEFAULT, PAGES, SITE_NAME, SITE_URL, seoFor, shareImage } from '../src/seo.ts';
 import { WEB_ESSENTIALS } from '../src/data/webEssentials.ts';
 import { CS_NOTES } from '../src/data/csNotes.ts';
 import { STUDY_CARDS, STUDY_CATEGORIES } from '../src/data/techStudyDeck.ts';
@@ -72,6 +72,10 @@ function page(path, override) {
     .replace(/(<meta name="twitter:title" content=")[^"]*/, `$1${esc(title)}`)
     .replace(/(<meta name="twitter:description" content=")[^"]*/, `$1${esc(description)}`)
     .replace('<div id="root"></div>', `<div id="root"><main class="seo-static">${body}${nav}</main></div>`);
+  if (path === '/cookie-tree') {
+    html = html.replaceAll(shareImage('/'), shareImage(path))
+      .replace(/(<meta property="og:image:alt" content=")[^"]*/, '$1' + esc(title));
+  }
   return html;
 }
 
