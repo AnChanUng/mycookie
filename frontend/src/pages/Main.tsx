@@ -10,6 +10,7 @@ import { continueTarget } from '../continueTarget';
 import HomeFieldArt from '../components/HomeFieldArt';
 import HomeReads, { HomeTicker } from '../components/HomeReads';
 import HomeReels from '../components/HomeReels';
+import { treeOnHome } from '../data/cookieTree';
 import './Main.css';
 
 // 마이쿠키 메인(2.0). 위에서부터 오늘의 한 줄 → 사이트 소개와 실시간 순위 → 흐르는 소식 →
@@ -123,6 +124,12 @@ export default function Main() {
 
       {/* 흐르는 소식: 새 기술블로그 글과 최근 패치노트 */}
       <HomeTicker />
+
+      {treeOnHome(now.getTime()) && <Link to="/cookie-tree" className="mn-cookie-tree">
+        <img src="/cookie/tree.webp" width="58" height="58" alt="" />
+        <span>새해 첫 일주일, 신입 백엔드 면접 쿠키 트리</span>
+        <LineIcon name="chevron" size={19} />
+      </Link>}
 
       <Section id="mn-fields" title="분야별로 골라 풀기">
         <div className="mn-fields">
