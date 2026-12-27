@@ -152,6 +152,7 @@ function Share() {
 }
 
 export default function CookieTreePage() {
+  const [wishCount, setWishCount] = useState(0);
   const [time, setTime] = useState(Date.now);
   const count = openCount(time);
   const ended = time >= TREE_NOTICE_END;
@@ -222,10 +223,22 @@ export default function CookieTreePage() {
           {action}
           <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </button>}
-        <TreeExtras />
+        <TreeExtras onWishCount={setWishCount} />
       </section>
       <div className={'ct-tree' + (complete ? ' ct-finished' : '')} role="group" aria-label="날짜별 면접 쿠키">
         <img className="ct-art" src="/cookie/tree.webp" fetchPriority="high" alt="" />
+        {wishCount > 0 && <svg className="ct-wish-lights" viewBox="0 0 100 100"
+          role="img" aria-label={'트리에 쌓인 소원 ' + wishCount + '개'}>
+          {Array.from({ length: Math.min(wishCount, 500) }, (_, index) => {
+            const row = Math.floor(index / 25);
+            const slot = (index * 7) % 25;
+            const width = 34 - row * 1.35;
+            const x = 50 + (slot / 24 * 2 - 1) * width;
+            const y = 78 - row * 2.8 + Math.sin(slot * 1.8 + row) * 1.2;
+            return <circle key={index} cx={x} cy={y} r={index % 5 === 0 ? 0.65 : 0.38}
+              fill={['#ffe795', '#fff9dc', '#ffc7d6', '#bdedff'][index % 4]} />;
+          })}
+        </svg>}
         <div className="ct-star" role="progressbar" aria-label="모은 쿠키" aria-valuenow={collected}
           aria-valuemin={0} aria-valuemax={COOKIES.length}>
           <div className="ct-silver" style={{ height: (1 - collected / COOKIES.length) * 100 + '%' }} />
