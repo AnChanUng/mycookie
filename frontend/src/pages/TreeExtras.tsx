@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import api from '../api';
 import LineIcon from '../components/LineIcon';
 
 const fortunes = [
@@ -15,32 +16,72 @@ function readWish() {
   try { return localStorage.getItem(wishKey) || ''; } catch { return ''; }
 }
 
+type WishBoard = { recent: string[]; mine: string };
+const wishesUrl = '/points/cookie-tree/wishes';
+
+function wishBrowserKey() {
+  const key = 'tree-wish-browser-2027';
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+    const created = crypto.randomUUID();
+    localStorage.setItem(key, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
 export default function TreeExtras() {
   const dialog = useRef<HTMLDialogElement>(null);
   const sound = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [panel, setPanel] = useState('wish');
-  const [wish, setWish] = useState(readWish);
-  const [text, setText] = useState(wish);
-  const [editing, setEditing] = useState(!wish);
+  const [browserKey] = useState(wishBrowserKey);
+  const [board, setBoard] = useState<WishBoard | null>(null);
+  const [text, setText] = useState(readWish);
+  const [busy, setBusy] = useState(false);
+  const [wishError, setWishError] = useState('');
   const [message, setMessage] = useState('');
   const [fortune, setFortune] = useState(() => Math.floor(Math.random() * fortunes.length));
   function open(kind: string) {
     setPanel(kind);
-    setText(wish);
-    setEditing(!wish);
     setMessage('');
     dialog.current.showModal();
+    if (kind === 'wish' && !busy) void loadWishes();
   }
-  function save(value: string) {
+  async function loadWishes() {
+    setBusy(true);
+    setWishError('');
     try {
-      if (value) localStorage.setItem(wishKey, value);
-      else localStorage.removeItem(wishKey);
-      setMessage('');
-    } catch { setMessage('이 창을 닫으면 소원이 사라져요.'); }
-    setWish(value);
-    setEditing(!value);
-    setText(value);
+      const { data } = await api.get<WishBoard>(wishesUrl, { headers: { 'X-Wish-Key': browserKey } });
+      setBoard(data);
+      setText(data.mine || readWish());
+    } catch {
+      setWishError('소원을 불러오지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function save(value: string) {
+    if (busy || !board) return;
+    setBusy(true);
+    setWishError('');
+    const config = { headers: { 'X-Wish-Key': browserKey } };
+    try {
+      const response = value
+        ? await api.put<WishBoard>(wishesUrl, { text: value }, config)
+        : await api.delete<WishBoard>(wishesUrl, config);
+      setBoard(response.data);
+      setText(response.data.mine);
+      try { localStorage.removeItem(wishKey); } catch { /* 기존 초안 삭제는 선택적이다. */ }
+    } catch (error) {
+      const response = (error as { response?: { status?: number; data?: { error?: string } } }).response;
+      setWishError(response?.status === 422 ? response.data?.error || '사용할 수 없는 표현이 있어요.'
+          : '소원을 저장하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
   }
   const enabled = useRef(true);
   useEffect(() => {
@@ -74,7 +115,7 @@ export default function TreeExtras() {
   }
   return <>
     <div className="ct-extras">
-      <button onClick={() => open('wish')}>☆ {wish ? '내 소원' : '소원 빌기'}</button>
+      <button onClick={() => open('wish')}>☆ 소원 빌기</button>
       <button onClick={() => open('fortune')}>✧ 새해 운세</button>
       <button data-tree-music="" aria-pressed={playing} onClick={toggleSound}>♫ 음악 {playing ? '끄기' : '켜기'}</button>
     </div>
@@ -85,17 +126,20 @@ export default function TreeExtras() {
         <button className="ct-close" aria-label="닫기" onClick={() => dialog.current.close()}><LineIcon name="close" /></button>
         <div className="ct-stamp" aria-hidden="true">★</div>
         {panel === 'wish' ? <>
-          <h2 id="extra-title">{editing ? '2027년, 어떤 소원을 빌까요?' : '별에 담은 내 소원'}</h2>
-          {editing ? <form onSubmit={e => { e.preventDefault(); if (text.trim()) save(text.trim()); }}>
-            <textarea value={text} maxLength={120} rows={3} aria-label="새해 소원" onChange={e => setText(e.target.value)} placeholder="올해 꼭 이루고 싶은 일은…" />
-            <p>이 브라우저에만 저장돼요. 공유 링크에는 소원이 담기지 않아요.</p>
-            <button className="ct-primary" disabled={!text.trim()}>별에 소원 담기</button>
-          </form> : <>
-            <p>{wish}</p>
-            <button className="ct-next" onClick={() => setEditing(true)}>수정</button>
-            <button className="ct-next" onClick={() => save('')}>지우기</button>
-          </>}
-          {message && <p role="status">{message}</p>}
+          <h2 id="extra-title">2027년, 어떤 소원을 빌까요?</h2>
+          {board && <form onSubmit={e => { e.preventDefault(); if (text.trim()) void save(text.trim()); }}>
+            <textarea value={text} maxLength={120} rows={3} aria-label="새해 소원" onChange={e => setText(e.target.value)} placeholder="올해 꼭 이루고 싶은 일은…" disabled={busy} />
+            <p>등록하면 누구나 소원을 볼 수 있어요. 이름과 연락처는 적지 말아 주세요. 등록한 브라우저에서 수정하거나 지울 수 있어요.</p>
+            <button className="ct-primary" disabled={busy || !text.trim() || text.trim() === board.mine}>{board.mine ? '공개 소원 수정' : '소원 공개하기'}</button>
+            {board.mine && <button type="button" className="ct-next" disabled={busy} onClick={() => void save('')}>내 소원 지우기</button>}
+          </form>}
+          {busy && <p role="status">소원을 불러오는 중이에요.</p>}
+          {wishError && <p role="alert">{wishError}</p>}
+          {!board && wishError && <button className="ct-next" onClick={() => void loadWishes()}>다시 불러오기</button>}
+          <h3>친구들의 소원</h3>
+          {board?.recent.length ? <ul className="ct-wish-list">
+            {board.recent.map((wish, i) => <li key={i}>{wish}</li>)}
+          </ul> : board && <p>아직 공개된 소원이 없어요.</p>}
         </> : <>
           <span className="ct-label">재미로 보는 2027년 운세</span>
           <h2 id="extra-title">{fortunes[fortune][0]}</h2>

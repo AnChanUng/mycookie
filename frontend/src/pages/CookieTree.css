@@ -282,3 +282,11 @@
   .ct-page .ct-share svg { width: 15px; }
 }
 @media (max-width: 355px) { .ct-share span { display: none; } }
+
+.ct-wish-list {
+  max-height: 12rem;
+  overflow: auto;
+  padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.ct-wish-list li + li { margin-top: 0.5rem; }
