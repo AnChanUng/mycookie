@@ -5,11 +5,7 @@
   <a href="https://www.instagram.com/mycookie.dev/">인스타그램</a>
 </p>
 
-<p align="center">
-  <a href="https://mycookie.dev">
-    <img src="docs/images/site-demo.webp" width="880" alt="마이쿠키 서비스 시연">
-  </a>
-</p>
+![마이쿠키 최종 발표 표지. 전공노트, 문제풀이, 자격증 일정 화면 미리보기](docs/presentations/cover.png)
 
 ## 시스템 아키텍처
 
@@ -21,11 +17,12 @@
   <a href="docs/README.md">전체 기술 문서</a>
 </p>
 
-<details>
-  <summary>발표 표지 미리보기</summary>
+## 서비스 시연
 
-  ![마이쿠키 최종 발표 표지. 전공노트, 문제풀이, 자격증 일정 화면 미리보기](docs/presentations/cover.png)
-
-</details>
+<p align="center">
+  <a href="https://mycookie.dev">
+    <img src="docs/images/site-demo.webp" width="880" alt="마이쿠키 서비스 시연">
+  </a>
+</p>
 
 <sub><a href="https://github.com/AnChanUng/mycookie/raw/refs/heads/master/docs/presentations/mycookie-final-project.pptx">발표 PPT</a>&emsp;<a href="https://raw.githubusercontent.com/AnChanUng/mycookie/master/docs/images/site-demo.webp">시연 영상</a></sub>
