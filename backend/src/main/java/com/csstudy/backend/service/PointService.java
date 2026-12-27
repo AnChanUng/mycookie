@@ -1,5 +1,7 @@
 package com.csstudy.backend.service;
 
+import com.csstudy.backend.entity.CookieTreeRun;
+import com.csstudy.backend.repository.CookieTreeRunRepository;
 import com.csstudy.backend.entity.Notification;
 import com.csstudy.backend.entity.PointAccount;
 import com.csstudy.backend.entity.PointHistory;
@@ -114,6 +116,8 @@ public class PointService {
     // earned가 0이면 오늘 이미 출석한 것이다(화면이 접속할 때마다 불러도 하루 한 번만 준다)
     public record Attend(long earned, int streak, long balance, boolean already) {}
 
+    private final CookieTreeRunRepository trees;
+    private final CookieTreeSchedule treeSchedule;
     private final PointAccountRepository accounts;
     private final UserRepository users;
     private final PointHistoryRepository history;
@@ -151,6 +155,50 @@ public class PointService {
         account.setAttendStreak(streak);
         credit(account, earned, PointHistory.Reason.ATTEND, memo);
         return new Attend(earned, streak, account.getBalance(), false);
+    }
+
+    public record TreeProgress(UUID id, int completed) {}
+    public record TreeReward(long earned, long balance, boolean already) {}
+
+    private CookieTreeRun lockedTree(UUID id) {
+        if (id == null) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+        return trees.findForUpdate(id).orElseThrow(() ->
+                new CookieException(CookieErrorCode.CONFLICT, "트리 기록을 찾지 못했어요. 첫 쿠키부터 다시 열어 주세요."));
+    }
+
+    @Transactional
+    public TreeProgress practiceCookie(UUID id, int day) {
+        if (day < 1 || day > treeSchedule.openCount())
+            throw new CookieException(CookieErrorCode.INVALID_REQUEST, "아직 열리지 않은 쿠키예요.");
+        CookieTreeRun run = id == null ? new CookieTreeRun() : lockedTree(id);
+        if (day > run.getCompleted() + 1)
+            throw new CookieException(CookieErrorCode.CONFLICT, "맨 아래 쿠키부터 차례로 완성해 주세요.");
+        if (day == run.getCompleted() + 1) {
+            run.setCompleted(day);
+            trees.save(run);
+        }
+        return new TreeProgress(run.getId(), run.getCompleted());
+    }
+
+    @Transactional
+    public TreeReward rewardTree(User user, UUID id) {
+        if (treeSchedule.openCount() < CookieTreeSchedule.TOTAL)
+            throw new CookieException(CookieErrorCode.CONFLICT, "12월 28일부터 받을 수 있어요.");
+        // 계정과 트리를 항상 같은 순서로 잠근다. 두 브라우저에서 동시에 요청해도 한 번만 적립한다.
+        PointAccount account = lock(user.getId());
+        if (trees.existsByRewardedUserId(user.getId()))
+            return new TreeReward(0, account.getBalance(), true);
+        if (treeSchedule.ended())
+            throw new CookieException(CookieErrorCode.CONFLICT, "쿠키 트리 보상 기간이 끝났어요.");
+        CookieTreeRun run = lockedTree(id);
+        if (run.getCompleted() != CookieTreeSchedule.TOTAL)
+            throw new CookieException(CookieErrorCode.CONFLICT, "쿠키를 일곱 개 모두 완성해 주세요.");
+        if (run.getRewardedUserId() != null)
+            throw new CookieException(CookieErrorCode.CONFLICT, "이 트리의 보상은 이미 지급됐어요.");
+        run.setRewardedUserId(user.getId());
+        long reward = 700L;
+        credit(account, reward, PointHistory.Reason.QUEST, "연말 면접 쿠키 트리 완성");
+        return new TreeReward(reward, account.getBalance(), false);
     }
 
     @Transactional

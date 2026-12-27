@@ -65,7 +65,7 @@
   text-shadow: 0 5px 24px #00104350;
 }
 .ct-intro h1 span { color: #ffda75; }
-.ct-intro p {
+.ct-intro > p {
   margin: clamp(18px, 3svh, 32px) 0 clamp(26px, 4.6svh, 48px);
   font-size: clamp(18px, 1.55vw, 24px);
   font-weight: 500;
@@ -86,6 +86,9 @@
   box-shadow: inset 0 2px 2px #fff7d4c9, 0 4px 0 #dd8f2c, 0 9px 26px #12084040;
   transition: transform .2s, filter .2s;
 }
+.ct-intro > p strong { color: #ffe082; }
+.ct-intro a.ct-primary { text-decoration: none; }
+.ct-balance { margin: 14px auto; font-weight: 700; color: #ffeaac; word-break: keep-all; }
 .ct-primary:hover { transform: translateY(-3px); filter: brightness(1.06); }
 .ct-primary:active { transform: translateY(2px); }
 .ct-clock { display: flex; justify-content: flex-start; margin: 20px 0 0 10px; font-weight: 550; font-size: 15px; color: #d7e4ff; }
@@ -224,7 +227,7 @@
   .ct-intro { padding: 0; text-align: center; }
   .ct-intro h1 { margin-top: 14px; font-size: clamp(40px, 11.4vw, 66px); line-height: 1.1; }
   .ct-date { padding: 3px 12px; font-size: 13px; }
-  .ct-intro p { margin: 14px 0 18px; font-size: clamp(16px, 4vw, 20px); line-height: 1.45; }
+  .ct-intro > p { margin: 14px 0 18px; font-size: clamp(16px, 4vw, 20px); line-height: 1.45; }
   .ct-page .ct-primary { font-size: 17px; min-height: 48px; padding: 0 24px; gap: 14px; }
   .ct-clock { justify-content: center; margin: 14px 0 0; font-size: 14px; }
   .ct-tree { width: min(100%, 50svh, 640px); min-width: min(335px, 100%); align-self: center; margin: 0; }
@@ -236,3 +239,16 @@
   .ct-snow, .ct-dialog, .ct-ornament, .ct-finished::before { animation: none; }
   .ct-page button, .ct-silver { transition: none; }
 }
+.ct-extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.ct-extras button, .ct-page .ct-share { background: #142e80ba; border: 1px solid #ffffff42; border-radius: 30px; padding: 10px 14px; font-size: 15px; font-weight: 650; }
+.ct-extras button:hover, .ct-extras button[aria-pressed=true] { color: #ffdf85; border-color: #ffdf85; }
+.ct-page .ct-share { width: auto; }
+.ct-sheet textarea { width: 100%; background: #f3f6ff; color: #162448; border-radius: 14px; font: inherit; padding: 14px; border: 1px solid #b9ccf5; resize: vertical; }
+.ct-sheet button:disabled { opacity: .6; cursor: default; }
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .ct-extras { justify-content: center; gap: 5px; margin-top: 16px; }
+  .ct-extras button, .ct-page .ct-share { padding: 9px; font-size: 13px; }
+  .ct-head { gap: 10px; width: 94%; }
+  .ct-page .ct-share svg { width: 15px; }
+}
+@media (max-width: 355px) { .ct-share span { display: none; } }

@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 // 포인트와 상점. 로그인한 본인 것만 본다
 @RestController
@@ -34,6 +35,19 @@ public class PointController {
     public PointService.History history(@RequestParam(required = false) Long before,
                                         @RequestParam(defaultValue = "all") String type, HttpServletRequest request) {
         return points.history(auth.requireUser(request), before, type);
+    }
+
+    public record CookieStep(UUID id, int day) {}
+    public record CookieClaim(UUID id) {}
+
+    @PostMapping("/cookie-tree/step")
+    public PointService.TreeProgress cookieStep(@RequestBody CookieStep step) {
+        return points.practiceCookie(step.id(), step.day());
+    }
+
+    @PostMapping("/cookie-tree/reward")
+    public PointService.TreeReward cookieReward(@RequestBody CookieClaim claim, HttpServletRequest request) {
+        return points.rewardTree(auth.requireUser(request), claim.id());
     }
 
     @PostMapping("/shop")
