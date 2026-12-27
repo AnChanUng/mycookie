@@ -41,7 +41,7 @@ assert.equal(cookieDate(1, true), '12월 27일 오후 10시');
 assert.equal(cookieDate(3, true), '12월 29일 오후 6시');
 assert.equal(cookieDate(7, true), '1월 1일 자정');
 assert.equal(openCount(Date.UTC(2027, 1, 1)), 7);
-assert.equal(treeOnHome(start - 1), false);
+assert.equal(treeOnHome(start - 1), true);
 assert.equal(treeOnHome(start), true);
 assert.equal(treeOnHome(end - 1), true);
 assert.equal(treeOnHome(end), false);

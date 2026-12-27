@@ -9,8 +9,8 @@ const releases = [
   '2027-01-01T00:00:00+09:00',
 ];
 export const cookieTime = (day: number) => Date.parse(releases[day - 1]);
-export const treeOnHome = (time: number) => time >= cookieTime(1)
-  && time < Date.parse('2027-01-02T00:00:00+09:00');
+export const TREE_NOTICE_END = Date.parse('2027-01-02T00:00:00+09:00');
+export const treeOnHome = (time: number) => time < TREE_NOTICE_END;
 
 export function cookieDate(day: number, withTime = false) {
   const iso = releases[day - 1];
