@@ -11,7 +11,7 @@ import { loadPrivate } from '../hooks/usePrivateDoc';
 import { PRIVATE_DOCS } from '../privateDocs';
 import {
   TECH_CATEGORIES, TECH_GROUPS, techGroupFor, groupPortfolioCards, RESUME_CATEGORY, PERSONAL_CATEGORY,
-  buildCards, experienceStacks, applyQuestionEdits, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth, visibleQuestions,
+  buildCards, applyQuestionEdits, practiceCards, countByCategory, filterCards, focusDeck, onlyDepth, visibleQuestions,
 } from '../data/interviewHub';
 import useChanungCompletion from '../hooks/useChanungCompletion';
 import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
@@ -56,7 +56,6 @@ export default function InterviewHubPage({ back, extras = null }: { back?; extra
     return () => { alive = false; };
   }, []);
   useEffect(() => load(), [load]);
-  const stacks = state.status === 'ready' ? experienceStacks(state.docs['resume-deck']) : [];
   // 면접준비 방법은 질문 자료와 따로 읽는다. 질문 자료가 없거나 못 읽어도 준비 방법은 열 수 있게 한다
   const [params] = useSearchParams();
   const methodOnly = state.status === 'empty' || state.status === 'error';
@@ -67,12 +66,6 @@ export default function InterviewHubPage({ back, extras = null }: { back?; extra
       <Link to={back.to} className="back-link">{back.label}</Link>
       <h1>면접 준비</h1>
       {extras}
-      {stacks.length > 0 && <dl className="ih-experience-stacks" aria-label="경험별 기술 스택">
-        {stacks.map(({ name, technologies }) => <div className="ih-experience-stack" key={name}>
-          <dt>{name}</dt>
-          <dd>{technologies.join(', ')}</dd>
-        </div>)}
-      </dl>}
     </header>
     <TodayGlossary />
     {state.status === 'loading' && <p role="status">질문을 불러오는 중…</p>}
