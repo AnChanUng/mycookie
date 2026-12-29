@@ -102,6 +102,11 @@ function NewsRedirect() {
   return <Navigate to={`/tech-blogs?${next}`} replace />;
 }
 
+function AlgorithmStudyRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={'/rhino' + search + hash} replace />;
+}
+
 function App() {
   if (MAINTENANCE) return (
     <BrowserRouter>
@@ -129,8 +134,10 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
-        {/* 공개 스터디 링크 */}
-        <Route path="x/a83d5e07c1" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
+        {/* 기존 공유 주소에서도 라이노 스터디를 열 수 있게 한다. */}
+        <Route path="algorithm" element={<AlgorithmStudyRedirect />} />
+        <Route path="x/a83d5e07c1" element={<AlgorithmStudyRedirect />} />
+        <Route path="rhino" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
         <Route path="cookie-tree" element={<Suspense fallback={null}><CookieTreePage /></Suspense>} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
