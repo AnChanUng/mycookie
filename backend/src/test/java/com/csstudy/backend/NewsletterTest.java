@@ -262,6 +262,8 @@ class NewsletterTest {
         // 메일용 설명을 쓴 질문(백엔드 신입 면접에 자주 나오는 질문)이 1일부터 순서대로 나온다
         assertThat(basicQuestions.forDay(1).file()).isEqualTo("spring/15-dependency-injection.md");
         assertThat(basicQuestions.forDay(2).file()).isEqualTo("database/08-transaction.md");
+        assertThat(basicQuestions.forDay(1).question()).contains("배포 직후");
+        assertThat(basicQuestions.forDay(2).question()).contains("타임아웃");
         assertThat(basicQuestions.size()).isGreaterThanOrEqualTo(80);
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (int day = 1; day <= basicQuestions.size(); day++) assertThat(seen.add(basicQuestions.forDay(day).file())).as("%d일 질문이 겹침", day).isTrue();

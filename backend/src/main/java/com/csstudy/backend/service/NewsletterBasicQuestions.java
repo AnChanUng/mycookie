@@ -25,7 +25,7 @@ public class NewsletterBasicQuestions {
     public record FollowUp(String q, String a) {}
 
     // 메일용으로 따로 쓴 설명. explanation은 문단 목록, blogKeywords는 실무 사례 글을 고를 때 제목에서 찾을 말
-    public record Written(String file, String answer, List<String> explanation, String pitfall,
+    public record Written(String file, String question, String answer, List<String> explanation, String pitfall,
                           List<FollowUp> followUps, List<String> blogKeywords) {}
 
     /**
@@ -124,7 +124,8 @@ public class NewsletterBasicQuestions {
         String id = category + "/" + name;
         Written w = byFile.get(id);
         if (w != null) {
-            return new Parsed(new BasicQuestion(id, title, category, question, w.answer(), List.copyOf(w.explanation()), w.pitfall(), "",
+            String mailQuestion = w.question() == null || w.question().isBlank() ? question : w.question();
+            return new Parsed(new BasicQuestion(id, title, category, mailQuestion, w.answer(), List.copyOf(w.explanation()), w.pitfall(), "",
                     List.copyOf(w.followUps()), List.copyOf(keywords), List.copyOf(w.blogKeywords())), difficulty);
         }
         if (answer.isEmpty()) return null;
