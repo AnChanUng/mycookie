@@ -135,7 +135,6 @@ function App() {
       <ScrollToTop />
       <Routes>
         {/* 기존 공유 주소에서도 라이노 스터디를 열 수 있게 한다. */}
-        <Route path="algorithm" element={<AlgorithmStudyRedirect />} />
         <Route path="x/a83d5e07c1" element={<AlgorithmStudyRedirect />} />
         <Route path="rhino" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
         <Route path="cookie-tree" element={<Suspense fallback={null}><CookieTreePage /></Suspense>} />
