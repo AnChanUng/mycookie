@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 // 코딩테스트 스터디 방으로 보내는 Mattermost 알림. channel에 방(주소의 마지막 부분)을 적으면 켜지고, 웹훅은 운영 알림 것을 같이 쓴다.
@@ -35,6 +36,26 @@ public class StudyNotifier {
         send(done >= total && total > 0
                 ? "🎉 **" + plain(title) + "** 모두 풀었어요! (" + done + "/" + total + "명)"
                 : "✅ " + plain(member) + "님이 **" + plain(title) + "** 문제를 풀었어요 (" + done + "/" + total + "명)");
+    }
+
+    record WeeklyProgress(String name, int solved, int total) {}
+
+    boolean configured() { return !webhookUrl.isEmpty(); }
+
+    void weekly(int week, List<WeeklyProgress> progress, String unavailable) {
+        StringBuilder text = new StringBuilder("오늘은 알고리즘 스터디 하는날입니다.");
+        if (week == 0) {
+            text.append("\n").append(unavailable);
+        } else {
+            text.append("\n\n**이번 주 현황 (").append(week).append("주차)**");
+            for (WeeklyProgress row : progress) {
+                long percent = row.total() == 0 ? 0 : Math.round(row.solved() * 100.0 / row.total());
+                text.append("\n- ").append(plain(row.name())).append(" ").append(row.solved())
+                        .append("/").append(row.total()).append("문제 (").append(percent).append("%)");
+            }
+        }
+        text.append("\n\n[라이노 스터디](https://mycookie.dev/rhino)");
+        send(text.toString());
     }
 
     private static String plain(String text) {

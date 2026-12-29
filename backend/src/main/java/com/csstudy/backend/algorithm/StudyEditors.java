@@ -40,7 +40,7 @@ class StudyEditors {
     AlgorithmStudy.Detail save(Long userId, String problemId, AlgorithmStudy.Edit edit) {
         AlgorithmEdit before = before(problemId, edit);
         AlgorithmStudy.Detail saved = study.save(problemId, edit);
-        // 노션에는 이미 들어갔으니, 기록을 남기다 실패해도 저장이 안 된 것처럼 알리지 않는다
+        // 웹에 이미 저장했으니, 기록을 남기다 실패해도 저장이 안 된 것처럼 알리지 않는다
         try {
             String member = edit.member().strip();
             if (before != null && !recorded(before)) edits.save(before);

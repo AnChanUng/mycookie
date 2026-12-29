@@ -1,7 +1,7 @@
 // 알고리즘 스터디를 주차별, 사람별로 나누는 규칙과 숨긴 주소를 확인한다(이름은 예시 값, 네트워크는 쓰지 않는다)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { everyoneSolved, fromCode, groupByWeek, dropCode, keepSharedCode, peopleOf, problemWeeks, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, storeCode, storedCode, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
+import { everyoneSolved, fromCode, groupByWeek, dropCode, keepSharedCode, peopleOf, problemWeeks, semesterOf, studySemesterProgress, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, storeCode, storedCode, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
 import { seoFor, sitemapPaths } from '../src/seo.ts';
 
 const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
@@ -27,6 +27,10 @@ assert.deepEqual(progressOf({ problems, starts: { 가: 3 } }, '가'), { start: 3
 assert.deepEqual(progressOf({ problems, starts: { 나: 5 } }, '나'), { start: 5, total: 2, solved: 0, before: 1, rate: 0 }, '시작 전 주차를 나중에 푼 것은 비율에 넣지 않는다');
 assert.deepEqual(progressOf({ problems }, '전'), { start: 2, total: 4, solved: 2, before: 0, rate: 50 }, '적혀 있지 않으면 처음 푼 주차부터');
 assert.equal(progressOf({ problems }, '새 사람').start, null);
+assert.deepEqual([[], ['17주차'], ['Week 18'], ['19주차'], ['17주차', '18주차']].map(weeks => semesterOf({ weeks })), [1, 1, 2, 2, 2]);
+assert.deepEqual(studySemesterProgress([problem('a', ['18주차']), problem('b', ['18주차'], ['가'])], '가'), { solved: 1, total: 2, rate: 50 });
+assert.deepEqual(studySemesterProgress([problem('a', ['18주차'])], '새 사람'), { solved: 0, total: 1, rate: 0 });
+assert.equal(new URLSearchParams(studyLink({ semester: 1 }).split('?')[1]).get('s'), '1');
 
 const code = (language, text) => ({ id: 'c', language, text, label: '' });
 assert.deepEqual([undefined, code('javascript', ' \n'), code('javascript', 'x'), code('python', '')].map(startLanguage), ['java', 'java', 'javascript', 'python']);
@@ -49,7 +53,7 @@ assert.equal(new Set(codes).size, codes.length, '짧은 코드가 겹친다');
 assert.equal(seoFor('/algo').index, true, '기존 /algo는 그대로 검색에 연다');
 for (const path of ['/algorithm', '/x/a83d5e07c1', STUDY_PATH]) assert.ok(!sitemapPaths().includes(path));
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-assert.ok(['algorithm', 'x/a83d5e07c1'].every(path => app.includes(`path="${path}" element={<AlgorithmStudyRedirect />}`)) && app.includes(`path="${STUDY_PATH.slice(1)}"`), '기존 링크를 새 주소로 연결한다');
+assert.ok(!app.includes('path="algorithm"') && ['x/a83d5e07c1'].every(path => app.includes(`path="${path}" element={<AlgorithmStudyRedirect />}`)) && app.includes(`path="${STUDY_PATH.slice(1)}"`), '공유 링크만 기존 주소에서 연결한다');
 // 링크로 온 코드는 쓰던 코드를 덮지 않고, 쓰던 코드가 틀렸을 때만 쓴다
 const kept = new Map();
 globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };

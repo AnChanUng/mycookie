@@ -25,8 +25,8 @@ public class NewsletterBasicQuestions {
     public record FollowUp(String q, String a) {}
 
     // 메일용으로 따로 쓴 설명. explanation은 문단 목록, blogKeywords는 실무 사례 글을 고를 때 제목에서 찾을 말
-    public record Written(String file, String answer, List<String> explanation, String pitfall,
-                          List<FollowUp> followUps, List<String> blogKeywords) {}
+    public record Written(String file, String question, String answer, List<String> explanation, String pitfall,
+                          List<FollowUp> followUps, List<String> blogKeywords, String title, boolean inPlace) {}
 
     /**
      * shortAnswer: 30초 답변. explanation: 마크다운 문단 목록. pitfall: 자주 하는 실수(쓴 설명에만 있다).
@@ -44,6 +44,7 @@ public class NewsletterBasicQuestions {
     private static final int DETAIL_LIMIT = 2200;
 
     private final List<BasicQuestion> questions;
+    private final java.util.Set<String> inPlaceFiles;
 
     public NewsletterBasicQuestions(ObjectMapper json) throws IOException {
         List<Written> written;
@@ -52,6 +53,7 @@ public class NewsletterBasicQuestions {
         }
         Map<String, Written> byFile = new LinkedHashMap<>();
         for (Written w : written) byFile.put(w.file(), w);
+        inPlaceFiles = written.stream().filter(Written::inPlace).map(Written::file).collect(java.util.stream.Collectors.toUnmodifiableSet());
         Resource[] files = new PathMatchingResourcePatternResolver().getResources("classpath*:content/**/*.md");
         Map<String, List<Parsed>> byCategory = new LinkedHashMap<>();
         for (String category : CATEGORY_ORDER) byCategory.put(category, new ArrayList<>());
@@ -70,20 +72,25 @@ public class NewsletterBasicQuestions {
         for (Written w : written) {
             BasicQuestion q = all.get(w.file());
             if (q == null) throw new IllegalStateException("학습 메일 설명의 문제 파일이 없습니다: " + w.file());
-            mixed.add(q);
+            if (!w.inPlace()) mixed.add(q);
         }
         for (int round = 0; ; round++) {
             boolean any = false;
             for (List<Parsed> list : byCategory.values()) {
                 if (round < list.size()) {
                     any = true;
-                    if (!byFile.containsKey(list.get(round).question.file())) mixed.add(list.get(round).question);
+                    BasicQuestion q = list.get(round).question;
+                    if (!byFile.containsKey(q.file()) || inPlaceFiles.contains(q.file())) mixed.add(q);
                 }
             }
             if (!any) break;
         }
         this.questions = List.copyOf(mixed);
         if (questions.isEmpty()) throw new IllegalStateException("학습 메일에 쓸 기본 질문(content/*.md)이 없습니다");
+    }
+
+    boolean isReplacement(BasicQuestion question) {
+        return inPlaceFiles.contains(question.file());
     }
 
     public int size() {
@@ -124,7 +131,8 @@ public class NewsletterBasicQuestions {
         String id = category + "/" + name;
         Written w = byFile.get(id);
         if (w != null) {
-            return new Parsed(new BasicQuestion(id, title, category, question, w.answer(), List.copyOf(w.explanation()), w.pitfall(), "",
+            String mailQuestion = w.question() == null || w.question().isBlank() ? question : w.question();
+            return new Parsed(new BasicQuestion(id, w.title() == null ? title : w.title(), category, mailQuestion, w.answer(), List.copyOf(w.explanation()), w.pitfall(), "",
                     List.copyOf(w.followUps()), List.copyOf(keywords), List.copyOf(w.blogKeywords())), difficulty);
         }
         if (answer.isEmpty()) return null;

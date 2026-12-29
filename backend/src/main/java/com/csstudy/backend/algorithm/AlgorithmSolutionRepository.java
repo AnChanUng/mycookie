@@ -21,5 +21,8 @@ interface AlgorithmSolutionRepository extends JpaRepository<AlgorithmSolution, S
     @Query("select s.id from AlgorithmSolution s where s.notionMark is null and s.syncedAt < :before")
     List<String> notionOnlyIdsBefore(Instant before);
 
+    @Query("select s.id from AlgorithmSolution s where s.pendingBase is not null order by s.id")
+    List<String> pendingIds();
+
     boolean existsByProblemIdAndMemberAndAnnouncedTrue(String problemId, String member);
 }

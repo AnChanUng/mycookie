@@ -405,6 +405,7 @@ public class NewsletterService {
 
     // 오늘의 질문의 전체 답을 볼 사이트 주소. 문제를 못 찾으면 과목 목록으로 보낸다
     private String questionUrl(NewsletterBasicQuestions.BasicQuestion basic) {
+        if (basicQuestions.isReplacement(basic)) return baseUrl + "/backend-interview";
         return questions.findFirstByTitleAndCategorySlug(basic.title(), basic.category())
                 .map(q -> baseUrl + "/question/" + q.getId())
                 .orElse(baseUrl + "/category/" + basic.category());
