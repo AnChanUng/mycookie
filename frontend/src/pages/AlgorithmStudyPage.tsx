@@ -10,8 +10,8 @@ import SplashReady from '../components/SplashReady';
 import { applySeo, writeHead } from '../seo';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, progressOf, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, dropCode, keepSharedCode, sharedCode, storeCode, storedCode } from '../algorithmStudy';
-import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudyReview, StudySolution } from '../algorithmStudy';
+import { LANGUAGES, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, percentSolved, semesterOf, studySemesterProgress, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, dropCode, keepSharedCode, sharedCode, storeCode, storedCode } from '../algorithmStudy';
+import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudySemester, StudyReview, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
 // 알고리즘 스터디 풀이. 목록은 주차별로 누가 풀었는지, 문제를 누르면 사람별 코드를 나란히 본다.
@@ -19,7 +19,7 @@ import './AlgorithmStudyPage.css';
 const POLL_MS = 5000;
 const NAME_KEY = 'study-name';
 const problemUrl = (id: string) => `/algorithm/problems/${encodeURIComponent(id)}`;
-const problemPath = (problem: StudyProblem, values: { week?: string; who?: string }) => studyLink({ ...values, problem: problem.id });
+const problemPath = (problem: StudyProblem, values: { week?: string; who?: string }) => studyLink({ ...values, problem: problem.id, semester: semesterOf(problem) });
 
 // 편집 코드를 실어 보낸다. 기억한 코드가 맞지 않으면 지우고, 링크로 받아 둔 코드가 있으면 그것으로 한 번 더 보낸다
 async function withCode<T>(code: string, request: (headers: Record<string, string>) => Promise<T>): Promise<T> {
@@ -102,10 +102,17 @@ function StudyApp() {
 
   if (failed) return <Failed status={failed} retry={() => { setFailed(0); setAttempt(n => n + 1); }} />;
   if (!study) return <Loading />;
-  if (!code) return params.get('v') ? <PeopleList study={study} /> : <ProblemList study={study} reviews={reviewCounts} />;
+  const semesterParam = params.get('s');
+  const linkedWeek = fromCode(params.get('w'), groupByWeek(study.problems).map(group => group.week));
+  const linkedSemester = linkedWeek ? semesterOf({ weeks: [linkedWeek] }) : null;
+  const semester: StudySemester = semesterParam === '1' ? 1 : semesterParam === '2' ? 2
+    : linkedSemester ?? (study.problems.some(problem => semesterOf(problem) === 2) ? 2 : 1);
+  const scopedStudy = { ...study, problems: study.problems.filter(problem => semesterOf(problem) === semester) };
+  if (!code) return params.get('v') ? <PeopleList study={scopedStudy} semester={semester} />
+    : <ProblemList key={semester} study={scopedStudy} reviews={reviewCounts} semester={semester} />;
   const problem = study.problems.find(p => p.id === fromCode(code, study.problems.map(x => x.id)));
   if (!problem) return <div className="empty"><p>이 문제를 찾지 못했어요.</p><Link className="as-btn" to={studyLink({})}>목록으로</Link></div>;
-  return <ProblemView key={problem.id} study={study} problem={problem} live={live} />;
+  return <ProblemView key={problem.id} study={{ ...study, problems: study.problems.filter(item => semesterOf(item) === semesterOf(problem)) }} problem={problem} live={live} />;
 }
 
 const Loading = () => <div className="loading"><div className="loading-spinner" />불러오는 중...</div>;
@@ -113,14 +120,16 @@ function Failed({ status, retry }: { status: number; retry: () => void }) {
   return <div className="empty"><p>{status === 503 ? '아직 준비 중이에요.' : '풀이를 불러오지 못했어요.'}</p><button type="button" className="as-btn" onClick={retry}>다시 불러오기</button></div>;
 }
 
-function StudyTop({ people }: { people: boolean }) {
+function StudyTop({ people, semester }: { people: boolean; semester: StudySemester }) {
   return <header className="as-top"><h1>알고리즘 스터디</h1><span>SSAFY 16기</span><nav className="as-seg" aria-label="스터디">
-    <Link to={studyLink({})} className={people ? '' : 'on'} aria-current={people ? undefined : 'page'}>문제</Link>
-    <Link to={studyLink({ people: true })} className={people ? 'on' : ''} aria-current={people ? 'page' : undefined}>사람별</Link>
+    <Link to={studyLink({ semester })} className={people ? '' : 'on'} aria-current={people ? undefined : 'page'}>문제</Link>
+    <Link to={studyLink({ people: true, semester })} className={people ? 'on' : ''} aria-current={people ? 'page' : undefined}>사람별</Link>
+  </nav><nav className="as-seg as-semesters" aria-label="학기">
+    {([1, 2] as const).map(term => <Link key={term} to={studyLink({ semester: term, people })} className={term === semester ? 'on' : ''} aria-current={term === semester ? 'page' : undefined}>{term}학기</Link>)}
   </nav></header>;
 }
 
-function ProblemList({ study, reviews }: { study: Study; reviews: Record<string, number> }) {
+function ProblemList({ study, reviews, semester }: { study: Study; reviews: Record<string, number>; semester: StudySemester }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [platform, setPlatform] = useState('');
@@ -128,7 +137,7 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
   const { members, problems } = study;
   const groups = groupByWeek(problems);
   const week = fromCode(params.get('w'), groups.map(g => g.week)), who = fromCode(params.get('m'), members);
-  const change = (next: { week?: string; who?: string }) => navigate(studyLink({ week, who, ...next }), { replace: true });
+  const change = (next: { week?: string; who?: string }) => navigate(studyLink({ week, who, semester, ...next }), { replace: true });
   // 최근 주차부터 한 번씩만. 주차가 둘인 문제는 앞선 주차 자리에 둔다
   const ordered = [...new Set(groups.flatMap(g => g.problems))];
   const platforms = [...new Set(problems.map(p => platformOf(p).name).filter(Boolean))].sort();
@@ -137,7 +146,7 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
     && (!find || `${p.title} ${cleanTitle(p)} ${platformOf(p).number}`.toLowerCase().includes(find)));
 
   return <div className="as-page fade-in">
-    <StudyTop people={false} />
+    <StudyTop people={false} semester={semester} />
     <div className="as-filters">
       <select aria-label="플랫폼" value={platform} onChange={e => setPlatform(e.target.value)}><option value="">전체 플랫폼</option>{platforms.map(x => <option key={x}>{x}</option>)}</select>
       <select aria-label="주차" value={week} onChange={e => change({ week: e.target.value })}><option value="">전체 주차</option>{groups.map(g => <option key={g.week}>{g.week}</option>)}</select>
@@ -149,6 +158,7 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
       <div className="as-row head" aria-hidden="true"><span>문제</span><span>플랫폼</span><span>주차</span><span>푼 사람</span><span>인원</span><span>리뷰</span></div>
       {list.map(p => {
         const { name, number } = platformOf(p);
+        const done = solvedCount(p, members);
         return <div key={p.id} className="as-row">
           <Link className="as-title" to={problemPath(p, { week, who: '' })}>{cleanTitle(p) || '제목 없음'}</Link>
           <span className="as-where">{name && <code>{name} {number}</code>}</span>
@@ -157,7 +167,7 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
             const ok = p.solved.includes(person);
             return <Link key={person} className={ok ? `as-face ok ${colorOf(members, person)}` : 'as-face'} title={person} to={problemPath(p, { week, who: person })} aria-label={`${person}, ${ok ? '풀었음' : '아직'}`}>{shortName(person)}</Link>;
           })}</span>
-          <b className="as-count">{solvedCount(p, members)} / {members.length}</b>
+          <b className="as-count">{done} / {members.length} <small>{percentSolved(done, members.length)}%</small></b>
           <span className="as-reviews"><span className="sr-only">리뷰 </span>{reviews[p.id] || 0}</span>
         </div>;
       })}
@@ -166,30 +176,30 @@ function ProblemList({ study, reviews }: { study: Study; reviews: Record<string,
   </div>;
 }
 
-function PeopleList({ study }: { study: Study }) {
+function PeopleList({ study, semester }: { study: Study; semester: StudySemester }) {
   const { members, problems } = study;
   const groups = groupByWeek(problems), latest = groups[0];
   const weeks = groups.filter(g => /^\d+주차$/.test(g.week)).reverse();
   const newest = [...new Set(groups.flatMap(g => g.problems))];
   return <div className="as-page fade-in">
-    <StudyTop people />
+    <StudyTop people semester={semester} />
     <div className="as-cards">{members.map(name => {
       const solved = newest.filter(p => p.solved.includes(name)), now = latest?.problems.filter(p => p.solved.includes(name)).length || 0;
-      const { start, total, solved: count, before, rate } = progressOf(study, name);
+      const { total, solved: count, rate } = studySemesterProgress(problems, name);
       return <section key={name} className={`as-card ${colorOf(members, name)}`} aria-label={name}>
         <header>
           <div><h2>{name}</h2>{latest && <p className={now === latest.problems.length ? 'done' : ''}>{latest.week} {now} / {latest.problems.length}</p>}
-            {start !== null && <span>{start}주차부터 {count} / {total}</span>}{before > 0 && <span>앞 주차 +{before}</span>}</div>
-          <div className="as-ring" style={{ '--rate': `${rate}%` } as CSSProperties} role="img" aria-label={`${start === null ? '' : `${start}주차부터 `}${total}문제 중 ${count}문제, ${rate}%`}><b>{count}</b><small>{rate}%</small></div>
+            <span>{semester}학기 {count} / {total}문제</span></div>
+          <div className="as-ring" style={{ '--rate': `${rate}%` } as CSSProperties} role="img" aria-label={`${semester}학기 ${total}문제 중 ${count}문제, ${rate}%`}><b>{count}</b><small>{rate}%</small></div>
         </header>
         <div className="as-grid" role="group" aria-label={`${name} 주차별 풀이`}>{weeks.map(g => {
           const label = `${g.week} ${g.problems.filter(p => p.solved.includes(name)).length} / ${g.problems.length}`;
-          return <Link key={g.week} className={start !== null && parseInt(g.week, 10) < start ? 'early' : ''} to={studyLink({ week: g.week })} title={label} aria-label={label}>
+          return <Link key={g.week} to={studyLink({ week: g.week, semester })} title={label} aria-label={label}>
             {g.problems.map(p => <i key={p.id} className={p.solved.includes(name) ? 'ok' : ''} />)}<span>{parseInt(g.week, 10)}</span>
           </Link>;
         })}</div>
         {solved.length > 0 && <ul aria-label="최근 푼 문제">{solved.slice(0, 3).map(p => <li key={p.id}><Link to={problemPath(p, { week: '', who: name })}><b>{cleanTitle(p)}</b><span>{problemWeeks(p)[0]}</span></Link></li>)}</ul>}
-        <Link className="as-more" to={studyLink({ who: name })}>푼 문제 모두 보기 →</Link>
+        <Link className="as-more" to={studyLink({ who: name, semester })}>푼 문제 모두 보기 →</Link>
       </section>;
     })}</div>
   </div>;
@@ -263,7 +273,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
   const pick = (name: string) => navigate(problemPath(problem, { week, who: name }), { replace: true });
 
   return <div className="as-page fade-in">
-    <Link to={studyLink({ week })} className="back-link">← 문제 목록</Link>
+    <Link to={studyLink({ week, semester: semesterOf(problem) })} className="back-link">← 문제 목록</Link>
     <header className="as-head">
       <h1>{cleanTitle(problem) || '제목 없음'}</h1>
       {platform.name && <code>{platform.name} {platform.number}</code>}

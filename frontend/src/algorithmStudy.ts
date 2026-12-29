@@ -33,6 +33,20 @@ export function problemWeeks(problem: Pick<StudyProblem, 'weeks'>): string[] {
   return weeks.length ? weeks : [NO_WEEK];
 }
 // 최근 주차부터, 숫자가 없는 이름은 그 뒤, 주차가 없는 문제는 맨 끝
+export type StudySemester = 1 | 2;
+export const SECOND_SEMESTER_WEEK = 18;
+
+export function semesterOf(problem: Pick<StudyProblem, 'weeks'>): StudySemester {
+  return problemWeeks(problem).some(week => weekNumber(week) >= SECOND_SEMESTER_WEEK) ? 2 : 1;
+}
+
+export function studySemesterProgress(problems: StudyProblem[], member: string) {
+  const solved = problems.filter(problem => problem.solved.includes(member)).length;
+  return { solved, total: problems.length, rate: percentSolved(solved, problems.length) };
+}
+
+export const percentSolved = (solved: number, total: number) => total ? Math.round(solved / total * 100) : 0;
+
 export function compareWeeks(a: string, b: string) {
   return Number(a === NO_WEEK) - Number(b === NO_WEEK) || weekNumber(b) - weekNumber(a) || a.localeCompare(b, 'ko');
 }
@@ -102,12 +116,13 @@ export function shortCode(value: string) {
   for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(36);
 }
-export function studyLink({ week = '', who = '', problem = '', people = false }: { week?: string; who?: string; problem?: string; people?: boolean }) {
+export function studyLink({ week = '', who = '', problem = '', people = false, semester }: { week?: string; who?: string; problem?: string; people?: boolean; semester?: StudySemester }) {
   const q = new URLSearchParams();
   if (problem) q.set('p', shortCode(problem));
   if (week) q.set('w', shortCode(week));
   if (who) q.set('m', shortCode(who));
   if (people) q.set('v', '1');
+  if (semester) q.set('s', String(semester));
   return q.size ? `${STUDY_PATH}?${q}` : STUDY_PATH;
 }
 export const fromCode = (code: string | null, values: string[]) => (code && values.find(v => shortCode(v) === code)) || '';
