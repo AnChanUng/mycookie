@@ -176,3 +176,74 @@ function schedule(key: string, delay: number): void {
 
 ### 한 줄 요약
 **브라우저는 웹페이지를 실행하는 프로그램이고, localStorage는 그 브라우저의 저장 공간이다. 마이쿠키는 기록을 로컬에 먼저 저장한 뒤 서버 전송을 예약하고, 서버에서 기기별 기록을 안전하게 병합한다.**
+
+## 8. 학습 기록 동시 저장과 기기 간 동기화
+
+같은 계정으로 휴대폰에서 1번, PC에서 2번을 풀었다고 가정한다. 두 기기는 각자 가진 문제집 기록을 보낸다. 서버는 같은 계정의 저장을 순서대로 처리하고, 뒤 요청이 앞 요청의 결과를 읽은 뒤 문항별로 합쳐서 **1번과 2번을 모두 남긴다.**
+
+### 8.1 화면에서 언제 저장을 시작하나
+
+- **연습 모드**에서는 답을 확정할 때 `Quiz.tsx`의 `onPractice`를 거쳐 `CompanyExam.tsx`의 `recordPractice(qid, correct)`가 호출된다. `qid`는 문항 ID, `correct`는 정오답이다. `recordPractice`는 해당 문항의 기록을 갱신하는 함수를 `save`에 넘긴다.
+- **시험 모드**는 **제출하고 채점**을 누를 때 `finish`가 채점 결과와 응시 이력을 모아 `save`를 호출한다. 연습 모드에서도 **결과 보기**로 `finish`가 실행된다. **다음** 버튼은 문항 이동만 한다.
+- `company`는 저장 대상 문제집 키다. `CompanyExam`에서는 문제집 정보 객체의 `company.key`를 `useExamProgress`에 전달한다.
+
+### 8.2 브라우저 저장과 서버 전송 예약
+
+`useExamProgress.ts`의 `save`는 기존 기록에 방금 푼 문항의 결과를 반영해 `next`를 만든다. `writeLocal(company, null, next)`는 `JSON.stringify`로 변환한 문제집 기록을 `localStorage`의 `exam-progress:<문제집 키>`에 쓴다. 이어서 `pushRemote(company, next)`로 서버 전송을 예약하고 화면 상태를 갱신한다.
+
+```text
+recordPractice → save → writeLocal
+                     → pushRemote → enqueue → schedule
+                                               ↓ 기본 1.5초
+                                             flush → api.put
+```
+
+- `enqueue`는 로그인 계정과 문제집을 기준으로 최신 기록을 `pending`에 넣고 대기열을 브라우저에도 보관한다.
+- `schedule`은 `setTimeout`으로 타이머를 건다. 같은 문제집을 이어서 풀어 기존 타이머가 남아 있으면 취소하고 다시 예약한다. 예를 들어 1번을 풀고 1초 뒤 2번을 풀면, 다시 1.5초를 기다린 뒤 두 문항이 들어 있는 기록을 보낸다.
+- 타이머가 끝나면 `flush`를 호출한다. 같은 브라우저에서 같은 계정·문제집의 요청이 전송 중이면 앞 요청이 끝나기를 기다린다. 일시적인 실패에는 재시도하고, 재연결 등으로 대기열을 다시 처리할 수 있다.
+- 실제 전송은 `sync.ts`의 `api.put(`/exam/progress/${company}`, …)`다. HTTP 본문은 `{ data: JSON.stringify(entry.data) }`이고 헤더에 로그인 토큰을 담는다.
+
+### 8.3 URL을 받는 백엔드
+
+`ExamController.java`에서 클래스의 `@RequestMapping("/api/v1/exam")`과 메서드의 `@PutMapping("/progress/{company}")`가 합쳐져 **`PUT /api/v1/exam/progress/{company}`**가 된다.
+
+- `@PathVariable String company`는 URL의 문제집 키다.
+- `@RequestBody Map<String, Object> body`는 요청 본문이다. `body.get("data")`로 JSON 문자열을 꺼낸다.
+- `HttpServletRequest request`에는 인증 헤더 등 HTTP 요청 정보가 들어 있다. `authService.requireUser(request)`는 `currentUser(request)`의 결과에서 사용자를 꺼내고, 사용자가 없으면 인증 예외를 던진다.
+- 컨트롤러는 `data`의 타입과 요청 크기를 검사하고 `progress.save(user.getId(), company, data)`를 호출한다. 세 인자는 **DB 내부 사용자 ID, 문제집 키, 이번에 받은 풀이 기록**이다. 사용자 ID는 이메일이나 닉네임과 별개다.
+
+### 8.4 자바 락과 DB 락을 둘 다 쓰는 이유
+
+`ExamProgressService.save`에서 자바 락을 잡고 나서 트랜잭션을 연다.
+
+| 코드 | 역할 |
+|---|---|
+| `LOCKS[(int) Math.floorMod(userId, (long) LOCKS.length)]` | 사용자 ID를 0~63의 인덱스로 바꿔, 미리 만든 락 하나를 고른다. 사용자 1234는 인덱스 18이다. 같은 ID는 같은 칸을 고르고 다른 ID도 칸을 공유할 수 있다. 64는 사용자 수 제한이 아니다. |
+| `lock.lock()` | 같은 JVM에서 같은 락을 이미 잡고 있으면 여기서 기다린다. 이 저장 작업의 DB 트랜잭션은 아직 열리지 않았다. |
+| `transactions.execute(status -> saveLocked(...))` | 트랜잭션 안에서 저장 작업을 실행한다. 정상적으로 끝나면 커밋하고, 예외가 발생하면 롤백한다. |
+| `finally { lock.unlock(); }` | 트랜잭션이 끝난 뒤 자바 락을 푼다. 저장이 실패해도 실행된다. |
+
+`ReentrantLock`은 `Lock` 인터페이스의 구현 클래스다. 잠금 객체는 JVM 안에서 공유되고, 락의 소유자는 스레드다. JDK 내부에서는 락이 비어 있으면 상태를 원자적으로 바꿔 소유권을 얻고, 같은 스레드가 다시 잡으면 보유 횟수를 늘린다. 다른 스레드가 잡고 있으면 AQS의 대기 경로로 들어간다.
+
+**같은 서버**에 온 요청은 38줄의 자바 락에서 먼저 대기한다. **다른 서버**로 간 요청은 각각의 자바 락을 통과할 수 있으므로, 공유 DB에서 같은 사용자 행에 락을 거는 48줄이 필요하다. DB 락은 여러 서버에 걸친 저장 순서를 보장한다. 자바 락은 같은 서버에서 대기하는 요청이 DB 커넥션을 점유하지 않도록 한다.
+
+### 8.5 트랜잭션 안에서 실제로 저장하는 순서
+
+1. **`users.findForUpdate(userId).orElseThrow()`**로 사용자 행을 잠그며 읽는다. `UserRepository`의 `@Query`는 조회할 사용자 행을 지정하고, `@Lock(PESSIMISTIC_WRITE)`는 쓰기 락을 지정한다. 문제집 기록 행은 첫 저장에 없을 수 있지만 사용자 행은 있다. 같은 계정이면 서로 다른 문제집을 저장해도 이 사용자 행을 공유한다.
+2. **`findByUserIdAndSolvedCountIsNull(userId)`**는 풀이 수 칸이 비어 있는 예전 문제집 기록을 찾는 Spring Data JPA 파생 쿼리다. `forEach`의 `p`는 문항 한 개가 아니라 **문제집 풀이 기록 한 건**이다. `p.getData()`의 JSON에서 푼 문제 수를 세고 `p.setSolvedCount(...)`로 숫자를 별도 필드에 넣는다.
+3. **`before = membership.membership(user)`**로 저장 전 등급을 구한다. 등급 계산의 `saved`는 문제집 기록의 풀이 수를 합산하고, 값이 없는 옛 기록은 JSON을 읽는다. `reported`는 브라우저 ID별 랭킹 집계 중 최댓값이다. 숫자만 보고된 집계는 문항 중복을 구분할 수 없어서 브라우저별 값을 더하지 않는다. 최종 등급 계산에는 `Math.max(saved, reported)`를 쓰고, 테스트용 고정 등급이 지정된 닉네임은 별도로 처리한다.
+4. **`findByUserIdAndCompany(userId, company)`**로 해당 문제집의 기존 기록을 읽는다. 없으면 `orElseGet`에서 새 자바 객체를 만든다. **사용자 행을 잠근 뒤에 기존 기록을 읽는 순서가 중요하다.**
+5. **`merge.merge(progress.getData(), data)`**로 DB 기록과 요청 기록을 합친다. 서로 다른 문항은 모두 유지하고, 같은 문항은 `at`이 더 큰 기록을 사용한다. 시각이 같으면 기존 값을 유지한다. 북마크 해제는 꺼짐 상태와 시각을 남겨 이전 기록이 되살아나는 것을 방지한다.
+6. 합친 크기를 검사한 뒤 `setData`와 `setSolvedCount`로 값을 넣고 **`saveAndFlush`**로 변경 내용을 DB에 보낸다. 저장 전후 등급 정보를 알림 로직에 전달한다. 바깥 트랜잭션이 커밋하면 DB 행 락이 풀리고, 이어서 자바 락이 풀린다. 컨트롤러는 합친 기록을 응답한다.
+
+### 8.6 다른 기기에서 언제 보이나
+
+`useExamProgress.ts`에서 로그인, 재연결, 창 복귀 때 서버 기록을 가져오고, 화면이 보이는 동안에는 30초 주기 조회도 한다. 가져온 서버 기록과 해당 기기의 로컬 기록을 합쳐 화면에 반영한다.
+
+### 8.7 따라가며 확인할 위치
+
+- 브라우저 개발자 도구 **Application → Local Storage**에서 `exam-progress:` 키를 확인하고, **Network → Fetch/XHR**에서 `progress`로 필터링해 PUT 요청과 본문을 확인한다.
+- IDE에서는 `CompanyExam.recordPractice → useExamProgress.save → sync.pushRemote → schedule → flush → ExamController.saveProgress → ExamProgressService.save → saveLocked → ExamProgressMerge.merge` 순서로 따라간다.
+- 백엔드의 `CrossDeviceProgressTest`에는 같은 계정의 첫 저장 8건이 겹쳐도 8문항이 모두 남는지 검증하는 테스트가 있다.
+
+[기존 발표 12쪽 설명](https://github.com/AnChanUng/mycookie/issues/1077#issuecomment-7972476634) · [기기 간 동기화 설계](https://github.com/AnChanUng/mycookie/blob/ecf9c9f109568ba4416f1973e362b797b7e34228/docs/cross-device-sync.md)
