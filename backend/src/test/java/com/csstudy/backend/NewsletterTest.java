@@ -267,6 +267,10 @@ class NewsletterTest {
         assertThat(basicQuestions.forDay(24).title()).isEqualTo("502와 504 장애 추적");
         assertThat(basicQuestions.forDay(25).title()).isEqualTo("요청 스레드 풀 고갈");
         assertThat(basicQuestions.forDay(26).title()).isEqualTo("커서 페이지네이션");
+        assertThat(basicQuestions.forDay(27).title()).isEqualTo("기존 API 계약을 지키는 서비스 분리");
+        assertThat(basicQuestions.forDay(35).title()).isEqualTo("정규화(Normalization)");
+        assertThat(basicQuestions.forDay(86).title()).isEqualTo("교체 가능한 파일 저장소와 장애 복구");
+        assertThat(basicQuestions.forDay(87)).isEqualTo(basicQuestions.forDay(1));
         assertThat(basicQuestions.size()).isGreaterThanOrEqualTo(80);
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (int day = 1; day <= basicQuestions.size(); day++) assertThat(seen.add(basicQuestions.forDay(day).file())).as("%d일 질문이 겹침", day).isTrue();
