@@ -43,6 +43,8 @@
 .as-weeks { font-size: .88rem; color: var(--text-secondary); }
 .as-reviews { font-size: .88rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .as-count { font-size: .92rem; font-variant-numeric: tabular-nums; }
+.as-count small { display: block; color: var(--text-secondary); font-weight: 600; }
+.as-semesters { flex-shrink: 0; }
 .as-faces { display: flex; }
 .as-face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 38px; height: 38px; box-sizing: border-box; border: 2px solid var(--bg-primary); border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary); font-size: .7rem; font-weight: 700; text-decoration: none; }
 .as-face + .as-face { margin-left: -5px; }

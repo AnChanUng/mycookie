@@ -19,6 +19,7 @@ class FakeNotion implements AutoCloseable {
     final Map<String, List<ObjectNode>> children = new HashMap<>();
     final List<String> calls = Collections.synchronizedList(new ArrayList<>());
     Instant now = Instant.parse("2026-12-01T00:00:00Z");
+    String relatedDb = "";
     boolean down;
     int failAfter; // 이만큼 답한 뒤부터 멈춘다
     int failNext; // 다음 요청에 돌려줄 오류 번호
@@ -127,6 +128,8 @@ class FakeNotion implements AutoCloseable {
                 int from = body.path("start_cursor").asInt(0), to = Math.min(rows.size(), from + 2); // 두 줄씩 나눠 준다
                 out.putArray("results").addAll(rows.subList(from, to));
                 out.put("has_more", to < rows.size()).put("next_cursor", Integer.toString(to));
+            } else if (part[2].equals("databases") && method.equals("GET")) {
+                out.putObject("properties").putObject("문제풀이").putObject("relation").put("database_id", relatedDb);
             } else if (part[2].equals("pages") && method.equals("GET")) out = solutions.get(part[3]);
             else if (part[2].equals("pages")) {
                 JsonNode props = body.get("properties");

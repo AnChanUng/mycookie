@@ -23,6 +23,8 @@ class NotionClient {
 
     static class NotionException extends RuntimeException {
         final int status;
+        String operation = "노션";
+        String description() { return operation + " 응답 " + status + (status == 404 ? ". DB 주소와 연결 권한을 확인해 주세요." : ""); }
         NotionException(int status) { super("notion " + status); this.status = status; }
     }
 
@@ -74,6 +76,11 @@ class NotionClient {
             if (!page.path("has_more").asBoolean()) return out;
             body.put("start_cursor", page.path("next_cursor").asText());
         }
+    }
+
+    String relatedSolutionDb(String database) {
+        JsonNode properties = send("GET", "/databases/" + database, null).path("properties");
+        return properties.path("문제풀이").path("relation").path("database_id").asText("");
     }
 
     JsonNode page(String id) { return send("GET", "/pages/" + id, null); }
