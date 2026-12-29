@@ -122,7 +122,10 @@ class NotionSolutionsTest {
     void 저장소에서_온_풀이는_노션을_따라가고_코드_번호는_그대로다() {
         study.saveFromGithub(two, new AlgorithmStudy.Edit("가", null, "github", "java", null, null), true);
         String id = study.detail(two).solutions().get(0).codes().get(0).id();
-        String page = notion.solution(two, "가", blocks("notion"));
+        notion.relatedDb = "solutions";
+        study.sync();
+        String page = solutions.findByProblemId(two).get(0).getNotionPage();
+        rewrite(page, "notion");
         service.tick();
         assertThat(code(two, "가")).isEqualTo("notion");
         assertThat(study.detail(two).solutions().get(0).codes().get(0).id()).as("리뷰가 달린 번호").isEqualTo(id);

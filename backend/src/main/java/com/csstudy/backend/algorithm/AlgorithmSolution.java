@@ -27,4 +27,7 @@ class AlgorithmSolution {
     @Column(length = 36) private String notionPage;
     @Column(length = 40) private String notionMark;
     private Instant notionReadAt;
+    // 첫 미전송 편집 직전의 본문. 현재 본문과 함께 저장하므로 재시작해도 다시 보낼 수 있다.
+    @Column(columnDefinition = "text") private String pendingBase;
+    private Boolean syncConflict;
 }

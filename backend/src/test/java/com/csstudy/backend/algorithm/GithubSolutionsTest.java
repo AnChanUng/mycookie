@@ -107,6 +107,7 @@ class GithubSolutionsTest {
         notion.now = notion.now.plus(Duration.ofHours(2)); // 예전에 쓴 페이지는 알리지 않는다
         study.sync();
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(mine)).contains("code:class A {}");
         assertThat(notion.shape(kept)).contains("code:내가 쓴 코드");
         assertThat(study.detail(card).solutions()).singleElement().satisfies(s -> {
@@ -125,6 +126,7 @@ class GithubSolutionsTest {
         service.syncAll();
         push("프로그래머스/2/258711.\u2005도넛/도넛.sql", "select 1");
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(wait)).contains("code:select 1");
         verify(notifier).solved(eq("가"), eq("도넛"), anyInt(), anyInt());
     }
@@ -140,6 +142,7 @@ class GithubSolutionsTest {
         String late = page(notion.problem("SWEA_1249_보급로", "week2", "https://swexpertacademy.com/x"), "가", "");
         study.sync();
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(late)).contains("code:int main(){}");
 
         String other = page(notion.problem("백준_2458_키 순서", "week2", "https://swexpertacademy.com/y"), "가", "");
@@ -148,6 +151,7 @@ class GithubSolutionsTest {
         rewritten = true;
         push("백준/Gold/2458. 키 순서/키 순서.java", "class K {}");
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(other)).contains("code:class K {}");
     }
 
@@ -178,10 +182,12 @@ class GithubSolutionsTest {
         files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
         study.sync();
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(page)).doesNotContain("code:class A {}");
         ((ObjectNode) notion.problems.get(problem).at("/properties/url")).put("url", "https://acmicpc.net/problem/15686");
         study.sync();
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(page)).contains("code:class A {}");
         int before = calls.size();
         service.syncAll();
@@ -201,6 +207,7 @@ class GithubSolutionsTest {
         ((ObjectNode) notion.problems.get(problem).at("/properties/url")).put("url", "https://acmicpc.net/problem/15686");
         study.sync();
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(page)).contains("code:class A {}");
     }
 
@@ -210,10 +217,12 @@ class GithubSolutionsTest {
         files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
         study.sync();
         notion.down = true;
-        assertThatThrownBy(() -> service.syncAll()).isInstanceOf(RuntimeException.class);
-        assertThat(states.count()).isZero();
+        service.syncAll();
+        assertThat(states.count()).isOne();
+        assertThat(solutions.pendingIds()).hasSize(1);
         notion.down = false;
         service.syncAll();
+        study.sync();
         assertThat(notion.shape(page)).contains("code:class A {}");
     }
 }
