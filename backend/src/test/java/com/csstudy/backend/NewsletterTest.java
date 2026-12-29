@@ -264,6 +264,9 @@ class NewsletterTest {
         assertThat(basicQuestions.forDay(2).file()).isEqualTo("database/08-transaction.md");
         assertThat(basicQuestions.forDay(1).question()).contains("배포 직후");
         assertThat(basicQuestions.forDay(2).question()).contains("타임아웃");
+        assertThat(basicQuestions.forDay(24).title()).isEqualTo("502와 504 장애 추적");
+        assertThat(basicQuestions.forDay(25).title()).isEqualTo("요청 스레드 풀 고갈");
+        assertThat(basicQuestions.forDay(26).title()).isEqualTo("커서 페이지네이션");
         assertThat(basicQuestions.size()).isGreaterThanOrEqualTo(80);
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (int day = 1; day <= basicQuestions.size(); day++) assertThat(seen.add(basicQuestions.forDay(day).file())).as("%d일 질문이 겹침", day).isTrue();
