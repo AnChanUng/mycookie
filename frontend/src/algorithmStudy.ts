@@ -111,7 +111,7 @@ export const shortName = (name: string) => (/^[가-힣]{3,4}$/.test(name) ? name
 export const safeUrl = (url?: string | null) => (url && /^https?:\/\//.test(url) ? url : null);
 
 // 주소창에 문제 이름, 회원 이름이 드러나지 않게 짧은 코드로 바꿔 쿼리에 넣는다(숨기는 용도일 뿐 접근을 막지는 않는다)
-export const STUDY_PATH = '/rhino';
+export const STUDY_PATH = '/x/66ccd2c40969bf0844c626856f3f1d26';
 export function shortCode(value: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);

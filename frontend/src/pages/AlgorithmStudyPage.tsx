@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent, KeyboardEvent, MouseEvent, RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import api from '../api';
@@ -102,6 +102,10 @@ function StudyApp() {
 
   if (failed) return <Failed status={failed} retry={() => { setFailed(0); setAttempt(n => n + 1); }} />;
   if (!study) return <Loading />;
+  if (!search) {
+    const latest = groupByWeek(study.problems).find(group => /^\d+주차$/.test(group.week));
+    if (latest) return <Navigate replace to={studyLink({ week: latest.week, semester: semesterOf({ weeks: [latest.week] }) })} />;
+  }
   const semesterParam = params.get('s');
   const linkedWeek = fromCode(params.get('w'), groupByWeek(study.problems).map(group => group.week));
   const linkedSemester = linkedWeek ? semesterOf({ weeks: [linkedWeek] }) : null;
