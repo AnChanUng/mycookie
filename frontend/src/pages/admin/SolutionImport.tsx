@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import api from '../../api';
+import { LOGIN, adminHeaders } from './adminKey';
 
 export default function SolutionImport() {
   const [file, setFile] = useState<File | null>(null);
@@ -20,7 +21,7 @@ export default function SolutionImport() {
         setMessage('풀이 1~500건이 담긴 JSON 배열 파일을 선택해 주세요.');
         return;
       }
-      const { data } = await api.post<{ added: number }>('/algorithm/import', rows);
+      const { data } = await api.post<{ added: number }>('/algorithm/import', rows, { headers: adminHeaders(LOGIN) });
       setMessage(`${data.added}건을 추가했어요. ${rows.length - data.added}건은 건너뛰었어요.`);
     } catch (error) {
       setFailed(true);
