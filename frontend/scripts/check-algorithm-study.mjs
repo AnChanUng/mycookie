@@ -39,7 +39,7 @@ assert.equal(safeUrl('javascript:alert(1)'), null);
 assert.equal(safeUrl('https://example.com/1'), 'https://example.com/1');
 
 // 숨긴 주소
-assert.equal(STUDY_PATH, '/rhino');
+assert.match(STUDY_PATH, /^\/x\/[0-9a-f]{32}$/);
 assert.deepEqual(['#1234', '#a%21b-c', '', '#', '#12', '#한글코드', '#%'].map(sharedCode), ['1234', 'a!b-c', '', '', '', '', '']);
 for (const path of ['/algorithm', '/x/a83d5e07c1', studyLink({})]) assert.equal(seoFor(path).index, false);
 const link = studyLink({ week: '3주차', who: 'member-name', problem: 'problem-1' });
@@ -53,7 +53,7 @@ assert.equal(new Set(codes).size, codes.length, '짧은 코드가 겹친다');
 assert.equal(seoFor('/algo').index, true, '기존 /algo는 그대로 검색에 연다');
 for (const path of ['/algorithm', '/x/a83d5e07c1', STUDY_PATH]) assert.ok(!sitemapPaths().includes(path));
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-assert.ok(!app.includes('path="algorithm"') && ['x/a83d5e07c1'].every(path => app.includes(`path="${path}" element={<AlgorithmStudyRedirect />}`)) && app.includes(`path="${STUDY_PATH.slice(1)}"`), '공유 링크만 기존 주소에서 연결한다');
+assert.ok(!app.includes('path="algorithm"') && ['rhino', 'x/a83d5e07c1'].every(path => app.includes(`path="${path}" element={<AlgorithmStudyRedirect />}`)) && app.includes("path={STUDY_PATH.slice(1)}") && app.includes("to={STUDY_PATH + search + hash} replace"), '공유 링크만 기존 주소에서 연결한다');
 // 링크로 온 코드는 쓰던 코드를 덮지 않고, 쓰던 코드가 틀렸을 때만 쓴다
 const kept = new Map();
 globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };

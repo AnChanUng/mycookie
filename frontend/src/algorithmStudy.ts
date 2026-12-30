@@ -41,6 +41,15 @@ export function semesterOf(problem: Pick<StudyProblem, 'weeks'>): StudySemester 
   return problemWeeks(problem).some(week => weekNumber(week) >= SECOND_SEMESTER_WEEK) ? 2 : 1;
 }
 
+export function attendsWeek(week: string, start = 1) {
+  const number = weekNumber(week);
+  return number < 0 || number >= start;
+}
+
+export function attendsProblem(problem: StudyProblem, start = 1) {
+  return problemWeeks(problem).some(week => attendsWeek(week, start));
+}
+
 export function studySemesterProgress(problems: StudyProblem[], member: string) {
   const solved = problems.filter(problem => problem.solved.includes(member)).length;
   return { solved, total: problems.length, rate: percentSolved(solved, problems.length) };
@@ -111,7 +120,7 @@ export const shortName = (name: string) => (/^[가-힣]{3,4}$/.test(name) ? name
 export const safeUrl = (url?: string | null) => (url && /^https?:\/\//.test(url) ? url : null);
 
 // 주소창에 문제 이름, 회원 이름이 드러나지 않게 짧은 코드로 바꿔 쿼리에 넣는다(숨기는 용도일 뿐 접근을 막지는 않는다)
-export const STUDY_PATH = '/rhino';
+export const STUDY_PATH = '/x/66ccd2c40969bf0844c626856f3f1d26';
 export function shortCode(value: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < value.length; i++) h = Math.imul(h ^ value.charCodeAt(i), 0x01000193);

@@ -1,4 +1,3 @@
-import { ReviewQueue } from './SpringAttempts';
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
@@ -14,6 +13,7 @@ import PrivateBankGrants from './admin/PrivateBankGrants';
 import Reports from './admin/Reports';
 import SecurityPanel from './admin/SecurityPanel';
 import Solves from './admin/Solves';
+import SolutionImport from './admin/SolutionImport';
 import { Health, QuickLinks } from './admin/StatusStrip';
 import System from './admin/System';
 import TierAdjust from './admin/TierAdjust';
@@ -46,7 +46,7 @@ export default function AdminPage({ back = HOME, viaLogin = false }: { back?: Ba
   }, []);
   return <div className="admin-monitor">
     <AdminControls back={back} viaLogin={viaLogin} metrics={metrics} />
-    {viaLogin && <ReviewQueue />}
+    {viaLogin && <SolutionImport />}
     <details className="admin-public-metrics"><summary>서비스 전체 지표 <span>공개 집계 보기</span></summary>
     <section className="page-header" aria-label="공개 이용 통계">
       <h2>서비스 이용 현황</h2>
