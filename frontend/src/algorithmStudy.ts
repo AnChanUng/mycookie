@@ -41,6 +41,15 @@ export function semesterOf(problem: Pick<StudyProblem, 'weeks'>): StudySemester 
   return problemWeeks(problem).some(week => weekNumber(week) >= SECOND_SEMESTER_WEEK) ? 2 : 1;
 }
 
+export function attendsWeek(week: string, start = 1) {
+  const number = weekNumber(week);
+  return number < 0 || number >= start;
+}
+
+export function attendsProblem(problem: StudyProblem, start = 1) {
+  return problemWeeks(problem).some(week => attendsWeek(week, start));
+}
+
 export function studySemesterProgress(problems: StudyProblem[], member: string) {
   const solved = problems.filter(problem => problem.solved.includes(member)).length;
   return { solved, total: problems.length, rate: percentSolved(solved, problems.length) };
