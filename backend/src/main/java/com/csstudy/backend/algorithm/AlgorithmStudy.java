@@ -518,7 +518,7 @@ public class AlgorithmStudy {
     /** 노션에서 떠 둔 풀이를 옮겨 넣는다. 이미 풀이가 있는 칸은 그대로 두고, 알림은 보내지 않는다. 넣은 수를 돌려준다 */
     int importAll(List<Import> rows) {
         requireEnabled();
-        if (!webOnly() || rows == null || rows.size() > IMPORT_LIMIT) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
+        if (rows == null || rows.size() > IMPORT_LIMIT) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
         int added = 0;
         lock();
         try {

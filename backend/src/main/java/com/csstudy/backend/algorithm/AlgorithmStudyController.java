@@ -1,6 +1,8 @@
 package com.csstudy.backend.algorithm;
 
 import com.csstudy.backend.entity.User;
+import com.csstudy.backend.entity.AccountRole.Role;
+import com.csstudy.backend.service.RoleService;
 import com.csstudy.backend.security.ClientAddress;
 import com.csstudy.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +23,7 @@ class AlgorithmStudyController {
     private final StudyReviews reviews;
     private final AuthService auth;
     private final ClientAddress addresses;
+    private final RoleService roles;
 
     @GetMapping
     AlgorithmStudy.Overview overview() { return study.overview(); }
@@ -48,9 +51,8 @@ class AlgorithmStudyController {
 
     // 노션에서 떠 둔 풀이를 한 번에 옮긴다. 빈 칸만 채운다
     @PostMapping("/import")
-    Map<String, Integer> importAll(@RequestHeader(value = "X-Study-Code", required = false) String code, @RequestBody List<AlgorithmStudy.Import> rows,
-                                   HttpServletRequest request) {
-        editors.require(userId(request), code, addresses.resolve(request));
+    Map<String, Integer> importAll(@RequestBody List<AlgorithmStudy.Import> rows, HttpServletRequest request) {
+        roles.require(request, Role.ADMIN);
         return Map.of("added", study.importAll(rows));
     }
 
