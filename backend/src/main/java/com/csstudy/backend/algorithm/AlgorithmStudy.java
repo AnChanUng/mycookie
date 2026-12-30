@@ -85,6 +85,7 @@ public class AlgorithmStudy {
     private volatile Instant lastFull = Instant.EPOCH;
     private volatile String solutionProblem = "";
     private volatile Map<String, Integer> starts = Map.of();
+    private Map<String, Integer> startOverrides = Map.of();
     private Instant since = Instant.EPOCH;
     private String lastProblem = "";
     private Instant wrongSince = Instant.EPOCH;
@@ -243,6 +244,18 @@ public class AlgorithmStudy {
         return now.problem().isEmpty() ? new Status(now.syncedAt(), solutionProblem, now.pages(), now.skipped()) : now;
     }
 
+    @Value("${app.algorithm.start-overrides:}")
+    void startOverrides(String value) {
+        Map<String, Integer> configured = new HashMap<>();
+        for (String item : value.split(",")) {
+            String[] pair = item.strip().split("=", 2);
+            if (pair.length == 2 && !pair[0].isBlank() && pair[1].strip().matches("[1-9][0-9]{0,3}")) {
+                configured.put(pair[0].strip(), Integer.parseInt(pair[1].strip()));
+            }
+        }
+        startOverrides = Map.copyOf(configured);
+    }
+
     void starts(Map<String, Integer> starts) {
         this.starts = Map.copyOf(starts);
         version.incrementAndGet();
@@ -388,12 +401,14 @@ public class AlgorithmStudy {
         List<AlgorithmProblem> all = problems.findAll();
         List<Row> written = solutions.rows();
         Map<String, List<Row>> byProblem = written.stream().filter(s -> s.problemId() != null).collect(Collectors.groupingBy(Row::problemId));
+        Map<String, Integer> effectiveStarts = new HashMap<>(starts);
+        effectiveStarts.putAll(startOverrides);
         Overview now = new Overview(at, editable(), true, members(all, written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
             List<Row> mine = byProblem.getOrDefault(p.getId(), List.of());
             return new Problem(p.getId(), p.getTitle(), p.getUrl(), p.getLevel(), Arrays.stream(p.getWeeks().split("\n")).filter(w -> !w.isBlank()).toList(),
                     mine.stream().filter(Row::solved).map(Row::member).distinct().sorted().toList(),
                     mine.stream().map(Row::member).distinct().sorted().toList());
-        }).toList(), starts);
+        }).toList(), Map.copyOf(effectiveStarts));
         cached = now;
         return now;
     }
