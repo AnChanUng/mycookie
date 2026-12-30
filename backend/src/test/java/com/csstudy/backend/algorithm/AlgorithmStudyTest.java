@@ -83,6 +83,21 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 외부_풀이_DB가_설정되어도_빈_칸을_채우고_기존_풀이는_보존한다() {
+        page("가", "web original");
+        study.sync();
+        var incoming = List.of(
+                new AlgorithmStudy.Import(problem, "가", "", List.of(new SolutionBody.Code("", "java", "remote other", "")), "other", null, null, null),
+                new AlgorithmStudy.Import(problem, "나", "", List.of(new SolutionBody.Code("", "java", "remote code", "")), "remote notes", null, null, null));
+        assertThat(study.importAll(incoming)).isEqualTo(1);
+        assertThat(study.importAll(incoming)).isZero();
+        assertThat(of("가").codes().get(0).text()).isEqualTo("web original");
+        assertThat(of("나").codes().get(0).text()).isEqualTo("remote code");
+        assertThat(of("나").retro()).isEqualTo("remote notes");
+        assertThat(study.overview().problems().get(0).solved()).containsExactly("가", "나");
+    }
+
+    @Test
     void 양방향_연결을_켜도_기존_풀이와_리뷰가_가리키는_코드_번호를_유지한다() {
         switchMode("");
         study.sync();
@@ -594,7 +609,7 @@ class AlgorithmStudyTest {
                 e -> assertThat(e.getErrorCode()).isEqualTo(CookieErrorCode.ALGORITHM_EDIT_CODE_WRONG));
         assertThatThrownBy(() -> study.requireEditor(null, "192.0.2.1")).isInstanceOf(CookieException.class);
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new AlgorithmStudyController(study, new StudyEditors(study, editors, edits), mock(StudyReviews.class), auth,
-                new com.csstudy.backend.security.ClientAddress(false))).build();
+                new com.csstudy.backend.security.ClientAddress(false), mock(com.csstudy.backend.service.RoleService.class))).build();
         var edit = edit("가", "web", "");
         mvc.perform(put("/api/v1/algorithm/problems/" + problem).contentType(MediaType.APPLICATION_JSON)
                 .content(notion.json.writeValueAsString(edit))).andExpect(status().isOk()).andExpect(jsonPath("$.solutions[0].codes[0].text").value("web"));
