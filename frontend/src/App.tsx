@@ -1,3 +1,4 @@
+import { STUDY_PATH } from './algorithmStudy';
 import RoleGate from './components/RoleGate';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import api from './api';
@@ -104,7 +105,7 @@ function NewsRedirect() {
 
 function AlgorithmStudyRedirect() {
   const { search, hash } = useLocation();
-  return <Navigate to={'/rhino' + search + hash} replace />;
+  return <Navigate to={STUDY_PATH + search + hash} replace />;
 }
 
 function App() {
@@ -136,7 +137,8 @@ function App() {
       <Routes>
         {/* 기존 공유 주소에서도 라이노 스터디를 열 수 있게 한다. */}
         <Route path="x/a83d5e07c1" element={<AlgorithmStudyRedirect />} />
-        <Route path="rhino" element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
+        <Route path="rhino" element={<AlgorithmStudyRedirect />} />
+        <Route path={STUDY_PATH.slice(1)} element={<Suspense fallback={null}><AlgorithmStudyPage /></Suspense>} />
         <Route path="cookie-tree" element={<Suspense fallback={null}><CookieTreePage /></Suspense>} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Main />} />
