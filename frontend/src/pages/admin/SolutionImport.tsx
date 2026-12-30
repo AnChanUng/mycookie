@@ -31,7 +31,7 @@ export default function SolutionImport() {
     }
   }
 
-  return <details className="admin-public-metrics">
+  return <details className="admin-public-metrics admin-solution-import">
     <summary>풀이 가져오기</summary>
     <form className="page-header" onSubmit={submit}>
       <p>기존 풀이가 없는 칸만 채우고 웹에 저장합니다.</p>
