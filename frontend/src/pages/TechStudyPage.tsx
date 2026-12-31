@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, type FormEvent, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CompletionStatus, FocusMode, SideTabs } from '../components/InterviewCards';
 import { STUDY_CARDS, STUDY_CATEGORIES, STUDY_GROUPS } from '../data/techStudyDeck';
@@ -8,7 +8,6 @@ import useOfficialInterviewEdits from '../hooks/useOfficialInterviewEdits';
 import { privatePath } from '../privatePath';
 import { account, onAccountChange } from '../sync';
 
-const IDS = STUDY_CARDS.flatMap(c => [c.id, ...c.followups.map(f => f.id)]);
 const KINDS = [['all', '전체'], ['basic', '기본 질문'], ['did', '마이쿠키 경험']];
 const VIEWS = [['all', '전체'], ['todo', '완료 숨기기'], ['done', '완료만']];
 const textOf = card => [card.topic, card.question, card.did, card.answer, ...card.followups.flatMap(f => [f.question, f.answer])].join(' ').toLowerCase();
@@ -31,12 +30,28 @@ export default function TechStudyPage({ open = false }: { open?: boolean }) {
   const [view, setView] = useState('all');
   const [focus, setFocus] = useState(null);
   const edits = useOfficialInterviewEdits(open ? '' : user?.token || '');
+  const [parentId, setParentId] = useState('');
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const cards = useMemo(() => applyQuestionEdits(STUDY_CARDS, edits.rows).map(card => ({
+    ...card,
+    followups: [...card.followups, ...edits.rows.filter(row => row.parentId === card.id && !row.deleted)
+      .map(row => ({ id: row.id, question: row.question ?? '', answer: row.answer ?? '', depth: 2, format: 'original' }))],
+  })), [edits.rows]);
+  const ids = useMemo(() => cards.flatMap(card => [card.id, ...card.followups.map(followup => followup.id)]), [cards]);
+  async function addFollowup(event: FormEvent) {
+    event.preventDefault();
+    if (!parentId || !question.trim() || edits.saving) return;
+    if (await edits.save({ id: crypto.randomUUID(), parentId, question: question.trim(), answer: answer.trim() })) {
+      setQuestion('');
+      setAnswer('');
+      setParentId('');
+    }
+  }
   // 면접 준비 화면에서 완료한 기본 질문은 읽어 와서 함께 표시한다(그 화면의 기록은 바꾸지 않는다)
-  const { completed, status, toggle, retry } = useChanungCompletion(user, IDS, '', { bank: 'tech-study-completion-v1', importBank: open ? '' : 'interview-hub-completion-v1' });
+  const { completed, status, toggle, retry } = useChanungCompletion(user, ids, '', { bank: 'tech-study-completion-v1', importBank: open ? '' : 'interview-hub-completion-v1' });
   const isDone = card => completed.includes(card.id);
 
-  // 면접 준비 화면에서 고치거나 지운 기본 질문은 여기서도 똑같이 보인다
-  const cards = useMemo(() => applyQuestionEdits(STUDY_CARDS, edits.rows), [edits.rows]);
   const ofKind = cards.filter(c => kind === 'all' || (kind === 'did') === Boolean(c.did));
   const picked = STUDY_CATEGORIES.filter(c => tab === 'all' || c.id === tab);
   const inTab = ofKind.filter(c => picked.some(p => p.id === c.category));
@@ -83,8 +98,15 @@ export default function TechStudyPage({ open = false }: { open?: boolean }) {
         {edits.error && <p role="alert" className="ih-edit-error">{edits.error}</p>}
         {sections.map(s => <section className="ih-section" key={s.id} aria-label={s.name}>
           <h2>{s.name} <small>{s.shown.length}개</small></h2>
-          {s.shown.map(card => <Card key={card.id} card={card} done={isDone(card)} toggleDone={() => toggle(card.id)}
-            follow={{ completed, toggle, hideDone: view === 'todo' }} startFocus={() => openFocus(card.id)} />)}
+          {s.shown.map(card => <div key={card.id}><Card card={card} done={isDone(card)} toggleDone={() => toggle(card.id)}
+            follow={{ completed, toggle, hideDone: view === 'todo' }} startFocus={() => openFocus(card.id)} />
+            {edits.ready && (parentId === card.id ? <form className="ih-toolbar" onSubmit={addFollowup}>
+              <label>꼬리질문 <textarea value={question} onChange={e => setQuestion(e.target.value)} /></label>
+              <label>답변 <textarea value={answer} onChange={e => setAnswer(e.target.value)} /></label>
+              <button type="submit" disabled={!question.trim() || edits.saving}>저장</button>
+              <button type="button" disabled={edits.saving} onClick={() => { setParentId(''); setQuestion(''); setAnswer(''); }}>취소</button>
+            </form> : <button className="ih-focus-btn" type="button" onClick={() => { setParentId(card.id); setQuestion(''); setAnswer(''); }}>꼬리질문 추가</button>)}
+          </div>)}
         </section>)}
         {!sections.length && <p className="ih-empty">{view === 'done' && !inTab.some(isDone) ? '아직 완료한 질문이 없어요. 답해 본 질문에 학습 완료를 눌러 보세요.'
           : view === 'todo' && inTab.length > 0 && inTab.every(isDone) ? '이 분야의 질문을 모두 완료했어요.' : '조건에 맞는 질문이 없어요. 분야나 검색어를 바꿔 보세요.'}</p>}
