@@ -119,17 +119,21 @@ class NotionSolutionsTest {
     }
 
     @Test
-    void 저장소에서_온_풀이는_노션을_따라가고_코드_번호는_그대로다() {
+    void 저장소에서_온_풀이를_보존하면서_다른_담당자의_노션_풀이를_같은_문제로_가져온다() {
         study.saveFromGithub(two, new AlgorithmStudy.Edit("가", null, "github", "java", null, null), true);
         String id = study.detail(two).solutions().get(0).codes().get(0).id();
         notion.relatedDb = "solutions";
         study.sync();
-        String page = solutions.findByProblemId(two).get(0).getNotionPage();
-        rewrite(page, "notion");
+        assertThat(solutions.findByProblemId(two).get(0).getNotionPage()).isNull();
+
+        notion.solution(two, "가", blocks("notion copy"));
+        notion.solution(two, "나", blocks("notion code"));
         service.tick();
-        assertThat(code(two, "가")).isEqualTo("notion");
-        assertThat(study.detail(two).solutions().get(0).codes().get(0).id()).as("리뷰가 달린 번호").isEqualTo(id);
-        assertThat(page).isNotEmpty();
+
+        assertThat(code(two, "가")).isEqualTo("github");
+        assertThat(code(two, "나")).isEqualTo("notion code");
+        assertThat(study.detail(two).solutions().stream().filter(s -> s.member().equals("가"))
+                .findFirst().orElseThrow().codes().get(0).id()).isEqualTo(id);
     }
 
     @Test
