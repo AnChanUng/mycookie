@@ -48,6 +48,7 @@ export interface QuestionEdit {
   stage?: number;
   category?: string;
   hub?: string;
+  parentId?: string;
 }
 
 /** 카드의 수정, 삭제 단추가 쓰는 편집 저장소 */
