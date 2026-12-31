@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
 import { membershipHeaders } from '../membership';
-import { Avatar, DayDivider, EmojiButton, ReactionChips, ReactionPicker, SendIcon } from './chatUi';
+import { Avatar, ChatText, DayDivider, EmojiButton, ReactionChips, ReactionPicker, SendIcon } from './chatUi';
 import { clock, layout, shortWhen, toggled } from './chatFormat';
 import './Chat.css';
 import { usePublicLooks } from '../profileStore';
@@ -303,7 +303,7 @@ export default function DirectChat({ participants, self, openWith = null }: { pa
                 {!m.mine && (first ? <Avatar name={current.nickname} look={looks[current.nickname]} /> : <span className="chat-avatar-gap" />)}
                 <div className="lounge-msg-body">
                   <div className="lounge-line">
-                    <span className="lounge-bubble">{m.text}</span>
+                    <span className="lounge-bubble"><ChatText text={m.text} /></span>
                     {last && <time className="lounge-time" dateTime={m.at}>{clock(m.at)}</time>}
                     <ReactionPicker onPick={emoji => react(m, emoji)} />
                   </div>

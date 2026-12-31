@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import api from '../api';
 import { account } from '../sync';
 import { membershipHeaders } from '../membership';
+import { duelInviteQuestions } from '../duelInvite';
 import { PROFILE_INTERESTS, PROFILE_THEMES, SHOP_AVATAR_RARITY, rarityClass } from '../data/profileOptions';
 import TierBadge from './TierBadge';
 import '../styles/profile-frames.css';
@@ -44,7 +45,7 @@ export function ProfileName({ nickname, className = '', children }: { nickname: 
       onClick={e => { e.stopPropagation(); setAnchor(a => (a ? null : button.current.getBoundingClientRect())); }}>
       {children || nickname}
     </button>
-    {anchor && createPortal(<ProfilePopover nickname={nickname} anchor={anchor} onClose={() => setAnchor(null)} returnFocus={button} />, document.body)}
+    {anchor && createPortal(<ProfilePopover key={nickname} nickname={nickname} anchor={anchor} onClose={() => setAnchor(null)} returnFocus={button} />, document.body)}
   </>;
 }
 
@@ -53,6 +54,9 @@ function ProfilePopover({ nickname, anchor, onClose, returnFocus }: { nickname?;
   const [relation, setRelation] = useState(null); // { friendship, threadId }
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [duelRoom, setDuelRoom] = useState('');
+  const invite = useRef<{ key: string; questionIds: string[]; room?: string; thread?: number } | null>(null);
+  const inviting = useRef(false);
   const box = useRef(null);
   const [pos, setPos] = useState({ top: anchor.bottom + 8, left: anchor.left });
   const me = account();
@@ -113,6 +117,31 @@ function ProfilePopover({ nickname, anchor, onClose, returnFocus }: { nickname?;
       setNote(error?.response?.data?.error || '처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
     } finally { setBusy(false); }
   };
+  const requestDuel = async () => {
+    if (inviting.current || duelRoom || !nickname) return;
+    inviting.current = true;
+    setBusy(true);
+    setNote('');
+    try {
+      if (!invite.current) invite.current = { key: crypto.randomUUID(), questionIds: await duelInviteQuestions() };
+      const attempt = invite.current;
+      attempt.thread ??= relation?.threadId ?? (await api.post('/direct', { nickname }, config())).data.id;
+      if (!attempt.room) {
+        const { data } = await api.post('/duels', { questionIds: attempt.questionIds, open: false, title: '1:1 대결' },
+          { timeout: 90000, headers: { 'Idempotency-Key': attempt.key } });
+        attempt.room = data.code;
+      }
+      await api.post(`/direct/${attempt.thread}/messages`,
+        { text: `⚔️ 10문제 대결 신청이 도착했어요! /duel/${attempt.room}`, clientId: attempt.key }, config());
+      setDuelRoom(attempt.room);
+      setNote('1:1 대화로 대결 신청을 보냈어요.');
+    } catch (error) {
+      setNote(error?.response?.data?.error || '대결 신청을 보내지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      inviting.current = false;
+      setBusy(false);
+    }
+  };
   const openDirect = () => {
     window.dispatchEvent(new CustomEvent(OPEN_DIRECT_EVENT, { detail: { nickname } }));
     onClose();
@@ -146,6 +175,8 @@ function ProfilePopover({ nickname, anchor, onClose, returnFocus }: { nickname?;
                 : <>
                   <button type="button" className="profile-pop-btn primary" disabled={busy || relation?.friendship === 'sent' || relation?.friendship === 'friends'} onClick={requestFriend}>{friendLabel}</button>
                   <button type="button" className="profile-pop-btn" disabled={busy} onClick={openDirect}>1:1 대화</button>
+                  {duelRoom ? <Link className="profile-pop-btn" to={`/duel/${duelRoom}`} onClick={onClose}>대결 입장</Link>
+                    : <button type="button" className="profile-pop-btn" disabled={busy} onClick={requestDuel}>대결 신청</button>}
                 </>}
             </div>
             {note && <p className="profile-pop-note" role="status">{note}</p>}

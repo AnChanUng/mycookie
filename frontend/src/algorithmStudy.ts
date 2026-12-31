@@ -7,7 +7,7 @@ export interface Study { version: number; editable: boolean; solutionEditable?: 
 export interface StudyCode { id: string; language: string; text: string; label: string }
 export interface StudySolution {
   member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
-  syncState?: "synced" | "pending" | "conflict";
+  syncState?: "synced" | "local";
   result: string | null; timeSpent: string | null; complexity: string | null;
 }
 export interface StudyDetail { version: number; id: string; title: string; url: string | null; solutions: StudySolution[] }
@@ -64,6 +64,18 @@ export function groupByWeek(problems: StudyProblem[]) {
   const groups = new Map<string, StudyProblem[]>();
   for (const problem of problems) for (const week of problemWeeks(problem)) groups.set(week, [...(groups.get(week) || []), problem]);
   return [...groups].sort(([a], [b]) => compareWeeks(a, b)).map(([week, list]) => ({ week, problems: list }));
+}
+
+// 주차는 한국 시간 화요일 자정에 바뀐다. 주차가 비어 있으면 바로 앞의 등록 주차를 보여 준다.
+const WEEK_LENGTH_MS = 7 * 24 * 60 * 60 * 1000;
+const SEMESTER_START = Date.parse('2026-12-29T00:00:00+09:00');
+
+export function defaultStudyWeek(problems: StudyProblem[], now = Date.now()) {
+  const current = SECOND_SEMESTER_WEEK + Math.floor((now - SEMESTER_START) / WEEK_LENGTH_MS);
+  return groupByWeek(problems).find(({ week }) => {
+    const number = weekNumber(week);
+    return number > 0 && number <= current;
+  })?.week;
 }
 
 // 사람마다 시작한 주차가 달라서, 그 주차부터 나온 문제로만 비율을 센다. 앞 주차를 나중에 푼 것은 before로 따로 센다.

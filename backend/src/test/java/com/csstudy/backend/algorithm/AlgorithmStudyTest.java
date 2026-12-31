@@ -98,7 +98,7 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 양방향_연결을_켜도_기존_풀이와_리뷰가_가리키는_코드_번호를_유지한다() {
+    void 노션에서_가져올_때도_기존_풀이와_리뷰가_가리키는_코드_번호를_유지한다() {
         switchMode("");
         study.sync();
         importLocal("가", "original");
@@ -121,7 +121,7 @@ class AlgorithmStudyTest {
 
         study.save(problem, edit("가", "updated from site", "site reflection"));
         study.sync();
-        assertThat(notion.shape(remote)).contains("code:updated from site", "paragraph:site reflection");
+        assertThat(notion.shape(remote)).contains("code:original with Notion edit").doesNotContain("paragraph:site reflection");
         assertThat(of("가").codes().get(0).id()).isEqualTo(codeId);
         assertThat(solutions.findByProblemId(problem)).hasSize(2);
     }
@@ -139,14 +139,14 @@ class AlgorithmStudyTest {
         assertThat(of("가").codes().get(0).text()).isEqualTo("site draft");
         study.save(problem, edit("가", "site edit", null));
         study.sync();
-        assertThat(of("가").syncState()).isEqualTo("conflict");
+        assertThat(of("가").syncState()).isEqualTo("local");
         assertThat(of("가").codes().get(0).text()).isEqualTo("site edit");
         assertThat(notion.shape(remote)).contains("code:different Notion draft");
         assertThat(solutions.findByProblemId(problem)).hasSize(1);
     }
 
     @Test
-    void 사이트에만_있던_풀이는_새로_저장하면_노션에_한_번만_생긴다() {
+    void 사이트에서_새로_저장해도_노션_페이지를_만들지_않는다() {
         switchMode("");
         study.sync();
         importLocal("가", "old draft");
@@ -157,11 +157,10 @@ class AlgorithmStudyTest {
 
         study.save(problem, edit("가", "first site edit", null));
         study.sync();
-        String remote = notion.solutions.keySet().iterator().next();
         study.save(problem, edit("가", "second site edit", "new reflection"));
         study.sync();
-        assertThat(notion.solutions).hasSize(1);
-        assertThat(notion.shape(remote)).contains("code:second site edit", "paragraph:new reflection");
+        assertThat(notion.solutions).isEmpty();
+        assertThat(of("가").retro()).isEqualTo("new reflection");
         assertThat(of("가").codes().get(0).id()).isEqualTo(codeId);
         assertThat(solutions.findByProblemId(problem)).hasSize(1);
     }
@@ -180,7 +179,7 @@ class AlgorithmStudyTest {
         study.save(problem, edit("가", "updated", null));
         study.sync();
         assertThat(notion.solutions).hasSize(1);
-        assertThat(notion.shape(remote)).contains("code:updated");
+        assertThat(notion.shape(remote)).contains("code:old draft").doesNotContain("code:updated");
     }
 
     @Test
@@ -237,26 +236,18 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 웹에서_올린_코드와_회고가_노션에_들어간다() {
+    void 웹에서_올린_코드와_회고가_웹에만_저장된다() {
         String page = page("가", "");
         page("나", "");
         study.sync();
         String code = "a".repeat(1999) + "😀" + "b".repeat(2500);
         var saved = study.save(problem, edit("가", code, "- 첫 줄\n둘째 줄\n- [x] 끝"));
         study.sync();
-        assertThat(notion.shape(page)).containsExactly("heading_3:코드", "code:" + code, "heading_3:회고",
-                "bulleted_list_item:첫 줄", "paragraph:둘째 줄", "to_do:끝", "paragraph:");
+        assertThat(notion.shape(page)).doesNotContain("code:" + code, "paragraph:둘째 줄");
         assertThat(saved.solutions().get(0).codes().get(0).language()).isEqualTo("java");
         assertThat(saved.solutions().get(0).retro()).isEqualTo("- 첫 줄\n둘째 줄\n- [x] 끝");
         verify(notifier).solved("가", "빙산", 1, 2);
 
-        // 가운데 줄만 고치면 앞뒤 블록은 그대로 둔다
-        String first = notion.children.get(page).get(3).get("id").asText(), last = notion.children.get(page).get(5).get("id").asText();
-        study.save(problem, edit("가", code, "- 첫 줄\n고친 줄\n새 줄\n- [x] 끝"));
-        study.sync();
-        assertThat(notion.shape(page)).endsWith("bulleted_list_item:첫 줄", "paragraph:고친 줄", "paragraph:새 줄", "to_do:끝", "paragraph:");
-        assertThat(notion.children.get(page).get(3).get("id").asText()).isEqualTo(first);
-        assertThat(notion.children.get(page).get(6).get("id").asText()).isEqualTo(last);
         verifyNoMoreInteractions(notifier);
     }
 
@@ -268,7 +259,7 @@ class AlgorithmStudyTest {
         notion.children.get(page).set(1, code(page, "from notion"));
         study.save(problem, mine);
         study.sync();
-        assertThat(of("가").syncState()).isEqualTo("conflict");
+        assertThat(of("가").syncState()).isEqualTo("local");
         assertThat(of("가").codes().get(0).text()).isEqualTo("from web");
         assertThat(notion.shape(page)).contains("code:from notion");
     }
@@ -281,7 +272,7 @@ class AlgorithmStudyTest {
         assertThatThrownBy(() -> study.save(problem, edit("가", "new", "지움"))).isInstanceOf(CookieException.class);
         study.save(problem, edit("가", "new", null));
         study.sync();
-        assertThat(notion.shape(page)).containsExactly("heading_3:코드", "code:new", "heading_3:회고", "image:");
+        assertThat(notion.shape(page)).containsExactly("heading_3:코드", "code:old", "heading_3:회고", "image:");
     }
 
     @Test
@@ -410,23 +401,23 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 코드만_전송한_뒤_끊겨도_재시작하면_회고를_이어서_쓴다() {
+    void 예전에_쌓인_전송_대기_풀이를_웹에_보존한다() {
         String page = page("가", "old");
         study.sync();
         study.save(problem, edit("가", "new", "느낀 점"));
-        notion.calls.clear();
-        notion.failAfter = 4; // 문제 목록, 풀이 소유자, 블록 목록, 코드 갱신
-        assertThatThrownBy(study::sync).isInstanceOf(NotionClient.NotionException.class);
-        assertThat(notion.shape(page)).contains("code:new").doesNotContain("paragraph:느낀 점");
-        notion.failAfter = 0;
+        var draft = solutions.findByProblemId(problem).get(0);
+        draft.setPendingBase(draft.getBody());
+        solutions.save(draft);
         switchMode("solutions");
         study.sync();
-        assertThat(notion.shape(page)).contains("code:new", "paragraph:느낀 점");
-        assertThat(of("가").syncState()).isEqualTo("synced");
+        assertThat(notion.shape(page)).contains("code:old").doesNotContain("code:new");
+        assertThat(of("가").codes().get(0).text()).isEqualTo("new");
+        assertThat(of("가").retro()).isEqualTo("느낀 점");
+        assertThat(of("가").syncState()).isEqualTo("local");
     }
 
     @Test
-    void 연결이_없는_동안_여러_번_저장해도_관계에서_찾은_DB에_한_번만_생긴다() {
+    void 연결이_없는_동안_여러_번_저장한_풀이는_웹에만_남는다() {
         page("가", "예전 코드");
         String next = notion.problem("새 문제", "week18");
         study.sync();
@@ -442,11 +433,12 @@ class AlgorithmStudyTest {
         notion.relatedDb = "solutions";
         study.sync();
         study.sync();
-        assertThat(notion.solutions).hasSize(2);
-        assertThat(notion.calls).filteredOn("POST /v1/pages"::equals).hasSize(1);
+        assertThat(notion.solutions).hasSize(1);
+        assertThat(notion.calls).filteredOn("POST /v1/pages"::equals).isEmpty();
         var row = solutions.findByProblemId(next).get(0);
         assertThat(row.getPendingBase()).isNull();
-        assertThat(notion.shape(row.getNotionPage())).contains("code:two", "paragraph:최종 회고");
+        assertThat(row.getNotionPage()).isNull();
+        assertThat(study.detail(next).solutions().get(0).retro()).isEqualTo("최종 회고");
     }
 
     @Test
@@ -484,10 +476,10 @@ class AlgorithmStudyTest {
         assertThatThrownBy(study::sync).isInstanceOfSatisfying(NotionClient.NotionException.class,
                 e -> assertThat(e.description()).contains("문제은행 DB", "404"));
         switchMode("solutions");
-        assertThat(of("가").syncState()).isEqualTo("pending");
+        assertThat(of("가").syncState()).isEqualTo("local");
         assertThat(of("가").retro()).isEqualTo("회고");
         study.sync();
-        assertThat(notion.shape(page)).contains("code:y", "paragraph:회고");
+        assertThat(notion.shape(page)).contains("code:x").doesNotContain("code:y", "paragraph:회고");
     }
 
     @Test
@@ -616,7 +608,7 @@ class AlgorithmStudyTest {
         mvc.perform(get("/api/v1/algorithm")).andExpect(jsonPath("$.problems[0].solved[0]").value("가")).andExpect(jsonPath("$.editable").value(true))
                 .andExpect(jsonPath("$.solutionEditable").value(true));
         study.sync();
-        assertThat(notion.shape(page)).contains("code:web");
+        assertThat(notion.shape(page)).doesNotContain("code:web");
 
         app.perform(get("/api/v1/algorithm")).andExpect(status().isOk());
         solutions.deleteAll();

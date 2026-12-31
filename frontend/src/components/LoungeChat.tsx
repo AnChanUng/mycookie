@@ -1,3 +1,4 @@
+import { duelInviteQuestions } from '../duelInvite';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { NICKNAME_MAX, cleanNickname, isAutoNickname, myNickname, rerollNickname
 import { account, changeNickname, onAccountChange } from '../sync';
 import { membershipHeaders } from '../membership';
 import DirectChat from './DirectChat';
-import { Avatar, DayDivider, DeleteMessageButton, EmojiButton, ReactionChips, ReactionPicker, SendIcon } from './chatUi';
+import { Avatar, ChatText, DayDivider, DeleteMessageButton, EmojiButton, ReactionChips, ReactionPicker, SendIcon } from './chatUi';
 import { clock, layout } from './chatFormat';
 import './Chat.css';
 import { usePublicLooks } from '../profileStore';
@@ -24,12 +25,6 @@ const TEXT_MAX = 200;
 const HISTORY_START = Date.parse('2026-11-22T00:00:00+09:00');
 const inHistory = (m: ChatMessage) => new Date(m.at).getTime() >= HISTORY_START;
 
-// 대결 초대 글에 든 /duel/방번호 는 누르면 바로 들어가는 참가 버튼으로 보여 준다
-function ChatText({ text }: { text: string }) {
-  const m = text.match(/^(.*?)\s*\/duel\/([A-Za-z0-9]{6})\b(.*)$/s);
-  if (!m) return text;
-  return <>{m[1]} <Link to={`/duel/${m[2].toUpperCase()}`} className="lounge-join">참가하기 →</Link>{m[3]}</>;
-}
 const KEEP = 200;
 const SEEN_KEY = 'lounge:seen';
 
@@ -320,10 +315,8 @@ export default function LoungeChat({ open, online, onClose, onOnline, onUnread, 
     if (challenging || sending) return;
     setChallenging(true); setError('');
     try {
-      const { TOPICS } = await import('../data/topicBank');
-      const pool = [...TOPICS.questions];
-      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      const { data } = await api.post('/duels', { questionIds: pool.slice(0, 10).map(q => q.id), open: false, title: '채팅 대결' }, { timeout: 90000 });
+      const questionIds = await duelInviteQuestions();
+      const { data } = await api.post('/duels', { questionIds, open: false, title: '채팅 대결' }, { timeout: 90000 });
       setRoom(data.code);
       const name = displayName || myNickname();
       const message = { clientId: crypto.randomUUID(), visitorId: visitorId(), visitor: me, nickname: name,

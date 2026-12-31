@@ -108,7 +108,8 @@ class GithubSolutionsTest {
         study.sync();
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(mine)).contains("code:class A {}");
+        assertThat(notion.shape(mine)).doesNotContain("code:class A {}");
+        assertThat(study.detail(empty).solutions().get(0).codes().get(0).text()).isEqualTo("class A {}");
         assertThat(notion.shape(kept)).contains("code:내가 쓴 코드");
         assertThat(study.detail(card).solutions()).singleElement().satisfies(s -> {
             assertThat(s.member()).isEqualTo("가");
@@ -127,7 +128,8 @@ class GithubSolutionsTest {
         push("프로그래머스/2/258711.\u2005도넛/도넛.sql", "select 1");
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(wait)).contains("code:select 1");
+        assertThat(notion.shape(wait)).doesNotContain("code:select 1");
+        assertThat(study.detail(next).solutions().get(0).codes().get(0).text()).isEqualTo("select 1");
         verify(notifier).solved(eq("가"), eq("도넛"), anyInt(), anyInt());
     }
 
@@ -139,20 +141,22 @@ class GithubSolutionsTest {
         service.syncAll();
         push("SWEA/D4/1249. 보급로/보급로.cc", "int main(){}");
         service.syncAll();
-        String late = page(notion.problem("SWEA_1249_보급로", "week2", "https://swexpertacademy.com/x"), "가", "");
+        String lateProblem = notion.problem("SWEA_1249_보급로", "week2", "https://swexpertacademy.com/x"), late = page(lateProblem, "가", "");
         study.sync();
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(late)).contains("code:int main(){}");
+        assertThat(notion.shape(late)).doesNotContain("code:int main(){}");
+        assertThat(study.detail(lateProblem).solutions().get(0).codes().get(0).text()).isEqualTo("int main(){}");
 
-        String other = page(notion.problem("백준_2458_키 순서", "week2", "https://swexpertacademy.com/y"), "가", "");
+        String otherProblem = notion.problem("백준_2458_키 순서", "week2", "https://swexpertacademy.com/y"), other = page(otherProblem, "가", "");
         study.sync();
         service.syncAll();
         rewritten = true;
         push("백준/Gold/2458. 키 순서/키 순서.java", "class K {}");
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(other)).contains("code:class K {}");
+        assertThat(notion.shape(other)).doesNotContain("code:class K {}");
+        assertThat(study.detail(otherProblem).solutions().get(0).codes().get(0).text()).isEqualTo("class K {}");
     }
 
     @Test
@@ -188,7 +192,8 @@ class GithubSolutionsTest {
         study.sync();
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(page)).contains("code:class A {}");
+        assertThat(notion.shape(page)).doesNotContain("code:class A {}");
+        assertThat(study.detail(problem).solutions().get(0).codes().get(0).text()).isEqualTo("class A {}");
         int before = calls.size();
         service.syncAll();
         assertThat(calls).hasSize(before + 1);
@@ -208,21 +213,23 @@ class GithubSolutionsTest {
         study.sync();
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(page)).contains("code:class A {}");
+        assertThat(notion.shape(page)).doesNotContain("code:class A {}");
+        assertThat(study.detail(problem).solutions().get(0).codes().get(0).text()).isEqualTo("class A {}");
     }
 
     @Test
-    void 노션에_쓰지_못하면_다음에_다시_넣는다() throws Exception {
-        String page = page(notion.problem("치킨", "week2", "https://acmicpc.net/problem/15686"), "가", "");
+    void 노션_연결이_끊겨도_깃허브_코드는_웹에_저장한다() throws Exception {
+        String problem = notion.problem("치킨", "week2", "https://acmicpc.net/problem/15686"), page = page(problem, "가", "");
         files.put("백준/Gold/15686. 치킨/치킨.java", "class A {}");
         study.sync();
         notion.down = true;
         service.syncAll();
         assertThat(states.count()).isOne();
-        assertThat(solutions.pendingIds()).hasSize(1);
+        assertThat(solutions.pendingIds()).isEmpty();
         notion.down = false;
         service.syncAll();
         study.sync();
-        assertThat(notion.shape(page)).contains("code:class A {}");
+        assertThat(notion.shape(page)).doesNotContain("code:class A {}");
+        assertThat(study.detail(problem).solutions().get(0).codes().get(0).text()).isEqualTo("class A {}");
     }
 }
