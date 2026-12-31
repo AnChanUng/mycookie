@@ -85,6 +85,22 @@ class NotionClient {
 
     JsonNode page(String id) { return send("GET", "/pages/" + id, null); }
 
+    List<JsonNode> relations(String page, JsonNode property) {
+        List<JsonNode> links = new ArrayList<>();
+        if (!property.path("has_more").asBoolean()) {
+            property.path("relation").forEach(links::add);
+            return links;
+        }
+        String path = "/pages/" + page + "/properties/" + property.path("id").asText() + "?page_size=100";
+        String cursor = "";
+        while (true) {
+            JsonNode result = send("GET", path + cursor, null);
+            for (JsonNode item : result.path("results")) links.add(item.path("relation"));
+            if (!result.path("has_more").asBoolean()) return links;
+            cursor = "&start_cursor=" + result.path("next_cursor").asText();
+        }
+    }
+
     List<JsonNode> blocks(String parent) { return blocks(parent, DEPTH); }
 
     private List<JsonNode> blocks(String parent, int depth) {
