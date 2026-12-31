@@ -189,7 +189,6 @@ public class AlgorithmStudy {
     }
 
     private void importLinkedSolutions(List<JsonNode> rows) {
-        List<String> allowedMembers = members();
         for (JsonNode row : rows) {
             String problem = row.path("id").asText();
             List<JsonNode> links;
@@ -210,8 +209,10 @@ public class AlgorithmStudy {
                     String reverse = problemId(page);
                     if (reverse != null && !problem.equals(reverse)) continue;
                     List<String> owners = options(page.path("properties").path("담당자"));
-                    if (owners.size() != 1 || !allowedMembers.contains(owners.get(0))) continue;
-                    take(page, problem, owners.get(0), true);
+                    if (owners.size() != 1) continue;
+                    String owner = owners.get(0).strip();
+                    if (owner.isEmpty() || owner.length() > 100) continue;
+                    take(page, problem, owner, true);
                     seen++;
                 } catch (NotionClient.NotionException e) {
                     if (e.status != 404 && e.status != 403) throw e;
@@ -632,7 +633,7 @@ public class AlgorithmStudy {
         JsonNode props = page.path("properties");
         String id = page.path("id").asText();
         Instant edited = Instant.parse(page.path("last_edited_time").asText()), reading = clock.instant();
-        if (problemId == null || !problems.existsById(problemId) || !members().contains(member)) return false;
+        if (problemId == null || !problems.existsById(problemId) || !blankOnly && !members().contains(member)) return false;
         AlgorithmSolution seen = best(problemId).get(member);
         if (blankOnly && seen != null && !read(seen.getBody()).empty()) return false;
         if (seen != null && seen.getNotionReadAt() != null && id.equals(seen.getNotionPage())
