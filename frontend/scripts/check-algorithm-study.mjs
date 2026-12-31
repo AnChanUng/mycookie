@@ -1,7 +1,7 @@
 // 알고리즘 스터디를 주차별, 사람별로 나누는 규칙과 숨긴 주소를 확인한다(이름은 예시 값, 네트워크는 쓰지 않는다)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { everyoneSolved, fromCode, groupByWeek, dropCode, keepSharedCode, peopleOf, problemWeeks, semesterOf, studySemesterProgress, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, storeCode, storedCode, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
+import { everyoneSolved, defaultStudyWeek, fromCode, groupByWeek, dropCode, keepSharedCode, peopleOf, problemWeeks, semesterOf, studySemesterProgress, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, storeCode, storedCode, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
 import { seoFor, sitemapPaths } from '../src/seo.ts';
 
 const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
@@ -16,6 +16,12 @@ assert.deepEqual(groupByWeek(problems).map(g => [g.week, g.problems.map(p => p.i
 assert.deepEqual(['week3', 'WEEK5', 'week 07', '2주차', '라이브코테', '2차 week'].map(weekLabel), ['3주차', '5주차', '7주차', '2주차', '라이브코테', '2차 week']);
 assert.deepEqual(problemWeeks({ weeks: ['week3', 'WEEK 3', ' '] }), ['3주차'], '같은 주차를 두 번 세지 않는다');
 assert.deepEqual(problemWeeks({ weeks: [] }), ['기타']);
+
+const scheduled = [problem('last', ['week17']), problem('current', ['week18']), problem('next', ['week19']), problem('later', ['week25'])];
+assert.equal(defaultStudyWeek(scheduled, Date.parse('2027-01-04T23:59:59+09:00')), '18주차');
+assert.equal(defaultStudyWeek(scheduled, Date.parse('2027-01-05T00:00:00+09:00')), '19주차');
+assert.equal(defaultStudyWeek(scheduled, Date.parse('2027-01-12T00:00:00+09:00')), '19주차');
+assert.equal(defaultStudyWeek(scheduled.slice(2), Date.parse('2027-01-04T23:59:59+09:00')), undefined);
 
 const members = ['가', '나'];
 assert.deepEqual(problems.map(p => solvedCount(p, members)), [2, 1, 0, 0], '그만둔 사람은 세지 않는다');

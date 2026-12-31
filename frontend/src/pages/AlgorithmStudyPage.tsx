@@ -10,7 +10,7 @@ import SplashReady from '../components/SplashReady';
 import { applySeo, writeHead } from '../seo';
 import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
-import { LANGUAGES, attendsProblem, attendsWeek, cleanTitle, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, percentSolved, semesterOf, studySemesterProgress, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, dropCode, keepSharedCode, sharedCode, storeCode, storedCode } from '../algorithmStudy';
+import { LANGUAGES, attendsProblem, attendsWeek, cleanTitle, defaultStudyWeek, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, percentSolved, semesterOf, studySemesterProgress, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, dropCode, keepSharedCode, sharedCode, storeCode, storedCode } from '../algorithmStudy';
 import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudySemester, StudyReview, StudySolution } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
@@ -103,8 +103,8 @@ function StudyApp() {
   if (failed) return <Failed status={failed} retry={() => { setFailed(0); setAttempt(n => n + 1); }} />;
   if (!study) return <Loading />;
   if (!search) {
-    const latest = groupByWeek(study.problems).find(group => /^\d+주차$/.test(group.week));
-    if (latest) return <Navigate replace to={studyLink({ week: latest.week, semester: semesterOf({ weeks: [latest.week] }) })} />;
+    const week = defaultStudyWeek(study.problems);
+    if (week) return <Navigate replace to={studyLink({ week, semester: semesterOf({ weeks: [week] }) })} />;
   }
   const semesterParam = params.get('s');
   const linkedWeek = fromCode(params.get('w'), groupByWeek(study.problems).map(group => group.week));
