@@ -7,7 +7,7 @@ export interface Study { version: number; editable: boolean; solutionEditable?: 
 export interface StudyCode { id: string; language: string; text: string; label: string }
 export interface StudySolution {
   member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
-  syncState?: "synced" | "pending" | "conflict";
+  syncState?: "synced" | "local";
   result: string | null; timeSpent: string | null; complexity: string | null;
 }
 export interface StudyDetail { version: number; id: string; title: string; url: string | null; solutions: StudySolution[] }

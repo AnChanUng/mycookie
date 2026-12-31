@@ -6,8 +6,6 @@ import com.csstudy.backend.exception.CookieException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** 스터디 풀이는 웹 DB에 저장하고 노션과 주기적으로 맞춘다. */
+/** 노션에서 문제와 풀이를 읽고 웹 편집은 웹 DB에 저장한다. */
 @Service
 @Slf4j
 public class AlgorithmStudy {
@@ -91,8 +89,6 @@ public class AlgorithmStudy {
     private Instant wrongSince = Instant.EPOCH;
     private int wrong;
     private final Map<String, Integer> wrongFrom = new HashMap<>();
-    private String relatedDb = "";
-    private Instant checkRelationAt = Instant.EPOCH;
 
     @Autowired
     AlgorithmStudy(NotionClient notion, AlgorithmProblemRepository problems, AlgorithmSolutionRepository solutions, StudyNotifier notifier,
@@ -152,16 +148,7 @@ public class AlgorithmStudy {
         try {
             List<JsonNode> rows = queryDb(problemDb, from, "문제은행");
             for (JsonNode row : rows) if (saveProblem(row)) changed++;
-            String target = solutionDb;
-            if (target.isEmpty() && !solutions.pendingIds().isEmpty()) {
-                if (relatedDb.isEmpty() && !began.isBefore(checkRelationAt)) {
-                    checkRelationAt = began.plusSeconds(60);
-                    relatedDb = notion.relatedSolutionDb(problemDb);
-                }
-                target = relatedDb;
-            }
             if (full) { skipped = 0; pageProblem = ""; }
-            if (!target.isEmpty()) flushPending(target);
             List<JsonNode> pages = webOnly() ? List.of() : queryDb(solutionDb, from, "풀이");
             if (full) seen = pages.size();
             pages = pages.stream().sorted(Comparator.comparing((JsonNode p) -> p.path("last_edited_time").asText()).reversed()).toList();
@@ -218,7 +205,7 @@ public class AlgorithmStudy {
             try {
                 // 읽는 동안 새 웹 편집이 들어왔으면, 방금 읽은 노션 내용은 건너뛴다.
                 AlgorithmSolution current = problemId(page) == null ? null : best(problemId(page)).get(member(page));
-                if (current != null && current.getPendingBase() != null) return false;
+                if (current != null && (current.getPendingBase() != null || BY_HAND.equals(current.getNotionMark()))) return false;
                 saved = saveSolution(page, old, body);
             } finally { lock.unlock(); }
         } catch (NotionClient.NotionException e) {
@@ -432,7 +419,8 @@ public class AlgorithmStudy {
     private Solution view(AlgorithmSolution s) {
         SolutionBody body = read(s.getBody());
         return new Solution(s.getMember(), s.isSolved(), body.version(), body.strategy(), body.codes(), body.retro(), body.retroEditable(),
-                s.getPendingBase() == null ? "synced" : Boolean.TRUE.equals(s.getSyncConflict()) ? "conflict" : "pending", s.getResult(), s.getTimeSpent(), s.getComplexity());
+                BY_HAND.equals(s.getNotionMark()) || s.getPendingBase() != null ? "local" : "synced",
+                s.getResult(), s.getTimeSpent(), s.getComplexity());
     }
 
     /** from: 요청한 곳의 주소. 틀린 횟수를 따로 세서, 한곳에서 틀려도 다른 사람은 고칠 수 있다 */
@@ -474,11 +462,10 @@ public class AlgorithmStudy {
         try {
             AlgorithmSolution mine = best(problemId).get(member);
             if (mine == null && !members().contains(member)) throw new CookieException(CookieErrorCode.INVALID_REQUEST);
-            String before = mine == null ? write(new SolutionBody("", List.of(), "", true)) : mine.getBody();
             boolean notionRow = mine != null && !localCopy(mine);
             AlgorithmSolution next = keep(problemId, member, mine, edit, code, retro);
             if (notionRow) next.setNotionPage(next.getId());
-            if (next.getPendingBase() == null) next.setPendingBase(before);
+            next.setPendingBase(null);
             next.setNotionMark(BY_HAND);
             next.setSyncConflict(false);
             id = next.getId();
@@ -703,127 +690,6 @@ public class AlgorithmStudy {
     }
 
     // 작업자는 하나다. 네트워크 요청 중에도 다음 웹 편집을 받을 수 있게 전송 전후 본문을 비교한다.
-    private void flushPending(String database) {
-        for (String id : solutions.pendingIds()) {
-            AlgorithmSolution queued = solutions.findById(id).orElse(null);
-            if (queued == null || queued.getPendingBase() == null) continue;
-            String page;
-            try {
-                page = publish(database, queued);
-            } catch (CookieException e) {
-                lock.lock();
-                try {
-                    AlgorithmSolution row = solutions.findById(id).orElseThrow();
-                    if (!Boolean.TRUE.equals(row.getSyncConflict()) && row.getBody().equals(queued.getBody())) {
-                        row.setSyncConflict(true);
-                        solutions.save(row);
-                        touch();
-                    }
-                } finally { lock.unlock(); }
-                continue;
-            } catch (NotionClient.NotionException e) {
-                e.operation = "풀이 전송";
-                pageProblem = e.description();
-                if (e.status == 400 || e.status == 404 && queued.getNotionPage() != null) continue;
-                return;
-            }
-            lock.lock();
-            try {
-                AlgorithmSolution row = solutions.findById(id).orElseThrow();
-                row.setNotionPage(page);
-                row.setNotionMark(read(queued.getBody()).mark());
-                row.setNotionReadAt(clock.instant());
-                row.setSyncConflict(false);
-                row.setPendingBase(row.getBody().equals(queued.getBody()) ? null : queued.getBody());
-                solutions.save(row);
-                touch();
-            } finally { lock.unlock(); }
-        }
-    }
-
-    private String publish(String database, AlgorithmSolution queued) {
-        SolutionBody base = read(queued.getPendingBase()), draft = read(queued.getBody());
-        String page = queued.getNotionPage();
-        if (page == null) {
-            List<JsonNode> matches = notion.solutionPages(database, queued.getProblemId()).stream()
-                    .filter(candidate -> sameOwner(candidate, queued)).toList();
-            if (matches.size() > 1) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
-            if (matches.isEmpty()) return create(database, queued.getProblemId(), queued.getMember(), draft);
-            page = matches.get(0).path("id").asText();
-        } else if (!sameOwner(notion.page(page), queued)) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
-        SolutionBody.Layout layout = SolutionBody.parse(notion.blocks(page));
-        SolutionBody remote = layout.body();
-        if (!remote.strategy().equals(draft.strategy())
-                || remote.codes().size() != base.codes().size() && remote.codes().size() != draft.codes().size()
-                || !remote.retro().equals(base.retro()) && !remote.retro().equals(draft.retro()))
-            throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
-        for (int i = 0; i < remote.codes().size(); i++) {
-            SolutionBody.Code current = remote.codes().get(i);
-            if (sameCode(current, draft.codes().get(i))) continue;
-            if (i >= base.codes().size()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
-            SolutionBody.Code previous = base.codes().get(i);
-            // 처음 연결한 예전 풀이에는 언어가 다르게 지정된 경우가 있다.
-            boolean firstLink = queued.getNotionPage() == null && current.text().equals(previous.text())
-                    && current.label().equals(previous.label()) && previous.language().equals(draft.codes().get(i).language());
-            if (!sameCode(current, previous) && !firstLink) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
-        }
-        SolutionBody.Change change = remote.retro().equals(draft.retro()) ? null : SolutionBody.diff(layout.retroLines(), draft.retro());
-        if (change != null && !remote.retroEditable()) throw new CookieException(CookieErrorCode.ALGORITHM_EDIT_CONFLICT);
-        if (change != null && change.add().size() >= BLOCK_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
-        for (int i = 0; i < draft.codes().size(); i++) {
-            SolutionBody.Code code = draft.codes().get(i);
-            ObjectNode block = SolutionBody.code(code.text(), code.language());
-            if (i >= remote.codes().size()) {
-                ArrayNode add = json.createArrayNode();
-                if (layout.codeHeading() == null) add.add(SolutionBody.block("heading_3", "코드"));
-                notion.append(page, add.add(block), layout.codeHeading());
-            } else if (!sameCode(remote.codes().get(i), code)) {
-                ObjectNode patch = json.createObjectNode();
-                patch.set("code", block.get("code"));
-                notion.update(remote.codes().get(i).id(), patch);
-            }
-        }
-        if (change != null) {
-            if (!change.add().isEmpty()) {
-                ArrayNode add = json.createArrayNode();
-                if (layout.retroHeading() == null) add.add(SolutionBody.block("heading_3", "회고"));
-                notion.append(page, add.addAll(change.add()), change.after() == null ? layout.retroHeading() : change.after());
-            }
-            change.remove().forEach(notion::delete);
-        }
-        return page;
-    }
-
-    private static boolean sameCode(SolutionBody.Code a, SolutionBody.Code b) {
-        return a.text().equals(b.text()) && a.language().equals(b.language()) && a.label().equals(b.label());
-    }
-
-    private String create(String database, String problemId, String member, SolutionBody draft) {
-        ObjectNode page = json.createObjectNode();
-        page.putObject("parent").put("database_id", database);
-        ObjectNode props = page.putObject("properties");
-        props.putObject("이름").set("title", SolutionBody.richText(member));
-        props.putObject("담당자").putArray("multi_select").addObject().put("name", member);
-        props.putObject("문제").putArray("relation").addObject().put("id", problemId);
-        ArrayNode children = page.putArray("children");
-        if (!draft.strategy().isBlank()) {
-            children.add(SolutionBody.block("heading_3", "전략")).addAll(SolutionBody.diff(List.of(), draft.strategy()).add());
-        }
-        children.add(SolutionBody.block("heading_3", "코드"));
-        for (SolutionBody.Code code : draft.codes()) {
-            ObjectNode block = SolutionBody.code(code.text(), code.language());
-            if (code.label().isBlank()) children.add(block);
-            else {
-                ObjectNode toggle = SolutionBody.block("toggle", code.label());
-                ((ObjectNode) toggle.get("toggle")).putArray("children").add(block);
-                children.add(toggle);
-            }
-        }
-        children.add(SolutionBody.block("heading_3", "회고")).addAll(SolutionBody.diff(List.of(), draft.retro()).add());
-        if (children.size() > BLOCK_LIMIT) throw new CookieException(CookieErrorCode.PAYLOAD_TOO_LARGE);
-        return notion.create(page).path("id").asText();
-    }
-
     private void requireWeb() {
         if (!enabled() && problems.count() == 0) throw new CookieException(CookieErrorCode.SERVICE_UNAVAILABLE);
     }
