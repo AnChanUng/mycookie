@@ -98,6 +98,29 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 풀이_DB가_404면_연결된_풀이만_빈_칸에_가져온다() {
+        page("가", "original");
+        study.sync();
+        study.save(problem, edit("가", "web code", "web reflection"));
+        String remoteExisting = page("가", "incoming");
+        String remoteNew = page("나", "new code");
+        String other = notion.problem("다른 문제", "week2");
+        String wrongProblem = notion.solution(other, "다", notion.block("code", "wrong"));
+        notion.link(problem, "inaccessible", wrongProblem, remoteExisting, remoteNew);
+        notion.solutionsHidden = true;
+        notion.now = notion.now.plusSeconds(3601);
+
+        study.sync();
+
+        assertThat(of("가").codes().get(0).text()).isEqualTo("web code");
+        assertThat(of("가").retro()).isEqualTo("web reflection");
+        assertThat(of("나").codes().get(0).text()).isEqualTo("new code");
+        assertThat(study.overview().problems()).filteredOn(p -> p.id().equals(problem))
+                .singleElement().satisfies(p -> assertThat(p.solved()).containsExactlyInAnyOrder("가", "나"));
+        assertThat(notion.calls).doesNotContain("GET /v1/blocks/" + wrongProblem + "/children");
+    }
+
+    @Test
     void 노션에서_가져올_때도_기존_풀이와_리뷰가_가리키는_코드_번호를_유지한다() {
         switchMode("");
         study.sync();

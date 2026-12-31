@@ -126,6 +126,8 @@ public class AlgorithmStudy {
     @PreDestroy
     void stop() { worker.shutdownNow(); }
 
+    private boolean linkedFallback;
+
     private void tick() {
         try {
             sync();
@@ -149,8 +151,24 @@ public class AlgorithmStudy {
             List<JsonNode> rows = queryDb(problemDb, from, "문제은행");
             for (JsonNode row : rows) if (saveProblem(row)) changed++;
             if (full) { skipped = 0; pageProblem = ""; }
-            List<JsonNode> pages = webOnly() ? List.of() : queryDb(solutionDb, from, "풀이");
-            if (full) seen = pages.size();
+            List<JsonNode> pages = List.of();
+            boolean fallback = false;
+            if (!webOnly()) {
+                try {
+                    pages = queryDb(solutionDb, from, "풀이");
+                } catch (NotionClient.NotionException e) {
+                    if (e.status != 404) throw e;
+                    fallback = true;
+                    if (full || !linkedFallback) {
+                        seen = 0;
+                        skipped = 0;
+                        importLinkedSolutions(full ? rows : queryDb(problemDb, null, "문제은행"));
+                    }
+                    pageProblem = "풀이 DB 404, 문제에 연결된 풀이만 확인했어요.";
+                }
+            }
+            linkedFallback = fallback;
+            if (full && !fallback) seen = pages.size();
             pages = pages.stream().sorted(Comparator.comparing((JsonNode p) -> p.path("last_edited_time").asText()).reversed()).toList();
             for (JsonNode page : pages) {
                 if (!syncPage(page)) continue;
@@ -167,6 +185,40 @@ public class AlgorithmStudy {
             since = began;
         } finally {
             if (changed > 0) version.incrementAndGet();
+        }
+    }
+
+    private void importLinkedSolutions(List<JsonNode> rows) {
+        for (JsonNode row : rows) {
+            String problem = row.path("id").asText();
+            List<JsonNode> links;
+            try {
+                links = notion.relations(problem, row.path("properties").path("문제풀이"));
+            } catch (NotionClient.NotionException e) {
+                if (e.status != 404 && e.status != 403) throw e;
+                skipped++;
+                continue;
+            }
+            for (JsonNode link : links) {
+                String id = link.path("id").asText();
+                if (id.isBlank()) continue;
+                try {
+                    JsonNode page = notion.page(id);
+                    if (!id.equals(page.path("id").asText()) || page.path("archived").asBoolean()
+                            || page.path("in_trash").asBoolean()) continue;
+                    String reverse = problemId(page);
+                    if (reverse != null && !problem.equals(reverse)) continue;
+                    List<String> owners = options(page.path("properties").path("담당자"));
+                    if (owners.size() != 1) continue;
+                    String owner = owners.get(0).strip();
+                    if (owner.isEmpty() || owner.length() > 100) continue;
+                    take(page, problem, owner, true);
+                    seen++;
+                } catch (NotionClient.NotionException e) {
+                    if (e.status != 404 && e.status != 403) throw e;
+                    skipped++;
+                }
+            }
         }
     }
 
@@ -572,12 +624,20 @@ public class AlgorithmStudy {
     boolean take(JsonNode page) {
         JsonNode props = page.path("properties");
         List<String> people = options(props.path("담당자"));
-        String member = cut(people.isEmpty() ? title(props) : people.get(0), 100), id = page.path("id").asText();
+        String member = cut(people.isEmpty() ? title(props) : people.get(0), 100);
         String problemId = props.path("문제").path("relation").path(0).path("id").asText(null);
+        return take(page, problemId, member, false);
+    }
+
+    private boolean take(JsonNode page, String problemId, String member, boolean blankOnly) {
+        JsonNode props = page.path("properties");
+        String id = page.path("id").asText();
         Instant edited = Instant.parse(page.path("last_edited_time").asText()), reading = clock.instant();
-        if (problemId == null || !problems.existsById(problemId) || !members().contains(member)) return false;
+        if (problemId == null || !problems.existsById(problemId) || !blankOnly && !members().contains(member)) return false;
         AlgorithmSolution seen = best(problemId).get(member);
-        if (seen != null && id.equals(seen.getNotionPage()) && edited.plus(SETTLE).isBefore(seen.getNotionReadAt())) return false;
+        if (blankOnly && seen != null && !read(seen.getBody()).empty()) return false;
+        if (seen != null && seen.getNotionReadAt() != null && id.equals(seen.getNotionPage())
+                && edited.plus(SETTLE).isBefore(seen.getNotionReadAt())) return false;
         SolutionBody raw = SolutionBody.parse(notion.blocks(id)).body();
         SolutionBody body = new SolutionBody(raw.strategy(), raw.codes(), raw.retro(), true);
         if (body.empty() && seen == null) return false;
@@ -589,6 +649,7 @@ public class AlgorithmStudy {
             AlgorithmSolution mine = best(problemId).get(member);
             if (mine != null && mine.getPendingBase() != null) return false;
             SolutionBody now = mine == null ? null : read(mine.getBody());
+            if (blankOnly && (body.empty() || now != null && !now.empty())) return false;
             boolean same = now != null && now.mark().equals(body.mark());
             boolean other = mine != null && mine.getNotionPage() != null && !mine.getNotionPage().equals(id);
             if (same && other) return false;

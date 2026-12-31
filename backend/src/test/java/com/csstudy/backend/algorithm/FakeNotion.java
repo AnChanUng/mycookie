@@ -21,6 +21,7 @@ class FakeNotion implements AutoCloseable {
     Instant now = Instant.parse("2026-12-01T00:00:00Z");
     String relatedDb = "";
     boolean down;
+    boolean solutionsHidden;
     int failAfter; // 이만큼 답한 뒤부터 멈춘다
     int failNext; // 다음 요청에 돌려줄 오류 번호
     private int next = 1;
@@ -67,6 +68,11 @@ class FakeNotion implements AutoCloseable {
     }
 
     void edit(String page) { solutions.get(page).put("last_edited_time", minute()); }
+    void link(String problem, String... pages) {
+        ObjectNode props = (ObjectNode) problems.get(problem).get("properties");
+        var relation = props.putObject("문제풀이").putArray("relation");
+        for (String page : pages) relation.addObject().put("id", page);
+    }
     List<String> shape(String page) {
         return children.getOrDefault(page, List.of()).stream().map(b -> b.path("type").asText() + ":" + SolutionBody.text(b)).toList();
     }
@@ -119,6 +125,7 @@ class FakeNotion implements AutoCloseable {
             if (down || failAfter > 0 && calls.size() > failAfter) status = 500;
             else if (failNext > 0) { status = failNext; failNext = 0; http.getResponseHeaders().add("Retry-After", "0"); }
             else if (!"Bearer key".equals(http.getRequestHeaders().getFirst("Authorization"))) status = 401;
+            else if (solutionsHidden && path.equals("/v1/databases/solutions/query")) status = 404;
             else if (path.endsWith("/query")) {
                 List<ObjectNode> rows = new ArrayList<>((part[3].equals("problems") ? problems : solutions).values());
                 String since = body.path("filter").path("last_edited_time").path("on_or_after").asText("");
@@ -130,7 +137,10 @@ class FakeNotion implements AutoCloseable {
                 out.put("has_more", to < rows.size()).put("next_cursor", Integer.toString(to));
             } else if (part[2].equals("databases") && method.equals("GET")) {
                 out.putObject("properties").putObject("문제풀이").putObject("relation").put("database_id", relatedDb);
-            } else if (part[2].equals("pages") && method.equals("GET")) out = solutions.get(part[3]);
+            } else if (part[2].equals("pages") && method.equals("GET")) {
+                if (solutions.containsKey(part[3])) out = solutions.get(part[3]);
+                else status = 404;
+            }
             else if (part[2].equals("pages")) {
                 JsonNode props = body.get("properties");
                 String id = solution(props.at("/문제/relation/0/id").asText(), props.at("/담당자/multi_select/0/name").asText());
