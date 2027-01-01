@@ -155,7 +155,14 @@ function ProblemList({ study, reviews, semester }: { study: Study; reviews: Reco
     <div className="as-filters">
       <select aria-label="플랫폼" value={platform} onChange={e => setPlatform(e.target.value)}><option value="">전체 플랫폼</option>{platforms.map(x => <option key={x}>{x}</option>)}</select>
       <select aria-label="주차" value={week} onChange={e => change({ week: e.target.value, who: attendsWeek(e.target.value, study.starts?.[who]) ? who : '' })}><option value="">전체 주차</option>{groups.map(g => <option key={g.week}>{g.week}</option>)}</select>
-      <select aria-label="푼 사람" value={who} onChange={e => change({ who: e.target.value })}><option value="">전체 사람</option>{visibleMembers.map(x => <option key={x}>{x}</option>)}</select>
+      <select aria-label="참가자별 푼 문제" value={who} onChange={e => change({ who: e.target.value })}>
+        <option value="">전체 사람</option>
+        {visibleMembers.map(person => {
+          const count = ordered.filter(p => (!week || problemWeeks(p).includes(week))
+            && attendsProblem(p, study.starts?.[person]) && p.solved.includes(person)).length;
+          return <option key={person} value={person}>{person} ({count}개)</option>;
+        })}
+      </select>
       <input type="search" aria-label="문제 찾기" placeholder="문제 제목 / 번호 검색" value={word} onChange={e => setWord(e.target.value)} />
       <span className="as-total" role="status">{list.length} / {problems.length}문제</span>
     </div>
@@ -250,7 +257,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
   // 푼 사람을 앞에 둔다. 순서는 문제를 연 때로 정해서, 보는 중에 누가 풀어도 칸이 자리를 바꾸지 않는다
   const participants = study.members.filter(name => attendsProblem(problem, study.starts?.[name]) && attendsWeek(week, study.starts?.[name]));
   const [orderedPeople] = useState(() => [...study.members].sort((a, b) => +problem.solved.includes(b) - +problem.solved.includes(a)));
-  const people = orderedPeople.filter(name => participants.includes(name));
+  const people = [...orderedPeople.filter(name => participants.includes(name)), ...participants.filter(name => !orderedPeople.includes(name))];
   const who = fromCode(params.get('m'), people);
   // 한눈에 보기도 주소에 둬서 뒤로 가기로 닫히고, 켠 채로 앞뒤 문제로 넘어간다
   const wall = params.get('f') === '1', opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(false);
