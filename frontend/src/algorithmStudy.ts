@@ -8,7 +8,11 @@ export interface StudyCode { id: string; language: string; text: string; label: 
 
 export function visibleStudyCodes(codes: StudyCode[] = []) {
   const example = /^(?:(?:예제|예시)\s*(?:입력|출력|입출력)|(?:입력|출력|입출력)\s*(?:예제|예시|예)|(?:sample|example)\s+(?:input|output))(?:\s*\d+)?\s*[:：]?$/iu;
-  return codes.filter(code => code.text.trim() && !example.test(code.label.trim()));
+  return codes.filter(code => !example.test(code.label.trim())).map(code => {
+    const marker = /^[\t ]*\/\/[\t ]*----[\t ]+입출력 코드[\t ]+----[\t ]*\r?$/m.exec(code.text);
+    if (!marker || !/\b__cib_\w+/.test(code.text.slice(marker.index + marker[0].length))) return code;
+    return { ...code, text: code.text.slice(0, marker.index).trimEnd() };
+  }).filter(code => code.text.trim());
 }
 export interface StudySolution {
   member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
