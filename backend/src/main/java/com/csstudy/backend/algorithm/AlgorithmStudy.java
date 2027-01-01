@@ -431,6 +431,11 @@ public class AlgorithmStudy {
         Map<String, List<Row>> byProblem = written.stream().filter(s -> s.problemId() != null).collect(Collectors.groupingBy(Row::problemId));
         Map<String, Integer> effectiveStarts = new HashMap<>(starts);
         effectiveStarts.putAll(startOverrides);
+        // 12주차에 이미 코드를 저장한 명단의 13주차 시작 기록을 바로잡는다.
+        all.stream().filter(p -> p.getWeeks().lines().anyMatch(w -> w.equalsIgnoreCase("week12")))
+                .flatMap(p -> byProblem.getOrDefault(p.getId(), List.of()).stream())
+                .filter(Row::solved).map(Row::member).distinct()
+                .forEach(member -> effectiveStarts.replace(member, 13, 12));
         Overview now = new Overview(at, editable(), true, members(written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
             List<Row> mine = byProblem.getOrDefault(p.getId(), List.of());
             return new Problem(p.getId(), p.getTitle(), p.getUrl(), p.getLevel(), Arrays.stream(p.getWeeks().split("\n")).filter(w -> !w.isBlank()).toList(),

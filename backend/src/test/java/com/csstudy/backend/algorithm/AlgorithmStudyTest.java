@@ -98,6 +98,20 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 열두_주차에_코드를_저장한_참가자의_시작_주차를_바로잡는다() {
+        problem = notion.problem("탑", "week12");
+        study.starts(java.util.Map.of("가", 13, "나", 13, "다", 8));
+        page("가", "saved");
+        notion.solution(problem, "나", notion.block("heading_3", "회고"), notion.block("paragraph", "reflection"));
+        page("다", "original");
+        study.sync();
+
+        assertThat(study.overview().starts()).containsEntry("가", 12).containsEntry("나", 13).containsEntry("다", 8);
+        assertThat(of("가").codes().get(0).text()).isEqualTo("saved");
+        assertThat(of("나").retro()).isEqualTo("reflection");
+    }
+
+    @Test
     void 주차별_참가자는_풀이가_없어도_보이고_코드만_풀이로_센다() {
         study.starts(java.util.Map.of("가", 1, "나", 2, "다", 3));
         page("가", "saved");
