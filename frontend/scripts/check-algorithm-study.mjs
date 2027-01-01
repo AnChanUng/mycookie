@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { everyoneSolved, defaultStudyWeek, fromCode, groupByWeek, dropCode, keepSharedCode, peopleOf, problemWeeks, semesterOf, studySemesterProgress, progressOf, safeUrl, sharedCode, shortCode, solvedCount, startLanguage, storeCode, storedCode, studyLink, studyMarkdown, weekLabel, STUDY_PATH } from '../src/algorithmStudy.ts';
 import { seoFor, sitemapPaths } from '../src/seo.ts';
+import { visibleStudyCodes } from '../src/algorithmStudy.ts';
 
 const problem = (id, weeks, solved = []) => ({ id, title: id, url: null, level: null, weeks, solved, written: solved });
 const problems = [
@@ -39,6 +40,9 @@ assert.deepEqual(studySemesterProgress([problem('a', ['18주차'])], '새 사람
 assert.equal(new URLSearchParams(studyLink({ semester: 1 }).split('?')[1]).get('s'), '1');
 
 const code = (language, text) => ({ id: 'c', language, text, label: '' });
+const codeBlocks = ['', '예제 입력 1', '예제 출력', 'Sample Output 2:', '입출력 처리'].map(label => ({ ...code('java', '내용'), label }));
+assert.deepEqual(visibleStudyCodes(codeBlocks).map(block => block.label), ['', '입출력 처리']);
+assert.equal(codeBlocks.length, 5);
 assert.deepEqual([undefined, code('javascript', ' \n'), code('javascript', 'x'), code('python', '')].map(startLanguage), ['java', 'java', 'javascript', 'python']);
 assert.equal(studyMarkdown('a\n---\n```\n---\nb\n```'), 'a  \n\n---\n```\n---\nb\n```', '코드 칸 안은 그대로 둔다');
 assert.equal(safeUrl('javascript:alert(1)'), null);

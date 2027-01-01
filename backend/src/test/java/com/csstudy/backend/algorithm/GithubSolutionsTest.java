@@ -29,6 +29,7 @@ class GithubSolutionsTest {
     private final StudyNotifier notifier = mock(StudyNotifier.class);
     private final Map<String, String> files = new LinkedHashMap<>();
     private final List<String> oldPaths = new ArrayList<>();
+    private final Set<String> plainCommits = new HashSet<>();
     private final List<String> changed = new ArrayList<>(), calls = new CopyOnWriteArrayList<>();
     private String head = "c1";
     private boolean rewritten;
@@ -58,6 +59,14 @@ class GithubSolutionsTest {
             ObjectNode out = notion.json.createObjectNode();
             if (path.endsWith("/commits") && http.getRequestURI().getQuery().contains("until=")) {
                 body = oldPaths.isEmpty() ? "[]" : "[{\"sha\":\"before-start\"}]";
+            } else if (path.endsWith("/commits") && http.getRequestURI().getQuery().contains("since=")) {
+                String file = Arrays.stream(http.getRequestURI().getQuery().split("&"))
+                        .filter(part -> part.startsWith("path=")).map(part -> part.substring(5)).findFirst().orElse("");
+                String message = plainCommits.contains(file) ? "파일 정리" : "[Gold] Title: 탑, Time: 420 ms, Memory: 61332 KB -BaekjoonHub";
+                ArrayNode commits = notion.json.createArrayNode();
+                commits.addObject().put("sha", head).putObject("commit").put("message", message)
+                        .putObject("committer").put("date", "2026-12-31T15:00:00Z");
+                body = commits.toString();
             } else if (path.endsWith("/commits")) {
                 http.getResponseHeaders().add("ETag", "\"" + head + "\"");
                 if (("\"" + head + "\"").equals(http.getRequestHeaders().getFirst("If-None-Match"))) status = 304;
@@ -93,18 +102,26 @@ class GithubSolutionsTest {
     private void push(String path, String code) { files.put(path, code); changed.clear(); changed.add(path); head += "x"; }
 
     @Test
-    void 이전_연도에_이미_있던_문제는_파일을_바꾸어도_가져오지_않는다() throws Exception {
+    void 예전_문제의_파일_편집은_제외하고_기준일_이후_다시_제출하면_가져온다() throws Exception {
         String old = notion.problem("이전 문제", "week18", "https://acmicpc.net/problem/14719");
         String recent = notion.problem("새 문제", "week18", "https://acmicpc.net/problem/2668");
         page(old, "가", "");
         page(recent, "가", "");
         study.sync();
         oldPaths.add("백준/Gold/14719. 이전 문제/old.py");
-        files.put("백준/Gold/14719. 이전 문제/new.java", "old code");
+        String oldFile = "백준/Gold/14719. 이전 문제/new.java";
+        plainCommits.add(oldFile);
+        files.put(oldFile, "old code");
         files.put("백준/Gold/2668. 새 문제/new.java", "new code");
         service.syncAll();
         assertThat(study.detail(old).solutions()).allMatch(s -> !s.solved());
         assertThat(study.detail(recent).solutions()).anyMatch(AlgorithmStudy.Solution::solved);
+
+        plainCommits.remove(oldFile);
+        push(oldFile, "new submission");
+        service.syncAll();
+        assertThat(study.detail(old).solutions()).filteredOn(AlgorithmStudy.Solution::solved)
+                .singleElement().satisfies(s -> assertThat(s.codes().get(0).text()).isEqualTo("new submission"));
     }
 
     @Test
