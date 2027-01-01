@@ -98,6 +98,21 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 주차별_참가자는_풀이가_없어도_보이고_코드만_풀이로_센다() {
+        study.starts(java.util.Map.of("가", 1, "나", 2, "다", 3));
+        page("가", "saved");
+        notion.solution(problem, "나", notion.block("heading_3", "회고"), notion.block("paragraph", "reflection"));
+        study.sync();
+
+        var overview = study.overview();
+        assertThat(overview.members()).containsExactly("가", "나", "다");
+        assertThat(overview.starts()).containsEntry("다", 3);
+        assertThat(overview.problems().get(0).solved()).containsExactly("가");
+        assertThat(of("가").codes().get(0).text()).isEqualTo("saved");
+        assertThat(of("나").retro()).isEqualTo("reflection");
+    }
+
+    @Test
     void 풀이_DB가_404면_연결된_풀이만_빈_칸에_가져온다() {
         page("가", "original");
         study.sync();
@@ -403,8 +418,8 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 최근_두_주차에_없는_사람은_인원수에서_빠지고_지운_페이지는_사라진다() {
-        page("그만둔 사람", "x");
+    void 이전_주차_참가자는_명단에_남고_지운_노션_페이지는_목록에서_빠진다() {
+        page("이전 참가자", "x");
         String gone = null;
         for (String week : List.of("Week9", "week10")) {
             problem = notion.problem(week, week);
@@ -412,7 +427,7 @@ class AlgorithmStudyTest {
             page("나", "");
         }
         study.sync();
-        assertThat(study.overview().members()).containsExactly("가", "나");
+        assertThat(study.overview().members()).containsExactly("가", "나", "이전 참가자");
         notion.solutions.remove(gone);
         notion.now = notion.now.plusSeconds(601);
         study.sync();
