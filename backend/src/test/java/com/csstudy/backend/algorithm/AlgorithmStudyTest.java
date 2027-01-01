@@ -418,8 +418,8 @@ class AlgorithmStudyTest {
     }
 
     @Test
-    void 최근_두_주차에_없는_사람은_인원수에서_빠지고_지운_페이지는_사라진다() {
-        page("그만둔 사람", "x");
+    void 이전_주차_참가자는_명단에_남고_지운_노션_페이지는_목록에서_빠진다() {
+        page("이전 참가자", "x");
         String gone = null;
         for (String week : List.of("Week9", "week10")) {
             problem = notion.problem(week, week);
@@ -427,7 +427,7 @@ class AlgorithmStudyTest {
             page("나", "");
         }
         study.sync();
-        assertThat(study.overview().members()).containsExactly("가", "나");
+        assertThat(study.overview().members()).containsExactly("가", "나", "이전 참가자");
         notion.solutions.remove(gone);
         notion.now = notion.now.plusSeconds(601);
         study.sync();
