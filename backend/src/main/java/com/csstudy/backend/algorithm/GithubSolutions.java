@@ -45,6 +45,8 @@ class GithubSolutions {
 
     // 키 없이 부르면 한 시간에 60번까지라, 저장소 두 곳을 봐도 넘지 않는 간격
     private static final int EVERY_SECONDS = 180, REST_SECONDS = 1800;
+    // 2027년 1월 1일 00:00 한국 시간 직전
+    private static final String BEFORE_START = "2026-12-31T14:59:59Z";
     private static final Map<String, String> LANGUAGES = Map.ofEntries(Map.entry("java", "java"), Map.entry("kt", "kotlin"), Map.entry("cpp", "c++"),
             Map.entry("cc", "c++"), Map.entry("cxx", "c++"), Map.entry("c", "c"), Map.entry("cs", "c#"), Map.entry("py", "python"),
             Map.entry("js", "javascript"), Map.entry("ts", "typescript"), Map.entry("sql", "sql"));
@@ -68,6 +70,7 @@ class GithubSolutions {
         return thread;
     });
     private final Map<String, String> tags = new HashMap<>(), heads = new HashMap<>();
+    private final Map<String, Set<String>> oldProblems = new HashMap<>();
     private long restUntil;
     private String lastProblem = "";
 
@@ -157,7 +160,11 @@ class GithubSolutions {
         if (!moved && added.isEmpty() && known.containsAll(ids)) return;
 
         List<String> changed = state != null && moved ? changed(source.repo(), state.getHead(), head) : List.of();
-        if (changed == null) { changed = List.of(); added = all; }
+        if (changed == null) {
+            changed = List.of();
+            added = all;
+            oldProblems.remove(source.repo());
+        }
         put(source, head, changed, all, false);
         // 저장소 전체에서 찾은 것은 예전에 푼 풀이라 새로 풀었다고 알리지 않는다
         if (!added.isEmpty()) put(source, head, tree(source.repo(), head), added, true);
@@ -179,6 +186,7 @@ class GithubSolutions {
             AlgorithmProblem problem = wanted.get(entry.getKey());
             AlgorithmStudy.Solution mine = mine(problem.getId(), source.member());
             if (mine != null && mine.solved()) continue;
+            if (beforeStart(source.repo(), head).contains(entry.getKey())) continue;
             String path = entry.getValue();
             String code = get(raw + "/" + source.repo() + "/" + head + "/" + encode(path), null).body().replace("\u0000", "");
             if (code.isBlank()) continue;
@@ -191,6 +199,19 @@ class GithubSolutions {
                 if (e.getErrorCode() != CookieErrorCode.PAYLOAD_TOO_LARGE && e.getErrorCode() != CookieErrorCode.INVALID_REQUEST) throw e;
             }
         }
+    }
+
+    private Set<String> beforeStart(String repo, String head) throws IOException, InterruptedException {
+        Set<String> known = oldProblems.get(repo);
+        if (known != null) return known;
+        JsonNode commits = json.readTree(get(api + "/repos/" + repo + "/commits?sha=" + head
+                + "&until=" + BEFORE_START + "&per_page=1", null).body());
+        if (!commits.isArray()) throw new IOException("커밋 목록을 읽지 못했습니다");
+        String cutoffHead = commits.path(0).path("sha").asText();
+        Set<String> keys = cutoffHead.isEmpty() ? Set.of() : tree(repo, cutoffHead).stream()
+                .map(GithubSolutions::key).filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
+        oldProblems.put(repo, keys);
+        return keys;
     }
 
     private AlgorithmStudy.Solution mine(String problemId, String member) {
