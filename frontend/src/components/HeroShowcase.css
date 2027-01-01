@@ -56,7 +56,6 @@
 .hsc .hr { min-height: 400px; justify-content: center; border-radius: var(--ds-r-panel); }
 .hsc .hr-head { padding: 20px 26px 0; }
 .hsc .hr-head h2 { font-size: 18px; letter-spacing: -0.02em; }
-.hsc .hr-total { font-size: 13px; }
 .hsc .hr-podium { gap: 16px; padding: 34px 24px 18px; }
 .hsc .hr-step { gap: 8px; padding: 30px 14px 20px; border-radius: 22px; }
 .hsc .hr-step.p1 { padding-top: 40px; padding-bottom: 24px; }
