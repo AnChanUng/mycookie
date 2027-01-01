@@ -98,6 +98,21 @@ class AlgorithmStudyTest {
     }
 
     @Test
+    void 주차별_참가자는_풀이가_없어도_보이고_코드만_풀이로_센다() {
+        study.starts(java.util.Map.of("가", 1, "나", 2, "다", 3));
+        page("가", "saved");
+        notion.solution(problem, "나", notion.block("heading_3", "회고"), notion.block("paragraph", "reflection"));
+        study.sync();
+
+        var overview = study.overview();
+        assertThat(overview.members()).containsExactly("가", "나", "다");
+        assertThat(overview.starts()).containsEntry("다", 3);
+        assertThat(overview.problems().get(0).solved()).containsExactly("가");
+        assertThat(of("가").codes().get(0).text()).isEqualTo("saved");
+        assertThat(of("나").retro()).isEqualTo("reflection");
+    }
+
+    @Test
     void 풀이_DB가_404면_연결된_풀이만_빈_칸에_가져온다() {
         page("가", "original");
         study.sync();

@@ -250,7 +250,7 @@ function ProblemView({ study, problem, live }: { study: Study; problem: StudyPro
   // 푼 사람을 앞에 둔다. 순서는 문제를 연 때로 정해서, 보는 중에 누가 풀어도 칸이 자리를 바꾸지 않는다
   const participants = study.members.filter(name => attendsProblem(problem, study.starts?.[name]) && attendsWeek(week, study.starts?.[name]));
   const [orderedPeople] = useState(() => [...study.members].sort((a, b) => +problem.solved.includes(b) - +problem.solved.includes(a)));
-  const people = orderedPeople.filter(name => participants.includes(name));
+  const people = [...orderedPeople.filter(name => participants.includes(name)), ...participants.filter(name => !orderedPeople.includes(name))];
   const who = fromCode(params.get('m'), people);
   // 한눈에 보기도 주소에 둬서 뒤로 가기로 닫히고, 켠 채로 앞뒤 문제로 넘어간다
   const wall = params.get('f') === '1', opener = useRef<HTMLButtonElement>(null), wasOpen = useRef(false);

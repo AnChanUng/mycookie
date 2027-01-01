@@ -58,7 +58,6 @@ public class AlgorithmStudy {
     // 여러 곳에서 나눠 넣어도 모두 합쳐 WRONG_TOTAL번 틀리면 코드로 고치기를 막는다
     private static final int WRONG_LIMIT = 20, WRONG_TOTAL = 100;
     private static final Duration WRONG_WINDOW = Duration.ofDays(1);
-    private static final Pattern NUMBER = Pattern.compile("\\d+");
 
     private final NotionClient notion;
     private final AlgorithmProblemRepository problems;
@@ -404,27 +403,17 @@ public class AlgorithmStudy {
         AlgorithmProblem problem = solution == null || solution.getProblemId() == null ? null : problems.findById(solution.getProblemId()).orElse(null);
         if (problem == null) return;
         List<Row> written = solutions.rows();
-        List<String> members = members(problems.findAll(), written);
+        List<String> members = members(written);
         notifier.solved(solution.getMember(), problem.getTitle(), done(problem.getId(), members, written), members.size());
     }
 
-    // 지금 하는 사람: 가장 최근 두 주차에 풀이 페이지가 있는 사람. 그만둔 사람은 두 주 뒤 저절로 빠진다
-    // 풀이를 여기에만 저장할 때는 풀이가 한 번이라도 있는 사람 모두
-    private List<String> members() { return members(problems.findAll(), solutions.rows()); }
+    private List<String> members() { return members(solutions.rows()); }
 
-    private List<String> members(List<AlgorithmProblem> problems, List<Row> solutions) {
-        if (webOnly()) return solutions.stream().map(Row::member).filter(m -> !m.isBlank()).distinct().sorted().toList();
-        Map<String, Set<Integer>> weeks = problems.stream().collect(Collectors.toMap(AlgorithmProblem::getId, p -> weekNumbers(p.getWeeks())));
-        List<Integer> latest = solutions.stream().flatMap(s -> weeks.getOrDefault(Objects.toString(s.problemId(), ""), Set.of()).stream()).filter(w -> w > 0)
-                .distinct().sorted(Comparator.reverseOrder()).limit(2).toList();
-        return solutions.stream().filter(s -> weeks.getOrDefault(Objects.toString(s.problemId(), ""), Set.of()).stream().anyMatch(latest::contains))
-                .map(Row::member).filter(m -> !m.isBlank()).distinct().sorted().toList();
-    }
-
-    // 주차가 여러 개인 문제는 한 줄에 하나씩 적혀 있다
-    private static Set<Integer> weekNumbers(String weeks) {
-        return weeks.lines().map(NUMBER::matcher).filter(Matcher::find)
-                .map(n -> Integer.parseInt(n.group().substring(0, Math.min(4, n.group().length())))).collect(Collectors.toSet());
+    private List<String> members(List<Row> solutions) {
+        var roster = new TreeSet<>(starts.keySet());
+        roster.addAll(startOverrides.keySet());
+        for (Row solution : solutions) if (!solution.member().isBlank()) roster.add(solution.member());
+        return List.copyOf(roster);
     }
 
     long version() { requireWeb(); return version.get(); }
@@ -442,7 +431,7 @@ public class AlgorithmStudy {
         Map<String, List<Row>> byProblem = written.stream().filter(s -> s.problemId() != null).collect(Collectors.groupingBy(Row::problemId));
         Map<String, Integer> effectiveStarts = new HashMap<>(starts);
         effectiveStarts.putAll(startOverrides);
-        Overview now = new Overview(at, editable(), true, members(all, written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
+        Overview now = new Overview(at, editable(), true, members(written), all.stream().sorted(Comparator.comparing(AlgorithmProblem::getCreatedAt)).map(p -> {
             List<Row> mine = byProblem.getOrDefault(p.getId(), List.of());
             return new Problem(p.getId(), p.getTitle(), p.getUrl(), p.getLevel(), Arrays.stream(p.getWeeks().split("\n")).filter(w -> !w.isBlank()).toList(),
                     mine.stream().filter(Row::solved).map(Row::member).distinct().sorted().toList(),
