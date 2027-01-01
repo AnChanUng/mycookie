@@ -21,6 +21,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -47,6 +48,8 @@ class GithubSolutions {
     private static final int EVERY_SECONDS = 180, REST_SECONDS = 1800;
     // 2027년 1월 1일 00:00 한국 시간 직전
     private static final String BEFORE_START = "2026-12-31T14:59:59Z";
+    private static final Instant START = Instant.parse("2026-12-31T15:00:00Z");
+    private static final Pattern BAEKJOON_SUBMISSION = Pattern.compile("Time: \\d+ ms, Memory: \\d+ KB -BaekjoonHub");
     private static final Map<String, String> LANGUAGES = Map.ofEntries(Map.entry("java", "java"), Map.entry("kt", "kotlin"), Map.entry("cpp", "c++"),
             Map.entry("cc", "c++"), Map.entry("cxx", "c++"), Map.entry("c", "c"), Map.entry("cs", "c#"), Map.entry("py", "python"),
             Map.entry("js", "javascript"), Map.entry("ts", "typescript"), Map.entry("sql", "sql"));
@@ -177,18 +180,25 @@ class GithubSolutions {
     }
 
     private void put(Source source, String head, List<String> paths, Map<String, AlgorithmProblem> wanted, boolean quiet) throws IOException, InterruptedException {
-        Map<String, String> found = new TreeMap<>();
+        Map<String, List<String>> found = new TreeMap<>();
         for (String path : paths) {
             String key = key(path);
-            if (key != null && wanted.containsKey(key)) found.merge(key, path, (a, b) -> ORDER.compare(a, b) <= 0 ? a : b);
+            if (key != null && wanted.containsKey(key)) found.computeIfAbsent(key, ignored -> new ArrayList<>()).add(path);
         }
         for (var entry : found.entrySet()) {
             AlgorithmProblem problem = wanted.get(entry.getKey());
             AlgorithmStudy.Solution mine = mine(problem.getId(), source.member());
             if (mine != null && mine.solved()) continue;
-            if (beforeStart(source.repo(), head).contains(entry.getKey())) continue;
-            String path = entry.getValue();
-            String code = get(raw + "/" + source.repo() + "/" + head + "/" + encode(path), null).body().replace("\u0000", "");
+            Submission submission;
+            if (entry.getKey().startsWith("백준 ")) {
+                submission = latestBaekjoonSubmission(source.repo(), head, entry.getValue());
+            } else {
+                if (beforeStart(source.repo(), head).contains(entry.getKey())) continue;
+                submission = new Submission(entry.getValue().stream().min(ORDER).orElseThrow(), head, START);
+            }
+            if (submission == null) continue;
+            String path = submission.path();
+            String code = get(raw + "/" + source.repo() + "/" + submission.sha() + "/" + encode(path), null).body().replace("\u0000", "");
             if (code.isBlank()) continue;
             String codeId = mine == null || mine.codes().isEmpty() ? null : mine.codes().get(0).id();
             try {
@@ -199,6 +209,26 @@ class GithubSolutions {
                 if (e.getErrorCode() != CookieErrorCode.PAYLOAD_TOO_LARGE && e.getErrorCode() != CookieErrorCode.INVALID_REQUEST) throw e;
             }
         }
+    }
+
+    private record Submission(String path, String sha, Instant at) {}
+
+    private Submission latestBaekjoonSubmission(String repo, String head, List<String> paths) throws IOException, InterruptedException {
+        Submission latest = null;
+        for (String path : paths.stream().sorted(ORDER).distinct().toList()) {
+            JsonNode commits = json.readTree(get(api + "/repos/" + repo + "/commits?sha=" + head
+                    + "&path=" + encode(path) + "&since=" + START + "&per_page=30", null).body());
+            if (!commits.isArray()) throw new IOException("제출 커밋 목록을 읽지 못했습니다");
+            for (JsonNode row : commits) {
+                JsonNode commit = row.path("commit");
+                String message = commit.path("message").asText().lines().findFirst().orElse("");
+                String sha = row.path("sha").asText();
+                if (sha.isBlank() || !BAEKJOON_SUBMISSION.matcher(message).find()) continue;
+                Instant at = Instant.parse(commit.path("committer").path("date").asText());
+                if (!at.isBefore(START) && (latest == null || at.isAfter(latest.at()))) latest = new Submission(path, sha, at);
+            }
+        }
+        return latest;
     }
 
     private Set<String> beforeStart(String repo, String head) throws IOException, InterruptedException {
