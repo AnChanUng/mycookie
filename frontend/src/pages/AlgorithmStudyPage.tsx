@@ -12,6 +12,7 @@ import { CodeTokens } from '../components/Code';
 import { tokenLines } from '../codeTokens';
 import { LANGUAGES, attendsProblem, attendsWeek, cleanTitle, defaultStudyWeek, fromCode, groupByWeek, peopleOf, platformOf, problemWeeks, percentSolved, semesterOf, studySemesterProgress, safeUrl, shortName, solvedCount, startLanguage, studyLink, studyMarkdown, dropCode, keepSharedCode, sharedCode, storeCode, storedCode } from '../algorithmStudy';
 import type { Study, StudyCode, StudyDetail, StudyEdit, StudyProblem, StudySemester, StudyReview, StudySolution } from '../algorithmStudy';
+import { visibleStudyCodes } from '../algorithmStudy';
 import './AlgorithmStudyPage.css';
 
 // 알고리즘 스터디 풀이. 목록은 주차별로 누가 풀었는지, 문제를 누르면 사람별 코드를 나란히 본다.
@@ -348,7 +349,7 @@ function Wall({ title, people, members, solutions, previous, next, onMove, onClo
   }, []);
 
   // 칸은 코드가 있는 사람 수에 맞춰 나누고, 아직인 사람은 위에 이름만 적는다
-  const codesOf = (name: string) => solutions?.find(s => s.member === name)?.codes.filter(c => c.text.trim()) || [];
+  const codesOf = (name: string) => visibleStudyCodes(solutions?.find(s => s.member === name)?.codes);
   const done = people.filter(name => codesOf(name).length), waiting = people.filter(name => !codesOf(name).length);
 
   return createPortal(<div ref={box} className="as-wall" role="dialog" aria-modal="true" aria-label={`${title} 모두의 코드`} tabIndex={-1}>
@@ -362,20 +363,21 @@ function Wall({ title, people, members, solutions, previous, next, onMove, onClo
     {!solutions ? <Loading /> : !done.length ? <p className="as-none">아직 아무도 안 풀었어요</p> : <div className={`as-wall-grid n${done.length === 4 ? 2 : Math.min(done.length, 3)}`}>{done.map(name => (
       <section key={name} className={colorOf(members, name)} aria-label={`${name} 코드`}>
         <h3><i />{name}</h3>
-        <div>{codesOf(name).map(c => <CodeBlock key={c.id} code={c} member={name} marked={NO_LINES} picked={null} />)}</div>
+        <div className={codesOf(name).length > 1 ? 'as-code-stack' : undefined}>{codesOf(name).map((c, index, codes) =>
+          <CodeBlock key={c.id} code={c} member={name} number={codes.length > 1 ? index + 1 : undefined} marked={NO_LINES} picked={null} />)}</div>
       </section>
     ))}</div>}
   </div>, document.body);
 }
 
-function CodeBlock({ code, member, marked, picked, onPick }: { code: StudyCode; member: string; marked: Set<number>; picked: number | null; onPick?: (line: number) => void }) {
+function CodeBlock({ code, member, number, marked, picked, onPick }: { code: StudyCode; member: string; number?: number; marked: Set<number>; picked: number | null; onPick?: (line: number) => void }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(code.text); setCopied(true); setTimeout(() => setCopied(false), 1200); } catch { setCopied(false); }
   };
   return <div className="as-code">
-    <div className="as-code-head"><b>{code.label}</b><span>{code.language} {tokenLines(code.text).length}줄</span><button type="button" className="as-btn" onClick={copy}>{copied ? '복사됨' : '복사'}</button></div>
-    <pre className={`algo-code${onPick ? ' pick' : ''}`} tabIndex={0} aria-label={`${member} 코드`} onClick={onPick && (event => {
+    <div className="as-code-head"><b>{code.label || (number ? `코드 ${number}` : '')}</b><span>{code.language} {tokenLines(code.text).length}줄</span><button type="button" className="as-btn" onClick={copy}>{copied ? '복사됨' : '복사'}</button></div>
+    <pre className={`algo-code${onPick ? ' pick' : ''}`} tabIndex={0} aria-label={`${member} 코드${number ? ` ${number}` : ''}`} onClick={onPick && (event => {
       const row = (event.target as HTMLElement).closest<HTMLElement>('.algo-code > span');
       // 줄 번호를 눌렀을 때만. 코드를 긁어 복사하는 것은 막지 않는다
       if (row && event.clientX - row.getBoundingClientRect().left < 46) onPick([...row.parentElement.children].indexOf(row) + 1);
@@ -398,9 +400,12 @@ function Solution({ problemId, member, solution, editable, solutionEditable, hid
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const codes = solution?.codes.filter(c => c.text.trim()) || [];
+  const codes = visibleStudyCodes(solution?.codes);
+  const codeViews = codes.map((code, index) => <ReviewedCode key={code.id} code={code} problemId={problemId}
+    member={member} number={codes.length > 1 ? index + 1 : undefined} members={members} editable={editable}
+    reviews={reviews.filter(r => r.codeId === code.id)} onReviews={onReviews} />);
   const tags = [['결과', solution?.result], ['걸린 시간', solution?.timeSpent], ['복잡도', solution?.complexity]].filter(([, value]) => value);
-  const action = codes.length || solution?.retro ? '고치기' : '코드 올리기';
+  const action = solution?.codes.some(code => code.text.trim()) || solution?.retro ? '고치기' : '코드 올리기';
   const close = () => setEditing(false), wasEditing = useRef(false);
   useEffect(() => {
     if (!editing && wasEditing.current) opener.current?.focus();
@@ -416,7 +421,7 @@ function Solution({ problemId, member, solution, editable, solutionEditable, hid
     {editing ? <Editor problemId={problemId} member={member} solution={solution} onStale={onStale} onClose={close} unsaved={unsaved}
       onSaved={next => { setSaved(true); onSaved(next); close(); }} /> : <>
       {tags.length > 0 && <p className="as-tags">{tags.map(([label, value]) => <span key={label}>{label} {value}</span>)}</p>}
-      {codes.map(c => <ReviewedCode key={c.id} code={c} problemId={problemId} member={member} members={members} editable={editable} reviews={reviews.filter(r => r.codeId === c.id)} onReviews={onReviews} />)}
+      {codes.length > 1 ? <div className="as-code-stack" role="group" aria-label={`${member}의 코드 ${codes.length}개`}>{codeViews}</div> : codeViews}
       {!codes.length && <p className="as-none">아직 안 풀었어요</p>}
       <Note title="전략" text={solution?.strategy} />
       <Note title="회고" text={solution?.retro} />
@@ -425,8 +430,8 @@ function Solution({ problemId, member, solution, editable, solutionEditable, hid
 }
 
 // 코드 하나와 그 아래 리뷰. 줄 번호를 누르면 그 줄에 리뷰를 쓴다
-function ReviewedCode({ code, problemId, member, members, editable, reviews, onReviews }: {
-  code: StudyCode; problemId: string; member: string; members: string[]; editable: boolean; reviews: StudyReview[]; onReviews: (reviews: StudyReview[]) => void;
+function ReviewedCode({ code, problemId, member, number, members, editable, reviews, onReviews }: {
+  code: StudyCode; problemId: string; member: string; number?: number; members: string[]; editable: boolean; reviews: StudyReview[]; onReviews: (reviews: StudyReview[]) => void;
 }) {
   const id = useId();
   const [writing, setWriting] = useState(false);
@@ -472,7 +477,7 @@ function ReviewedCode({ code, problemId, member, members, editable, reviews, onR
   };
 
   return <>
-    <CodeBlock code={code} member={member} marked={new Set(reviews.filter(placed).map(r => r.line))} picked={writing ? line : null} onPick={editable ? open : undefined} />
+    <CodeBlock code={code} member={member} number={number} marked={new Set(reviews.filter(placed).map(r => r.line))} picked={writing ? line : null} onPick={editable ? open : undefined} />
     {(editable || reviews.length > 0) && <div className="as-review" role="group" aria-label={`${member} 코드 리뷰`}>
       <div className="as-review-head"><h3>리뷰 {reviews.length}</h3>
         {editable && !writing && <button type="button" className="as-btn" onClick={() => open(null)}>리뷰 쓰기</button>}

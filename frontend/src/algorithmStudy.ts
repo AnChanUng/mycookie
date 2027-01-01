@@ -5,6 +5,11 @@ export interface StudyProblem {
 }
 export interface Study { version: number; editable: boolean; solutionEditable?: boolean; members: string[]; problems: StudyProblem[]; starts?: Record<string, number> }
 export interface StudyCode { id: string; language: string; text: string; label: string }
+
+export function visibleStudyCodes(codes: StudyCode[] = []) {
+  const example = /^(?:(?:예제|예시)\s*(?:입력|출력|입출력)|(?:입력|출력|입출력)\s*(?:예제|예시|예)|(?:sample|example)\s+(?:input|output))(?:\s*\d+)?\s*[:：]?$/iu;
+  return codes.filter(code => code.text.trim() && !example.test(code.label.trim()));
+}
 export interface StudySolution {
   member: string; solved: boolean; base: string; strategy: string; codes: StudyCode[]; retro: string; retroEditable: boolean;
   syncState?: "synced" | "local";

@@ -120,6 +120,11 @@
 .as-code-head { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: .78rem; }
 .as-code-head b { min-width: 0; overflow-wrap: anywhere; }
 .as-code-head span { flex: 1; color: var(--text-tertiary); }
+.as-code-stack { min-width: 0; max-height: 65vh; overflow-y: auto; }
+.as-code-stack .algo-code { max-height: none; }
+.as-code-stack .as-code:not(:first-child) { border-top: 1px solid var(--border-color); }
+.as-wall .as-code-stack .as-code, .as-wall .as-code-stack .algo-code { flex: none; }
+@media (max-width: 699px) { .as-wall .as-code-stack { max-height: none; } }
 /* 줄 번호가 글 흐름에 끼면 탭 간격이 줄어들어서, 번호를 왼쪽 여백에 따로 둔다 */
 .as-code .algo-code > span { position: relative; padding-left: 52px; }
 .as-code .algo-code > span::before { position: absolute; left: 0; margin: 0; }
