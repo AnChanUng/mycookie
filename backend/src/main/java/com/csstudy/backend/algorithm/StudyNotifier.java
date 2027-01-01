@@ -21,12 +21,15 @@ public class StudyNotifier {
     private final RestTemplate http;
     private final String webhookUrl;
     private final String channel;
+    private final boolean enabled;
 
     public StudyNotifier(RestTemplate http,
                          @Value("${app.mattermost.webhook-url:}") String sharedWebhookUrl,
                          @Value("${app.algorithm.webhook-url:}") String webhookUrl,
-                         @Value("${app.algorithm.channel:}") String channel) {
+                         @Value("${app.algorithm.channel:}") String channel,
+                         @Value("${app.algorithm.notifications-enabled:false}") boolean enabled) {
         this.http = http;
+        this.enabled = enabled;
         this.channel = channel.strip();
         this.webhookUrl = webhookUrl.isBlank() && !this.channel.isEmpty() ? sharedWebhookUrl.strip() : webhookUrl.strip();
     }
@@ -40,7 +43,7 @@ public class StudyNotifier {
 
     record WeeklyProgress(String name, int solved, int total) {}
 
-    boolean configured() { return !webhookUrl.isEmpty(); }
+    boolean configured() { return enabled && !webhookUrl.isEmpty(); }
 
     void weekly(int week, List<WeeklyProgress> progress, String unavailable) {
         StringBuilder text = new StringBuilder("오늘은 알고리즘 스터디 하는날입니다.");
@@ -63,7 +66,7 @@ public class StudyNotifier {
     }
 
     private void send(String text) {
-        if (webhookUrl.isEmpty()) return;
+        if (!configured()) return;
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
