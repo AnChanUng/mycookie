@@ -28,6 +28,7 @@ class GithubSolutionsTest {
     @Autowired AlgorithmGithubStateRepository states;
     private final StudyNotifier notifier = mock(StudyNotifier.class);
     private final Map<String, String> files = new LinkedHashMap<>();
+    private final List<String> oldPaths = new ArrayList<>();
     private final List<String> changed = new ArrayList<>(), calls = new CopyOnWriteArrayList<>();
     private String head = "c1";
     private boolean rewritten;
@@ -55,13 +56,16 @@ class GithubSolutionsTest {
             int status = 200;
             String body;
             ObjectNode out = notion.json.createObjectNode();
-            if (path.endsWith("/commits")) {
+            if (path.endsWith("/commits") && http.getRequestURI().getQuery().contains("until=")) {
+                body = oldPaths.isEmpty() ? "[]" : "[{\"sha\":\"before-start\"}]";
+            } else if (path.endsWith("/commits")) {
                 http.getResponseHeaders().add("ETag", "\"" + head + "\"");
                 if (("\"" + head + "\"").equals(http.getRequestHeaders().getFirst("If-None-Match"))) status = 304;
                 body = "[{\"sha\":\"" + head + "\"}]";
             } else if (path.contains("/git/trees/")) {
                 ArrayNode tree = out.putArray("tree");
-                files.keySet().forEach(f -> tree.addObject().put("path", f).put("type", "blob"));
+                (path.endsWith("/before-start") ? oldPaths : files.keySet())
+                        .forEach(f -> tree.addObject().put("path", f).put("type", "blob"));
                 body = out.toString();
             } else if (path.contains("/compare/")) {
                 if (rewritten) status = 404;
@@ -87,6 +91,21 @@ class GithubSolutionsTest {
     }
 
     private void push(String path, String code) { files.put(path, code); changed.clear(); changed.add(path); head += "x"; }
+
+    @Test
+    void 이전_연도에_이미_있던_문제는_파일을_바꾸어도_가져오지_않는다() throws Exception {
+        String old = notion.problem("이전 문제", "week18", "https://acmicpc.net/problem/14719");
+        String recent = notion.problem("새 문제", "week18", "https://acmicpc.net/problem/2668");
+        page(old, "가", "");
+        page(recent, "가", "");
+        study.sync();
+        oldPaths.add("백준/Gold/14719. 이전 문제/old.py");
+        files.put("백준/Gold/14719. 이전 문제/new.java", "old code");
+        files.put("백준/Gold/2668. 새 문제/new.java", "new code");
+        service.syncAll();
+        assertThat(study.detail(old).solutions()).allMatch(s -> !s.solved());
+        assertThat(study.detail(recent).solutions()).anyMatch(AlgorithmStudy.Solution::solved);
+    }
 
     @Test
     void 처음에는_있던_풀이를_조용히_넣고_그_뒤에는_새로_올린_것만_넣으며_적힌_코드는_덮지_않는다() throws Exception {
