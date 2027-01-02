@@ -44,8 +44,7 @@ public class NewsletterService {
     static final Duration CONFIRM_TTL = Duration.ofMinutes(10);
     static final int MAX_CODE_ATTEMPTS = 5;
     static final Duration RESEND_WAIT = Duration.ofSeconds(60);
-    // 기술블로그는 최근 30일 안에 올라온 글만 보낸다
-    static final Duration BLOG_WINDOW = Duration.ofDays(30);
+    // 기술블로그와 기업 소식은 최근 14일 안에 올라온 글만 보낸다
     static final Duration TREND_WINDOW = Duration.ofDays(14);
     // 인증 번호 메일은 학습 메일이 쓰고 남은 하루 몫만 쓴다. 비밀번호 재설정 몫을 남기되, 구독자가 많은 날에도 CODES_PER_DAY_MIN통은 보낸다
     static final int CODES_PER_DAY_MIN = 80;
@@ -362,7 +361,7 @@ public class NewsletterService {
         int day = (s.getSetsSent() == null ? 0 : s.getSetsSent()) + 1;
         NewsletterBasicQuestions.BasicQuestion question = basicQuestions.forDay(day);
         NewsletterDailySets.DailySet set = dailySets.find(day).orElse(null);
-        NewsletterLetter.Letter letter = letters.buildDaily(day, question, questionUrl(question), practice(s, question, set),
+        NewsletterLetter.Letter letter = letters.buildDaily(day, question, questionUrl(question), blogs(s, question),
                 trend(day), set == null ? null : baseUrl + "/daily/" + day, baseUrl, unsubscribeUrl);
         s.setSetsSent(day);
         s.setLastSentOn(today);
@@ -370,32 +369,41 @@ public class NewsletterService {
         return new Outgoing(s.getEmail(), letter, unsubscribeUrl);
     }
 
-    // 실무 사례: 1) 제목에 오늘 질문의 낱말이 들어간 기술블로그 글 2) 그날 세트에 정해 둔 글 3) 이 구독자가 받은 글 다음에 수집된 글.
-    // 숨긴 글(NEWS_HIDDEN)은 건너뛴다
-    private NewsletterLetter.Reading practice(NewsletterSubscriber s, NewsletterBasicQuestions.BasicQuestion question, NewsletterDailySets.DailySet set) {
-        NewsArticle matched = null;
-        List<String> techKeys = NewsSources.keys(NewsSources.Kind.TECH);
-        for (String word : question.blogKeywords()) {
-            for (NewsArticle a : articles.findBySourceKeyInAndTitleContaining(techKeys, word, PageRequest.of(0, 5))) {
-                if (hidden.hides(a)) continue;
-                if (matched == null || a.getPublishedAt().isAfter(matched.getPublishedAt())) matched = a;
+    // 가장 최근 글과 면접 주제에 맞는 글을 함께 고른다. 새 글이 없으면 최근 목록을 순환한다.
+    private List<NewsletterLetter.Reading> blogs(NewsletterSubscriber s, NewsletterBasicQuestions.BasicQuestion question) {
+        Instant now = Instant.now();
+        var recent = articles.findTop40BySourceKeyInAndPublishedAtAfterOrderByPublishedAtDesc(
+                NewsSources.keys(NewsSources.Kind.TECH), now.minus(TREND_WINDOW)).stream()
+                .filter(a -> !hidden.hides(a) && !a.getPublishedAt().isAfter(now))
+                .filter(a -> a.getSummary() != null && !a.getSummary().isBlank() && !a.getSummary().equals(a.getTitle()))
+                .toList();
+        if (recent.isEmpty()) return List.of();
+        int start = 0;
+        for (int i = 0; i < recent.size(); i++) {
+            if (recent.get(i).getId().equals(s.getLastBlogArticleId())) {
+                start = i + 1;
                 break;
             }
         }
-        if (matched != null) return NewsletterLetter.Reading.of(matched);
-        NewsletterDailySets.Blog fixed = set == null ? null : set.blog();
-        if (fixed != null && !hidden.hides(null, fixed.company(), fixed.url())) return NewsletterLetter.Reading.of(fixed).unrelated();
-        NewsArticle next = nextBlog(s);
-        if (next == null) return null;
-        s.setLastBlogArticleId(next.getId());
-        return NewsletterLetter.Reading.of(next).unrelated();
+        var first = recent.get(start % recent.size());
+        s.setLastBlogArticleId(first.getId());
+        var result = new ArrayList<NewsletterLetter.Reading>();
+        result.add(NewsletterLetter.Reading.of(first));
+        var rest = recent.stream().filter(a -> !a.getUrl().equals(first.getUrl()) && !a.getTitle().equals(first.getTitle())).toList();
+        if (!rest.isEmpty()) {
+            var match = rest.stream().filter(a -> question.blogKeywords().stream().anyMatch(a.getTitle()::contains))
+                    .findFirst().orElse(rest.get(start % rest.size()));
+            result.add(NewsletterLetter.Reading.of(match));
+        }
+        return result;
     }
 
     // 기업이 주목하는 기술과 사업: 최근 2주 안의 뉴스룸 글 중 하나. 날마다 회사를 돌아가며 고르고, 그 회사 글이 없으면 가장 최근 글
     NewsletterLetter.Reading trend(int day) {
         List<NewsArticle> recent = articles.findTop40BySourceKeyInAndPublishedAtAfterOrderByPublishedAtDesc(
                 NewsSources.keys(NewsSources.Kind.NEWSROOM), Instant.now().minus(TREND_WINDOW));
-        recent = recent.stream().filter(a -> !hidden.hides(a)).toList();
+        recent = recent.stream().filter(a -> !hidden.hides(a) && a.getSummary() != null && !a.getSummary().isBlank()
+                && !a.getPublishedAt().isAfter(Instant.now())).toList();
         if (recent.isEmpty()) return null;
         List<String> companies = NewsSources.companies(NewsSources.Kind.NEWSROOM);
         String company = companies.get(Math.floorMod(day, companies.size()));
@@ -409,19 +417,6 @@ public class NewsletterService {
         return questions.findFirstByTitleAndCategorySlug(basic.title(), basic.category())
                 .map(q -> baseUrl + "/question/" + q.getId())
                 .orElse(baseUrl + "/category/" + basic.category());
-    }
-
-    // 크롤링해 둔 기업 블로그 글 중 이 구독자가 받은 글 다음에 수집된 최근 글. 새 글이 없으면 보내지 않는다(같은 글 되풀이 금지)
-    // 숨긴 글(NEWS_HIDDEN)은 건너뛰고 다음 글을 본다
-    private NewsArticle nextBlog(NewsletterSubscriber s) {
-        long after = s.getLastBlogArticleId() == null ? 0 : s.getLastBlogArticleId();
-        Instant since = Instant.now().minus(BLOG_WINDOW);
-        for (int i = 0; i < 50; i++) {
-            NewsArticle a = articles.findFirstByIdGreaterThanAndPublishedAtAfterOrderByIdAsc(after, since).orElse(null);
-            if (a == null || !hidden.hides(a)) return a;
-            after = a.getId();
-        }
-        return null;
     }
 
     private static String random() {
