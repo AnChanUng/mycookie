@@ -111,11 +111,15 @@ public class NewsCollector {
             if (existing.isPresent()) {
                 // 대표 이미지 칸을 만들기 전에 모은 글이면 지금 피드로 채운다
                 NewsArticle old = existing.get();
+                boolean update = item.summary() != null && item.summary().length() > 200
+                        && (old.getSummary() == null || old.getSummary().length() <= 200);
+                if (update) old.setSummary(item.summary());
                 if (old.getImageChecked() == null) {
                     old.setImageUrl(imageFor(item.imageUrl(), item.url(), source));
                     old.setImageChecked(true);
-                    articles.save(old);
+                    update = true;
                 }
+                if (update) articles.save(old);
                 continue;
             }
             Instant published = item.publishedAt() == null || item.publishedAt().isAfter(now) ? now : item.publishedAt();

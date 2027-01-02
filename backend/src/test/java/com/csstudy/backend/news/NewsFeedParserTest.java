@@ -12,6 +12,15 @@ class NewsFeedParserTest {
 
     private static byte[] utf8(String s) { return s.getBytes(StandardCharsets.UTF_8); }
 
+    @Test
+    void digestUsesCompleteSentencesFromTheFeedInOrder() {
+        String source = "주문량이 증가하자 결제 승인 요청에 지연이 발생했습니다. "
+                + "결제 서비스와 주문 서비스의 연결 풀을 분리했습니다. "
+                + "그 결과 평균 응답 시간이 이전보다 절반으로 줄었습니다.";
+        assertThat(NewsFeedParser.digest("짧은 소개", source)).isEqualTo(source);
+        assertThat(NewsFeedParser.digest("발행처의 요약", "")).isEqualTo("발행처의 요약");
+    }
+
     static final String RSS = """
         <?xml version="1.0" encoding="UTF-8"?>
         <rss version="2.0"><channel><title>블로그</title>

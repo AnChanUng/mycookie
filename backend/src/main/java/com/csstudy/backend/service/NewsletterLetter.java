@@ -28,7 +28,10 @@ public class NewsletterLetter {
     private static final Pattern CODE = Pattern.compile("`([^`]+)`");
     private final List<Item> items;
 
-    public NewsletterLetter(ObjectMapper json) throws IOException {
+    private final InterviewPlan plan;
+
+    public NewsletterLetter(ObjectMapper json, InterviewPlan plan) throws IOException {
+        this.plan = plan;
         try (InputStream in = new ClassPathResource("newsletter/web-essentials.json").getInputStream()) {
             this.items = List.copyOf(json.readValue(in, new TypeReference<List<Item>>() {}));
         }
@@ -138,7 +141,6 @@ public class NewsletterLetter {
         public static Reading of(NewsArticle a) {
             String summary = a.getSummary() == null ? "" : a.getSummary().strip();
             summary = summary.replace(" · ", ", ").replace("·", ", ");
-            if (summary.length() > 180) summary = summary.substring(0, 179).strip() + "…";
             return new Reading(a.getCompany(), a.getTitle(), a.getUrl(), DATE.format(a.getPublishedAt().atZone(SEOUL)), summary, a.getSourceName());
         }
 
@@ -147,81 +149,109 @@ public class NewsletterLetter {
         }
     }
 
-    /**
-     * 오늘의 학습 메일. 빠르게 정독해 3~5분이 걸리도록 세 칸으로 싣는다.
-     * 1) 오늘의 면접 질문: 백엔드 신입 면접에 자주 나오는 질문, 30초 답변, 설명, 자주 하는 실수, 꼬리질문, 키워드
-     * 2) 실무에서는 이렇게: 질문 주제와 이어지는 기업 기술블로그 글(practice, 없으면 건너뛴다)
-     * 3) 기업이 주목하는 기술과 사업: 최근 기업 뉴스룸 글(trend, 없으면 건너뛴다)
-     * 그날의 4지선다 실무 문제가 있으면(practiceUrl) 맨 아래에 링크 한 줄만 남긴다.
-     */
-    public Letter buildDaily(int day, NewsletterBasicQuestions.BasicQuestion q, String questionUrl, Reading practice, Reading trend,
-                             String practiceUrl, String baseUrl, String unsubscribeUrl) {
+    public Letter buildDaily(int day, NewsletterBasicQuestions.BasicQuestion q, String questionUrl,
+                             List<Reading> recent, Reading trend, String practiceUrl, String baseUrl, String unsubscribeUrl) {
+        var lesson = plan.lessons.get(q.file());
         Doc doc = new Doc();
-        doc.title("마이쿠키 오늘의 학습 #" + day);
-        doc.line("면접 질문 하나, 실무 사례 하나, 기업 소식 하나를 담았어요. 3~4분이면 다 읽을 수 있어요.");
+        doc.title("마이쿠키 오늘의 학습 #" + day + "   |   약 10분");
+        doc.hero("1. 면접 질문", lesson.title());
+        if (lesson.modelAnswer() == null && !q.question().equals(lesson.title())) doc.line(q.question());
+        doc.heading("답변 예시");
+        doc.line(lesson.reply(q));
+        for (String p : q.explanation()) doc.answer(p);
+        if (!q.pitfall().isBlank()) doc.note(q.pitfall());
+        if (!q.tip().isBlank()) doc.answer(q.tip());
+        doc.button("면접 노트 보기", questionUrl);
 
-        doc.hero("1. 오늘의 면접 질문", q.question());
-        doc.note("답을 보기 전에 30초만, 면접관 앞이라고 생각하고 내 말로 먼저 답해 보세요.");
-        doc.heading("30초 답변");
-        doc.line(q.shortAnswer());
-        if (!q.explanation().isEmpty()) {
-            doc.heading("조금 더 자세히");
-            // 메일용으로 쓴 설명(자주 하는 실수가 있는 것)은 문단 그대로, 문제 파일에서 뽑은 글은 목록과 소제목을 살려 싣는다
-            for (String paragraph : q.explanation()) {
-                if (q.pitfall().isBlank()) doc.answer(paragraph);
-                else doc.line(paragraph);
+        doc.section("2. 꼬리질문");
+        for (var f : q.followUps()) {
+            doc.subheading(f.q());
+            doc.line(f.a());
+        }
+        doc.subheading(lesson.ask());
+        doc.line(lesson.answer());
+        for (String file : lesson.related()) {
+            var other = plan.questions.get(file);
+            doc.subheading(plan.lessons.get(file).title());
+            doc.line(plan.lessons.get(file).reply(other));
+            if (!other.pitfall().isBlank()) doc.note(other.pitfall());
+        }
+
+        doc.section("3. 기술블로그");
+        var readings = plan.supplement(day, recent);
+        if (readings.isEmpty()) doc.line("오늘은 소개할 기술블로그 글이 없습니다.");
+        for (Reading article : readings) {
+            reading(doc, article, recent.contains(article) ? "" : "지난 글 / ");
+        }
+        if (trend != null) reading(doc, trend, "기업 소식 / ");
+
+        doc.section("4. 실전 문제와 해설");
+        var drills = new ArrayList<NewsletterDailySets.Question>();
+        var used = new LinkedHashSet<Integer>();
+        for (int id : lesson.sets()) addCase(doc, id, used, drills);
+        for (String file : lesson.related()) {
+            if (doc.length() >= 3950) break;
+            for (int id : plan.lessons.get(file).sets()) {
+                if (used.size() >= 3) break;
+                addCase(doc, id, used, drills);
             }
         }
-        if (!q.pitfall().isBlank()) {
-            doc.heading("자주 하는 실수");
-            doc.line(q.pitfall());
-        }
-        if (!q.tip().isBlank()) {
-            doc.heading("면접 팁");
-            doc.answer(q.tip());
-        }
-        if (!q.followUps().isEmpty()) {
-            doc.heading("꼬리질문 연습");
-            for (NewsletterBasicQuestions.FollowUp f : q.followUps()) {
-                doc.line("**Q. " + f.q() + "**");
-                doc.line(f.a());
+        if (doc.length() < 4100) {
+            doc.heading("확인 문제");
+            for (var drill : drills) {
+                quiz(doc, drill);
+                if (doc.length() >= 4100) break;
             }
         }
-        if (!q.keywords().isEmpty()) {
-            doc.heading("답에 꼭 들어갈 키워드");
-            doc.line(String.join(", ", q.keywords()));
-        }
-        doc.button("사이트에서 전체 답과 예시 코드 보기", questionUrl);
+        doc.section("5. 핵심 정리");
+        doc.line(lesson.summary());
+        if (practiceUrl != null) doc.link("오늘의 실무 문제 풀기", practiceUrl);
+        doc.footer("마이쿠키 학습 메일 구독자에게 보내는 메일입니다.", "수신 거부", unsubscribeUrl);
+        String subject = "[마이쿠키] 오늘의 학습 #" + day + " | " + lesson.title();
+        return new Letter(subject, clean(doc.text.toString()), clean(doc.html()));
+    }
 
-        if (practice != null) {
-            doc.section("2. 실무에서는 이렇게: " + practice.company());
-            doc.link(practice.title() + (practice.date().isBlank() ? "" : " (" + practice.date() + ")"), practice.url());
-            if (!practice.summary().isBlank()) doc.line(practice.summary());
-            doc.note(practice.related()
-                    ? "이 글을 읽으며 오늘 질문의 개념이 실제 서비스에서 어떤 문제를 풀었는지 찾아 보세요. 면접에서 \"실무에서는 어떻게 쓰나요?\"라는 질문에 꺼낼 사례가 됩니다."
-                    : "오늘 질문과 바로 이어지는 글은 아니지만, 백엔드 실무에서 자주 만나는 문제를 다룬 글이에요. 어떤 문제를 어떻게 풀었는지 한 문장으로 정리해 두면 면접에서 꺼낼 사례가 됩니다.");
-        }
+    private static String clean(String content) {
+        return content.replace("\u00b7", ", ");
+    }
 
-        if (trend != null) {
-            doc.section((practice != null ? "3" : "2") + ". 기업이 주목하는 기술과 사업: " + trend.company());
-            doc.link(trend.title() + (trend.date().isBlank() ? "" : " (" + trend.date() + ")"), trend.url());
-            if (!trend.summary().isBlank()) doc.line(trend.summary());
-            doc.note((trend.source() == null ? trend.company() : trend.source()) + "에 올라온 글이에요. 지원하는 회사가 요즘 어디에 힘을 쏟는지 알아 두면 면접의 지원 동기와 마지막 질문에 쓸 수 있어요.");
-        }
+    private static void reading(Doc doc, Reading article, String prefix) {
+        doc.subheading(prefix + article.company() + (article.date().isBlank() ? "" : " / " + article.date()));
+        doc.link(article.title(), article.url());
+        if (!article.summary().isBlank()) doc.line(article.summary());
+    }
 
-        if (practiceUrl != null) {
-            doc.heading("여유가 있다면");
-            doc.link("오늘의 실무 문제(4지선다) 풀고 5문제 더 풀기", practiceUrl);
+    private void addCase(Doc doc, int id, Set<Integer> used, List<NewsletterDailySets.Question> drills) {
+        if (!used.add(id)) return;
+        var set = plan.cases.get(id);
+        doc.heading(set.theme());
+        quiz(doc, set.question());
+        var references = new LinkedHashSet<NewsletterConcepts.Source>();
+        for (String slug : set.concepts()) {
+            var c = plan.concepts.get(slug);
+            doc.subheading(c.term());
+            for (String p : c.body()) doc.line(p);
+            references.add(c.sources().get(0));
         }
-        doc.footer("이 메일은 마이쿠키에서 학습 메일 구독을 신청하고 확인 링크를 누른 분께 보냅니다.",
-                "수신 거부", unsubscribeUrl);
-        return new Letter("[마이쿠키] 오늘의 학습 #" + day + " | " + q.title(), doc.text.toString(), doc.html());
+        for (var source : references) doc.link(source.title(), source.url());
+        drills.addAll(set.practice());
+    }
+
+    private static void quiz(Doc doc, NewsletterDailySets.Question q) {
+        if (q.context() != null && !q.context().isBlank()) doc.line(q.context());
+        if (q.code() != null && !q.code().isBlank()) doc.code(q.code());
+        doc.subheading(q.prompt());
+        for (int i = 0; i < q.options().size(); i++) doc.line("①②③④".charAt(i) + " " + q.options().get(i));
+        doc.note("정답 " + "①②③④".charAt(q.answer()));
+        for (String p : q.explanation()) doc.line(p);
     }
 
     // 글자 본문과 HTML 본문을 함께 만든다
     private static final class Doc {
         final StringBuilder text = new StringBuilder();
         final StringBuilder html = new StringBuilder();
+
+        int length() { return text.toString().replaceAll("https?://\\S+|\\s", "").length(); }
 
         void title(String value) {
             text.append(plain(value)).append("\n\n");
