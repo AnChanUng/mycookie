@@ -65,7 +65,8 @@ public final class NewsFeedParser {
             String title = clean(text(e, "title"), TITLE_MAX);
             String url = normalizeUrl(resolve(baseUrl, link(e)));
             if (title.isEmpty() || url == null) continue;
-            String summary = clean(firstText(e, "description", "summary", "content:encoded", "content"), SUMMARY_MAX);
+            String summary = digest(firstText(e, "description", "summary", "content:encoded", "content"),
+                    firstText(e, "content:encoded", "content", "description"));
             items.add(new Item(title, url, summary.isEmpty() ? null : summary,
                     date(firstText(e, "pubDate", "published", "dc:date", "updated")), image(e, url)));
         }
@@ -154,7 +155,35 @@ public final class NewsFeedParser {
         return null;
     }
 
-    // 태그와 개행을 걷어 낸 한 줄 글. 길면 자른다
+    // 피드에 본문이 있으면 문제, 조치, 결과를 다룬 문장을 원문 순서대로 발췌한다.
+    // 본문이 없는 피드는 발행처의 요약만 사용한다.
+    static String digest(String excerpt, String content) {
+        String fallback = clean(excerpt, SUMMARY_MAX);
+        String body = clean(content, 24000);
+        if (body.length() <= fallback.length()) return fallback;
+        String[] sentences = body.split("(?<=[.!?])\\s+");
+        var chosen = new java.util.TreeSet<Integer>();
+        for (var terms : TOPICS) {
+            for (int i = 0; i < sentences.length; i++) {
+                String sentence = sentences[i];
+                if (sentence.length() < 22 || sentence.length() > 126 || sentence.endsWith("…")
+                        || sentence.contains("http") || sentence.contains("{") || chosen.contains(i)) continue;
+                if (terms.stream().anyMatch(sentence::contains)) {
+                    chosen.add(i);
+                    break;
+                }
+            }
+        }
+        String result = String.join(" ", chosen.stream().map(i -> sentences[i]).distinct().toList());
+        return chosen.size() >= 2 && result.length() > fallback.length() ? result : fallback;
+    }
+
+    private static final List<List<String>> TOPICS = List.of(
+            List.of("문제", "지연", "실패", "장애", "한계", "병목", "오류"),
+            List.of("적용", "전환", "도입", "변경", "분리", "구현", "교체"),
+            List.of("단축", "감소", "줄었", "줄일", "개선", "절감", "높아", "향상", "%"));
+
+
     static String clean(String raw, int max) {
         if (raw == null) return "";
         String text = raw.replaceAll("(?is)<(script|style)[^>]*>.*?</\\1>", " ")

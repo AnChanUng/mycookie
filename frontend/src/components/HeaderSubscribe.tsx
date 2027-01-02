@@ -14,15 +14,15 @@ export const OPEN_SUBSCRIBE_EVENT = 'mycookie:open-subscribe';
 
 // 받는 메일의 세 칸. 발송되는 메일의 차례, 제목과 같게 둔다
 const PREVIEW = [
-  { title: '오늘의 면접 질문', text: '30초 답변, 자주 하는 실수, 꼬리질문' },
-  { title: '실무에서는 이렇게', text: '같은 주제를 다룬 기업 기술블로그 글' },
-  { title: '기업이 주목하는 기술과 사업', text: '기업 뉴스룸의 새 소식' },
+  { title: '오늘의 면접 질문', text: '답변 예시와 꼬리질문' },
+  { title: '기술블로그', text: '기업 개발팀의 글 두 편과 원문 링크' },
+  { title: '실전 문제와 해설', text: '사례별 문제, 정답과 핵심 정리' },
 ];
 
 const FLOWS = {
   subscribe: {
     title: '평일 아침 8시 30분, 학습 메일',
-    sub: '면접 질문, 실무 사례, 기업 소식을 하나씩 담아요. 3~4분이면 읽어요.',
+    sub: '약 10분 분량의 면접 준비 자료와 기술블로그 요약을 한 통에 담아요.',
     send: subscribeNewsletter,
     verify: verifyNewsletter,
     sendLabel: '인증 번호 받기',
