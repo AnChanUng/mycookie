@@ -7,7 +7,7 @@ import './SiteFooter.css';
 
 const GITHUB = 'https://github.com/AnChanUng/mycookie';
 const INSTAGRAM = 'https://www.instagram.com/mycookie.dev/';
-// 인스타그램, 깃허브 로고(simple-icons, CC0)
+
 
 export default function SiteFooter() {
   const { pathname } = useLocation();
@@ -23,7 +23,9 @@ export default function SiteFooter() {
       <div className="sf-inner">
         <div className="sf-top">
           <div className="sf-brand">
+            <Link className="sf-logo" to="/"><img src="/brand-cookie.svg" width="32" height="32" alt="" />마이쿠키</Link>
             <p className="sf-tagline">개발자 올인원 학습 플랫폼</p>
+            <a className="sf-mail" href={`mailto:${CONTACT_EMAIL}`}>이메일 문의<span>{CONTACT_EMAIL}</span></a>
           </div>
           <nav className="sf-links" aria-label="사이트 안내">
             <div>
@@ -52,13 +54,12 @@ export default function SiteFooter() {
           </nav>
         </div>
         <div className="sf-bottom">
-          <div className="sf-info">
-            <p>
-              <span>대표 {OPERATOR}</span>
-              <span>이메일 문의 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
-            </p>
-            <p className="sf-copy">© 2026 마이쿠키</p>
-          </div>
+          <p>© 2026 마이쿠키<span>대표 {OPERATOR}</span></p>
+          <button className="sf-up" type="button" aria-label="맨 위로" onClick={() => window.scrollTo(0, 0)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M12 20V4m-7 7 7-7 7 7" />
+            </svg>
+          </button>
         </div>
       </div>
     </footer>
